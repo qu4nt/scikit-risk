@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 
 from .utils import node_title
 
@@ -13,7 +13,21 @@ DEFAULT_PLOT_PALETTE = [
 DEFAULT_PLOT_STYLE = "darkgrid"
 
 
-def skrisk_report(risk_project, file: str, skip: list, histogram_bins: int):
+def _normalize_skip(skip) -> set[str]:
+    if skip is None:
+        return set()
+    if isinstance(skip, str):
+        return {skip} if skip else set()
+    return set(skip)
+
+
+def skrisk_report(
+    risk_project,
+    file,
+    skip=None,
+    histogram_bins: int = 10,
+    markdown_dir=None,
+):
     try:
         import snakemd
     except ImportError as exc:
@@ -22,41 +36,61 @@ def skrisk_report(risk_project, file: str, skip: list, histogram_bins: int):
             "with the 'report' extra (e.g. `pip install \"scikit-risk[report]\"`)."
         ) from exc
 
-    report = snakemd.new_doc(file)
+    report_path = Path(file).expanduser()
+    output_dir = report_path.parent
+    report_name = (
+        report_path.stem if report_path.suffix.lower() == ".md" else report_path.name
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+    markdown_root = (
+        Path(markdown_dir).expanduser() if markdown_dir is not None else output_dir
+    )
+    skipped = _normalize_skip(skip)
+
+    report = snakemd.new_doc()
     for node in risk_project.nodes():
-        if node not in skip and risk_project.nodes[node]["node_type"] != "input":
-            report.add_header(node_title(node))
-            if os.path.exists("./" + node + ".md"):
-                node_info = open(node + ".md", "r")
+        node_data = risk_project.nodes[node]
+        if node in skipped or node_data.get("node_type") == "input":
+            continue
+
+        title = node_title(node)
+        report.add_heading(title, level=1)
+
+        info_file = markdown_root / f"{node}.md"
+        if info_file.is_file():
+            with info_file.open(encoding="utf-8") as node_info:
                 report.add_paragraph(node_info.read())
 
-            if risk_project.nodes[node]["graphtype"] == "histogram":
-                risk_project.generate_histogram(
-                    node,
-                    title=node_title(node),
-                    file_path="./",
-                    bins=histogram_bins,
-                    legend=True,
-                )
-            elif risk_project.nodes[node]["graphtype"] == "pie":
-                risk_project.generate_piechart(
-                    node, title=node_title(node), file_path="./"
-                )
+        graph_type = node_data.get("graphtype")
+        if graph_type == "histogram":
+            risk_project.generate_histogram(
+                node,
+                title=title,
+                file_path=output_dir,
+                bins=histogram_bins,
+                legend=True,
+            )
+            image_name = Path(risk_project.last_generated_graphic).name
+            report.add_raw(f"![{title}]({image_name})")
+        elif graph_type == "pie":
+            risk_project.generate_piechart(
+                node,
+                title=title,
+                file_path=output_dir,
+            )
+            image_name = Path(risk_project.last_generated_graphic).name
+            report.add_raw(f"![{title}]({image_name})")
 
-            print(risk_project.last_generated_graphic)
-            img = [
-                snakemd.InlineText(
-                    "", url=risk_project.last_generated_graphic, image=True
-                )
-            ]
-            report.add_element(snakemd.Paragraph(img))
+        stats = node_data.get("stats")
+        if stats:
+            report.add_table(
+                ["Stats", "Values"],
+                [[str(name), str(value)] for name, value in stats.items()],
+            )
 
-            if risk_project.nodes[node]["stats"] is not None:
-                report.add_table(
-                    ["Stats", "Values"],
-                    [[i, j] for i, j in risk_project.nodes[node]["stats"].items()],
-                )
+        description = node_data.get("description", "")
+        if description:
+            report.add_paragraph(description)
 
-            report.add_paragraph(risk_project.nodes[node]["description"])
-    report.output_page()
+    report.dump(report_name, directory=output_dir)
     return report

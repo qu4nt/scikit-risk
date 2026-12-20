@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Legacy `setup.py`, pinned 2022 `requirements.txt`, and copied placeholder
   community documentation.
 
+### Fixed
+
+- Legacy `print_stats` printing, Markdown report generation (paths, string
+  `skip`, missing stats, closed files, SnakeMD 2.x support), headless plotting
+  without global pyplot state, and explicit output directories for plots.
+
 ## [0.1.0] - 2022-05-20
 
 ### Added

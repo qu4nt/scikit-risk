@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 from skrisk import RiskProject
 
 
@@ -88,3 +89,27 @@ def test_miller_bidding_example_runs_headless_and_is_reproducible():
     assert first.shape == (50,)
     assert np.isfinite(first).all()
     np.testing.assert_allclose(first, second)
+
+
+def test_miller_bidding_report_runs_headless(tmp_path, monkeypatch):
+    pytest.importorskip("seaborn")
+    pytest.importorskip("snakemd")
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    output_dir = tmp_path / "report_out"
+
+    model = build_miller_model(seed=42, nsim=25)
+    model.eval("profit")
+    model.generate_stats("profit")
+    model.generate_stats("project_cost")
+    model.generate_report(output_dir / "miller_report.md", skip="competing_bids")
+
+    report_file = output_dir / "miller_report.md"
+    assert report_file.is_file()
+    content = report_file.read_text(encoding="utf-8")
+    assert "# Profit" in content
+    assert "Stats" in content
+    assert "# Competing Bids" not in content
+    assert any(output_dir.glob("*_histogram_*.png"))
+    assert list(cwd.iterdir()) == []

@@ -10,20 +10,22 @@ def generate_repeats(arr: list):
     return data_values, data_keys
 
 
-def incremental_filename(node, temporal_path: str) -> str:
+def incremental_filename(node, temporal_path: str | os.PathLike) -> str:
+    """Returns the first non-existing plot filename inside the given directory."""
+    directory = os.fspath(temporal_path)
     i = 1
-    hist_png_filename = f"{temporal_path}{node}_histogram_{i}.png"
-    while os.path.exists(hist_png_filename):
+    while True:
+        filename = os.path.join(directory, f"{node}_histogram_{i}.png")
+        if not os.path.exists(filename):
+            return filename
         i += 1
-        hist_png_filename = f"{temporal_path}{node}_histogram_{i}.png"
-    return hist_png_filename
 
 
-def check_path(path: str) -> str:
-    path = path
-    if not os.path.exists(path):
-        os.makedirs(path)
-    return path
+def check_path(path: str | os.PathLike) -> str:
+    """Creates the directory (and parents) if needed and returns its path as a string."""
+    path_str = os.fspath(path)
+    os.makedirs(path_str, exist_ok=True)
+    return path_str
 
 
 def node_title(node_name: str) -> str:

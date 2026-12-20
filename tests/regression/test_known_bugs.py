@@ -28,23 +28,3 @@ def test_shared_random_predecessor_is_sampled_once():
     diff = project.eval("diff")
 
     np.testing.assert_allclose(diff, 0)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known bug: print_stats references undefined include (tracked by P0-05)",
-)
-def test_print_stats_displays_node_statistics(capsys):
-    project = RiskProject(seed=3, nsim=50)
-    project.add_random(
-        "x",
-        "triangular",
-        {"left": 0, "mode": 1, "right": 2},
-    )
-    project.eval("x")
-    project.generate_stats("x")
-
-    project.print_stats("x")
-
-    captured = capsys.readouterr()
-    assert "Stats for x" in captured.out

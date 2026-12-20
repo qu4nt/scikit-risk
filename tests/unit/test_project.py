@@ -71,3 +71,25 @@ def test_eval_rejects_missing_operation_attribute():
 
     with pytest.raises(AttributeError):
         project.eval("y")
+
+
+def test_print_stats_prints_all_and_selected_statistics(random_project, capsys):
+    random_project.add_goal("revenue", "revenue", ("price", "volume"))
+    random_project.eval("revenue")
+    random_project.generate_stats("revenue")
+
+    random_project.print_stats("revenue")
+    output = capsys.readouterr().out
+    assert "Stats for revenue" in output
+    assert "mean" in output
+    assert "std" in output
+
+    random_project.print_stats("revenue", include=["mean"])
+    output = capsys.readouterr().out
+    assert "mean" in output
+    assert "std" not in output
+
+
+def test_print_stats_requires_generated_stats(random_project):
+    with pytest.raises(ValueError, match="generate_stats"):
+        random_project.print_stats("revenue")

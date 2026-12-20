@@ -23,6 +23,12 @@ def test_incremental_filename_avoids_existing_files(tmp_path):
     assert Path(second).name == "profit_histogram_2.png"
 
 
+def test_incremental_filename_accepts_directory_without_trailing_separator(tmp_path):
+    filename = incremental_filename("profit", tmp_path)
+
+    assert Path(filename) == tmp_path / "profit_histogram_1.png"
+
+
 def test_check_path_creates_missing_directories(tmp_path):
     target = tmp_path / "nested" / "output"
 

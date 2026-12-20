@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- v2 `Model` API with topological single-pass evaluation, cycle/dependency
+  validation, deterministic repeated runs, `SimulationResult` and a quickstart
+  example (`examples/model_quickstart.py`).
 - Zensical documentation site skeleton with English home page, mkdocstrings API
   reference, ADR navigation and Spanish documentation under `docs/es/`.
 - Architecture Decision Records (ADRs) for v2 architecture, deterministic RNG,

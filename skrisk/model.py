@@ -14,13 +14,13 @@ from typing import Any
 
 import numpy as np
 
+from .engine import SimulationRunner
 from .exceptions import CycleError, InvalidParameterError, ModelValidationError
 from .results import SimulationResult
 from .rng import (
     RNG_SCHEME_VERSION,
     node_seed_hex,
     node_seed_words,
-    sample_distribution,
     seed_fingerprint,
     validate_seed,
 )
@@ -694,28 +694,6 @@ class Model:
             raise CycleError(f"Model graph contains a cycle: {details}")
         return order
 
-    @staticmethod
-    def _sample_distribution(
-        name: str,
-        spec: _NodeSpec,
-        seed: Any,
-        nsim: int,
-        chunk_size: int | None = None,
-    ) -> np.ndarray:
-        try:
-            return sample_distribution(
-                seed,
-                name,
-                spec.distribution,
-                spec.parameters,
-                nsim,
-                chunk_size=chunk_size,
-            )
-        except (TypeError, ValueError) as exc:
-            raise InvalidParameterError(
-                f"Invalid parameters for distribution node {name!r}: {exc}"
-            ) from exc
-
     def export_rng_info(self, seed: Any = None) -> dict[str, Any]:
         """Export the RNG scheme, seed and derived seeds for stochastic nodes.
 
@@ -791,27 +769,14 @@ class Model:
             )
         return self.run(seed=seed, nsim=nsim)
 
-    @staticmethod
-    def _evaluate_operation(
-        spec: _NodeSpec,
-        values: dict[str, Any],
-        incoming_nodes: tuple[str, ...] | Mapping[str, str] | None,
-    ) -> Any:
-        if isinstance(incoming_nodes, Mapping):
-            kwargs = {
-                parameter: values[source]
-                for parameter, source in incoming_nodes.items()
-            }
-            return spec.operation(**kwargs)
-        dependencies = incoming_nodes or ()
-        return spec.operation(*(values[source] for source in dependencies))
-
     def run(
         self,
         *,
         nsim: int | None = None,
         seed: Any = None,
         chunk_size: int | None = None,
+        progress=None,
+        memory_limit_bytes: int | None = None,
     ) -> SimulationResult:
         """Validate and simulate the model in topological order.
 
@@ -822,15 +787,22 @@ class Model:
         seed : int, str, bytes or numpy.random.SeedSequence, optional
             Override the model's default seed.
         chunk_size : int, optional
-            Chunk-size hint for batched simulation. Results are independent of
-            this value because sampling uses fixed-size stream blocks; full
-            engine chunking is provided by the engine runner work.
+            Number of observations evaluated per chunk. Results are identical
+            for any chunk size; larger chunks trade memory for less overhead.
+        progress : callable, optional
+            Callback receiving a :class:`skrisk.engine.ProgressEvent` after
+            each chunk. Return ``False`` to cancel (raises
+            :class:`skrisk.exceptions.SimulationCancelled`).
+        memory_limit_bytes : int, optional
+            Optional memory hint used to cap the effective chunk size based on
+            the number of model nodes. Result arrays still scale with
+            ``nsim``; the cap bounds per-chunk working temporaries.
 
         Returns
         -------
         SimulationResult
             Container with values for every node, output values, metadata,
-            seed and simulation size.
+            seed, simulation size, node metadata and run configuration.
 
         Raises
         ------
@@ -839,49 +811,17 @@ class Model:
             ``CycleError``, ``UnknownDistributionError`` or
             ``InvalidParameterError`` are raised when all errors belong to a
             single category; the collected report is attached as ``report``.
+        SimulationCancelled
+            If a progress callback returns ``False``.
         NotImplementedError
             If valid correlations were registered but correlated sampling is
             not available yet.
         """
-        report = self.validate()
-        report.raise_for_errors()
-        if self._correlations:
-            raise NotImplementedError(
-                "Correlated sampling is not implemented yet; remove "
-                "correlations or wait for the dedicated correlation sampler."
-            )
-        effective_nsim = self.nsim if nsim is None else nsim
-        if not isinstance(effective_nsim, int) or effective_nsim <= 0:
-            raise ValueError("nsim must be a positive integer.")
-        if chunk_size is not None and (
-            not isinstance(chunk_size, int) or chunk_size <= 0
-        ):
-            raise ValueError("chunk_size must be a positive integer.")
-        effective_seed = self.seed if seed is None else seed
-        validate_seed(effective_seed)
-        order = self._topological_order()
-        values: dict[str, Any] = {}
-        for name in order:
-            spec = self._nodes[name]
-            if spec.node_type == "input":
-                values[name] = copy.deepcopy(spec.value)
-            elif spec.node_type == "distribution":
-                values[name] = self._sample_distribution(
-                    name,
-                    spec,
-                    effective_seed,
-                    effective_nsim,
-                    chunk_size=chunk_size,
-                )
-            else:
-                values[name] = self._evaluate_operation(
-                    spec, values, spec.incoming_nodes
-                )
-        return SimulationResult(
-            values,
-            metadata=self.metadata,
-            seed=effective_seed,
-            nsim=effective_nsim,
-            outputs=self.output_names,
-            rng_scheme_version=RNG_SCHEME_VERSION,
-        )
+        return SimulationRunner(
+            self,
+            nsim=nsim,
+            seed=seed,
+            chunk_size=chunk_size,
+            progress=progress,
+            memory_limit_bytes=memory_limit_bytes,
+        ).run()

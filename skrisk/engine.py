@@ -1,0 +1,304 @@
+"""Vectorized, chunked simulation runner with progress and cancellation.
+
+The runner evaluates the model in observational chunks so temporary working
+memory is bounded by the effective chunk size while the returned
+``SimulationResult`` stores one value per node and observation. Supported node
+values are:
+
+- scalar values for inputs and operations that only depend on scalar values;
+- one-dimensional NumPy arrays for distribution nodes and array-valued
+  operations/outputs, preserving float, integer, boolean and object dtypes.
+
+Operations must be vectorized and return either a scalar (when all inputs are
+scalar or to be broadcast over the chunk) or a one-dimensional array matching
+the chunk length. Multi-dimensional per-observation values and row-wise/ragged
+values are not supported until the row-wise operation work; results keep one
+top-level array per node.
+"""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+
+from .exceptions import InvalidParameterError, SimulationCancelled
+from .results import SimulationResult
+from .rng import RNG_SCHEME_VERSION, DistributionStream, validate_seed
+
+if TYPE_CHECKING:
+    from .model import Model
+
+ProgressCallback = Callable[["ProgressEvent"], bool | None]
+
+
+@dataclass(frozen=True)
+class ProgressEvent:
+    """Progress update emitted after each processed simulation chunk.
+
+    Attributes
+    ----------
+    completed : int
+        Number of observations completed so far.
+    total : int
+        Total number of observations in the run.
+    chunk_index : int
+        Zero-based index of the chunk just completed.
+    chunk_count : int
+        Total number of chunks in the run.
+    """
+
+    completed: int
+    total: int
+    chunk_index: int
+    chunk_count: int
+
+    @property
+    def fraction(self) -> float:
+        """Fraction of observations completed in ``[0, 1]``."""
+        return self.completed / self.total if self.total else 1.0
+
+    @property
+    def finished(self) -> bool:
+        """Whether all observations have been completed."""
+        return self.completed >= self.total
+
+
+class SimulationRunner:
+    """Run a validated model in observational chunks.
+
+    Parameters
+    ----------
+    model : Model
+        Model to simulate.
+    nsim : int, optional
+        Override the model's default number of observations.
+    seed : int, str, bytes or numpy.random.SeedSequence, optional
+        Override the model's default seed.
+    chunk_size : int, optional
+        Number of observations processed per chunk. Larger values increase
+        temporary memory but reduce chunk overhead.
+    progress : callable, optional
+        Called with a :class:`ProgressEvent` after each chunk. Return ``False``
+        to cancel the simulation (raising :class:`SimulationCancelled`).
+    memory_limit_bytes : int, optional
+        Optional cap used to derive a smaller effective chunk size from the
+        number of model nodes. The final result arrays still require memory
+        proportional to ``nsim`` times the number of nodes; the cap bounds the
+        per-chunk working set.
+    """
+
+    def __init__(
+        self,
+        model: Model,
+        *,
+        nsim: int | None = None,
+        seed: Any = None,
+        chunk_size: int | None = None,
+        progress: ProgressCallback | None = None,
+        memory_limit_bytes: int | None = None,
+    ) -> None:
+        self.model = model
+        self.nsim = nsim
+        self.seed = seed
+        self.chunk_size = chunk_size
+        self.progress = progress
+        self.memory_limit_bytes = memory_limit_bytes
+
+    @staticmethod
+    def _dependency_names(spec) -> tuple[str, ...]:
+        incoming = spec.incoming_nodes
+        if incoming is None:
+            return ()
+        if isinstance(incoming, Mapping):
+            return tuple(incoming.values())
+        return tuple(incoming)
+
+    @staticmethod
+    def _call_operation(spec, values: Mapping[str, Any]) -> Any:
+        incoming = spec.incoming_nodes
+        if isinstance(incoming, Mapping):
+            kwargs = {
+                parameter: values[source] for parameter, source in incoming.items()
+            }
+            return spec.operation(**kwargs)
+        dependencies = incoming or ()
+        return spec.operation(*(values[source] for source in dependencies))
+
+    def _effective_chunk_size(self, nsim: int, node_count: int) -> int:
+        requested = nsim if self.chunk_size is None else self.chunk_size
+        if self.memory_limit_bytes is not None:
+            bytes_per_observation = max(1, node_count) * np.dtype(np.float64).itemsize
+            memory_chunk = max(1, self.memory_limit_bytes // bytes_per_observation)
+            requested = min(requested, memory_chunk)
+        return max(1, min(nsim, requested))
+
+    @staticmethod
+    def _node_metadata(model: Model) -> dict[str, dict[str, Any]]:
+        metadata: dict[str, dict[str, Any]] = {}
+        for name, spec in model._nodes.items():
+            info: dict[str, Any] = {
+                "node_type": spec.node_type,
+                "description": spec.description,
+            }
+            if spec.node_type == "distribution":
+                info["distribution"] = spec.distribution
+                info["parameters"] = copy.deepcopy(spec.parameters)
+            if spec.incoming_nodes is not None:
+                info["incoming_nodes"] = copy.deepcopy(spec.incoming_nodes)
+            metadata[name] = info
+        return metadata
+
+    def run(self) -> SimulationResult:
+        """Validate and execute the simulation in chunks."""
+        if self.progress is not None and not callable(self.progress):
+            raise TypeError("progress must be callable or None.")
+
+        report = self.model.validate()
+        report.raise_for_errors()
+        if self.model._correlations:
+            raise NotImplementedError(
+                "Correlated sampling is not implemented yet; remove "
+                "correlations or wait for the dedicated correlation sampler."
+            )
+
+        effective_nsim = self.model.nsim if self.nsim is None else self.nsim
+        if not isinstance(effective_nsim, int) or effective_nsim <= 0:
+            raise ValueError("nsim must be a positive integer.")
+        if self.chunk_size is not None and (
+            not isinstance(self.chunk_size, int) or self.chunk_size <= 0
+        ):
+            raise ValueError("chunk_size must be a positive integer.")
+        if self.memory_limit_bytes is not None and (
+            not isinstance(self.memory_limit_bytes, int) or self.memory_limit_bytes <= 0
+        ):
+            raise ValueError("memory_limit_bytes must be a positive integer.")
+
+        effective_seed = self.model.seed if self.seed is None else self.seed
+        validate_seed(effective_seed)
+        nodes = self.model._nodes
+        order = self.model._topological_order()
+
+        array_valued: set[str] = set()
+        for name in order:
+            spec = nodes[name]
+            if spec.node_type == "distribution":
+                array_valued.add(name)
+            elif spec.node_type in {"operation", "output"} and any(
+                dependency in array_valued
+                for dependency in self._dependency_names(spec)
+            ):
+                array_valued.add(name)
+
+        scalar_values: dict[str, Any] = {}
+        for name in order:
+            spec = nodes[name]
+            if spec.node_type == "input":
+                scalar_values[name] = copy.deepcopy(spec.value)
+            elif spec.node_type in {"operation", "output"} and name not in array_valued:
+                result = np.asarray(self._call_operation(spec, scalar_values))
+                if result.ndim != 0:
+                    raise ValueError(
+                        f"Node {name!r} has only scalar inputs and must return "
+                        f"a scalar, got shape {result.shape}."
+                    )
+                scalar_values[name] = result.item()
+
+        effective_chunk_size = self._effective_chunk_size(
+            effective_nsim,
+            len(nodes),
+        )
+        chunk_count = (
+            effective_nsim + effective_chunk_size - 1
+        ) // effective_chunk_size
+        run_config = {
+            "nsim": effective_nsim,
+            "seed": effective_seed,
+            "chunk_size": effective_chunk_size,
+            "requested_chunk_size": self.chunk_size,
+            "chunk_count": chunk_count,
+            "memory_limit_bytes": self.memory_limit_bytes,
+            "rng_scheme_version": RNG_SCHEME_VERSION,
+        }
+
+        streams = {
+            name: DistributionStream(
+                effective_seed,
+                name,
+                spec.distribution,
+                spec.parameters,
+            )
+            for name, spec in nodes.items()
+            if spec.node_type == "distribution"
+        }
+        arrays: dict[str, np.ndarray] = {}
+        for chunk_index, start in enumerate(
+            range(0, effective_nsim, effective_chunk_size)
+        ):
+            stop = min(start + effective_chunk_size, effective_nsim)
+            chunk_length = stop - start
+            chunk_values = dict(scalar_values)
+            for name in order:
+                if name not in array_valued:
+                    continue
+                spec = nodes[name]
+                if spec.node_type == "distribution":
+                    try:
+                        chunk = streams[name].sample(start, stop)
+                    except (TypeError, ValueError) as exc:
+                        raise InvalidParameterError(
+                            f"Invalid parameters for distribution node {name!r}: {exc}"
+                        ) from exc
+                else:
+                    chunk = np.asarray(self._call_operation(spec, chunk_values))
+                    if chunk.ndim == 0:
+                        chunk = np.full(
+                            chunk_length,
+                            chunk.item(),
+                            dtype=chunk.dtype,
+                        )
+                    elif chunk.shape != (chunk_length,):
+                        raise ValueError(
+                            f"Node {name!r} returned shape {chunk.shape}; "
+                            "expected a scalar or a 1-D array of length "
+                            f"{chunk_length}."
+                        )
+                if name not in arrays:
+                    arrays[name] = np.empty(effective_nsim, dtype=chunk.dtype)
+                arrays[name][start:stop] = chunk
+                chunk_values[name] = chunk
+
+            if self.progress is not None:
+                event = ProgressEvent(
+                    completed=stop,
+                    total=effective_nsim,
+                    chunk_index=chunk_index,
+                    chunk_count=chunk_count,
+                )
+                if self.progress(event) is False:
+                    raise SimulationCancelled(
+                        f"Simulation cancelled after {stop}/{effective_nsim} "
+                        "observations."
+                    )
+
+        values: dict[str, Any] = {}
+        for name in self.model.node_names:
+            if name in arrays:
+                values[name] = arrays[name]
+            else:
+                values[name] = scalar_values[name]
+
+        node_metadata = self._node_metadata(self.model)
+        return SimulationResult(
+            values,
+            metadata=self.model.metadata,
+            seed=effective_seed,
+            nsim=effective_nsim,
+            outputs=self.model.output_names,
+            rng_scheme_version=RNG_SCHEME_VERSION,
+            node_metadata=node_metadata,
+            run_config=run_config,
+        )

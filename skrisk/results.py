@@ -24,6 +24,12 @@ class SimulationResult:
         Names of the model output nodes.
     rng_scheme_version : str or None, optional
         Version identifier of the deterministic RNG stream scheme.
+    node_metadata : mapping of str to Any, optional
+        Metadata describing each model node (type, description, distribution,
+        dependencies).
+    run_config : mapping of str to Any, optional
+        Configuration of the simulation run (nsim, seed, effective chunk size,
+        memory limit and RNG scheme version).
 
     Attributes
     ----------
@@ -41,6 +47,10 @@ class SimulationResult:
         Names of the model outputs.
     rng_scheme_version : str or None
         Version identifier of the deterministic RNG stream scheme.
+    node_metadata : dict
+        Copy of per-node metadata.
+    run_config : dict
+        Copy of the run configuration.
     """
 
     def __init__(
@@ -52,6 +62,8 @@ class SimulationResult:
         nsim: int | None = None,
         outputs: tuple[str, ...] | list[str] | None = None,
         rng_scheme_version: str | None = None,
+        node_metadata: dict[str, Any] | None = None,
+        run_config: dict[str, Any] | None = None,
     ) -> None:
         self._values = dict(values)
         self._output_names = tuple(outputs or ())
@@ -59,6 +71,8 @@ class SimulationResult:
         self.seed = seed
         self.nsim = nsim
         self.rng_scheme_version = rng_scheme_version
+        self.node_metadata = deepcopy(dict(node_metadata or {}))
+        self.run_config = deepcopy(dict(run_config or {}))
 
     @property
     def values(self):

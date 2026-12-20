@@ -1,9 +1,11 @@
 from .base import RiskProject
+from .engine import ProgressEvent, SimulationRunner
 from .exceptions import (
     CycleError,
     InvalidParameterError,
     ModelValidationError,
     SerializationError,
+    SimulationCancelled,
     SkriskError,
     UnknownDistributionError,
 )
@@ -24,10 +26,13 @@ __all__ = [
     "InvalidParameterError",
     "Model",
     "ModelValidationError",
+    "ProgressEvent",
     "RNG_SCHEME_VERSION",
     "RiskProject",
     "SerializationError",
+    "SimulationCancelled",
     "SimulationResult",
+    "SimulationRunner",
     "SkriskError",
     "UnknownDistributionError",
     "ValidationIssue",

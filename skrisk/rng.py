@@ -231,10 +231,14 @@ class DistributionStream:
     def _block(self, block_index: int) -> np.ndarray:
         if self._cached_index != block_index:
             rng = node_rng(self.seed, self.node_name, block_index=block_index)
-            self._cached_block = getattr(rng, self.distribution)(
-                size=self.block_size,
-                **self.parameters,
-            )
+            if isinstance(self.distribution, str):
+                block = getattr(rng, self.distribution)(
+                    size=self.block_size,
+                    **self.parameters,
+                )
+            else:
+                block = self.distribution.sample(rng, self.block_size)
+            self._cached_block = np.asarray(block)
             self._cached_index = block_index
         return self._cached_block
 

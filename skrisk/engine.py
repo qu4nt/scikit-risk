@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from .callables import call_callable, uses_injected_rng
+from .distributions import available_distributions, get_distribution
 from .exceptions import InvalidParameterError, SimulationCancelled
 from .results import SimulationResult
 from .rng import (
@@ -190,8 +191,16 @@ class SimulationRunner:
                 "description": spec.description,
             }
             if spec.node_type == "distribution":
-                info["distribution"] = spec.distribution
-                info["parameters"] = copy.deepcopy(spec.parameters)
+                if isinstance(spec.distribution, str):
+                    info["distribution"] = spec.distribution
+                    info["parameters"] = copy.deepcopy(spec.parameters)
+                else:
+                    info["distribution"] = spec.distribution.kind
+                    info["parameters"] = copy.deepcopy(spec.distribution.parameters)
+                    info["truncation"] = {
+                        "lower": spec.distribution.lower,
+                        "upper": spec.distribution.upper,
+                    }
             if spec.incoming_nodes is not None:
                 info["incoming_nodes"] = copy.deepcopy(spec.incoming_nodes)
             if spec.node_type in {"operation", "output"}:
@@ -276,16 +285,25 @@ class SimulationRunner:
             "rng_scheme_version": RNG_SCHEME_VERSION,
         }
 
-        streams = {
-            name: DistributionStream(
+        streams = {}
+        for name, spec in nodes.items():
+            if spec.node_type != "distribution":
+                continue
+            distribution = spec.distribution
+            parameters = spec.parameters
+            if (
+                isinstance(distribution, str)
+                and not hasattr(np.random.default_rng(0), distribution)
+                and distribution in available_distributions()
+            ):
+                distribution = get_distribution(distribution, parameters)
+                parameters = {}
+            streams[name] = DistributionStream(
                 effective_seed,
                 name,
-                spec.distribution,
-                spec.parameters,
+                distribution,
+                parameters,
             )
-            for name, spec in nodes.items()
-            if spec.node_type == "distribution"
-        }
         rowwise_nodes = [
             name
             for name in order

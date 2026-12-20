@@ -11,6 +11,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.distributions
 
+## Fitting and goodness-of-fit
+
+::: skrisk.fit
+
 ## SimulationResult
 
 ::: skrisk.results.SimulationResult

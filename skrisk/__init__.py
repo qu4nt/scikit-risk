@@ -1,4 +1,21 @@
 from .base import RiskProject
+from .distributions import (
+    DISTRIBUTION_REGISTRY,
+    PERT,
+    Beta,
+    Distribution,
+    Exponential,
+    Gamma,
+    Lognormal,
+    Normal,
+    Triangular,
+    Uniform,
+    Weibull,
+    available_distributions,
+    distribution_from_dict,
+    get_distribution,
+    register_distribution,
+)
 from .engine import ProgressEvent, SimulationRunner
 from .exceptions import (
     CycleError,
@@ -24,10 +41,18 @@ from .rng import (
 from .validation import ValidationIssue, ValidationReport
 
 __all__ = [
+    "DISTRIBUTION_REGISTRY",
+    "Beta",
     "CycleError",
+    "Distribution",
+    "Exponential",
+    "Gamma",
     "InvalidParameterError",
+    "Lognormal",
     "Model",
     "ModelValidationError",
+    "Normal",
+    "PERT",
     "ProgressEvent",
     "RNG_SCHEME_VERSION",
     "RiskProject",
@@ -37,13 +62,20 @@ __all__ = [
     "SimulationResult",
     "SimulationRunner",
     "SkriskError",
+    "Triangular",
+    "Uniform",
     "UnknownDistributionError",
     "ValidationIssue",
     "ValidationReport",
+    "Weibull",
+    "available_distributions",
+    "distribution_from_dict",
+    "get_distribution",
     "node_rng",
     "node_seed_hex",
     "node_seed_sequence",
     "node_seed_words",
     "observation_rng",
+    "register_distribution",
     "seed_fingerprint",
 ]

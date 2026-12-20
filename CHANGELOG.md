@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   injection via `rng`, ragged/object intermediate arrays, mixed vectorized
   evaluation, a Miller bidding reference example/guide and validation errors
   for misuse.
+- Immutable distribution registry independent of models with Normal, Uniform,
+  Triangular, PERT, Lognormal, Beta, Gamma, Weibull and Exponential
+  distributions, moments/pdf/cdf/ppf/sample, lower/upper truncation with
+  inverse-CDF and rejection fallback, dict serialization and a plugin
+  registration hook.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

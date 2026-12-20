@@ -15,8 +15,18 @@ from typing import Any
 import numpy as np
 
 from .callables import callable_argument_error
+from .distributions import (
+    Distribution,
+    available_distributions,
+    get_distribution,
+)
 from .engine import SimulationRunner
-from .exceptions import CycleError, InvalidParameterError, ModelValidationError
+from .exceptions import (
+    CycleError,
+    InvalidParameterError,
+    ModelValidationError,
+    UnknownDistributionError,
+)
 from .results import SimulationResult
 from .rng import (
     RNG_SCHEME_VERSION,
@@ -147,7 +157,7 @@ class _NodeSpec:
     node_type: str
     description: str = ""
     value: Any = None
-    distribution: str | None = None
+    distribution: Any = None
     parameters: dict[str, Any] = field(default_factory=dict)
     operation: Callable[..., Any] | None = None
     incoming_nodes: tuple[str, ...] | dict[str, str] | None = None
@@ -279,7 +289,7 @@ class Model:
     def add_distribution(
         self,
         name: str,
-        distribution: str,
+        distribution: str | Distribution,
         parameters: Mapping[str, Any] | None = None,
         description: str = "",
     ) -> None:
@@ -289,15 +299,26 @@ class Model:
         ----------
         name : str
             Unique node name.
-        distribution : str
-            Name of a NumPy ``Generator`` distribution method (for example
-            ``"triangular"``, ``"normal"`` or ``"binomial"``).
+        distribution : str or Distribution
+            A registered coordinator specification from
+            :mod:`skrisk.distributions` (for example ``Normal(mu=0, sigma=1,
+            lower=-1)``) or a legacy NumPy ``Generator`` distribution name
+            (for example ``"triangular"`` or ``"binomial"``).
         parameters : mapping of str to Any, optional
-            Keyword parameters passed to the distribution sampler.
+            Keyword parameters passed to a string-named distribution. Must be
+            omitted/empty when passing a ``Distribution`` object.
         description : str, optional
             Human-readable description of the node.
         """
-        params = copy.deepcopy(dict(parameters or {}))
+        if isinstance(distribution, Distribution):
+            if parameters:
+                raise ModelValidationError(
+                    "Parameters must be stored in the Distribution object; "
+                    "'parameters' must be omitted or empty."
+                )
+            params: dict[str, Any] = {}
+        else:
+            params = copy.deepcopy(dict(parameters or {}))
         self._add_node(
             _NodeSpec(
                 name=name,
@@ -430,7 +451,38 @@ class Model:
         spec: _NodeSpec,
         report: ValidationReport,
     ) -> None:
-        if spec.distribution not in SUPPORTED_DISTRIBUTIONS:
+        if isinstance(spec.distribution, Distribution):
+            if spec.parameters:
+                report.add_error(
+                    "invalid_parameter",
+                    f"Distribution node {name!r} must not define parameters "
+                    "when using a Distribution object.",
+                    node=name,
+                )
+            return
+        if (
+            not isinstance(spec.distribution, str)
+            or spec.distribution not in SUPPORTED_DISTRIBUTIONS
+        ):
+            if (
+                isinstance(spec.distribution, str)
+                and spec.distribution in available_distributions()
+            ):
+                try:
+                    get_distribution(spec.distribution, spec.parameters)
+                except UnknownDistributionError as exc:
+                    report.add_error(
+                        "unknown_distribution",
+                        str(exc),
+                        node=name,
+                    )
+                except InvalidParameterError as exc:
+                    report.add_error(
+                        "invalid_parameter",
+                        f"Invalid parameters for distribution node {name!r}: {exc}",
+                        node=name,
+                    )
+                return
             report.add_error(
                 "unknown_distribution",
                 f"Distribution node {name!r} uses unsupported distribution "

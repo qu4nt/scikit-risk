@@ -21,6 +21,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.exceptions
 
+## RNG helpers
+
+::: skrisk.rng
+
 ## RiskProject
 
 ::: skrisk.base.RiskProject

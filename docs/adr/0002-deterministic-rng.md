@@ -2,18 +2,20 @@
 
 ## Status
 
-Accepted — 2026-12-19.
+Accepted — 2026-12-19. Implementation details recorded 2026-12-20 (P1-03).
 
 Open questions / maintainer confirmations:
 
-- Confirm the concrete bit-generator strategy for chunk-size invariance
-  (e.g. counter-based/advanceable generator such as Philox or per-observation
-  substreams derived from the node seed and absolute index) during P1-03/P1-04.
-- Confirm whether a node can explicitly declare a persistent `stream_id` so
-  renaming a node can preserve its stream, or whether renaming always creates a
-  new stream identity.
-- Confirm whether seeds may be arbitrary entropy (strings/bytes/SeedSequence)
-  in the model file or only integers plus optional named streams.
+- Resolved for P1-03: deterministic chunk/prefix invariance is implemented with
+  fixed-size stream blocks (1024 observations); each block has its own
+  generator derived from the node stream and absolute block index (see
+  Implementation below). Full engine-level chunking/progress remains P1-04.
+- Resolved for the Python API: seeds may be integers, strings, bytes or
+  `numpy.random.SeedSequence`; the serialized model-file representation is
+  still to be fixed in P3-01.
+- Still open: whether a node can explicitly declare a persistent `stream_id` so
+  renaming a node preserves its stream; currently renaming changes the stream
+  identity.
 
 ## Context
 
@@ -67,6 +69,30 @@ Randomness is organized as explicit, deterministic streams:
    same model, seed and locked environment (recorded via `uv.lock` and package
    versions). Analytic/statistical validation uses tolerances across SciPy/
    platform versions; exact golden arrays are tested in the same environment.
+
+## Implementation (P1-03, scheme version 1)
+
+- `skrisk.rng.RNG_SCHEME_VERSION` currently equals `"1"`; it is recorded in
+  `SimulationResult.rng_scheme_version` and exported RNG info.
+- Node seed derivation (`node_seed_words`) uses BLAKE2b-256 over a
+  domain-separated message containing the RNG scheme version, canonical seed
+  material and the node name, producing eight 32-bit words used to build a
+  `numpy.random.SeedSequence`. It never depends on node order or other nodes.
+  Supported seed types are integers, strings, bytes and `SeedSequence`.
+- Observation sampling uses fixed-size stream blocks (`STREAM_BLOCK_SIZE =
+  1024`). For block index `k`, `node_rng(seed, node_name, block_index=k)`
+  derives a block-specific generator via BLAKE2b over the node seed words and
+  `k`, then draws a full block before slicing to the requested length. Results
+  are therefore prefix-stable and identical regardless of requested `chunk_size`
+  or `nsim` boundaries, and independent of declaration/topological order.
+- `seed_fingerprint(seed)` provides a stable short identifier for the model
+  seed. `Model.export_rng_info()` exports the scheme version, seed, fingerprint,
+  `nsim` and per-distribution-node seed words/hex; `Model.replay(info_or_result)`
+  re-runs the model from that exported description or a previous result.
+- Renaming a node changes its stream identity; editing an unrelated node does
+  not. `chunk_size` on `Model.run()` is validated and results are invariant to
+  it; full engine chunking and progress callbacks are implemented in P1-04 on
+  top of this stream layout.
 
 ## Consequences
 

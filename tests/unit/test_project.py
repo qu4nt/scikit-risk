@@ -93,3 +93,15 @@ def test_print_stats_prints_all_and_selected_statistics(random_project, capsys):
 def test_print_stats_requires_generated_stats(random_project):
     with pytest.raises(ValueError, match="generate_stats"):
         random_project.print_stats("revenue")
+
+
+def test_legacy_validation_helpers(deterministic_project):
+    assert deterministic_project.validate_inputs() is True
+    assert deterministic_project.validate_goals() is True
+
+    deterministic_project.add_goal("goal", "add_values", ("a", "b"))
+    assert deterministic_project.validate_goals() is True
+
+    deterministic_project.add_edge("goal", "a")
+    assert deterministic_project.validate_goals() is False
+    assert deterministic_project.validate_inputs() is False

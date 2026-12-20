@@ -2,9 +2,14 @@ import numpy as np
 import pytest
 from skrisk import (
     CycleError,
+    InvalidParameterError,
     Model,
     ModelValidationError,
+    SerializationError,
     SimulationResult,
+    SkriskError,
+    UnknownDistributionError,
+    ValidationReport,
 )
 
 
@@ -107,11 +112,14 @@ def test_repeated_runs_with_different_seed_differ():
     assert not np.allclose(first["out"], second["out"])
 
 
-def test_cycle_is_rejected_before_sampling():
+def test_cycle_is_reported_and_rejected_before_sampling():
     model = Model(seed=1, nsim=10)
     model.add_operation("a", lambda b: b, ("b",))
     model.add_operation("b", lambda a: a, ("a",))
 
+    report = model.validate()
+    assert not report.is_valid
+    assert any(issue.code == "cycle" for issue in report.errors)
     with pytest.raises(CycleError, match="cycle"):
         model.run()
 
@@ -130,39 +138,186 @@ def test_invalid_edge_is_rejected_before_sampling(monkeypatch):
 
     monkeypatch.setattr(model, "_sample_distribution", fail_if_sampled)
 
+    report = model.validate()
+    assert any(issue.code == "unknown_dependency" for issue in report.errors)
     with pytest.raises(ModelValidationError, match="unknown node 'missing'"):
         model.run()
 
 
-def test_duplicate_and_invalid_names_and_output_dependencies():
+def test_duplicate_invalid_names_and_output_dependencies():
     model = Model(seed=1, nsim=5)
     model.add_input("x", 1)
     with pytest.raises(ModelValidationError, match="already exists"):
         model.add_input("x", 2)
     with pytest.raises(ModelValidationError, match="non-empty"):
         model.add_input("", 2)
+    for invalid_name in ("bad name", "1st", "a-b"):
+        with pytest.raises(ModelValidationError, match="valid identifier"):
+            model.add_input(invalid_name, 2)
 
     model.add_output("out", lambda x: x, ("x",))
     model.add_operation("bad", lambda out: out, ("out",))
-    with pytest.raises(ModelValidationError, match="Output node 'out'"):
-        model.validate()
+    report = model.validate()
+    assert any(
+        issue.code == "output_as_input"
+        and issue.node == "bad"
+        and "Output node 'out'" in issue.message
+        for issue in report.errors
+    )
 
 
-def test_invalid_distribution_and_parameters_validation():
+def test_invalid_distribution_and_parameters_validation(monkeypatch):
     model = Model(seed=1, nsim=5)
     model.add_distribution("bad", "not_a_distribution", {})
-    with pytest.raises(ModelValidationError, match="unsupported distribution"):
-        model.validate()
+    with pytest.raises(UnknownDistributionError, match="unsupported distribution"):
+        model.run()
 
     model = Model(seed=1, nsim=5)
     model.add_distribution("bad_size", "normal", {"size": 4})
-    with pytest.raises(ModelValidationError, match="must not include 'size'"):
-        model.validate()
+    with pytest.raises(InvalidParameterError, match="must not include 'size'"):
+        model.run()
 
     model = Model(seed=1, nsim=5)
     model.add_distribution("bad_params", "normal", {"unknown": 1})
-    with pytest.raises(ModelValidationError, match="Invalid parameters"):
+    with pytest.raises(InvalidParameterError, match="Invalid parameters"):
         model.run()
+
+    model = Model(seed=1, nsim=5)
+    model.add_distribution(
+        "bad_triangular",
+        "triangular",
+        {"left": 2.0, "mode": 1.0, "right": 0.0},
+    )
+
+    def fail_if_sampled(*args, **kwargs):
+        raise AssertionError("sampling must not start for an invalid model")
+
+    monkeypatch.setattr(model, "_sample_distribution", fail_if_sampled)
+    report = model.validate()
+    assert any(
+        issue.code == "invalid_parameter" and issue.node == "bad_triangular"
+        for issue in report.errors
+    )
+    with pytest.raises(InvalidParameterError, match="left <= mode <= right"):
+        model.run()
+
+
+def test_validation_collects_all_errors_in_one_pass():
+    model = Model(seed=1, nsim=5)
+    model.add_distribution("bad_dist", "not_a_distribution", {})
+    model.add_distribution("bad_params", "normal", {"scale": -1})
+    model.add_operation("bad_dep", lambda x: x, ("missing",))
+    model.add_operation("bad_arity", lambda x, y: x + y, ("bad_params",))
+    model.set_correlations(("bad_dist",), [[1.0]])
+
+    report = model.validate()
+
+    assert isinstance(report, ValidationReport)
+    assert not report.is_valid
+    assert not report
+    codes = {issue.code for issue in report.errors}
+    assert {
+        "unknown_distribution",
+        "invalid_parameter",
+        "unknown_dependency",
+        "invalid_correlation",
+    } <= codes
+    nodes = {issue.node for issue in report.errors}
+    assert {"bad_dist", "bad_params", "bad_dep", "bad_arity"} <= nodes
+    assert all(issue.severity == "error" for issue in report.errors)
+
+    with pytest.raises(ModelValidationError) as exc_info:
+        report.raise_for_errors()
+    assert exc_info.value.report is report
+    message = str(exc_info.value)
+    for expected in ("bad_dist", "bad_params", "bad_dep", "bad_arity"):
+        assert expected in message
+
+
+def test_operation_arity_validation():
+    model = Model(seed=1, nsim=5)
+    model.add_input("x", 1)
+    model.add_output("too_many_expected", lambda x, y: x + y, ("x",))
+    model.add_output(
+        "bad_keyword",
+        lambda x, required: x + required,
+        {"x": "x"},
+    )
+    model.add_output("varargs_ok", lambda *args: sum(args), ("x",))
+
+    report = model.validate()
+    arity_issues = [
+        issue
+        for issue in report.errors
+        if issue.code == "invalid_parameter" and "signature mismatch" in issue.message
+    ]
+    assert {issue.node for issue in arity_issues} == {
+        "too_many_expected",
+        "bad_keyword",
+    }
+    assert all(issue.node != "varargs_ok" for issue in report.errors)
+
+
+def test_correlation_validation():
+    model = Model(seed=1, nsim=5)
+    model.add_input("constant", 1)
+    model.add_distribution("a", "normal", {})
+    model.add_distribution("b", "normal", {})
+    model.add_output("total", lambda a, b: a + b, ("a", "b"))
+    model.set_correlations(("a", "b"), [[1.0, 0.2], [0.2, 1.0]])
+
+    valid_report = model.validate()
+    assert valid_report.is_valid
+    with pytest.raises(NotImplementedError, match="Correlated sampling"):
+        model.run()
+
+    invalid = Model(seed=1, nsim=5)
+    invalid.add_distribution("a", "normal", {})
+    invalid.add_distribution("b", "normal", {})
+    invalid.set_correlations(("a", "b"), [[1.0, 0.2]])
+    invalid.set_correlations(("a", "missing"), [[1.0, 0.2], [0.2, 1.0]])
+    invalid.set_correlations(("a", "constant"), [[1.0, 0.2], [0.2, 1.0]])
+    invalid.add_input("constant", 1)
+
+    report = invalid.validate()
+    messages = "\n".join(issue.message for issue in report.errors)
+    assert "dimensions" in messages
+    assert "unknown node 'missing'" in messages
+    assert "must be a distribution node" in messages
+
+
+def test_validation_warnings_for_unreachable_and_no_outputs():
+    model = Model(seed=1, nsim=5)
+    model.add_input("x", 1)
+    model.add_input("unused", 2)
+    model.add_output("out", lambda x: x, ("x",))
+
+    report = model.validate()
+    assert report.is_valid
+    warnings = {issue.code: issue for issue in report.warnings}
+    assert warnings["unreachable_node"].node == "unused"
+    assert warnings["unreachable_node"].severity == "warning"
+    assert model.run()["out"] == 1
+
+    no_outputs = Model(seed=1, nsim=5)
+    no_outputs.add_input("x", 1)
+    report = no_outputs.validate()
+    assert report.is_valid
+    assert any(issue.code == "no_outputs" for issue in report.warnings)
+
+
+def test_exception_hierarchy():
+    for error_type in (
+        ModelValidationError,
+        CycleError,
+        UnknownDistributionError,
+        InvalidParameterError,
+        SerializationError,
+    ):
+        assert issubclass(error_type, SkriskError)
+    assert issubclass(CycleError, ModelValidationError)
+    assert issubclass(UnknownDistributionError, ModelValidationError)
+    assert issubclass(InvalidParameterError, ModelValidationError)
 
 
 def test_operation_keyword_mapping_and_input_defaults():

@@ -1,7 +1,6 @@
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
-import seaborn as sns
 from numpy.random import default_rng
 from scipy.stats import skew, kurtosis
 
@@ -369,6 +368,14 @@ class RiskProject(nx.DiGraph):
             **kwargs
                 Miscellaneous arguments for the seaborn.histplot() function.
         """
+        try:
+            import seaborn as sns
+        except ImportError as exc:
+            raise ImportError(
+                "seaborn is required for plotting; install scikit-risk with the "
+                "'plot' extra (e.g. `pip install \"scikit-risk[plot]\"`)."
+            ) from exc
+
         temp_file_path = check_path(file_path)
         hist_png_filename = incremental_filename(node, temp_file_path)
         sns.set_style(self.plot_style)
@@ -389,6 +396,14 @@ class RiskProject(nx.DiGraph):
         """
         Generates a pie chart for a node.
         """
+        try:
+            import seaborn as sns
+        except ImportError as exc:
+            raise ImportError(
+                "seaborn is required for plotting; install scikit-risk with the "
+                "'plot' extra (e.g. `pip install \"scikit-risk[plot]\"`)."
+            ) from exc
+
         temp_file_path = check_path(file_path)
         hist_png_filename = incremental_filename(node, temp_file_path)
 

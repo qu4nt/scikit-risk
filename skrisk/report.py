@@ -1,5 +1,4 @@
 import os
-import snakemd
 
 from .utils import node_title
 
@@ -16,6 +15,14 @@ DEFAULT_PLOT_STYLE = "darkgrid"
 
 
 def skrisk_report(risk_project, file: str, skip: list, histogram_bins: int):
+    try:
+        import snakemd
+    except ImportError as exc:
+        raise ImportError(
+            "SnakeMD is required for report generation; install scikit-risk "
+            "with the 'report' extra (e.g. `pip install \"scikit-risk[report]\"`)."
+        ) from exc
+
     report = snakemd.new_doc(file)
     for node in risk_project.nodes():
         if node not in skip and risk_project.nodes[node]["node_type"] != "input":

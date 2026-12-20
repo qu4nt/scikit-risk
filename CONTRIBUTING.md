@@ -45,17 +45,21 @@ supported and development is pinned to Python 3.15 via `.python-version`.
    uv run python -c "import skrisk"
    ```
 
-Testing, linting and Zensical documentation tooling are being wired into the
-uv `dev` and `docs` dependency groups as part of the v0.2.0 foundation
-milestone. The standard commands are:
+The `dev` dependency group provides pytest, pytest-cov, ruff and pre-commit;
+Zensical documentation tooling will be added to the `docs` group with the
+documentation setup. The standard commands are:
 
 ```bash
-# Tests
+# Tests (with coverage report)
 uv run pytest
 
 # Lint and formatting checks
 uv run ruff check .
 uv run ruff format --check .
+
+# Install and run pre-commit hooks
+uv run pre-commit install
+uv run pre-commit run --all-files
 
 # Documentation preview and strict build (Zensical)
 uv run zensical serve
@@ -64,6 +68,24 @@ uv run zensical build --strict
 # Packaging
 uv build
 ```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and on pull requests.
+It uses the committed `uv.lock` with `--locked` installs and provides required
+checks for:
+
+- **Lint and format:** `uv lock --check`, `ruff check` and `ruff format --check`.
+- **Tests:** pytest on Python 3.11–3.15 (Ubuntu) plus a Windows smoke job.
+- **Build package:** builds sdist/wheel and verifies installing and importing the
+  wheel in a clean environment.
+- **Documentation (Zensical):** runs `uv run zensical build --strict` once
+  `zensical.toml`/`mkdocs.yml` and the docs group are configured.
+- **CI success:** aggregates the required jobs; require this check (or the
+  individual jobs) in GitHub branch protection for `main`.
+
+The Telegram notification workflow is separate and informational; it is not a
+required pull request check.
 
 Add dependencies with `uv add <package>` (runtime), `uv add --optional <extra>
 <package>` or `uv add --group dev <package>` (maintainer tooling), and commit

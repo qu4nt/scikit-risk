@@ -13,6 +13,8 @@ consulting workflows.
 ## Documentation
 
 - [API Reference](api.md) — Python API rendered from source docstrings.
+- [Guides: row-wise operations and ragged values](guides/rowwise-operations.md)
+  — when and how to use per-observation callables and deterministic row RNGs.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

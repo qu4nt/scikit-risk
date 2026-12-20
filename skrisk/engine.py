@@ -9,11 +9,17 @@ values are:
 - one-dimensional NumPy arrays for distribution nodes and array-valued
   operations/outputs, preserving float, integer, boolean and object dtypes.
 
-Operations must be vectorized and return either a scalar (when all inputs are
-scalar or to be broadcast over the chunk) or a one-dimensional array matching
-the chunk length. Multi-dimensional per-observation values and row-wise/ragged
-values are not supported until the row-wise operation work; results keep one
-top-level array per node.
+Vectorized operations receive chunk arrays and must return either a scalar
+(broadcast over the chunk when an input is array-valued) or a one-dimensional
+array matching the chunk length. Row-wise operations (``rowwise=True``) are
+invoked once per observation with scalar/per-observation dependency values;
+returning only scalars produces a numeric/boolean array, while returning any
+lists, arrays, dicts or other objects stores a one-dimensional object array of
+ragged/intermediate values. Downstream vectorized or row-wise nodes can consume
+those object values. Multi-dimensional rectangular per-observation arrays are
+not treated as separate dimensions; each observation remains one top-level
+array element. Row-wise callables may declare an ``rng`` parameter to receive a
+deterministic per-observation generator.
 """
 
 from __future__ import annotations
@@ -25,9 +31,15 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from .callables import call_callable, uses_injected_rng
 from .exceptions import InvalidParameterError, SimulationCancelled
 from .results import SimulationResult
-from .rng import RNG_SCHEME_VERSION, DistributionStream, validate_seed
+from .rng import (
+    RNG_SCHEME_VERSION,
+    DistributionStream,
+    RowRNGStream,
+    validate_seed,
+)
 
 if TYPE_CHECKING:
     from .model import Model
@@ -118,15 +130,48 @@ class SimulationRunner:
         return tuple(incoming)
 
     @staticmethod
-    def _call_operation(spec, values: Mapping[str, Any]) -> Any:
-        incoming = spec.incoming_nodes
-        if isinstance(incoming, Mapping):
-            kwargs = {
-                parameter: values[source] for parameter, source in incoming.items()
-            }
-            return spec.operation(**kwargs)
-        dependencies = incoming or ()
-        return spec.operation(*(values[source] for source in dependencies))
+    def _call_operation(
+        spec,
+        values: Mapping[str, Any],
+        *,
+        rowwise: bool = False,
+        rng: Any = None,
+    ) -> Any:
+        return call_callable(
+            spec.operation,
+            spec.incoming_nodes,
+            values,
+            rowwise=rowwise,
+            rng=rng,
+        )
+
+    @staticmethod
+    def _store_chunk(
+        arrays: dict[str, np.ndarray],
+        name: str,
+        start: int,
+        stop: int,
+        chunk: np.ndarray,
+        nsim: int,
+    ) -> np.ndarray:
+        existing = arrays.get(name)
+        if existing is None:
+            arrays[name] = np.empty(nsim, dtype=chunk.dtype)
+        elif existing.dtype != chunk.dtype:
+            try:
+                promoted = np.result_type(existing.dtype, chunk.dtype)
+            except TypeError:
+                promoted = np.dtype(object)
+            if promoted != existing.dtype:
+                replacement = np.empty(nsim, dtype=promoted)
+                replacement[:start] = existing[:start]
+                arrays[name] = replacement
+        arrays[name][start:stop] = chunk
+        return arrays[name]
+
+    @staticmethod
+    def _is_scalar_value(value: Any) -> bool:
+        return value is None or isinstance(value, np.generic) or np.isscalar(value)
 
     def _effective_chunk_size(self, nsim: int, node_count: int) -> int:
         requested = nsim if self.chunk_size is None else self.chunk_size
@@ -149,6 +194,8 @@ class SimulationRunner:
                 info["parameters"] = copy.deepcopy(spec.parameters)
             if spec.incoming_nodes is not None:
                 info["incoming_nodes"] = copy.deepcopy(spec.incoming_nodes)
+            if spec.node_type in {"operation", "output"}:
+                info["rowwise"] = spec.rowwise
             metadata[name] = info
         return metadata
 
@@ -187,9 +234,12 @@ class SimulationRunner:
             spec = nodes[name]
             if spec.node_type == "distribution":
                 array_valued.add(name)
-            elif spec.node_type in {"operation", "output"} and any(
-                dependency in array_valued
-                for dependency in self._dependency_names(spec)
+            elif spec.node_type in {"operation", "output"} and (
+                spec.rowwise is True
+                or any(
+                    dependency in array_valued
+                    for dependency in self._dependency_names(spec)
+                )
             ):
                 array_valued.add(name)
 
@@ -199,7 +249,9 @@ class SimulationRunner:
             if spec.node_type == "input":
                 scalar_values[name] = copy.deepcopy(spec.value)
             elif spec.node_type in {"operation", "output"} and name not in array_valued:
-                result = np.asarray(self._call_operation(spec, scalar_values))
+                result = np.asarray(
+                    self._call_operation(spec, scalar_values, rowwise=False)
+                )
                 if result.ndim != 0:
                     raise ValueError(
                         f"Node {name!r} has only scalar inputs and must return "
@@ -234,6 +286,21 @@ class SimulationRunner:
             for name, spec in nodes.items()
             if spec.node_type == "distribution"
         }
+        rowwise_nodes = [
+            name
+            for name in order
+            if nodes[name].node_type in {"operation", "output"}
+            and nodes[name].rowwise is True
+        ]
+        row_rng_streams = {
+            name: RowRNGStream(effective_seed, name)
+            for name in rowwise_nodes
+            if uses_injected_rng(
+                nodes[name].operation,
+                nodes[name].incoming_nodes,
+                rowwise=True,
+            )
+        }
         arrays: dict[str, np.ndarray] = {}
         for chunk_index, start in enumerate(
             range(0, effective_nsim, effective_chunk_size)
@@ -252,8 +319,43 @@ class SimulationRunner:
                         raise InvalidParameterError(
                             f"Invalid parameters for distribution node {name!r}: {exc}"
                         ) from exc
+                elif spec.rowwise is True:
+                    dependencies = self._dependency_names(spec)
+                    row_outputs = []
+                    for offset in range(chunk_length):
+                        row_values: dict[str, Any] = {}
+                        for dependency in dependencies:
+                            if dependency in array_valued:
+                                row_values[dependency] = chunk_values[dependency][
+                                    offset
+                                ]
+                            else:
+                                row_values[dependency] = scalar_values[dependency]
+                        rng = None
+                        if name in row_rng_streams:
+                            rng = row_rng_streams[name].rng(start + offset)
+                        row_outputs.append(
+                            self._call_operation(
+                                spec,
+                                row_values,
+                                rowwise=True,
+                                rng=rng,
+                            )
+                        )
+                    if all(self._is_scalar_value(value) for value in row_outputs):
+                        chunk = np.asarray(row_outputs)
+                        if chunk.ndim != 1 or chunk.shape != (chunk_length,):
+                            chunk = np.empty(chunk_length, dtype=object)
+                            for index, value in enumerate(row_outputs):
+                                chunk[index] = value
+                    else:
+                        chunk = np.empty(chunk_length, dtype=object)
+                        for index, value in enumerate(row_outputs):
+                            chunk[index] = value
                 else:
-                    chunk = np.asarray(self._call_operation(spec, chunk_values))
+                    chunk = np.asarray(
+                        self._call_operation(spec, chunk_values, rowwise=False)
+                    )
                     if chunk.ndim == 0:
                         chunk = np.full(
                             chunk_length,
@@ -266,9 +368,14 @@ class SimulationRunner:
                             "expected a scalar or a 1-D array of length "
                             f"{chunk_length}."
                         )
-                if name not in arrays:
-                    arrays[name] = np.empty(effective_nsim, dtype=chunk.dtype)
-                arrays[name][start:stop] = chunk
+                self._store_chunk(
+                    arrays,
+                    name,
+                    start,
+                    stop,
+                    chunk,
+                    effective_nsim,
+                )
                 chunk_values[name] = chunk
 
             if self.progress is not None:

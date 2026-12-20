@@ -24,10 +24,12 @@ __all__ = [
     "RNG_SCHEME_VERSION",
     "STREAM_BLOCK_SIZE",
     "DistributionStream",
+    "RowRNGStream",
     "node_rng",
     "node_seed_hex",
     "node_seed_sequence",
     "node_seed_words",
+    "observation_rng",
     "sample_distribution",
     "seed_fingerprint",
     "validate_seed",
@@ -39,6 +41,7 @@ _HASH_DOMAIN = b"scikit-risk/rng"
 _SEED_PREFIX = b"\x00seed\x00"
 _NODE_PREFIX = b"\x00node\x00"
 _BLOCK_PREFIX = b"\x00block\x00"
+_ROW_PREFIX = b"\x00row\x00"
 
 
 def _seed_material(seed: Any) -> bytes:
@@ -277,6 +280,88 @@ class DistributionStream:
         if len(pieces) == 1:
             return np.array(pieces[0], copy=True)
         return np.concatenate(pieces)
+
+
+def _rng_from_node_words(
+    words: list[int],
+    prefix: bytes,
+    index: int,
+) -> np.random.Generator:
+    digest = hashlib.blake2b(digest_size=32)
+    digest.update(_HASH_DOMAIN)
+    digest.update(RNG_SCHEME_VERSION.encode("ascii"))
+    digest.update(b"\x00words\x00")
+    for word in words:
+        digest.update(word.to_bytes(4, "little"))
+    digest.update(prefix)
+    digest.update(str(int(index)).encode("ascii"))
+    raw = digest.digest()
+    derived_words = [
+        int.from_bytes(raw[offset : offset + 4], "little")
+        for offset in range(0, len(raw), 4)
+    ]
+    return np.random.default_rng(np.random.SeedSequence(derived_words))
+
+
+class RowRNGStream:
+    """Deterministic per-observation RNG generator for a row-wise node.
+
+    Each observation index receives an independent generator derived from the
+    node stream and the absolute observation index, so row-wise stochastic
+    callables remain reproducible across runs, chunk sizes and simulation
+    lengths without sharing mutable RNG state.
+
+    Parameters
+    ----------
+    seed : int, str, bytes or numpy.random.SeedSequence
+        Model seed.
+    node_name : str
+        Stable node identifier.
+    """
+
+    def __init__(self, seed: Any, node_name: str) -> None:
+        self.node_name = node_name
+        self._words = node_seed_words(seed, node_name)
+
+    def rng(self, observation_index: int) -> np.random.Generator:
+        """Return the deterministic generator for ``observation_index``."""
+        if (
+            not isinstance(observation_index, numbers.Integral)
+            or isinstance(observation_index, bool)
+            or observation_index < 0
+        ):
+            raise InvalidParameterError(
+                "observation_index must be a non-negative integer."
+            )
+        return _rng_from_node_words(
+            self._words,
+            _ROW_PREFIX,
+            int(observation_index),
+        )
+
+
+def observation_rng(
+    seed: Any,
+    node_name: str,
+    observation_index: int,
+) -> np.random.Generator:
+    """Return a deterministic per-observation generator for a node.
+
+    Parameters
+    ----------
+    seed : int, str, bytes or numpy.random.SeedSequence
+        Model seed.
+    node_name : str
+        Stable node identifier.
+    observation_index : int
+        Zero-based absolute observation index.
+
+    Returns
+    -------
+    numpy.random.Generator
+        Generator for the requested node observation.
+    """
+    return RowRNGStream(seed, node_name).rng(observation_index)
 
 
 def sample_distribution(

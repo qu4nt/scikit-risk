@@ -90,6 +90,11 @@ Randomness is organized as explicit, deterministic streams:
   seed. `Model.export_rng_info()` exports the scheme version, seed, fingerprint,
   `nsim` and per-distribution-node seed words/hex; `Model.replay(info_or_result)`
   re-runs the model from that exported description or a previous result.
+- Row-wise callables (`rowwise=True`) that declare an `rng` parameter receive a
+  deterministic per-observation generator (`RowRNGStream` / `observation_rng`)
+  derived from the node seed words and the absolute observation index. This
+  keeps row-wise stochastic calls reproducible across chunk sizes, cancellation
+  and increasing `nsim` prefixes without sharing mutable RNG state.
 - Renaming a node changes its stream identity; editing an unrelated node does
   not. `Model.run(chunk_size=..., progress=..., memory_limit_bytes=...)` uses
   `SimulationRunner` to evaluate chunks with identical values to an unchunked

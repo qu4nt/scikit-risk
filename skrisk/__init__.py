@@ -13,10 +13,12 @@ from .model import Model
 from .results import SimulationResult
 from .rng import (
     RNG_SCHEME_VERSION,
+    RowRNGStream,
     node_rng,
     node_seed_hex,
     node_seed_sequence,
     node_seed_words,
+    observation_rng,
     seed_fingerprint,
 )
 from .validation import ValidationIssue, ValidationReport
@@ -29,6 +31,7 @@ __all__ = [
     "ProgressEvent",
     "RNG_SCHEME_VERSION",
     "RiskProject",
+    "RowRNGStream",
     "SerializationError",
     "SimulationCancelled",
     "SimulationResult",
@@ -41,5 +44,6 @@ __all__ = [
     "node_seed_hex",
     "node_seed_sequence",
     "node_seed_words",
+    "observation_rng",
     "seed_fingerprint",
 ]

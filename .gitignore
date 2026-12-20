@@ -117,8 +117,9 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
+# Documentation site output (Zensical/MkDocs)
+/site/
+.zensical/
 
 # mypy
 .mypy_cache/
@@ -131,3 +132,21 @@ dmypy.json
 # VSCode
 
 .vscode
+
+# Linting / type-checking caches
+.ruff_cache/
+
+# Quarto render caches and generated outputs
+.quarto/
+_freeze/
+*.quarto_ipynb
+_site/
+_book/
+
+# NiceGUI local storage and user state
+.nicegui/
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+.idea/

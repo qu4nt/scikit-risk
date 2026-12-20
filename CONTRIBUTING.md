@@ -1,4 +1,27 @@
 
+# Local development commands (uv)
+
+This project uses [uv](https://docs.astral.sh/uv/) for environments, locking and tooling.
+Testing, linting, coverage and pre-commit tooling live in the `dev` dependency group.
+
+From the repository root:
+
+```bash
+# Create/update the environment from the committed lockfile
+uv sync --locked
+
+# Tests (with coverage report)
+uv run pytest
+
+# Lint and formatting checks
+uv run ruff check .
+uv run ruff format --check .
+
+# Install and run pre-commit hooks
+uv run pre-commit install
+uv run pre-commit run --all-files
+```
+
 **AJUSTAR TEXTO SEGUN PLANTILLA DE scikit-bio**
 
 

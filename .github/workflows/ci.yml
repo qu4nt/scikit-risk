@@ -119,14 +119,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: ${{ env.UV_VERSION }}
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-          python-version: ${{ env.PYTHON_VERSION }}
-
       - name: Detect Zensical configuration
         id: zensical
         shell: bash
@@ -137,6 +129,16 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=Documentation build skipped::Zensical is not configured yet (P0-07)."
           fi
+
+      - name: Set up uv
+        if: steps.zensical.outputs.configured == 'true'
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+          python-version: ${{ env.PYTHON_VERSION }}
+          ignore-nothing-to-cache: true
 
       - name: Build documentation
         if: steps.zensical.outputs.configured == 'true'

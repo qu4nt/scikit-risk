@@ -32,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Poisson, NegativeBinomial, Geometric, DiscreteValues, Categorical, Empirical,
   Histogram) with probability-vector validation/normalization warnings,
   dtype-preserving sampling and serialization.
+- Distribution fitting and goodness-of-fit diagnostics (`skrisk.fit`) with
+  MLE/method-of-moments fitting for supported built-ins, AIC/BIC/log-likelihood
+  ranking, KS, Anderson-Darling (deterministic Monte Carlo p-values) and
+  chi-square diagnostics, parameter standard errors, structured
+  `FitResult`/`FitResults` objects and invalid-data validation.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

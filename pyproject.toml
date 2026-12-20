@@ -1,3 +1,66 @@
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "scikit-risk"
+version = "0.1.0"
+description = "A Python library for Monte Carlo probabilistic modeling and risk analysis"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "BSD-3-Clause"
+authors = [
+    { name = "qu4nt", email = "team@qu4nt.com" },
+]
+keywords = [
+    "monte-carlo",
+    "probability",
+    "risk-analysis",
+    "simulation",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Office/Business",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "matplotlib",
+    "networkx",
+    "numpy",
+    "pandas",
+    "scipy",
+]
+
+[project.optional-dependencies]
+plot = ["seaborn"]
+report = ["SnakeMD", "seaborn"]
+jupyter = ["jupyterlab"]
+ui = []
+
+[project.urls]
+Homepage = "https://github.com/qu4nt/scikit-risk"
+Source = "https://github.com/qu4nt/scikit-risk"
+Issues = "https://github.com/qu4nt/scikit-risk/issues"
+Funding = "https://python.org/psf/"
+
+[dependency-groups]
+# Populated by follow-up roadmap issues (P0-03 for dev, P0-07 for docs).
+dev = []
+docs = []
+
+[tool.setuptools.packages.find]
+include = ["skrisk*"]

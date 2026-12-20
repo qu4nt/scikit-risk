@@ -1,0 +1,36 @@
+name: Task or maintenance
+description: Track engineering, documentation, testing or release work
+title: "[Task]: "
+labels: []
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why is this work needed? Link related issues, ADRs or roadmap plan IDs if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and acceptance criteria
+      description: What should be done, and how will we know it is complete?
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and risks
+      description: Blocking issues, decisions or risks to be aware of.
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional notes
+      description: Links, commands or references.
+    validations:
+      required: false

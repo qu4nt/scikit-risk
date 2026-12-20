@@ -1,11 +1,27 @@
-Please complete the following checklist:
+## Summary
 
-* [ ] I have read the guidelines in [CONTRIBUTING.md](https://github.com/qu4nt/scikit-risk/blob/main/CONTRIBUTING.md).
+<!-- Briefly describe what this pull request changes and why. -->
 
-* [ ] I have documented all public-facing changes in [CHANGELOG.md](https://github.com/qu4nt/scikit-risk/blob/main/CHANGELOG.md).
+## Related issues
 
-* [ ] **This pull request includes code, documentation, or other content derived from external source(s).** If this is the case, ensure the external source's license is compatible with scikit-bio's [license](https://github.com/biocore/scikit-bio/blob/master/COPYING.txt). Include the license in the `licenses` directory and add a comment in the code giving proper attribution. Ensure any other requirements set forth by the license and/or author are satisfied. **It is your responsibility to disclose code, documentation, or other content derived from external source(s).** If you have questions about whether something can be included in the project or how to give proper attribution, include those questions in your pull request and a reviewer will assist you.
+<!-- e.g. Closes #123 or Refs #456 -->
 
-* [ ] **This pull request does not include code, documentation, or other content derived from external source(s).**
+## Type of change
 
-**Note:** [REVIEWING.md](https://github.com/qu4nt/scikit-risk/blob/main/REVIEWING.md) may also be helpful to see some of the things code reviewers will be verifying when reviewing your pull request.
+- [ ] Bug fix
+- [ ] New feature / enhancement
+- [ ] Documentation / examples
+- [ ] Refactor / maintenance
+- [ ] Breaking change (describe migration below)
+
+## Checklist
+
+- [ ] I have read [CONTRIBUTING.md](CONTRIBUTING.md) and agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- [ ] Tests have been added or updated (or are not applicable and explained above).
+- [ ] Public-facing changes are documented in [CHANGELOG.md](CHANGELOG.md) under `## [Unreleased]`.
+- [ ] Docstrings and user documentation are updated when behavior/API changes.
+- [ ] CI passes locally/remotely (`uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .` when configured).
+- [ ] **External content:** this PR includes code/documentation derived from external sources whose license is compatible with [BSD-3-Clause](LICENSE), with proper attribution and license notice included. **OR** this PR includes no external content.
+- [ ] No secrets, local environments, caches or generated artifacts are included.
+
+**Note:** Reviewers check changes against [REVIEWING.md](REVIEWING.md).

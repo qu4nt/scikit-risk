@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deterministic per-node `SeedSequence` RNG streams derived from the model seed
   and node name, chunk/prefix-invariant block sampling, seed inspection/export
   helpers and `Model.replay()`, documented in ADR-0002.
+- Chunked vectorized `SimulationRunner` with chunk-size-invariant results,
+  `ProgressEvent` callbacks and cancellation, optional `memory_limit_bytes`
+  chunk sizing, and per-node metadata/run configuration stored on
+  `SimulationResult`.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

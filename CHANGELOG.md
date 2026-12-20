@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Architecture Decision Records (ADRs) for v2 architecture, deterministic RNG,
+  model format/expressions, API/deprecation policy, docs/reporting toolchain
+  and development tooling.
 - Project documentation, community files, license, security policy, citation
   metadata, and GitHub issue and pull request templates.
 - Roadmap planning kit with milestones, labels and issue definitions.

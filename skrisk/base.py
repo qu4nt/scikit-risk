@@ -1,11 +1,20 @@
-import matplotlib.pyplot as plt
+import tempfile
+
 import networkx as nx
 import numpy as np
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 from numpy.random import default_rng
 from scipy.stats import kurtosis, skew
 
 from .report import DEFAULT_PLOT_PALETTE, DEFAULT_PLOT_STYLE, skrisk_report
 from .utils import check_path, generate_repeats, incremental_filename
+
+
+def _plot_output_directory(file_path) -> str:
+    if file_path is None:
+        return tempfile.mkdtemp(prefix="skrisk-")
+    return check_path(file_path)
 
 
 class RiskProject(nx.DiGraph):
@@ -24,6 +33,7 @@ class RiskProject(nx.DiGraph):
         self.nsim = nsim
         self.plot_palette = DEFAULT_PLOT_PALETTE
         self.plot_style = DEFAULT_PLOT_STYLE
+        self.last_generated_graphic = ""
 
     @property
     def seed(self):
@@ -311,46 +321,41 @@ class RiskProject(nx.DiGraph):
         self.nodes[node]["stats"] = stats
         return stats
 
-    def print_stats(self, node: str):
+    def print_stats(self, node: str, include=None):
         """
         Prints the stats attribute of a node inside a table.
 
         Parameters
             node
                 Name of the node whose stats will be printed.
+            include
+                Optional iterable of statistic names to print. Prints all
+                available statistics when omitted.
         """
-        longesti = 0
-        longestj = 0
-        for i, j in self.nodes[node]["stats"].items():
-            if len(i) > longesti:
-                longesti = len(i)
-            if len(str(j)) > longestj:
-                longestj = len(str(j))
+        stats = self.nodes[node].get("stats")
+        if stats is None:
+            raise ValueError(
+                f"Statistics for node {node!r} have not been generated; "
+                "call generate_stats() first."
+            )
+        selected = (
+            list(stats.items())
+            if include is None
+            else [(name, stats[name]) for name in include]
+        )
+        longesti = max((len(str(name)) for name, _ in selected), default=0)
+        longestj = max((len(str(value)) for _, value in selected), default=0)
         fullwidth = longesti + longestj + 3
         print(("Stats for " + node).center(fullwidth))
         print("-" * fullwidth)
-        # Known bug tracked by P0-05: `include` is undefined and uses `!= None`.
-        if include != None:  # noqa: E711, F821
-            for i in include:  # noqa: F821
-                print(
-                    str(i).ljust(longesti)
-                    + " # "
-                    + str(self.nodes[node]["stats"][i]).rjust(longestj)
-                )
-        else:
-            for i, j in self.nodes[node]["stats"].items():
-                print(str(i).ljust(longesti) + " # " + str(j).rjust(longestj))
-        return
-
-    last_generated_graphic = (
-        ""  # Variable where the location of the last generated graph is stored
-    )
+        for name, value in selected:
+            print(str(name).ljust(longesti) + " # " + str(value).rjust(longestj))
 
     def generate_histogram(
         self,
         node,
         title: str = "",
-        file_path="/tmp/skrisk/",
+        file_path=None,
         **kwargs,
     ):
         """
@@ -362,7 +367,8 @@ class RiskProject(nx.DiGraph):
             title
                 Title for the histogram.
             file_path
-                Path where the histogram will be generated.
+                Directory where the histogram will be generated. When omitted,
+                a new temporary directory is created.
             **kwargs
                 Miscellaneous arguments for the seaborn.histplot() function.
         """
@@ -374,25 +380,41 @@ class RiskProject(nx.DiGraph):
                 "'plot' extra (e.g. `pip install \"scikit-risk[plot]\"`)."
             ) from exc
 
-        temp_file_path = check_path(file_path)
-        hist_png_filename = incremental_filename(node, temp_file_path)
-        sns.set_style(self.plot_style)
-        sns.set_palette(self.plot_palette)
-        sns.histplot(self.nodes[node]["value"], **kwargs).set(title=title)
-        plt.savefig(hist_png_filename)
+        output_dir = _plot_output_directory(file_path)
+        hist_png_filename = incremental_filename(node, output_dir)
+        palette = sns.color_palette(self.plot_palette)
+        kwargs.setdefault("color", palette[0])
+
+        figure = Figure()
+        FigureCanvasAgg(figure)
+        axes = figure.add_subplot(111)
+        with sns.axes_style(self.plot_style):
+            sns.histplot(self.nodes[node]["value"], ax=axes, **kwargs)
+        axes.set_title(title)
+        figure.savefig(hist_png_filename)
         self.last_generated_graphic = hist_png_filename
         print(f"Plot saved in file: {hist_png_filename}")
-        plt.figure()
 
     def generate_piechart(
         self,
         node,
         title: str = "",
-        file_path="/tmp/skrisk/",
+        file_path=None,
         **kwargs,
     ):
         """
         Generates a pie chart for a node.
+
+        Parameters:
+            node
+                Node for which the pie chart will be generated.
+            title
+                Title for the pie chart.
+            file_path
+                Directory where the chart will be generated. When omitted,
+                a new temporary directory is created.
+            **kwargs
+                Miscellaneous arguments passed to matplotlib's pie().
         """
         try:
             import seaborn as sns
@@ -402,37 +424,50 @@ class RiskProject(nx.DiGraph):
                 "'plot' extra (e.g. `pip install \"scikit-risk[plot]\"`)."
             ) from exc
 
-        temp_file_path = check_path(file_path)
-        hist_png_filename = incremental_filename(node, temp_file_path)
-
-        sns.set_style(self.plot_style)
-        sns.set_palette(self.plot_palette)
+        output_dir = _plot_output_directory(file_path)
+        hist_png_filename = incremental_filename(node, output_dir)
         palette = sns.color_palette(self.plot_palette)
-
         data, keys = generate_repeats(self.nodes[node]["value"])
 
-        plt.title(title)
-        plt.pie(data, labels=keys, colors=palette, autopct="%.0f%%", **kwargs)
-        plt.savefig(hist_png_filename)
+        figure = Figure()
+        FigureCanvasAgg(figure)
+        axes = figure.add_subplot(111)
+        axes.pie(data, labels=keys, colors=palette, autopct="%.0f%%", **kwargs)
+        axes.set_title(title)
+        figure.savefig(hist_png_filename)
         self.last_generated_graphic = hist_png_filename
         print(f"Plot saved in file: {hist_png_filename}")
 
-        plt.figure()
-
-    def generate_report(self, file, skip=[], histogram_bins=10):
+    def generate_report(self, file, skip=None, histogram_bins=10, markdown_dir=None):
         """
-        Generates a Markdown report for the current network. Automatically appends the contents of markdown files with the same name as any of the network's nodes if there are any.
+        Generates a Markdown report for the current network. Automatically
+        appends the contents of markdown files with the same name as any of the
+        network's nodes if they exist.
+
+        All generated files (report and plots) are written inside the directory
+        of ``file``. No artifacts are written to the current working directory
+        unless the report path itself points there.
 
         Parameters:
             file
-                Name of the .md file to be generated.
+                Path of the .md file to be generated (with or without the .md
+                extension).
             skip
-                A tuple with the names of the nodes generate_report will skip.
+                Node name or iterable of node names to skip.
             histogram_bins
                 Number of bins in histograms.
+            markdown_dir
+                Optional directory to search for ``<node>.md`` description
+                files. Defaults to the report output directory.
         """
 
-        return skrisk_report(self, file, skip, histogram_bins)
+        return skrisk_report(
+            self,
+            file,
+            skip,
+            histogram_bins,
+            markdown_dir=markdown_dir,
+        )
 
     def run(self):
         pass

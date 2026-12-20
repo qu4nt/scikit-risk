@@ -9,7 +9,8 @@ Open questions / maintainer confirmations:
 - Resolved for P1-03: deterministic chunk/prefix invariance is implemented with
   fixed-size stream blocks (1024 observations); each block has its own
   generator derived from the node stream and absolute block index (see
-  Implementation below). Full engine-level chunking/progress remains P1-04.
+  Implementation below). P1-04 implements the chunked vectorized runner,
+  progress events and cancellation using the same stream blocks.
 - Resolved for the Python API: seeds may be integers, strings, bytes or
   `numpy.random.SeedSequence`; the serialized model-file representation is
   still to be fixed in P3-01.
@@ -90,9 +91,10 @@ Randomness is organized as explicit, deterministic streams:
   `nsim` and per-distribution-node seed words/hex; `Model.replay(info_or_result)`
   re-runs the model from that exported description or a previous result.
 - Renaming a node changes its stream identity; editing an unrelated node does
-  not. `chunk_size` on `Model.run()` is validated and results are invariant to
-  it; full engine chunking and progress callbacks are implemented in P1-04 on
-  top of this stream layout.
+  not. `Model.run(chunk_size=..., progress=..., memory_limit_bytes=...)` uses
+  `SimulationRunner` to evaluate chunks with identical values to an unchunked
+  run; `DistributionStream` slices the fixed blocks for any chunk boundaries,
+  and progress events/cancellation never affect numerical results.
 
 ## Consequences
 

@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from .callables import callable_argument_error
 from .engine import SimulationRunner
 from .exceptions import CycleError, InvalidParameterError, ModelValidationError
 from .results import SimulationResult
@@ -150,6 +151,7 @@ class _NodeSpec:
     parameters: dict[str, Any] = field(default_factory=dict)
     operation: Callable[..., Any] | None = None
     incoming_nodes: tuple[str, ...] | dict[str, str] | None = None
+    rowwise: bool = False
 
 
 class Model:
@@ -312,6 +314,7 @@ class Model:
         operation: Callable[..., Any],
         incoming_nodes: Sequence[str] | Mapping[str, str] | str,
         description: str = "",
+        rowwise: bool = False,
     ) -> None:
         """Add a formula/operation node.
 
@@ -320,14 +323,20 @@ class Model:
         name : str
             Unique node name.
         operation : callable
-            Callable evaluated with predecessor values. If ``incoming_nodes``
-            is a sequence the values are passed positionally; if it is a
-            mapping they are passed as keyword arguments using its keys.
+            Callable evaluated with predecessor values. Vectorized callables
+            receive arrays for the current chunk and must return a scalar or a
+            1-D array matching the chunk. Row-wise callables (``rowwise=True``)
+            are invoked once per observation with scalar or per-observation
+            predecessor values and may return arbitrary objects/ragged values.
         incoming_nodes : sequence, mapping or str
             Names of predecessor nodes, or a mapping from parameter names to
             predecessor node names.
         description : str, optional
             Human-readable description of the node.
+        rowwise : bool, default False
+            Invoke ``operation`` once per observation. A row-wise callable may
+            declare a keyword-capable ``rng`` parameter to receive a
+            deterministic per-observation ``numpy.random.Generator``.
         """
         self._add_node(
             _NodeSpec(
@@ -336,6 +345,7 @@ class Model:
                 description=description,
                 operation=operation,
                 incoming_nodes=self._normalize_incoming(incoming_nodes),
+                rowwise=rowwise,
             )
         )
 
@@ -345,6 +355,7 @@ class Model:
         operation: Callable[..., Any],
         incoming_nodes: Sequence[str] | Mapping[str, str] | str,
         description: str = "",
+        rowwise: bool = False,
     ) -> None:
         """Add a terminal output node.
 
@@ -354,11 +365,16 @@ class Model:
             Unique node name.
         operation : callable
             Callable evaluated with predecessor values to produce the output.
+            Supports vectorized and ``rowwise=True`` semantics like
+            :meth:`add_operation`.
         incoming_nodes : sequence, mapping or str
             Names of predecessor nodes, or a mapping from parameter names to
             predecessor node names.
         description : str, optional
             Human-readable description of the node.
+        rowwise : bool, default False
+            Invoke ``operation`` once per observation; supports an injected
+            deterministic ``rng`` parameter as in :meth:`add_operation`.
         """
         self._add_node(
             _NodeSpec(
@@ -367,6 +383,7 @@ class Model:
                 description=description,
                 operation=operation,
                 incoming_nodes=self._normalize_incoming(incoming_nodes),
+                rowwise=rowwise,
             )
         )
 
@@ -460,6 +477,12 @@ class Model:
         spec: _NodeSpec,
         report: ValidationReport,
     ) -> None:
+        if not isinstance(spec.rowwise, bool):
+            report.add_error(
+                "invalid_parameter",
+                f"Node {name!r} rowwise must be a boolean.",
+                node=name,
+            )
         if not callable(spec.operation):
             report.add_error(
                 "invalid_operation",
@@ -467,7 +490,6 @@ class Model:
                 node=name,
             )
             return
-        incoming = spec.incoming_nodes
         dependencies = self._dependency_names(spec)
         for dependency in dependencies:
             if dependency not in self._nodes:
@@ -483,20 +505,15 @@ class Model:
                     f"node {name!r}.",
                     node=name,
                 )
-        try:
-            signature = inspect.signature(spec.operation)
-        except (TypeError, ValueError):
-            return
-        sentinel = object()
-        try:
-            if isinstance(incoming, Mapping):
-                signature.bind(**{key: sentinel for key in incoming})
-            else:
-                signature.bind(*([sentinel] * len(dependencies)))
-        except TypeError as exc:
+        error = callable_argument_error(
+            spec.operation,
+            spec.incoming_nodes,
+            rowwise=spec.rowwise is True,
+        )
+        if error:
             report.add_error(
                 "invalid_parameter",
-                f"Node {name!r} operation signature mismatch: {exc}.",
+                f"Node {name!r} operation signature mismatch: {error}.",
                 node=name,
             )
 

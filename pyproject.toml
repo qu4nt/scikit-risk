@@ -58,9 +58,38 @@ Issues = "https://github.com/qu4nt/scikit-risk/issues"
 Funding = "https://python.org/psf/"
 
 [dependency-groups]
-# Populated by follow-up roadmap issues (P0-03 for dev, P0-07 for docs).
-dev = []
+dev = [
+    "pre-commit",
+    "pytest",
+    "pytest-cov",
+    "ruff",
+]
+# Populated by the documentation milestone (P0-07).
 docs = []
 
 [tool.setuptools.packages.find]
 include = ["skrisk*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+src = ["skrisk", "tests", "examples"]
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"skrisk/__init__.py" = ["F403"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov=skrisk --cov-report=term-missing"
+
+[tool.coverage.run]
+branch = true
+source = ["skrisk"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

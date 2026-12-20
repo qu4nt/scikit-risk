@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - v2 `Model` API with topological single-pass evaluation, cycle/dependency
   validation, deterministic repeated runs, `SimulationResult` and a quickstart
   example (`examples/model_quickstart.py`).
+- Deterministic per-node `SeedSequence` RNG streams derived from the model seed
+  and node name, chunk/prefix-invariant block sampling, seed inspection/export
+  helpers and `Model.replay()`, documented in ADR-0002.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

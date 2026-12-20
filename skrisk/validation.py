@@ -1,0 +1,145 @@
+"""Structured model validation reports."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .exceptions import (
+    CycleError,
+    InvalidParameterError,
+    ModelValidationError,
+    UnknownDistributionError,
+)
+
+__all__ = ["ValidationIssue", "ValidationReport"]
+
+_CODE_EXCEPTIONS: dict[str, type[ModelValidationError]] = {
+    "cycle": CycleError,
+    "invalid_parameter": InvalidParameterError,
+    "unknown_distribution": UnknownDistributionError,
+}
+
+
+@dataclass(frozen=True)
+class ValidationIssue:
+    """A single validation error or warning.
+
+    Attributes
+    ----------
+    code : str
+        Machine-readable issue category (for example ``"cycle"`` or
+        ``"invalid_parameter"``).
+    message : str
+        Actionable human-readable description including node context.
+    node : str or None
+        Name of the node related to the issue, when applicable.
+    severity : {"error", "warning"}
+        Severity of the issue.
+    """
+
+    code: str
+    message: str
+    node: str | None = None
+    severity: str = "error"
+
+    def __str__(self) -> str:
+        return self.message
+
+
+class ValidationReport:
+    """Collected errors and warnings from :meth:`skrisk.model.Model.validate`.
+
+    Attributes
+    ----------
+    errors : list of ValidationIssue
+        Validation errors that prevent simulation.
+    warnings : list of ValidationIssue
+        Non-blocking validation warnings.
+    """
+
+    def __init__(self) -> None:
+        self.errors: list[ValidationIssue] = []
+        self.warnings: list[ValidationIssue] = []
+
+    @property
+    def is_valid(self) -> bool:
+        """Whether the report contains no errors."""
+        return not self.errors
+
+    @property
+    def has_errors(self) -> bool:
+        """Whether any errors were collected."""
+        return bool(self.errors)
+
+    def __bool__(self) -> bool:
+        return self.is_valid
+
+    def add_error(
+        self,
+        code: str,
+        message: str,
+        *,
+        node: str | None = None,
+    ) -> ValidationIssue:
+        """Add an error issue and return it."""
+        issue = ValidationIssue(
+            code=code,
+            message=message,
+            node=node,
+            severity="error",
+        )
+        self.errors.append(issue)
+        return issue
+
+    def add_warning(
+        self,
+        code: str,
+        message: str,
+        *,
+        node: str | None = None,
+    ) -> ValidationIssue:
+        """Add a warning issue and return it."""
+        issue = ValidationIssue(
+            code=code,
+            message=message,
+            node=node,
+            severity="warning",
+        )
+        self.warnings.append(issue)
+        return issue
+
+    def to_exception(self) -> ModelValidationError | None:
+        """Build the most specific exception for the collected errors.
+
+        Returns ``None`` when there are no errors. A single error category maps
+        to a specific exception class (``CycleError``,
+        ``UnknownDistributionError`` or ``InvalidParameterError``); mixed errors
+        produce a ``ModelValidationError`` containing all messages.
+        """
+        if not self.errors:
+            return None
+        exception_classes = {
+            _CODE_EXCEPTIONS.get(issue.code, ModelValidationError)
+            for issue in self.errors
+        }
+        exception_class = (
+            next(iter(exception_classes))
+            if len(exception_classes) == 1
+            else ModelValidationError
+        )
+        message = "\n".join(str(issue) for issue in self.errors)
+        exception = exception_class(message)
+        exception.report = self
+        return exception
+
+    def raise_for_errors(self) -> None:
+        """Raise the collected validation exception, if any."""
+        exception = self.to_exception()
+        if exception is not None:
+            raise exception
+
+    def __repr__(self) -> str:
+        return (
+            f"ValidationReport(errors={len(self.errors)}, "
+            f"warnings={len(self.warnings)})"
+        )

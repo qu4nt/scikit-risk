@@ -69,7 +69,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install locked dependencies
-        run: uv sync --locked
+        run: uv sync --locked --extra plot --extra report
 
       - name: Run tests
         run: uv run pytest

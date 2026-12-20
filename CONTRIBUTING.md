@@ -23,6 +23,19 @@ privately as described in [SECURITY.md](SECURITY.md), not in public issues.
 The project roadmap, milestones and prioritized issues are tracked in
 [.github/plan](.github/plan/README.md) and on the GitHub milestones page.
 
+## Architecture decisions
+
+Significant architectural and cross-cutting decisions are recorded as
+Architecture Decision Records (ADRs) in [docs/adr/](docs/adr/README.md). Read
+the relevant ADRs before changing public APIs, the model file format, RNG or
+reproducibility guarantees, the documentation/reporting toolchain, development
+tooling, or the boundaries between core, analytics, CLI, UI and reporting.
+
+When a change introduces or changes one of those decisions, open an issue or
+discussion first, add a new ADR in `docs/adr/` using the next number (starting
+as **Proposed** and listing any open questions that need maintainer decisions),
+update the ADR index, and link the ADR from the pull request.
+
 ## Development setup
 
 The project uses [uv](https://docs.astral.sh/uv/) for Python version

@@ -2,13 +2,10 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 from numpy.random import default_rng
-from scipy.stats import skew, kurtosis
+from scipy.stats import kurtosis, skew
 
-from .utils import generate_repeats
-from .utils import incremental_filename
-from .utils import check_path
-from .report import skrisk_report
-from .report import DEFAULT_PLOT_PALETTE, DEFAULT_PLOT_STYLE
+from .report import DEFAULT_PLOT_PALETTE, DEFAULT_PLOT_STYLE, skrisk_report
+from .utils import check_path, generate_repeats, incremental_filename
 
 
 class RiskProject(nx.DiGraph):
@@ -332,8 +329,9 @@ class RiskProject(nx.DiGraph):
         fullwidth = longesti + longestj + 3
         print(("Stats for " + node).center(fullwidth))
         print("-" * fullwidth)
-        if include != None:
-            for i in include:
+        # Known bug tracked by P0-05: `include` is undefined and uses `!= None`.
+        if include != None:  # noqa: E711, F821
+            for i in include:  # noqa: F821
                 print(
                     str(i).ljust(longesti)
                     + " # "

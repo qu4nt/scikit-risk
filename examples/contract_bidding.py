@@ -1,11 +1,11 @@
 # %%
 import matplotlib.pyplot as plt
 import networkx as nx
-import seaborn as sns
 
 # %%
 import numpy as np
 import pandas as pd
+import seaborn as sns
 
 # %%
 from skrisk import RiskProject
@@ -19,8 +19,10 @@ class ContractBiding(RiskProject):
 
     def competing_bids(self, param_competitors, num_competing_bids):
         return num_competing_bids.apply(
-            lambda x: self.rng.triangular(**param_competitors, size=x)
-            * self.nodes["project_cost"]["parameters"]["mode"],
+            lambda x: (
+                self.rng.triangular(**param_competitors, size=x)
+                * self.nodes["project_cost"]["parameters"]["mode"]
+            ),
             axis=1,
         )
 
@@ -88,17 +90,17 @@ cb.add_goal(
 # %%
 profit = cb.eval("profit")
 print(profit)
-sns.histplot(profit, bins=30).set(title=f'Millers Bid: {cb.nodes["my_bid"]["value"]}')
-plt.savefig('millers_bid.png')
+sns.histplot(profit, bins=30).set(title=f"Millers Bid: {cb.nodes['my_bid']['value']}")
+plt.savefig("millers_bid.png")
 plt.figure()
 
 # %%
 cb.generate_stats("profit")
 cb.generate_stats("project_cost")
-cb.generate_report("MyReport","competing_bids")
+cb.generate_report("MyReport", "competing_bids")
 
 # %%
 pos = nx.nx_pydot.pydot_layout(cb, prog="dot")
 nx.draw(cb, pos=pos, with_labels=True, font_weight="bold")
-plt.savefig('millers_problem.png')
+plt.savefig("millers_problem.png")
 plt.show()

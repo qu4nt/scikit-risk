@@ -79,10 +79,13 @@ def compose_body(issue: dict[str, Any], base_dir: Path) -> str:
     depends = issue.get("depends_on") or []
     footer = ["", "---", ""]
     if depends:
-        footer.append("**Plan ID:** `%s` · **Depends on:** %s" % (
-            issue["id"],
-            ", ".join(f"`{dep}`" for dep in depends),
-        ))
+        footer.append(
+            "**Plan ID:** `%s` · **Depends on:** %s"
+            % (
+                issue["id"],
+                ", ".join(f"`{dep}`" for dep in depends),
+            )
+        )
     else:
         footer.append("**Plan ID:** `%s`" % issue["id"])
     if "existing_issue" in issue:
@@ -161,7 +164,9 @@ def print_dry_run(plan: dict[str, Any]) -> None:
     print(f"Milestones to ensure: {len(plan['milestones'])}")
     n_update = sum(1 for i in plan["issues"] if "existing_issue" in i)
     n_create = len(plan["issues"]) - n_update
-    print(f"Issues planned:       {len(plan['issues'])} ({n_create} create, {n_update} update existing)")
+    print(
+        f"Issues planned:       {len(plan['issues'])} ({n_create} create, {n_update} update existing)"
+    )
     print()
     print("Milestones:")
     for milestone in plan["milestones"]:
@@ -174,11 +179,15 @@ def print_dry_run(plan: dict[str, Any]) -> None:
             print(f"  #{issue['existing_issue']} -> {issue['id']}: {issue['title']}")
     print()
     print("Use --apply to create/update labels, milestones and issues on GitHub.")
-    print("Tip: run the triage commands in existing-issues.md afterwards to close the legacy milestone.")
+    print(
+        "Tip: run the triage commands in existing-issues.md afterwards to close the legacy milestone."
+    )
 
 
 def ensure_labels(repo: str, labels: list[dict[str, Any]]) -> None:
-    existing = {item["name"]: item for item in gh_get_all(f"repos/{repo}/labels?per_page=100")}
+    existing = {
+        item["name"]: item for item in gh_get_all(f"repos/{repo}/labels?per_page=100")
+    }
     for label in labels:
         name = label["name"]
         payload = {
@@ -188,21 +197,29 @@ def ensure_labels(repo: str, labels: list[dict[str, Any]]) -> None:
         }
         current = existing.get(name)
         if current is None:
-            created = gh_api("POST", f"repos/{repo}/labels", {
-                "name": name,
-                "color": payload["color"],
-                "description": payload["description"],
-            })
+            created = gh_api(
+                "POST",
+                f"repos/{repo}/labels",
+                {
+                    "name": name,
+                    "color": payload["color"],
+                    "description": payload["description"],
+                },
+            )
             print(f"  + label {created['name']}")
         else:
             if (
                 current.get("color", "").lower() != payload["color"].lower()
                 or (current.get("description") or "") != payload["description"]
             ):
-                gh_api("PATCH", f"repos/{repo}/labels/{quote(name, safe='')}", {
-                    "color": payload["color"],
-                    "description": payload["description"],
-                })
+                gh_api(
+                    "PATCH",
+                    f"repos/{repo}/labels/{quote(name, safe='')}",
+                    {
+                        "color": payload["color"],
+                        "description": payload["description"],
+                    },
+                )
                 print(f"  ~ label {name}")
     print(f"Labels ready ({len(labels)}).")
 
@@ -224,16 +241,22 @@ def ensure_milestones(repo: str, milestones: list[dict[str, Any]]) -> dict[str, 
             print(f"  + milestone {title} (#{created['number']})")
         else:
             if (current.get("description") or "") != description:
-                gh_api("PATCH", f"repos/{repo}/milestones/{current['number']}", {
-                    "description": description,
-                })
+                gh_api(
+                    "PATCH",
+                    f"repos/{repo}/milestones/{current['number']}",
+                    {
+                        "description": description,
+                    },
+                )
                 print(f"  ~ milestone {title} (#{current['number']})")
             numbers[title] = current["number"]
     print(f"Milestones ready ({len(milestones)}).")
     return numbers
 
 
-def fetch_issues(repo: str) -> tuple[dict[str, dict[str, Any]], dict[int, dict[str, Any]]]:
+def fetch_issues(
+    repo: str,
+) -> tuple[dict[str, dict[str, Any]], dict[int, dict[str, Any]]]:
     items = gh_get_all(f"repos/{repo}/issues?state=all&per_page=100")
     by_marker: dict[str, dict[str, Any]] = {}
     by_number: dict[int, dict[str, Any]] = {}
@@ -363,7 +386,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
     if not re.match(r"^[^/\s]+/[^/\s]+$", repo):
-        print(f"Error: invalid --repo value {repo!r}; expected OWNER/REPO.", file=sys.stderr)
+        print(
+            f"Error: invalid --repo value {repo!r}; expected OWNER/REPO.",
+            file=sys.stderr,
+        )
         return 2
 
     try:

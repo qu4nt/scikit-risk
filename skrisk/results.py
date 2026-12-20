@@ -22,6 +22,8 @@ class SimulationResult:
         Number of simulated observations.
     outputs : iterable of str, optional
         Names of the model output nodes.
+    rng_scheme_version : str or None, optional
+        Version identifier of the deterministic RNG stream scheme.
 
     Attributes
     ----------
@@ -37,6 +39,8 @@ class SimulationResult:
         Number of simulations in the run.
     output_names : tuple of str
         Names of the model outputs.
+    rng_scheme_version : str or None
+        Version identifier of the deterministic RNG stream scheme.
     """
 
     def __init__(
@@ -47,12 +51,14 @@ class SimulationResult:
         seed: Any = None,
         nsim: int | None = None,
         outputs: tuple[str, ...] | list[str] | None = None,
+        rng_scheme_version: str | None = None,
     ) -> None:
         self._values = dict(values)
         self._output_names = tuple(outputs or ())
         self.metadata = deepcopy(dict(metadata or {}))
         self.seed = seed
         self.nsim = nsim
+        self.rng_scheme_version = rng_scheme_version
 
     @property
     def values(self):

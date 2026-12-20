@@ -16,6 +16,14 @@ import numpy as np
 
 from .exceptions import CycleError, InvalidParameterError, ModelValidationError
 from .results import SimulationResult
+from .rng import (
+    RNG_SCHEME_VERSION,
+    node_seed_hex,
+    node_seed_words,
+    sample_distribution,
+    seed_fingerprint,
+    validate_seed,
+)
 from .validation import ValidationReport
 
 # Distributions currently supported by the NumPy Generator backend. The full
@@ -688,17 +696,100 @@ class Model:
 
     @staticmethod
     def _sample_distribution(
+        name: str,
         spec: _NodeSpec,
-        rng: np.random.Generator,
+        seed: Any,
         nsim: int,
+        chunk_size: int | None = None,
     ) -> np.ndarray:
-        sampler = getattr(rng, spec.distribution)
         try:
-            return sampler(size=nsim, **spec.parameters)
+            return sample_distribution(
+                seed,
+                name,
+                spec.distribution,
+                spec.parameters,
+                nsim,
+                chunk_size=chunk_size,
+            )
         except (TypeError, ValueError) as exc:
             raise InvalidParameterError(
-                f"Invalid parameters for distribution node {spec.name!r}: {exc}"
+                f"Invalid parameters for distribution node {name!r}: {exc}"
             ) from exc
+
+    def export_rng_info(self, seed: Any = None) -> dict[str, Any]:
+        """Export the RNG scheme, seed and derived seeds for stochastic nodes.
+
+        Parameters
+        ----------
+        seed : int, str, bytes or numpy.random.SeedSequence, optional
+            Seed to describe; defaults to the model seed.
+
+        Returns
+        -------
+        dict
+            Mapping with ``rng_scheme_version``, ``seed``,
+            ``seed_fingerprint``, ``nsim`` and per-distribution-node
+            ``seed_words``/``seed_hex`` entries.
+        """
+        effective_seed = self.seed if seed is None else seed
+        validate_seed(effective_seed)
+        nodes: dict[str, dict[str, Any]] = {}
+        for name, spec in self._nodes.items():
+            if spec.node_type == "distribution":
+                nodes[name] = {
+                    "seed_words": node_seed_words(effective_seed, name),
+                    "seed_hex": node_seed_hex(effective_seed, name),
+                }
+        return {
+            "rng_scheme_version": RNG_SCHEME_VERSION,
+            "seed": effective_seed,
+            "seed_fingerprint": seed_fingerprint(effective_seed),
+            "nsim": self.nsim,
+            "nodes": nodes,
+        }
+
+    def replay(self, source: SimulationResult | Mapping[str, Any]) -> SimulationResult:
+        """Replay a previous run or exported RNG description.
+
+        Parameters
+        ----------
+        source : SimulationResult or mapping
+            A previous result (uses its ``seed`` and ``nsim``) or an exported
+            RNG info mapping from :meth:`export_rng_info`.
+
+        Returns
+        -------
+        SimulationResult
+            Reproduced result using the same model seed and simulation size.
+
+        Raises
+        ------
+        InvalidParameterError
+            If the source is missing a seed or uses an unsupported RNG scheme.
+        TypeError
+            If the source type is not supported.
+        """
+        if isinstance(source, SimulationResult):
+            seed = source.seed
+            nsim = source.nsim
+        elif isinstance(source, Mapping):
+            if "seed" not in source:
+                raise InvalidParameterError(
+                    "Replay source mapping has no 'seed' entry."
+                )
+            scheme = source.get("rng_scheme_version")
+            if scheme is not None and scheme != RNG_SCHEME_VERSION:
+                raise InvalidParameterError(
+                    f"Unsupported RNG scheme version {scheme!r}; expected "
+                    f"{RNG_SCHEME_VERSION!r}."
+                )
+            seed = source["seed"]
+            nsim = source.get("nsim", self.nsim)
+        else:
+            raise TypeError(
+                "replay() expects a SimulationResult or an exported RNG mapping."
+            )
+        return self.run(seed=seed, nsim=nsim)
 
     @staticmethod
     def _evaluate_operation(
@@ -720,6 +811,7 @@ class Model:
         *,
         nsim: int | None = None,
         seed: Any = None,
+        chunk_size: int | None = None,
     ) -> SimulationResult:
         """Validate and simulate the model in topological order.
 
@@ -727,8 +819,12 @@ class Model:
         ----------
         nsim : int, optional
             Override the model's default number of simulations.
-        seed : Any, optional
+        seed : int, str, bytes or numpy.random.SeedSequence, optional
             Override the model's default seed.
+        chunk_size : int, optional
+            Chunk-size hint for batched simulation. Results are independent of
+            this value because sampling uses fixed-size stream blocks; full
+            engine chunking is provided by the engine runner work.
 
         Returns
         -------
@@ -757,8 +853,12 @@ class Model:
         effective_nsim = self.nsim if nsim is None else nsim
         if not isinstance(effective_nsim, int) or effective_nsim <= 0:
             raise ValueError("nsim must be a positive integer.")
+        if chunk_size is not None and (
+            not isinstance(chunk_size, int) or chunk_size <= 0
+        ):
+            raise ValueError("chunk_size must be a positive integer.")
         effective_seed = self.seed if seed is None else seed
-        rng = np.random.default_rng(effective_seed)
+        validate_seed(effective_seed)
         order = self._topological_order()
         values: dict[str, Any] = {}
         for name in order:
@@ -766,7 +866,13 @@ class Model:
             if spec.node_type == "input":
                 values[name] = copy.deepcopy(spec.value)
             elif spec.node_type == "distribution":
-                values[name] = self._sample_distribution(spec, rng, effective_nsim)
+                values[name] = self._sample_distribution(
+                    name,
+                    spec,
+                    effective_seed,
+                    effective_nsim,
+                    chunk_size=chunk_size,
+                )
             else:
                 values[name] = self._evaluate_operation(
                     spec, values, spec.incoming_nodes
@@ -777,4 +883,5 @@ class Model:
             seed=effective_seed,
             nsim=effective_nsim,
             outputs=self.output_names,
+            rng_scheme_version=RNG_SCHEME_VERSION,
         )

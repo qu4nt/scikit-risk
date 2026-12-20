@@ -9,6 +9,14 @@ from .exceptions import (
 )
 from .model import Model
 from .results import SimulationResult
+from .rng import (
+    RNG_SCHEME_VERSION,
+    node_rng,
+    node_seed_hex,
+    node_seed_sequence,
+    node_seed_words,
+    seed_fingerprint,
+)
 from .validation import ValidationIssue, ValidationReport
 
 __all__ = [
@@ -16,6 +24,7 @@ __all__ = [
     "InvalidParameterError",
     "Model",
     "ModelValidationError",
+    "RNG_SCHEME_VERSION",
     "RiskProject",
     "SerializationError",
     "SimulationResult",
@@ -23,4 +32,9 @@ __all__ = [
     "UnknownDistributionError",
     "ValidationIssue",
     "ValidationReport",
+    "node_rng",
+    "node_seed_hex",
+    "node_seed_sequence",
+    "node_seed_words",
+    "seed_fingerprint",
 ]

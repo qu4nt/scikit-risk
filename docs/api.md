@@ -11,6 +11,16 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.results.SimulationResult
 
+## Validation
+
+::: skrisk.validation.ValidationReport
+
+::: skrisk.validation.ValidationIssue
+
+## Exceptions
+
+::: skrisk.exceptions
+
 ## RiskProject
 
 ::: skrisk.base.RiskProject

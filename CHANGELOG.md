@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Zensical documentation site skeleton with English home page, mkdocstrings API
+  reference, ADR navigation and Spanish documentation under `docs/es/`.
 - Architecture Decision Records (ADRs) for v2 architecture, deterministic RNG,
   model format/expressions, API/deprecation policy, docs/reporting toolchain
   and development tooling.

@@ -1,0 +1,100 @@
+[project]
+site_name = "scikit-risk"
+site_url = "https://qu4nt.github.io/scikit-risk/"
+site_description = "Monte Carlo probabilistic modeling and risk analysis in Python."
+site_author = "qu4nt"
+copyright = "Copyright &copy; 2022-2026 qu4nt"
+repo_url = "https://github.com/qu4nt/scikit-risk"
+repo_name = "qu4nt/scikit-risk"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "site"
+
+nav = [
+  { "Home" = "index.md" },
+  { "API Reference" = "api.md" },
+  { "Architecture" = [
+    { "ADR Index" = "adr/README.md" },
+    { "0001 Core architecture" = "adr/0001-core-architecture.md" },
+    { "0002 Deterministic RNG" = "adr/0002-deterministic-rng.md" },
+    { "0003 Model format and expressions" = "adr/0003-model-format-and-expressions.md" },
+    { "0004 API and deprecation policy" = "adr/0004-api-and-deprecation-policy.md" },
+    { "0005 Docs and reporting toolchain" = "adr/0005-docs-and-reporting-toolchain.md" },
+    { "0006 Development tooling" = "adr/0006-development-tooling.md" },
+  ] },
+  { "Español" = [
+    { "Inicio" = "es/index.md" },
+    { "Instalación" = "es/instalacion.md" },
+    { "Cómo contribuir" = "es/contribuir.md" },
+    { "Cómo funciona" = "es/funcionamiento.md" },
+    { "Monte Carlo" = "es/montecarlo.md" },
+  ] },
+  { "GitHub" = "https://github.com/qu4nt/scikit-risk" },
+]
+
+[project.theme]
+variant = "modern"
+language = "en"
+features = [
+  "announce.dismiss",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.footnote.tooltips",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.plugins.search]
+enabled = true
+
+[project.plugins.mkdocstrings]
+default_handler = "python"
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["."]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "numpy"
+show_source = false
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tasklist.custom_checkbox = true

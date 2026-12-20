@@ -74,7 +74,7 @@ print(f"Probability of profit: {(profit > 0).mean():.1%}")
 - **Documentation site (Zensical):** https://qu4nt.github.io/scikit-risk/
 - **Roadmap and planning kit:** [.github/plan/README.md](.github/plan/README.md)
 - **Milestones:** https://github.com/qu4nt/scikit-risk/milestones
-- **Early notes (Spanish):** [`doc/`](doc/index.md)
+- **Spanish documentation:** [`docs/es/`](docs/es/index.md)
 
 ## Setup a development environment
 

@@ -58,9 +58,9 @@ supported and development is pinned to Python 3.15 via `.python-version`.
    uv run python -c "import skrisk"
    ```
 
-The `dev` dependency group provides pytest, pytest-cov, ruff and pre-commit;
-Zensical documentation tooling will be added to the `docs` group with the
-documentation setup. The standard commands are:
+The `dev` dependency group provides pytest, pytest-cov, ruff and pre-commit.
+The `docs` dependency group provides Zensical and mkdocstrings-python for the
+documentation site under `docs/`. The standard commands are:
 
 ```bash
 # Tests (with coverage report)
@@ -75,6 +75,7 @@ uv run pre-commit install
 uv run pre-commit run --all-files
 
 # Documentation preview and strict build (Zensical)
+uv sync --locked --group docs
 uv run zensical serve
 uv run zensical build --strict
 
@@ -92,8 +93,8 @@ checks for:
 - **Tests:** pytest on Python 3.11–3.15 (Ubuntu) plus a Windows smoke job.
 - **Build package:** builds sdist/wheel and verifies installing and importing the
   wheel in a clean environment.
-- **Documentation (Zensical):** runs `uv run zensical build --strict` once
-  `zensical.toml`/`mkdocs.yml` and the docs group are configured.
+- **Documentation (Zensical):** syncs the `docs` group and runs
+  `uv run zensical build --strict` against `zensical.toml`.
 - **CI success:** aggregates the required jobs; require this check (or the
   individual jobs) in GitHub branch protection for `main`.
 

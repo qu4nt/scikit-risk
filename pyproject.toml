@@ -67,8 +67,10 @@ dev = [
     "pytest-cov",
     "ruff",
 ]
-# Populated by the documentation milestone (P0-07).
-docs = []
+docs = [
+    "mkdocstrings-python>=2.0.11",
+    "zensical>=0.1.7",
+]
 
 [tool.setuptools.packages.find]
 include = ["skrisk*"]

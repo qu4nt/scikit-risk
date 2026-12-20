@@ -119,32 +119,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Detect Zensical configuration
-        id: zensical
-        shell: bash
-        run: |
-          if [ -f zensical.toml ] || [ -f mkdocs.yml ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Documentation build skipped::Zensical is not configured yet (P0-07)."
-          fi
-
       - name: Set up uv
-        if: steps.zensical.outputs.configured == 'true'
         uses: astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
           cache-dependency-glob: "uv.lock"
           python-version: ${{ env.PYTHON_VERSION }}
-          ignore-nothing-to-cache: true
+
+      - name: Install locked docs dependencies
+        run: uv sync --locked --group docs
 
       - name: Build documentation
-        if: steps.zensical.outputs.configured == 'true'
-        run: |
-          uv sync --locked --group docs
-          uv run zensical build --strict
+        run: uv run zensical build --strict
 
   ci-success:
     name: CI success

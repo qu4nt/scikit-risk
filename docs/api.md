@@ -7,6 +7,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.model.Model
 
+## Distributions
+
+::: skrisk.distributions
+
 ## SimulationResult
 
 ::: skrisk.results.SimulationResult

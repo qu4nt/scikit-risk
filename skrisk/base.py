@@ -252,8 +252,14 @@ class RiskProject(nx.DiGraph):
         return all([not self.in_degree(node) for node in self.input_nodes()])
 
     def validate_goals(self):
-        # TODO: Make this function return True if all the nodes with "goal" as their node_type are connected to other nodes in the graph only as outputs.
-        pass
+        """
+        Returns True if all goal nodes have no outgoing edges (they are sinks).
+        """
+        return all(
+            self.out_degree(node) == 0
+            for node in self.nodes
+            if self.nodes[node].get("node_type") == "goal"
+        )
 
     def input_nodes(self):
         """

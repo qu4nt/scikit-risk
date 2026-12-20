@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import copy
+import inspect
+import math
+import numbers
+import re
 from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -10,8 +14,9 @@ from typing import Any
 
 import numpy as np
 
-from .exceptions import CycleError, ModelValidationError
+from .exceptions import CycleError, InvalidParameterError, ModelValidationError
 from .results import SimulationResult
+from .validation import ValidationReport
 
 # Distributions currently supported by the NumPy Generator backend. The full
 # registry is introduced separately by the distribution framework work.
@@ -41,6 +46,90 @@ SUPPORTED_DISTRIBUTIONS = frozenset(
         "zipf",
     }
 )
+
+
+_NODE_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _is_real_number(value: Any) -> bool:
+    return not isinstance(value, bool) and isinstance(value, numbers.Real)
+
+
+def _is_integer(value: Any) -> bool:
+    return not isinstance(value, bool) and isinstance(value, numbers.Integral)
+
+
+def _finite_number_error(name: str, value: Any) -> str | None:
+    if not _is_real_number(value):
+        return f"parameter {name!r} must be a real number."
+    if not math.isfinite(float(value)):
+        return f"parameter {name!r} must be finite."
+    return None
+
+
+def _distribution_parameter_error(
+    distribution: str,
+    parameters: Mapping[str, Any],
+) -> str | None:
+    for name, value in parameters.items():
+        error = _finite_number_error(name, value)
+        if error:
+            return error
+    if distribution == "triangular":
+        if not (parameters["left"] <= parameters["mode"] <= parameters["right"]):
+            return "requires left <= mode <= right."
+    elif distribution == "uniform":
+        if parameters["low"] > parameters["high"]:
+            return "requires low <= high."
+    elif distribution in {"normal", "gumbel", "laplace", "logistic"}:
+        if parameters["scale"] <= 0:
+            return "requires scale > 0."
+    elif distribution == "lognormal":
+        if parameters["sigma"] <= 0:
+            return "requires sigma > 0."
+    elif distribution == "beta":
+        if parameters["a"] <= 0 or parameters["b"] <= 0:
+            return "requires a > 0 and b > 0."
+    elif distribution == "gamma":
+        if parameters["shape"] <= 0 or parameters["scale"] <= 0:
+            return "requires shape > 0 and scale > 0."
+    elif distribution == "exponential":
+        if parameters["scale"] <= 0:
+            return "requires scale > 0."
+    elif distribution == "binomial":
+        n = parameters["n"]
+        if not _is_integer(n) or n < 0:
+            return "requires integer n >= 0."
+        if not (0 <= parameters["p"] <= 1):
+            return "requires 0 <= p <= 1."
+    elif distribution == "negative_binomial":
+        n = parameters["n"]
+        if not _is_integer(n) or n <= 0:
+            return "requires integer n > 0."
+        if not (0 < parameters["p"] <= 1):
+            return "requires 0 < p <= 1."
+    elif distribution == "geometric":
+        if not (0 < parameters["p"] <= 1):
+            return "requires 0 < p <= 1."
+    elif distribution == "poisson":
+        if parameters["lam"] < 0:
+            return "requires lam >= 0."
+    elif distribution in {"weibull", "pareto", "power"}:
+        if parameters["a"] <= 0:
+            return "requires a > 0."
+    elif distribution == "rayleigh":
+        if parameters["scale"] <= 0:
+            return "requires scale > 0."
+    elif distribution == "vonmises":
+        if parameters["kappa"] < 0:
+            return "requires kappa >= 0."
+    elif distribution == "wald":
+        if parameters["mean"] <= 0 or parameters["scale"] <= 0:
+            return "requires mean > 0 and scale > 0."
+    elif distribution == "zipf":
+        if parameters["a"] <= 1:
+            return "requires a > 1."
+    return None
 
 
 @dataclass
@@ -95,6 +184,7 @@ class Model:
         self.nsim = nsim
         self.metadata = copy.deepcopy(dict(metadata or {}))
         self._nodes: dict[str, _NodeSpec] = {}
+        self._correlations: list[tuple[tuple[str, ...], Any]] = []
 
     @property
     def node_names(self) -> tuple[str, ...]:
@@ -114,6 +204,11 @@ class Model:
     def _add_node(self, spec: _NodeSpec) -> None:
         if not isinstance(spec.name, str) or not spec.name.strip():
             raise ModelValidationError("Node names must be non-empty strings.")
+        if not _NODE_NAME_RE.match(spec.name):
+            raise ModelValidationError(
+                f"Node name {spec.name!r} must be a valid identifier "
+                "(letters, digits and underscore, not starting with a digit)."
+            )
         if spec.name in self._nodes:
             raise ModelValidationError(f"Node {spec.name!r} already exists.")
         self._nodes[spec.name] = spec
@@ -267,6 +362,34 @@ class Model:
             )
         )
 
+    def set_correlations(
+        self,
+        nodes: Sequence[str],
+        matrix: Any,
+    ) -> None:
+        """Register a target correlation matrix between stochastic nodes.
+
+        Parameters
+        ----------
+        nodes : sequence of str
+            Names of the distribution nodes included in the matrix.
+        matrix : array-like
+            Square target correlation matrix. Dimensions, node references and
+            basic matrix constraints are checked during :meth:`validate`.
+            Correlated sampling itself is provided by the correlation
+            framework.
+        """
+        if isinstance(nodes, str):
+            node_names = (nodes,)
+        else:
+            try:
+                node_names = tuple(nodes)
+            except TypeError as exc:
+                raise ModelValidationError(
+                    "Correlation nodes must be a sequence of node names."
+                ) from exc
+        self._correlations.append((node_names, copy.deepcopy(matrix)))
+
     @staticmethod
     def _dependency_names(spec: _NodeSpec) -> tuple[str, ...]:
         incoming = spec.incoming_nodes
@@ -276,51 +399,239 @@ class Model:
             return tuple(incoming.values())
         return tuple(incoming)
 
-    def validate(self) -> None:
-        """Validate the model graph before simulation.
+    def _validate_distribution_spec(
+        self,
+        name: str,
+        spec: _NodeSpec,
+        report: ValidationReport,
+    ) -> None:
+        if spec.distribution not in SUPPORTED_DISTRIBUTIONS:
+            report.add_error(
+                "unknown_distribution",
+                f"Distribution node {name!r} uses unsupported distribution "
+                f"{spec.distribution!r}.",
+                node=name,
+            )
+            return
+        if "size" in spec.parameters:
+            report.add_error(
+                "invalid_parameter",
+                f"Distribution node {name!r} parameters must not include 'size'.",
+                node=name,
+            )
+        try:
+            signature = inspect.signature(
+                getattr(np.random.default_rng(0), spec.distribution)
+            )
+        except (TypeError, ValueError):
+            signature = None
+        if signature is not None:
+            try:
+                bound = signature.bind(size=1, **spec.parameters)
+            except TypeError as exc:
+                report.add_error(
+                    "invalid_parameter",
+                    f"Invalid parameters for distribution node {name!r}: {exc}",
+                    node=name,
+                )
+                return
+            bound.apply_defaults()
+            parameters = dict(bound.arguments)
+            parameters.pop("size", None)
+            error = _distribution_parameter_error(spec.distribution, parameters)
+            if error:
+                report.add_error(
+                    "invalid_parameter",
+                    f"Invalid parameters for distribution node {name!r}: {error}",
+                    node=name,
+                )
 
-        Raises
-        ------
-        ModelValidationError
-            If node definitions, distribution names or dependency references
-            are invalid.
-        CycleError
-            If the dependency graph contains a cycle.
+    def _validate_operation_spec(
+        self,
+        name: str,
+        spec: _NodeSpec,
+        report: ValidationReport,
+    ) -> None:
+        if not callable(spec.operation):
+            report.add_error(
+                "invalid_operation",
+                f"Node {name!r} requires a callable operation.",
+                node=name,
+            )
+            return
+        incoming = spec.incoming_nodes
+        dependencies = self._dependency_names(spec)
+        for dependency in dependencies:
+            if dependency not in self._nodes:
+                report.add_error(
+                    "unknown_dependency",
+                    f"Node {name!r} depends on unknown node {dependency!r}.",
+                    node=name,
+                )
+            elif self._nodes[dependency].node_type == "output":
+                report.add_error(
+                    "output_as_input",
+                    f"Output node {dependency!r} cannot be used as an input to "
+                    f"node {name!r}.",
+                    node=name,
+                )
+        try:
+            signature = inspect.signature(spec.operation)
+        except (TypeError, ValueError):
+            return
+        sentinel = object()
+        try:
+            if isinstance(incoming, Mapping):
+                signature.bind(**{key: sentinel for key in incoming})
+            else:
+                signature.bind(*([sentinel] * len(dependencies)))
+        except TypeError as exc:
+            report.add_error(
+                "invalid_parameter",
+                f"Node {name!r} operation signature mismatch: {exc}.",
+                node=name,
+            )
+
+    def _validate_correlations(self, report: ValidationReport) -> None:
+        for index, (node_names, matrix) in enumerate(self._correlations):
+            context = f"correlation[{index}]"
+            if len(node_names) < 2:
+                report.add_error(
+                    "invalid_correlation",
+                    f"{context}: correlations require at least two nodes.",
+                    node=node_names[0] if node_names else None,
+                )
+            seen: set[str] = set()
+            for node in node_names:
+                if node in seen:
+                    report.add_error(
+                        "invalid_correlation",
+                        f"{context}: node {node!r} appears more than once.",
+                        node=node if isinstance(node, str) else None,
+                    )
+                seen.add(node)
+                if node not in self._nodes:
+                    report.add_error(
+                        "invalid_correlation",
+                        f"{context}: unknown node {node!r}.",
+                        node=node if isinstance(node, str) else None,
+                    )
+                elif self._nodes[node].node_type != "distribution":
+                    report.add_error(
+                        "invalid_correlation",
+                        f"{context}: node {node!r} must be a distribution node.",
+                        node=node,
+                    )
+            try:
+                array = np.asarray(matrix, dtype=float)
+            except (TypeError, ValueError) as exc:
+                report.add_error(
+                    "invalid_correlation",
+                    f"{context}: correlation matrix must be numeric: {exc}",
+                )
+                continue
+            size = len(node_names)
+            if array.ndim != 2 or array.shape != (size, size):
+                report.add_error(
+                    "invalid_correlation",
+                    f"{context}: correlation matrix dimensions {array.shape} "
+                    f"do not match {size} nodes (expected ({size}, {size})).",
+                )
+                continue
+            if not np.isfinite(array).all():
+                report.add_error(
+                    "invalid_correlation",
+                    f"{context}: correlation matrix must contain finite values.",
+                )
+                continue
+            if not np.allclose(array, array.T, atol=1e-8):
+                report.add_error(
+                    "invalid_correlation",
+                    f"{context}: correlation matrix must be symmetric.",
+                )
+            if not np.allclose(np.diag(array), 1.0, atol=1e-8):
+                report.add_error(
+                    "invalid_correlation",
+                    f"{context}: correlation matrix diagonal must be 1.",
+                )
+
+    def _validate_reachability(self, report: ValidationReport) -> None:
+        outputs = self.output_names
+        if not outputs:
+            report.add_warning(
+                "no_outputs",
+                "Model has no output nodes declared.",
+            )
+            return
+        reachable = set(outputs)
+        stack = list(outputs)
+        while stack:
+            name = stack.pop()
+            for dependency in self._dependency_names(self._nodes[name]):
+                if dependency in self._nodes and dependency not in reachable:
+                    reachable.add(dependency)
+                    stack.append(dependency)
+        for name in self._nodes:
+            if name not in reachable:
+                report.add_warning(
+                    "unreachable_node",
+                    f"Node {name!r} is not used by any output.",
+                    node=name,
+                )
+
+    def validate(self) -> ValidationReport:
+        """Validate the model and return all collected issues.
+
+        Validation checks node identifiers, distribution names and parameter
+        constraints, dependency references, callable signatures, correlation
+        matrices and graph acyclicity. Warnings are added for unused nodes or
+        models without outputs. No random sampling is performed.
+
+        Returns
+        -------
+        ValidationReport
+            Report containing collected ``errors`` and ``warnings``. Use
+            ``report.raise_for_errors()`` to raise the most specific
+            ``SkriskError`` subclass for the errors.
         """
-        errors: list[str] = []
+        report = ValidationReport()
         for name, spec in self._nodes.items():
+            if not isinstance(name, str) or not name.strip():
+                report.add_error(
+                    "invalid_identifier",
+                    f"Node name {name!r} must be non-empty.",
+                )
+                continue
+            if not _NODE_NAME_RE.match(name):
+                report.add_error(
+                    "invalid_identifier",
+                    f"Node name {name!r} must be a valid identifier "
+                    "(letters, digits and underscore, not starting with a digit).",
+                    node=name,
+                )
             if spec.node_type == "input":
                 continue
             if spec.node_type == "distribution":
-                if spec.distribution not in SUPPORTED_DISTRIBUTIONS:
-                    errors.append(
-                        f"Distribution node {name!r} uses unsupported distribution "
-                        f"{spec.distribution!r}."
-                    )
-                if "size" in spec.parameters:
-                    errors.append(
-                        f"Distribution node {name!r} parameters must not include "
-                        "'size'."
-                    )
+                self._validate_distribution_spec(name, spec, report)
                 continue
             if spec.node_type in {"operation", "output"}:
-                if not callable(spec.operation):
-                    errors.append(f"Node {name!r} requires a callable operation.")
-                for dependency in self._dependency_names(spec):
-                    if dependency not in self._nodes:
-                        errors.append(
-                            f"Node {name!r} depends on unknown node {dependency!r}."
-                        )
-                    elif self._nodes[dependency].node_type == "output":
-                        errors.append(
-                            f"Output node {dependency!r} cannot be used as an input "
-                            f"to node {name!r}."
-                        )
+                self._validate_operation_spec(name, spec, report)
                 continue
-            errors.append(f"Node {name!r} has unknown node type {spec.node_type!r}.")
-        if errors:
-            raise ModelValidationError("\n".join(errors))
-        self._topological_order()
+            report.add_error(
+                "invalid_node_type",
+                f"Node {name!r} has unknown node type {spec.node_type!r}.",
+                node=name,
+            )
+        self._validate_correlations(report)
+        cycle = self._find_cycle()
+        if cycle:
+            report.add_error(
+                "cycle",
+                f"Model graph contains a cycle: {' -> '.join(cycle)}",
+                node=cycle[0],
+            )
+        self._validate_reachability(report)
+        return report
 
     def _find_cycle(self) -> list[str]:
         states: dict[str, int] = {name: 0 for name in self._nodes}
@@ -384,8 +695,8 @@ class Model:
         sampler = getattr(rng, spec.distribution)
         try:
             return sampler(size=nsim, **spec.parameters)
-        except TypeError as exc:
-            raise ModelValidationError(
+        except (TypeError, ValueError) as exc:
+            raise InvalidParameterError(
                 f"Invalid parameters for distribution node {spec.name!r}: {exc}"
             ) from exc
 
@@ -428,11 +739,21 @@ class Model:
         Raises
         ------
         ModelValidationError
-            If the model is invalid.
-        CycleError
-            If the model graph is cyclic.
+            If the model is invalid. Specific subclasses such as
+            ``CycleError``, ``UnknownDistributionError`` or
+            ``InvalidParameterError`` are raised when all errors belong to a
+            single category; the collected report is attached as ``report``.
+        NotImplementedError
+            If valid correlations were registered but correlated sampling is
+            not available yet.
         """
-        self.validate()
+        report = self.validate()
+        report.raise_for_errors()
+        if self._correlations:
+            raise NotImplementedError(
+                "Correlated sampling is not implemented yet; remove "
+                "correlations or wait for the dedicated correlation sampler."
+            )
         effective_nsim = self.nsim if nsim is None else nsim
         if not isinstance(effective_nsim, int) or effective_nsim <= 0:
             raise ValueError("nsim must be a positive integer.")

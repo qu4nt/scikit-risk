@@ -13,6 +13,9 @@ site_dir = "site"
 nav = [
   { "Home" = "index.md" },
   { "API Reference" = "api.md" },
+  { "Guides" = [
+    { "Row-wise operations and ragged values" = "guides/rowwise-operations.md" },
+  ] },
   { "Architecture" = [
     { "ADR Index" = "adr/README.md" },
     { "0001 Core architecture" = "adr/0001-core-architecture.md" },

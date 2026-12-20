@@ -2,33 +2,54 @@
 
 # Scikit Risk
 
-A python library to perform Monte Carlo probabilistic modeling and risk analysis.
+A Python library to perform Monte Carlo probabilistic modeling and risk analysis.
 
 ## Installation
 
-Preferably, create a virtual environment and install scikit-risk by running
+scikit-risk requires Python 3.11 or newer (development is pinned to Python 3.15).
+A virtual environment is recommended. Using [uv](https://docs.astral.sh/uv/):
 
-pip install scikit-risk
+```bash
+uv add scikit-risk
 
-Note that scikit-risk is only available in python 3.
+# Optional feature sets:
+uv add "scikit-risk[plot]"      # plotting with seaborn
+uv add "scikit-risk[report]"    # Markdown reports with SnakeMD
+uv add "scikit-risk[jupyter]"   # JupyterLab
+```
 
-We are currently in active development so we are aiming for the latest versions of each dependency. As soon as a stable version is established, dependencies with particular versions will be indicated.
+You can also install a local checkout in editable mode. From the repository root:
+
+```bash
+uv sync --locked
+
+# Include all optional feature sets:
+uv sync --locked --all-extras
+```
 
 ## Setup a development environment
 
-Two things to note for those wishing to participate in scikit-risk development:
+1. [Github flow](https://docs.github.com/es/get-started/quickstart/github-flow) is used as the working method.
 
-1. [Github flow](https://docs.github.com/es/get-started/quickstart/github-flow) is being used as a working method.
-   
-   That is, you create a project fork from https://github.com/qu4nt/scikit-risk, to propose any change you create a new branch from this repository and add a Pull Request directly from this new branch.
+   Create a fork of https://github.com/qu4nt/scikit-risk, create a branch for your change, and open a Pull Request from that branch.
 
-2. To create a development environment you have to clone the repository locally, create a development environment, activate it, and run:
+2. Install [uv](https://docs.astral.sh/uv/) and clone the repository, then run from the repository root:
 
-    ```bash
-    pip install -e .
-    ```
+   ```bash
+   uv sync --locked
+   uv run python -c "import skrisk"
+   ```
 
-    From the root folder of scikit-risk
+   Standard workflow commands:
+
+   ```bash
+   uv add <package>                 # add a dependency
+   uv run python examples/contract_bidding.py
+   uv build                         # build sdist and wheel in dist/
+   ```
+
+   `uv sync` creates the project virtual environment from `.python-version`
+   and the committed `uv.lock`, so environments are reproducible.
 
 ## Authors
 

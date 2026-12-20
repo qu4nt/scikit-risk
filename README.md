@@ -4,6 +4,23 @@
 
 A Python library to perform Monte Carlo probabilistic modeling and risk analysis.
 
+[Documentation](https://qu4nt.github.io/scikit-risk/) ·
+[Roadmap](.github/plan/README.md) ·
+[Contributing](CONTRIBUTING.md) ·
+[Code of Conduct](CODE_OF_CONDUCT.md) ·
+[Security](SECURITY.md) ·
+[Changelog](CHANGELOG.md) ·
+[License](LICENSE)
+
+## Project status
+
+scikit-risk is in **pre-alpha** (`0.1.0`). It is an open-source effort to build
+a modeling, simulation and reporting tool suitable for academic research and
+consulting, as an alternative to proprietary Monte Carlo add-ins such as
+@RISK. The public API is still evolving; the roadmap, milestones and prioritized
+work are tracked in the [roadmap guide](.github/plan/README.md) and on the
+[GitHub milestones page](https://github.com/qu4nt/scikit-risk/milestones).
+
 ## Installation
 
 scikit-risk requires Python 3.11 or newer (development is pinned to Python 3.15).
@@ -27,9 +44,41 @@ uv sync --locked
 uv sync --locked --all-extras
 ```
 
+## Quickstart
+
+```python
+from skrisk import RiskProject
+
+
+class BidModel(RiskProject):
+    def profit(self, bid, cost):
+        return bid - cost
+
+
+model = BidModel(seed=42, nsim=10_000)
+model.add_input("bid", 10_500)
+model.add_random(
+    "cost",
+    "triangular",
+    {"left": 9_000, "mode": 10_000, "right": 15_000},
+)
+model.add_goal("profit", "profit", ("bid", "cost"))
+
+profit = model.eval("profit")
+print(f"Expected profit: {profit.mean():,.2f}")
+print(f"Probability of profit: {(profit > 0).mean():.1%}")
+```
+
+## Documentation and roadmap
+
+- **Documentation site (Zensical):** https://qu4nt.github.io/scikit-risk/
+- **Roadmap and planning kit:** [.github/plan/README.md](.github/plan/README.md)
+- **Milestones:** https://github.com/qu4nt/scikit-risk/milestones
+- **Early notes (Spanish):** [`doc/`](doc/index.md)
+
 ## Setup a development environment
 
-1. [Github flow](https://docs.github.com/es/get-started/quickstart/github-flow) is used as the working method.
+1. [GitHub flow](https://docs.github.com/es/get-started/quickstart/github-flow) is used as the working method.
 
    Create a fork of https://github.com/qu4nt/scikit-risk, create a branch for your change, and open a Pull Request from that branch.
 
@@ -40,16 +89,30 @@ uv sync --locked --all-extras
    uv run python -c "import skrisk"
    ```
 
+   For examples that use optional features:
+
+   ```bash
+   uv sync --locked --all-extras
+   uv run python examples/contract_bidding.py
+   ```
+
    Standard workflow commands:
 
    ```bash
    uv add <package>                 # add a dependency
-   uv run python examples/contract_bidding.py
+   uv run python -c "import skrisk"
    uv build                         # build sdist and wheel in dist/
    ```
 
    `uv sync` creates the project virtual environment from `.python-version`
    and the committed `uv.lock`, so environments are reproducible.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and
+[REVIEWING.md](REVIEWING.md) for the review checklist.
+
+## License
+
+scikit-risk is distributed under the [BSD 3-Clause License](LICENSE).
 
 ## Authors
 

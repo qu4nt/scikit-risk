@@ -9,6 +9,7 @@ description = "A Python library for Monte Carlo probabilistic modeling and risk 
 readme = "README.md"
 requires-python = ">=3.11"
 license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 authors = [
     { name = "qu4nt", email = "team@qu4nt.com" },
 ]
@@ -55,6 +56,8 @@ ui = []
 Homepage = "https://github.com/qu4nt/scikit-risk"
 Source = "https://github.com/qu4nt/scikit-risk"
 Issues = "https://github.com/qu4nt/scikit-risk/issues"
+Documentation = "https://qu4nt.github.io/scikit-risk/"
+Changelog = "https://github.com/qu4nt/scikit-risk/blob/main/CHANGELOG.md"
 Funding = "https://python.org/psf/"
 
 [dependency-groups]

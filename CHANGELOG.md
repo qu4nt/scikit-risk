@@ -1,21 +1,37 @@
-**CONSTRUIR a partir de ejemplo en sckit-bio**
+# Changelog
 
-# scikit-bio changelog
+All notable changes to this project will be documented in this file.
 
-## Version 0.5.8-dev
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-### Features
+## [Unreleased]
 
-* Added NCBI taxonomy database dump format (`taxdump`) ([#1810](https://github.com/biocore/scikit-bio/pull/1810)).
-* Added `TreeNode.from_taxdump` for converting taxdump into a tree ([#1810](https://github.com/biocore/scikit-bio/pull/1810)).
+### Added
 
-## Version 0.5.7
+- Project documentation, community files, license, security policy, citation
+  metadata, and GitHub issue and pull request templates.
+- Roadmap planning kit with milestones, labels and issue definitions.
+- Optional dependency extras for plotting (`plot`), reports (`report`),
+  Jupyter (`jupyter`) and the future UI (`ui`).
 
-### Features
+### Changed
 
-* Introduce support for Python 3.10 ([#1801](https://github.com/biocore/scikit-bio/pull/1801)).
-* Tentative support for Apple M1 ([#1709](https://github.com/biocore/scikit-bio/pull/1709)).
-* Added support for reading and writing a binary distance matrix object format. ([#1716](https://github.com/biocore/scikit-bio/pull/1716))
-* Added support for `np.float32` with `DissimilarityMatrix` objects.
-* Added support for method and number_of_dimensions to permdisp reducing the runtime by 100x at 4000 samples, [issue #1769](https://github.com/biocore/scikit-bio/pull/1769).
-* OrdinationResults object is now accepted as input for permdisp.
+- Modernized packaging to PEP 621 (`pyproject.toml`) and adopted uv for
+  environments, locking, running tools and builds (Python >= 3.11, development
+  pinned to Python 3.15).
+- Made `seaborn` and `SnakeMD` optional lazy imports so the core package only
+  requires its runtime scientific dependencies.
+- Documented the uv-based installation and development workflow.
+
+### Removed
+
+- Legacy `setup.py`, pinned 2022 `requirements.txt`, and copied placeholder
+  community documentation.
+
+## [0.1.0] - 2022-05-20
+
+### Added
+
+- Initial pre-alpha prototype of graph-based Monte Carlo simulation and
+  risk analysis, examples, notebooks and early documentation.

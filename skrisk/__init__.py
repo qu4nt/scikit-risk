@@ -35,6 +35,7 @@ from .exceptions import (
     SkriskError,
     UnknownDistributionError,
 )
+from .fit import FitResult, FitResults, fit_distribution, fit_distributions
 from .model import Model
 from .results import SimulationResult
 from .rng import (
@@ -60,6 +61,8 @@ __all__ = [
     "Distribution",
     "Empirical",
     "Exponential",
+    "FitResult",
+    "FitResults",
     "Gamma",
     "Geometric",
     "Histogram",
@@ -88,6 +91,8 @@ __all__ = [
     "Weibull",
     "available_distributions",
     "distribution_from_dict",
+    "fit_distribution",
+    "fit_distributions",
     "get_distribution",
     "node_rng",
     "node_seed_hex",

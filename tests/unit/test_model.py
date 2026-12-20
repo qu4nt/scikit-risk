@@ -11,6 +11,7 @@ from skrisk import (
     UnknownDistributionError,
     ValidationReport,
 )
+from skrisk.rng import DistributionStream
 
 
 def test_diamond_model_evaluates_shared_node_once(monkeypatch):
@@ -25,13 +26,13 @@ def test_diamond_model_evaluates_shared_node_once(monkeypatch):
     model.add_output("diff", lambda left, right: left - right, ("left", "right"))
 
     calls = []
-    original = model._sample_distribution
+    original = DistributionStream.sample
 
-    def counting_sampler(name, spec, seed, nsim, chunk_size=None):
-        calls.append(name)
-        return original(name, spec, seed, nsim, chunk_size=chunk_size)
+    def counting_sampler(stream, start, stop):
+        calls.append(stream.node_name)
+        return original(stream, start, stop)
 
-    monkeypatch.setattr(model, "_sample_distribution", counting_sampler)
+    monkeypatch.setattr(DistributionStream, "sample", counting_sampler)
     result = model.run()
 
     assert calls == ["shared"]
@@ -137,7 +138,7 @@ def test_invalid_edge_is_rejected_before_sampling(monkeypatch):
     def fail_if_sampled(*args, **kwargs):
         raise AssertionError("sampling must not start for an invalid model")
 
-    monkeypatch.setattr(model, "_sample_distribution", fail_if_sampled)
+    monkeypatch.setattr(DistributionStream, "sample", fail_if_sampled)
 
     report = model.validate()
     assert any(issue.code == "unknown_dependency" for issue in report.errors)
@@ -193,7 +194,7 @@ def test_invalid_distribution_and_parameters_validation(monkeypatch):
     def fail_if_sampled(*args, **kwargs):
         raise AssertionError("sampling must not start for an invalid model")
 
-    monkeypatch.setattr(model, "_sample_distribution", fail_if_sampled)
+    monkeypatch.setattr(DistributionStream, "sample", fail_if_sampled)
     report = model.validate()
     assert any(
         issue.code == "invalid_parameter" and issue.node == "bad_triangular"

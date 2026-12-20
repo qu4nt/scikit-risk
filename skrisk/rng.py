@@ -23,6 +23,7 @@ from .exceptions import InvalidParameterError
 __all__ = [
     "RNG_SCHEME_VERSION",
     "STREAM_BLOCK_SIZE",
+    "DistributionStream",
     "node_rng",
     "node_seed_hex",
     "node_seed_sequence",
@@ -180,6 +181,104 @@ def node_rng(
     return np.random.default_rng(np.random.SeedSequence(block_words))
 
 
+class DistributionStream:
+    """Sequential reader of fixed deterministic stream blocks for one node.
+
+    The stream caches only the current block, so requesting arbitrary
+    ``[start, stop)`` slices produces values identical to reading the whole
+    stream while keeping working memory bounded by the block and slice size.
+
+    Parameters
+    ----------
+    seed : int, str, bytes or numpy.random.SeedSequence
+        Model seed.
+    node_name : str
+        Stable node identifier.
+    distribution : str
+        Name of a ``numpy.random.Generator`` distribution method.
+    parameters : mapping of str to Any
+        Distribution parameters (without ``size``).
+    block_size : int, default STREAM_BLOCK_SIZE
+        Number of observations per deterministic stream block.
+    """
+
+    def __init__(
+        self,
+        seed: Any,
+        node_name: str,
+        distribution: str,
+        parameters: Mapping[str, Any],
+        *,
+        block_size: int = STREAM_BLOCK_SIZE,
+    ) -> None:
+        if (
+            not isinstance(block_size, numbers.Integral)
+            or isinstance(block_size, bool)
+            or block_size <= 0
+        ):
+            raise InvalidParameterError("block_size must be a positive integer.")
+        self.seed = seed
+        self.node_name = node_name
+        self.distribution = distribution
+        self.parameters = dict(parameters)
+        self.block_size = int(block_size)
+        self._cached_index: int | None = None
+        self._cached_block: np.ndarray | None = None
+
+    def _block(self, block_index: int) -> np.ndarray:
+        if self._cached_index != block_index:
+            rng = node_rng(self.seed, self.node_name, block_index=block_index)
+            self._cached_block = getattr(rng, self.distribution)(
+                size=self.block_size,
+                **self.parameters,
+            )
+            self._cached_index = block_index
+        return self._cached_block
+
+    def sample(self, start: int, stop: int) -> np.ndarray:
+        """Sample observations for absolute indices ``[start, stop)``.
+
+        Parameters
+        ----------
+        start : int
+            Inclusive start index (non-negative).
+        stop : int
+            Exclusive stop index (>= ``start``).
+
+        Returns
+        -------
+        numpy.ndarray
+            One-dimensional array of length ``stop - start``.
+        """
+        if (
+            not isinstance(start, numbers.Integral)
+            or isinstance(start, bool)
+            or not isinstance(stop, numbers.Integral)
+            or isinstance(stop, bool)
+            or start < 0
+            or stop < start
+        ):
+            raise InvalidParameterError(
+                "sample() requires integer indices with 0 <= start <= stop."
+            )
+        start = int(start)
+        stop = int(stop)
+        if start == stop:
+            return np.empty(0, dtype=float)
+        pieces: list[np.ndarray] = []
+        position = start
+        while position < stop:
+            block_index = position // self.block_size
+            offset = position % self.block_size
+            block = self._block(block_index)
+            take = min(self.block_size - offset, stop - position)
+            pieces.append(block[offset : offset + take])
+            position += take
+        if len(pieces) == 1:
+            return np.array(pieces[0], copy=True)
+        return np.concatenate(pieces)
+
+
 def sample_distribution(
     seed: Any,
     node_name: str,
@@ -226,17 +325,7 @@ def sample_distribution(
         or chunk_size <= 0
     ):
         raise InvalidParameterError("chunk_size must be a positive integer.")
-    pieces: list[np.ndarray] = []
-    remaining = int(nsim)
-    block_index = 0
-    while remaining > 0:
-        rng = node_rng(seed, node_name, block_index=block_index)
-        block = getattr(rng, distribution)(
-            size=STREAM_BLOCK_SIZE,
-            **parameters,
-        )
-        take = min(STREAM_BLOCK_SIZE, remaining)
-        pieces.append(block[:take])
-        remaining -= take
-        block_index += 1
-    return np.concatenate(pieces)
+    return DistributionStream(seed, node_name, distribution, parameters).sample(
+        0,
+        int(nsim),
+    )

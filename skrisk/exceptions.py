@@ -5,6 +5,7 @@ __all__ = [
     "InvalidParameterError",
     "ModelValidationError",
     "SerializationError",
+    "SimulationCancelled",
     "SkriskError",
     "UnknownDistributionError",
 ]
@@ -37,3 +38,7 @@ class InvalidParameterError(ModelValidationError):
 
 class SerializationError(SkriskError):
     """Raised when saving or loading a model fails."""
+
+
+class SimulationCancelled(SkriskError):
+    """Raised when a simulation is cancelled by a progress callback."""

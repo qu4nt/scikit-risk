@@ -27,9 +27,9 @@ def test_diamond_model_evaluates_shared_node_once(monkeypatch):
     calls = []
     original = model._sample_distribution
 
-    def counting_sampler(spec, rng, nsim):
-        calls.append(spec.name)
-        return original(spec, rng, nsim)
+    def counting_sampler(name, spec, seed, nsim, chunk_size=None):
+        calls.append(name)
+        return original(name, spec, seed, nsim, chunk_size=chunk_size)
 
     monkeypatch.setattr(model, "_sample_distribution", counting_sampler)
     result = model.run()
@@ -86,6 +86,7 @@ def test_repeated_runs_are_reproducible_and_fresh():
     assert first is not second
     assert first.seed == second.seed == 42
     assert first.nsim == second.nsim == 80
+    assert first.rng_scheme_version == second.rng_scheme_version
     assert first.metadata == {"name": "repeatable", "assumptions": ["test"]}
     assert first.metadata is not model.metadata
     assert first["profit"] is not second["profit"]

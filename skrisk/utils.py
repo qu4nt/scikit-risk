@@ -1,5 +1,5 @@
-import os
 import collections
+import os
 
 
 def generate_repeats(arr: list):

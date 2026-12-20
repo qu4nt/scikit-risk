@@ -2,7 +2,6 @@ import os
 
 from .utils import node_title
 
-
 DEFAULT_PLOT_PALETTE = [
     "#30a2da",
     "#fc4f30",

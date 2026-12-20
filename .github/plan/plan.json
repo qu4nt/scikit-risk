@@ -1,0 +1,1201 @@
+{
+  "schema_version": 1,
+  "name": "scikit-risk progressive roadmap",
+  "labels": [
+    {
+      "name": "area:analytics",
+      "color": "1d76db",
+      "description": "Statistics, risk metrics, sensitivity, scenarios and validation"
+    },
+    {
+      "name": "area:cli",
+      "color": "0052cc",
+      "description": "Command line interface and automation workflows"
+    },
+    {
+      "name": "area:community",
+      "color": "d876e3",
+      "description": "Governance, community process, pilots and outreach"
+    },
+    {
+      "name": "area:core",
+      "color": "0e8a16",
+      "description": "Model graph, engine, execution, validation and public API"
+    },
+    {
+      "name": "area:distributions",
+      "color": "006b75",
+      "description": "Probability distributions, truncation, fitting and copulas"
+    },
+    {
+      "name": "area:docs",
+      "color": "0075ca",
+      "description": "Zensical documentation site and guides"
+    },
+    {
+      "name": "area:examples",
+      "color": "fef2c0",
+      "description": "Reference and textbook example models"
+    },
+    {
+      "name": "area:model-io",
+      "color": "c2e0c6",
+      "description": "Model format, serialization, data import/export and manifests"
+    },
+    {
+      "name": "area:packaging",
+      "color": "5319e7",
+      "description": "Python packaging, uv, dependencies and releases"
+    },
+    {
+      "name": "area:qa",
+      "color": "bfd4f2",
+      "description": "Tests, CI, validation suites and benchmarks"
+    },
+    {
+      "name": "area:reporting",
+      "color": "d4c5f9",
+      "description": "Quarto reports, templates, exports and reproducibility bundles"
+    },
+    {
+      "name": "area:sampling",
+      "color": "0b7285",
+      "description": "Sampling strategies, randomness and parallel execution"
+    },
+    {
+      "name": "area:ui",
+      "color": "f9d0c4",
+      "description": "Local-first NiceGUI graphical interface"
+    },
+    {
+      "name": "type:bug",
+      "color": "d73a4a",
+      "description": "Something isn't working"
+    },
+    {
+      "name": "type:docs",
+      "color": "1d76db",
+      "description": "Documentation-only work item"
+    },
+    {
+      "name": "type:feature",
+      "color": "a2eeef",
+      "description": "New capability or enhancement"
+    },
+    {
+      "name": "type:research",
+      "color": "6f42c1",
+      "description": "Research, validation study or academic output"
+    },
+    {
+      "name": "type:task",
+      "color": "c5def5",
+      "description": "Maintenance or engineering task"
+    },
+    {
+      "name": "priority:p0",
+      "color": "b60205",
+      "description": "Roadmap-critical / milestone blocker"
+    },
+    {
+      "name": "priority:p1",
+      "color": "d93f0b",
+      "description": "Important for the milestone"
+    },
+    {
+      "name": "priority:p2",
+      "color": "fbca04",
+      "description": "Nice to have or later polish"
+    },
+    {
+      "name": "size:S",
+      "color": "c2e0c6",
+      "description": "A few hours to ~1 day"
+    },
+    {
+      "name": "size:M",
+      "color": "fef2c0",
+      "description": "Roughly 2-5 days"
+    },
+    {
+      "name": "size:L",
+      "color": "f9d0c4",
+      "description": "Roughly 1-2 weeks; consider splitting"
+    },
+    {
+      "name": "good first issue",
+      "color": "7057ff",
+      "description": "Good for newcomers"
+    },
+    {
+      "name": "help wanted",
+      "color": "008672",
+      "description": "Extra attention is needed"
+    }
+  ],
+  "milestones": [
+    {
+      "title": "v0.2.0: Foundation & quality baseline",
+      "description": "Modern, installable, tested baseline: uv packaging/locking, CI, bug fixes, ADRs and a Zensical docs skeleton. Exit: uv sync/test/build/Zensical build all green in CI; ADRs approved."
+    },
+    {
+      "title": "v0.3.0: Simulation core v2",
+      "description": "Trustworthy simulation kernel: Model API, topological engine, deterministic per-node RNG streams, distribution registry/fitting, correlations, safe formulas, row-wise operations and migrated examples. Exit: no shared-node resampling, calibration tests pass, examples migrated."
+    },
+    {
+      "title": "v0.4.0: Risk analytics & statistical rigor",
+      "description": "Analytics for academic and consulting use: uncertainty/convergence, VaR/CVaR, local and global sensitivity, visualization, scenarios, backtesting and validated reference examples."
+    },
+    {
+      "title": "v0.5.0: Model format, API & CLI",
+      "description": "Versioned YAML model files with JSON Schema, canonical hashing, run manifests/replay, stable public API with RiskProject shim, uv-installable CLI and data I/O. Exit: same model reproduces from Python and CLI."
+    },
+    {
+      "title": "v0.6.0: Reporting, docs & academic dissemination",
+      "description": "Quarto-based consulting and academic report rendering (HTML/PDF/DOCX), branding, reproducibility bundles, expanded Zensical documentation and published reference artifacts."
+    },
+    {
+      "title": "v0.7.0: Web UI MVP",
+      "description": "Local-first NiceGUI web app built on a shared service layer: workspace, model editor/DAG view, distribution and correlation editors, run dashboard, interactivity and Quarto report export. Exit: non-programmer completes Miller's model end-to-end."
+    },
+    {
+      "title": "v1.0.0: Validation, ecosystem & release",
+      "description": "Plugin API/SDK, independent validation and benchmark suites, security hardening, automated uv/PyPI/docs releases, design-partner pilots, academic publication/DOI and 1.0 API freeze."
+    },
+    {
+      "title": "Future: post-1.0 backlog",
+      "description": "Deferred capabilities to revisit after 1.0 based on demand: stochastic optimization, spreadsheet companions, cloud collaboration and time-indexed/domain modules."
+    }
+  ],
+  "issues": [
+    {
+      "id": "P0-01",
+      "title": "Modernize packaging with PEP 621, uv and clean runtime dependencies",
+      "milestone": "v0.2.0: Foundation & quality baseline",
+      "labels": [
+        "area:packaging",
+        "type:task",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [],
+      "body_file": "issues/P0-01.md"
+    },
+    {
+      "id": "P0-02",
+      "title": "Add license, project metadata and replace placeholder community docs",
+      "milestone": "v0.2.0: Foundation & quality baseline",
+      "labels": [
+        "area:community",
+        "area:packaging",
+        "type:task",
+        "priority:p1",
+        "size:S"
+      ],
+      "depends_on": [
+        "P0-01"
+      ],
+      "body_file": "issues/P0-02.md"
+    },
+    {
+      "id": "P0-03",
+      "title": "Set up pytest, ruff, coverage and pre-commit in uv dependency groups",
+      "milestone": "v0.2.0: Foundation & quality baseline",
+      "labels": [
+        "area:qa",
+        "type:task",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P0-01"
+      ],
+      "body_file": "issues/P0-03.md"
+    },
+    {
+      "id": "P0-04",
+      "title": "Add GitHub Actions CI for lint, tests, build and Zensical docs",
+      "milestone": "v0.2.0: Foundation & quality baseline",
+      "labels": [
+        "area:qa",
+        "type:task",
+        "priority:p0",
+        "size:S"
+      ],
+      "depends_on": [
+        "P0-03"
+      ],
+      "body_file": "issues/P0-04.md"
+    },
+    {
+      "id": "P0-05",
+      "title": "Fix release-blocking defects in the legacy RiskProject API",
+      "milestone": "v0.2.0: Foundation & quality baseline",
+      "labels": [
+        "area:core",
+        "area:reporting",
+        "type:bug",
+        "priority:p0",
+        "size:S"
+      ],
+      "depends_on": [
+        "P0-03"
+      ],
+      "body_file": "issues/P0-05.md"
+    },
+    {
+      "id": "P0-06",
+      "title": "Record ADRs for v2 architecture, RNG, model format, API and tooling",
+      "milestone": "v0.2.0: Foundation & quality baseline",
+      "labels": [
+        "area:core",
+        "area:model-io",
+        "type:task",
+        "priority:p0",
+        "size:S"
+      ],
+      "depends_on": [],
+      "body_file": "issues/P0-06.md"
+    },
+    {
+      "id": "P0-07",
+      "title": "Set up Zensical documentation site skeleton and strict build",
+      "milestone": "v0.2.0: Foundation & quality baseline",
+      "labels": [
+        "area:docs",
+        "type:task",
+        "priority:p1",
+        "size:S",
+        "good first issue"
+      ],
+      "depends_on": [],
+      "body_file": "issues/P0-07.md",
+      "existing_issue": 23
+    },
+    {
+      "id": "P1-01",
+      "title": "Implement Model core with topological evaluation and SimulationResult",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:core",
+        "type:feature",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P0-06"
+      ],
+      "body_file": "issues/P1-01.md"
+    },
+    {
+      "id": "P1-02",
+      "title": "Implement model validation and a clear exception hierarchy",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:core",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-01"
+      ],
+      "body_file": "issues/P1-02.md",
+      "existing_issue": 2
+    },
+    {
+      "id": "P1-03",
+      "title": "Add deterministic per-node RNG streams with SeedSequence",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:core",
+        "area:sampling",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-01"
+      ],
+      "body_file": "issues/P1-03.md"
+    },
+    {
+      "id": "P1-04",
+      "title": "Implement vectorized simulation runner with chunking and progress callbacks",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:core",
+        "area:sampling",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-01",
+        "P1-03"
+      ],
+      "body_file": "issues/P1-04.md"
+    },
+    {
+      "id": "P1-05",
+      "title": "Support row-wise callables and ragged per-iteration values",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:core",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-01",
+        "P1-04"
+      ],
+      "body_file": "issues/P1-05.md"
+    },
+    {
+      "id": "P1-06",
+      "title": "Build distribution registry with continuous distributions and truncation",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:distributions",
+        "type:feature",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P0-06"
+      ],
+      "body_file": "issues/P1-06.md"
+    },
+    {
+      "id": "P1-07",
+      "title": "Add discrete, categorical and empirical distributions",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:distributions",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-06"
+      ],
+      "body_file": "issues/P1-07.md"
+    },
+    {
+      "id": "P1-08",
+      "title": "Implement distribution fitting and goodness-of-fit diagnostics",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:distributions",
+        "area:analytics",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-06",
+        "P1-07"
+      ],
+      "body_file": "issues/P1-08.md"
+    },
+    {
+      "id": "P1-09",
+      "title": "Add operation registry and safe expression DSL",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:core",
+        "type:feature",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P1-02"
+      ],
+      "body_file": "issues/P1-09.md"
+    },
+    {
+      "id": "P1-10",
+      "title": "Implement correlated inputs with Gaussian copula and Iman-Conover",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:distributions",
+        "area:sampling",
+        "type:feature",
+        "priority:p1",
+        "size:L"
+      ],
+      "depends_on": [
+        "P1-03",
+        "P1-06",
+        "P1-07"
+      ],
+      "body_file": "issues/P1-10.md"
+    },
+    {
+      "id": "P1-11",
+      "title": "Migrate Miller and camera-warranty examples to the v2 API",
+      "milestone": "v0.3.0: Simulation core v2",
+      "labels": [
+        "area:examples",
+        "area:core",
+        "type:task",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-01",
+        "P1-05",
+        "P1-06",
+        "P1-09"
+      ],
+      "body_file": "issues/P1-11.md"
+    },
+    {
+      "id": "P2-01",
+      "title": "Implement summary statistics with Monte Carlo uncertainty and convergence diagnostics",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:analytics",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-04"
+      ],
+      "body_file": "issues/P2-01.md",
+      "existing_issue": 3
+    },
+    {
+      "id": "P2-02",
+      "title": "Add risk metrics: VaR, CVaR/expected shortfall, exceedance and target probabilities",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:analytics",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P2-01"
+      ],
+      "body_file": "issues/P2-02.md"
+    },
+    {
+      "id": "P2-03",
+      "title": "Implement local sensitivity analysis and tornado data",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:analytics",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P2-01"
+      ],
+      "body_file": "issues/P2-03.md"
+    },
+    {
+      "id": "P2-04",
+      "title": "Add sampling strategies (LHS, randomized QMC) and global Sobol sensitivity",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:sampling",
+        "area:analytics",
+        "type:feature",
+        "priority:p1",
+        "size:L"
+      ],
+      "depends_on": [
+        "P1-03",
+        "P1-04",
+        "P2-03"
+      ],
+      "body_file": "issues/P2-04.md"
+    },
+    {
+      "id": "P2-05",
+      "title": "Implement result visualization API and headless plot export",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:analytics",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P2-01",
+        "P2-02",
+        "P2-03"
+      ],
+      "body_file": "issues/P2-05.md",
+      "existing_issue": 1
+    },
+    {
+      "id": "P2-06",
+      "title": "Implement scenario and strategy comparison",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:analytics",
+        "type:feature",
+        "priority:p1",
+        "size:L"
+      ],
+      "depends_on": [
+        "P2-01",
+        "P2-02"
+      ],
+      "body_file": "issues/P2-06.md"
+    },
+    {
+      "id": "P2-07",
+      "title": "Add backtesting, calibration and simulated-vs-observed comparison utilities",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:analytics",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-08",
+        "P2-01",
+        "P2-05"
+      ],
+      "body_file": "issues/P2-07.md"
+    },
+    {
+      "id": "P2-08",
+      "title": "Add parallel/chunked execution and performance optimization",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:core",
+        "area:sampling",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-03",
+        "P1-04"
+      ],
+      "body_file": "issues/P2-08.md"
+    },
+    {
+      "id": "P2-09",
+      "title": "Implement reference example: Investing for Retirement (textbook \u00a716.6)",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:examples",
+        "type:task",
+        "priority:p2",
+        "size:M",
+        "good first issue",
+        "help wanted"
+      ],
+      "depends_on": [
+        "P1-11",
+        "P2-01",
+        "P2-05"
+      ],
+      "body_file": "issues/P2-09.md",
+      "existing_issue": 4
+    },
+    {
+      "id": "P2-10",
+      "title": "Implement reference example: Selling Condos at Blackstone Development (textbook \u00a716.9)",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:examples",
+        "type:task",
+        "priority:p2",
+        "size:M",
+        "good first issue",
+        "help wanted"
+      ],
+      "depends_on": [
+        "P1-11",
+        "P2-01",
+        "P2-05"
+      ],
+      "body_file": "issues/P2-10.md",
+      "existing_issue": 5
+    },
+    {
+      "id": "P2-11",
+      "title": "Implement reference example: March Madness (textbook \u00a716.11)",
+      "milestone": "v0.4.0: Risk analytics & statistical rigor",
+      "labels": [
+        "area:examples",
+        "type:task",
+        "priority:p2",
+        "size:M",
+        "good first issue",
+        "help wanted"
+      ],
+      "depends_on": [
+        "P1-11",
+        "P2-01",
+        "P2-05"
+      ],
+      "body_file": "issues/P2-11.md",
+      "existing_issue": 6
+    },
+    {
+      "id": "P3-01",
+      "title": "Design and implement versioned YAML model schema with JSON Schema validation",
+      "milestone": "v0.5.0: Model format, API & CLI",
+      "labels": [
+        "area:model-io",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-02",
+        "P1-06",
+        "P1-09",
+        "P1-10"
+      ],
+      "body_file": "issues/P3-01.md"
+    },
+    {
+      "id": "P3-02",
+      "title": "Implement model save/load, canonical hashing and provenance metadata",
+      "milestone": "v0.5.0: Model format, API & CLI",
+      "labels": [
+        "area:model-io",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P3-01"
+      ],
+      "body_file": "issues/P3-02.md"
+    },
+    {
+      "id": "P3-03",
+      "title": "Implement run manifests and deterministic replay verification",
+      "milestone": "v0.5.0: Model format, API & CLI",
+      "labels": [
+        "area:model-io",
+        "area:cli",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-03",
+        "P3-02"
+      ],
+      "body_file": "issues/P3-03.md"
+    },
+    {
+      "id": "P3-04",
+      "title": "Stabilize public Python API and RiskProject compatibility shim",
+      "milestone": "v0.5.0: Model format, API & CLI",
+      "labels": [
+        "area:core",
+        "area:model-io",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-01",
+        "P0-06"
+      ],
+      "body_file": "issues/P3-04.md",
+      "existing_issue": 25
+    },
+    {
+      "id": "P3-05",
+      "title": "Build the uv-installable CLI with core commands (init, validate, run, schema, distributions)",
+      "milestone": "v0.5.0: Model format, API & CLI",
+      "labels": [
+        "area:cli",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-04",
+        "P3-01",
+        "P3-02"
+      ],
+      "body_file": "issues/P3-05.md"
+    },
+    {
+      "id": "P3-06",
+      "title": "Add CLI commands for analytics, fitting, scenarios and replay",
+      "milestone": "v0.5.0: Model format, API & CLI",
+      "labels": [
+        "area:cli",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-08",
+        "P2-06",
+        "P3-03",
+        "P3-05"
+      ],
+      "body_file": "issues/P3-06.md"
+    },
+    {
+      "id": "P3-07",
+      "title": "Implement CSV/XLSX data import and result export utilities",
+      "milestone": "v0.5.0: Model format, API & CLI",
+      "labels": [
+        "area:model-io",
+        "type:feature",
+        "priority:p1",
+        "size:S"
+      ],
+      "depends_on": [
+        "P2-01",
+        "P3-02"
+      ],
+      "body_file": "issues/P3-07.md"
+    },
+    {
+      "id": "P4-01",
+      "title": "Design report data contract and Quarto project template",
+      "milestone": "v0.6.0: Reporting, docs & academic dissemination",
+      "labels": [
+        "area:reporting",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P2-01",
+        "P3-03",
+        "P0-06"
+      ],
+      "body_file": "issues/P4-01.md"
+    },
+    {
+      "id": "P4-02",
+      "title": "Implement Quarto report renderer for HTML, PDF and DOCX",
+      "milestone": "v0.6.0: Reporting, docs & academic dissemination",
+      "labels": [
+        "area:reporting",
+        "area:cli",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P3-05",
+        "P4-01"
+      ],
+      "body_file": "issues/P4-02.md"
+    },
+    {
+      "id": "P4-03",
+      "title": "Build consulting-grade report content and branding templates",
+      "milestone": "v0.6.0: Reporting, docs & academic dissemination",
+      "labels": [
+        "area:reporting",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P2-02",
+        "P2-03",
+        "P2-05",
+        "P4-01"
+      ],
+      "body_file": "issues/P4-03.md"
+    },
+    {
+      "id": "P4-04",
+      "title": "Implement academic reproducibility package export",
+      "milestone": "v0.6.0: Reporting, docs & academic dissemination",
+      "labels": [
+        "area:model-io",
+        "area:reporting",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P3-03",
+        "P3-07",
+        "P4-02"
+      ],
+      "body_file": "issues/P4-04.md"
+    },
+    {
+      "id": "P4-05",
+      "title": "Expand Zensical documentation: tutorials, how-to, theory, API reference and versioned deployment",
+      "milestone": "v0.6.0: Reporting, docs & academic dissemination",
+      "labels": [
+        "area:docs",
+        "type:docs",
+        "priority:p1",
+        "size:L"
+      ],
+      "depends_on": [
+        "P0-07",
+        "P3-04",
+        "P4-02"
+      ],
+      "body_file": "issues/P4-05.md"
+    },
+    {
+      "id": "P4-06",
+      "title": "Publish reference Quarto reports and example gallery artifacts",
+      "milestone": "v0.6.0: Reporting, docs & academic dissemination",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "type:docs",
+        "priority:p2",
+        "size:S"
+      ],
+      "depends_on": [
+        "P2-09",
+        "P4-03",
+        "P4-05"
+      ],
+      "body_file": "issues/P4-06.md"
+    },
+    {
+      "id": "P4-07",
+      "title": "Provide academic manuscript template and executable Quarto report mode",
+      "milestone": "v0.6.0: Reporting, docs & academic dissemination",
+      "labels": [
+        "area:reporting",
+        "type:research",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P4-01",
+        "P4-02"
+      ],
+      "body_file": "issues/P4-07.md"
+    },
+    {
+      "id": "P5-01",
+      "title": "Record UI architecture ADR and implement NiceGUI application shell with service layer",
+      "milestone": "v0.7.0: Web UI MVP",
+      "labels": [
+        "area:ui",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P0-06",
+        "P3-02",
+        "P3-05"
+      ],
+      "body_file": "issues/P5-01.md"
+    },
+    {
+      "id": "P5-02",
+      "title": "Build project workspace: open/save/import models and validation panel",
+      "milestone": "v0.7.0: Web UI MVP",
+      "labels": [
+        "area:ui",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P5-01",
+        "P3-01",
+        "P3-02"
+      ],
+      "body_file": "issues/P5-02.md"
+    },
+    {
+      "id": "P5-03",
+      "title": "Implement model editor for nodes, formulas and DAG visualization",
+      "milestone": "v0.7.0: Web UI MVP",
+      "labels": [
+        "area:ui",
+        "type:feature",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P1-09",
+        "P2-05",
+        "P5-01",
+        "P5-02"
+      ],
+      "body_file": "issues/P5-03.md"
+    },
+    {
+      "id": "P5-04",
+      "title": "Implement distribution editor, live preview, fitting wizard and correlation matrix",
+      "milestone": "v0.7.0: Web UI MVP",
+      "labels": [
+        "area:ui",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P1-06",
+        "P1-07",
+        "P1-08",
+        "P3-07",
+        "P5-03"
+      ],
+      "body_file": "issues/P5-04.md"
+    },
+    {
+      "id": "P5-05",
+      "title": "Build run dashboard with progress, convergence and interactive results analysis",
+      "milestone": "v0.7.0: Web UI MVP",
+      "labels": [
+        "area:ui",
+        "type:feature",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P2-01",
+        "P2-02",
+        "P2-03",
+        "P2-05",
+        "P2-06",
+        "P5-01"
+      ],
+      "body_file": "issues/P5-05.md"
+    },
+    {
+      "id": "P5-06",
+      "title": "Add report export, template gallery, UI documentation and accessibility/e2e tests",
+      "milestone": "v0.7.0: Web UI MVP",
+      "labels": [
+        "area:ui",
+        "area:docs",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P4-02",
+        "P5-02",
+        "P5-03",
+        "P5-04",
+        "P5-05"
+      ],
+      "body_file": "issues/P5-06.md"
+    },
+    {
+      "id": "P6-01",
+      "title": "Design plugin API and SDK with entry points for distributions, operations, reports and UI",
+      "milestone": "v1.0.0: Validation, ecosystem & release",
+      "labels": [
+        "area:core",
+        "type:feature",
+        "priority:p1",
+        "size:L"
+      ],
+      "depends_on": [
+        "P1-06",
+        "P1-09",
+        "P4-03",
+        "P5-01"
+      ],
+      "body_file": "issues/P6-01.md"
+    },
+    {
+      "id": "P6-02",
+      "title": "Create independent validation suite and publish a validation report",
+      "milestone": "v1.0.0: Validation, ecosystem & release",
+      "labels": [
+        "area:qa",
+        "type:research",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P2-04",
+        "P2-07",
+        "P2-11",
+        "P4-05"
+      ],
+      "body_file": "issues/P6-02.md"
+    },
+    {
+      "id": "P6-03",
+      "title": "Add performance benchmark suite and documented performance budgets",
+      "milestone": "v1.0.0: Validation, ecosystem & release",
+      "labels": [
+        "area:qa",
+        "area:core",
+        "type:task",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P2-08"
+      ],
+      "body_file": "issues/P6-03.md"
+    },
+    {
+      "id": "P6-04",
+      "title": "Perform security review and hardening for untrusted models, data and reports",
+      "milestone": "v1.0.0: Validation, ecosystem & release",
+      "labels": [
+        "area:core",
+        "type:task",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P3-01",
+        "P3-07",
+        "P4-04",
+        "P5-01"
+      ],
+      "body_file": "issues/P6-04.md"
+    },
+    {
+      "id": "P6-05",
+      "title": "Implement release automation, uv publishing and docs deployment",
+      "milestone": "v1.0.0: Validation, ecosystem & release",
+      "labels": [
+        "area:packaging",
+        "area:qa",
+        "type:task",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P0-04",
+        "P4-05",
+        "P6-02"
+      ],
+      "body_file": "issues/P6-05.md"
+    },
+    {
+      "id": "P6-06",
+      "title": "Run academic and consulting design-partner pilots and review the roadmap",
+      "milestone": "v1.0.0: Validation, ecosystem & release",
+      "labels": [
+        "area:community",
+        "type:research",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P4-03",
+        "P4-07",
+        "P5-06"
+      ],
+      "body_file": "issues/P6-06.md"
+    },
+    {
+      "id": "P6-07",
+      "title": "Publish academic software paper and archive releases with DOI",
+      "milestone": "v1.0.0: Validation, ecosystem & release",
+      "labels": [
+        "area:community",
+        "type:research",
+        "priority:p2",
+        "size:M"
+      ],
+      "depends_on": [
+        "P6-02",
+        "P6-06"
+      ],
+      "body_file": "issues/P6-07.md"
+    },
+    {
+      "id": "P6-08",
+      "title": "Freeze the 1.0 public API and complete release readiness review",
+      "milestone": "v1.0.0: Validation, ecosystem & release",
+      "labels": [
+        "area:core",
+        "type:task",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P3-04",
+        "P6-01",
+        "P6-02",
+        "P6-03",
+        "P6-04",
+        "P6-05",
+        "P6-06"
+      ],
+      "body_file": "issues/P6-08.md"
+    },
+    {
+      "id": "F-01",
+      "title": "Evaluate stochastic optimization and decision optimization module",
+      "milestone": "Future: post-1.0 backlog",
+      "labels": [
+        "area:analytics",
+        "type:feature",
+        "priority:p2",
+        "size:L"
+      ],
+      "depends_on": [
+        "P2-04"
+      ],
+      "body_file": "issues/F-01.md"
+    },
+    {
+      "id": "F-02",
+      "title": "Evaluate and prototype spreadsheet integration (Excel/LibreOffice companion)",
+      "milestone": "Future: post-1.0 backlog",
+      "labels": [
+        "area:cli",
+        "type:feature",
+        "priority:p2",
+        "size:L"
+      ],
+      "depends_on": [
+        "P3-05"
+      ],
+      "body_file": "issues/F-02.md"
+    },
+    {
+      "id": "F-03",
+      "title": "Evaluate cloud/team workspaces and collaboration features",
+      "milestone": "Future: post-1.0 backlog",
+      "labels": [
+        "area:ui",
+        "type:feature",
+        "priority:p2",
+        "size:L"
+      ],
+      "depends_on": [
+        "P5-01",
+        "P3-03"
+      ],
+      "body_file": "issues/F-03.md"
+    },
+    {
+      "id": "F-04",
+      "title": "Explore time-indexed models, stochastic processes and domain risk modules",
+      "milestone": "Future: post-1.0 backlog",
+      "labels": [
+        "area:core",
+        "type:feature",
+        "priority:p2",
+        "size:L"
+      ],
+      "depends_on": [
+        "P1-04"
+      ],
+      "body_file": "issues/F-04.md"
+    }
+  ]
+}

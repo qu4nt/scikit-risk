@@ -25,6 +25,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.rng
 
+## Simulation engine
+
+::: skrisk.engine
+
 ## RiskProject
 
 ::: skrisk.base.RiskProject

@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use scikit-risk in your research or work, please cite it using these metadata."
+title: "scikit-risk: Monte Carlo probabilistic modeling and risk analysis in Python"
+abstract: >-
+  scikit-risk is an open-source Python library for Monte Carlo probabilistic
+  modeling, simulation and risk analysis, designed for academic research and
+  consulting workflows.
+type: software
+version: "0.1.0"
+date-released: "2026-12-19"
+license: BSD-3-Clause
+repository-code: "https://github.com/qu4nt/scikit-risk"
+url: "https://qu4nt.github.io/scikit-risk/"
+keywords:
+  - monte-carlo
+  - risk-analysis
+  - probability
+  - simulation
+  - python
+authors:
+  - family-names: Palm
+    given-names: Francisco
+    email: fpalm@qu4nt.com
+  - family-names: Palm
+    given-names: Rainer
+    email: rpalm@qu4nt.com
+  - family-names: Urdaneta
+    given-names: Lino
+    email: lurdaneta@qu4nt.com
+  - family-names: Petrizzo
+    given-names: Mariangela
+    email: mpetrizzo@qu4nt.com
+  - family-names: Tiso
+    given-names: Adriana
+    email: atiso@qu4nt.com

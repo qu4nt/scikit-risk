@@ -2,7 +2,8 @@
 
 Distributions are independent of graph/model classes and expose parameter
 validation, support, moments, ``sample(rng, size)``, ``pdf``, ``cdf`` and
-``ppf``. Concrete continuous distributions are immutable specifications
+``ppf``. Concrete continuous, discrete, categorical, empirical and histogram
+distributions are immutable specifications
 (frozen dataclasses) that can be serialized with :meth:`Distribution.to_dict`
 and reconstructed through the registry with
 :func:`distribution_from_dict` or :func:`get_distribution`.
@@ -18,7 +19,8 @@ from __future__ import annotations
 
 import math
 import numbers
-from collections.abc import Mapping
+import warnings
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from types import MappingProxyType
 from typing import Any, ClassVar
@@ -31,12 +33,21 @@ from .exceptions import InvalidParameterError, UnknownDistributionError
 __all__ = [
     "DISTRIBUTION_REGISTRY",
     "Beta",
+    "Binomial",
+    "Categorical",
+    "DiscreteDistribution",
+    "DiscreteValues",
     "Distribution",
+    "Empirical",
     "Exponential",
     "Gamma",
+    "Geometric",
+    "Histogram",
     "Lognormal",
+    "NegativeBinomial",
     "Normal",
     "PERT",
+    "Poisson",
     "Triangular",
     "Uniform",
     "Weibull",
@@ -203,6 +214,169 @@ def _check_positive(kind: str, name: str, value: Any) -> float:
     return numeric
 
 
+def _check_integer(
+    kind: str,
+    name: str,
+    value: Any,
+    *,
+    minimum: int,
+) -> int:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, numbers.Integral)
+        or int(value) < minimum
+    ):
+        comparator = ">=" if minimum == 0 else ">"
+        raise InvalidParameterError(
+            f"{kind}: parameter {name!r} must be an integer {comparator} "
+            f"{minimum} (got {value!r})."
+        )
+    return int(value)
+
+
+def _validate_numeric_values(
+    kind: str,
+    name: str,
+    values: Any,
+) -> tuple[bool | int | float, ...]:
+    if isinstance(values, np.ndarray):
+        if values.ndim != 1:
+            raise InvalidParameterError(
+                f"{kind}: parameter {name!r} must be a one-dimensional sequence."
+            )
+        raw_values = list(values)
+    elif isinstance(values, Sequence) and not isinstance(values, (str, bytes)):
+        raw_values = list(values)
+    else:
+        raise InvalidParameterError(
+            f"{kind}: parameter {name!r} must be a sequence of real numbers."
+        )
+    if not raw_values:
+        raise InvalidParameterError(
+            f"{kind}: parameter {name!r} must contain at least one value."
+        )
+    normalized: list[bool | int | float] = []
+    for index, value in enumerate(raw_values):
+        if isinstance(value, (bool, np.bool_)):
+            normalized.append(bool(value))
+            continue
+        if isinstance(value, (int, np.integer)):
+            numeric = float(value)
+            if not math.isfinite(numeric):
+                raise InvalidParameterError(
+                    f"{kind}: {name} value at index {index} must be finite."
+                )
+            normalized.append(int(value))
+            continue
+        if isinstance(value, numbers.Real) and not isinstance(value, bool):
+            numeric = float(value)
+            if not math.isfinite(numeric):
+                raise InvalidParameterError(
+                    f"{kind}: {name} value at index {index} must be finite."
+                )
+            normalized.append(numeric)
+            continue
+        raise InvalidParameterError(
+            f"{kind}: {name} value at index {index} must be a real number "
+            f"(got {value!r})."
+        )
+    return tuple(normalized)
+
+
+def _inferred_numeric_dtype(values: Sequence[Any]) -> np.dtype:
+    if values and all(isinstance(value, bool) for value in values):
+        return np.dtype(bool)
+    if values and all(
+        isinstance(value, int) and not isinstance(value, bool) for value in values
+    ):
+        return np.dtype(np.int64)
+    return np.dtype(float)
+
+
+def _validate_probability_vector(
+    kind: str,
+    probabilities: Any,
+    length: int,
+    normalize: bool,
+) -> tuple[float, ...]:
+    if probabilities is None:
+        if length <= 0:
+            raise InvalidParameterError(
+                f"{kind}: at least one category/value is required."
+            )
+        return tuple(1.0 / length for _ in range(length))
+    if isinstance(probabilities, np.ndarray):
+        if probabilities.ndim != 1:
+            raise InvalidParameterError(
+                f"{kind}: probabilities must be a one-dimensional sequence."
+            )
+        raw_probabilities = list(probabilities)
+    elif isinstance(probabilities, Sequence) and not isinstance(
+        probabilities, (str, bytes)
+    ):
+        raw_probabilities = list(probabilities)
+    else:
+        raise InvalidParameterError(
+            f"{kind}: probabilities must be a sequence of non-negative numbers."
+        )
+    if len(raw_probabilities) != length:
+        raise InvalidParameterError(
+            f"{kind}: expected {length} probabilities, got {len(raw_probabilities)}."
+        )
+    parsed: list[float] = []
+    for index, value in enumerate(raw_probabilities):
+        if isinstance(value, (bool, np.bool_)) or not isinstance(value, numbers.Real):
+            raise InvalidParameterError(
+                f"{kind}: probability at index {index} must be a real number "
+                f"(got {value!r})."
+            )
+        numeric = float(value)
+        if not math.isfinite(numeric):
+            raise InvalidParameterError(
+                f"{kind}: probability at index {index} must be finite."
+            )
+        if numeric < 0:
+            raise InvalidParameterError(
+                f"{kind}: probabilities must be non-negative (got {numeric} at "
+                f"index {index})."
+            )
+        parsed.append(numeric)
+    total = sum(parsed)
+    if not math.isfinite(total) or total <= 0:
+        raise InvalidParameterError(
+            f"{kind}: probabilities must have a positive finite sum."
+        )
+    if abs(total - 1.0) > 1e-12:
+        if not normalize:
+            raise InvalidParameterError(
+                f"{kind}: probabilities must sum to 1 (got {total:.6g}); "
+                "pass normalize=True to normalize with a warning."
+            )
+        warnings.warn(
+            f"{kind}: probabilities sum to {total:.6g}; normalizing to 1.",
+            UserWarning,
+            stacklevel=3,
+        )
+    return tuple(value / total for value in parsed)
+
+
+def _json_friendly(value: Any) -> Any:
+    if isinstance(value, (tuple, list)):
+        return [_json_friendly(item) for item in value]
+    if isinstance(value, Mapping):
+        return {key: _json_friendly(item) for key, item in value.items()}
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
+
+
+def _scalar_or_array(original: Any, result: Any) -> Any:
+    array = np.asarray(result)
+    if np.ndim(original) == 0:
+        return float(array)
+    return array
+
+
 class Distribution:
     """Base class for immutable distribution specifications."""
 
@@ -211,7 +385,9 @@ class Distribution:
 
     def __post_init__(self) -> None:
         self._validate_parameters()
-        object.__setattr__(self, "_scipy_dist", self._make_scipy_dist())
+        scipy_dist = self._make_scipy_dist()
+        if scipy_dist is not None:
+            object.__setattr__(self, "_scipy_dist", scipy_dist)
         self._validate_truncation()
 
     @property
@@ -220,7 +396,7 @@ class Distribution:
         return {
             field.name: getattr(self, field.name)
             for field in fields(self)
-            if field.name not in {"lower", "upper"}
+            if field.name not in {"lower", "upper", "normalize"}
         }
 
     @property
@@ -243,6 +419,18 @@ class Distribution:
             dist = self._make_scipy_dist()
             object.__setattr__(self, "_scipy_dist", dist)
         return dist
+
+    def _base_pdf_array(self, x_array: np.ndarray) -> np.ndarray:
+        base = self._base_dist()
+        if hasattr(base, "pmf"):
+            return base.pmf(x_array)
+        return base.pdf(x_array)
+
+    def _sample_dtype(self) -> np.dtype:
+        return np.dtype(float)
+
+    def _convert_samples(self, samples: Any) -> np.ndarray:
+        return np.asarray(samples, dtype=self._sample_dtype())
 
     def _validate_truncation(self) -> None:
         for name in ("lower", "upper"):
@@ -317,19 +505,23 @@ class Distribution:
         return self._effective_bounds()
 
     def pdf(self, x):
-        """Probability density function (truncated/normalized when truncated)."""
+        """Probability density/mass function (truncated/normalized when truncated)."""
         x_array = np.asarray(x, dtype=float)
         if not self.is_truncated:
-            result = self._base_dist().pdf(x_array)
+            result = self._base_pdf_array(x_array)
         else:
             lower, upper = self.support()
             mass = self._probability_mass()
-            base_pdf = self._base_dist().pdf(x_array)
+            base_pdf = self._base_pdf_array(x_array)
             inside = (x_array >= lower) & (x_array <= upper)
             result = np.where(inside, base_pdf / mass, 0.0)
         if x_array.ndim == 0:
             return float(np.asarray(result))
         return np.asarray(result)
+
+    def pmf(self, x):
+        """Probability mass function alias (for discrete distributions)."""
+        return self.pdf(x)
 
     def cdf(self, x):
         """Cumulative distribution function (truncated when truncated)."""
@@ -382,11 +574,10 @@ class Distribution:
             raise InvalidParameterError("size must be a non-negative integer.")
         size = int(size)
         if size == 0:
-            return np.empty(0, dtype=float)
+            return np.empty(0, dtype=self._sample_dtype())
         if not self.is_truncated:
-            return np.asarray(
-                self._base_dist().rvs(size=size, random_state=rng),
-                dtype=float,
+            return self._convert_samples(
+                self._base_dist().rvs(size=size, random_state=rng)
             )
         if self.inverse_cdf_sampling:
             try:
@@ -481,7 +672,7 @@ class Distribution:
         """Serialize the distribution specification to a plain dictionary."""
         return {
             "type": self.kind,
-            "parameters": self.parameters,
+            "parameters": _json_friendly(self.parameters),
             "truncation": {"lower": self.lower, "upper": self.upper},
         }
 
@@ -757,3 +948,582 @@ class Exponential(Distribution):
 
     def _base_support(self) -> tuple[float, float]:
         return (0.0, math.inf)
+
+
+class DiscreteDistribution(Distribution):
+    """Base class for discrete/categorical distributions.
+
+    Numeric truncation bounds are not supported for discrete distributions;
+    constructing one with ``lower``/``upper`` raises
+    :class:`InvalidParameterError`.
+    """
+
+    def _validate_truncation(self) -> None:
+        if self.lower is not None or self.upper is not None:
+            raise InvalidParameterError(
+                f"{self.kind}: truncation bounds are not supported for "
+                "discrete distributions."
+            )
+
+
+@register_distribution("binomial")
+@dataclass(frozen=True)
+class Binomial(DiscreteDistribution):
+    """Binomial distribution with ``n`` trials and success probability ``p``."""
+
+    kind: ClassVar[str] = "binomial"
+    n: int
+    p: float
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        _check_integer(self.kind, "n", self.n, minimum=0)
+        p = _check_real(self.kind, "p", self.p)
+        if not (0.0 <= p <= 1.0):
+            raise InvalidParameterError(
+                f"{self.kind}: requires 0 <= p <= 1 (got {self.p!r})."
+            )
+
+    def _make_scipy_dist(self):
+        return stats.binom(n=int(self.n), p=float(self.p))
+
+    def _base_support(self) -> tuple[float, float]:
+        return (0.0, float(self.n))
+
+    def _sample_dtype(self) -> np.dtype:
+        return np.dtype(np.int64)
+
+
+@register_distribution("poisson")
+@dataclass(frozen=True)
+class Poisson(DiscreteDistribution):
+    """Poisson distribution with positive rate ``lam``."""
+
+    kind: ClassVar[str] = "poisson"
+    lam: float
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        _check_positive(self.kind, "lam", self.lam)
+
+    def _make_scipy_dist(self):
+        return stats.poisson(mu=float(self.lam))
+
+    def _base_support(self) -> tuple[float, float]:
+        return (0.0, math.inf)
+
+    def _sample_dtype(self) -> np.dtype:
+        return np.dtype(np.int64)
+
+
+@register_distribution("negative_binomial")
+@dataclass(frozen=True)
+class NegativeBinomial(DiscreteDistribution):
+    """Negative binomial distribution with ``n`` successes and probability ``p``."""
+
+    kind: ClassVar[str] = "negative_binomial"
+    n: int
+    p: float
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        _check_integer(self.kind, "n", self.n, minimum=1)
+        p = _check_real(self.kind, "p", self.p)
+        if not (0.0 < p <= 1.0):
+            raise InvalidParameterError(
+                f"{self.kind}: requires 0 < p <= 1 (got {self.p!r})."
+            )
+
+    def _make_scipy_dist(self):
+        return stats.nbinom(n=int(self.n), p=float(self.p))
+
+    def _base_support(self) -> tuple[float, float]:
+        return (0.0, math.inf)
+
+    def _sample_dtype(self) -> np.dtype:
+        return np.dtype(np.int64)
+
+
+@register_distribution("geometric")
+@dataclass(frozen=True)
+class Geometric(DiscreteDistribution):
+    """Geometric number of trials until first success (support 1, 2, ...)."""
+
+    kind: ClassVar[str] = "geometric"
+    p: float
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        p = _check_real(self.kind, "p", self.p)
+        if not (0.0 < p <= 1.0):
+            raise InvalidParameterError(
+                f"{self.kind}: requires 0 < p <= 1 (got {self.p!r})."
+            )
+
+    def _make_scipy_dist(self):
+        return stats.geom(p=float(self.p))
+
+    def _base_support(self) -> tuple[float, float]:
+        return (1.0, math.inf)
+
+    def _sample_dtype(self) -> np.dtype:
+        return np.dtype(np.int64)
+
+
+@register_distribution("discrete")
+@dataclass(frozen=True)
+class DiscreteValues(DiscreteDistribution):
+    """Discrete distribution over explicit numeric ``values`` with probabilities."""
+
+    kind: ClassVar[str] = "discrete"
+    values: Sequence[float]
+    probabilities: Sequence[float] | None = None
+    normalize: bool = False
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        values = _validate_numeric_values(self.kind, "values", self.values)
+        seen: set[Any] = set()
+        for value in values:
+            if value in seen:
+                raise InvalidParameterError(
+                    f"{self.kind}: values must not contain duplicates "
+                    f"(duplicate: {value!r})."
+                )
+            seen.add(value)
+        probabilities = _validate_probability_vector(
+            self.kind,
+            self.probabilities,
+            len(values),
+            self.normalize,
+        )
+        ordered = sorted(zip(values, probabilities), key=lambda pair: float(pair[0]))
+        object.__setattr__(
+            self,
+            "values",
+            tuple(value for value, _ in ordered),
+        )
+        object.__setattr__(
+            self,
+            "probabilities",
+            tuple(probability for _, probability in ordered),
+        )
+        object.__setattr__(self, "normalize", False)
+
+    def _make_scipy_dist(self):
+        return stats.rv_discrete(
+            name=self.kind,
+            values=(
+                np.asarray(self.values, dtype=float),
+                np.asarray(self.probabilities, dtype=float),
+            ),
+        )
+
+    def _base_support(self) -> tuple[float, float]:
+        return (float(self.values[0]), float(self.values[-1]))
+
+    def _sample_dtype(self) -> np.dtype:
+        return _inferred_numeric_dtype(self.values)
+
+
+@register_distribution("categorical")
+@dataclass(frozen=True)
+class Categorical(DiscreteDistribution):
+    """Categorical distribution over arbitrary hashable ``labels``.
+
+    The label order given at construction defines the order used by
+    :meth:`cdf` and :meth:`ppf`; probabilities are normalized with a warning
+    when ``normalize=True``.
+    """
+
+    kind: ClassVar[str] = "categorical"
+    labels: Sequence[Any]
+    probabilities: Sequence[float] | None = None
+    normalize: bool = False
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        if isinstance(self.labels, np.ndarray):
+            if self.labels.ndim != 1:
+                raise InvalidParameterError(
+                    f"{self.kind}: labels must be a one-dimensional sequence."
+                )
+            raw_labels = list(self.labels)
+        elif isinstance(self.labels, Sequence) and not isinstance(
+            self.labels, (str, bytes)
+        ):
+            raw_labels = list(self.labels)
+        else:
+            raise InvalidParameterError(
+                f"{self.kind}: labels must be a sequence of at least one label."
+            )
+        if not raw_labels:
+            raise InvalidParameterError(
+                f"{self.kind}: labels must contain at least one label."
+            )
+        seen: set[Any] = set()
+        for label in raw_labels:
+            try:
+                if label in seen:
+                    raise InvalidParameterError(
+                        f"{self.kind}: labels must not contain duplicates "
+                        f"(duplicate: {label!r})."
+                    )
+                seen.add(label)
+            except TypeError as exc:
+                raise InvalidParameterError(
+                    f"{self.kind}: labels must be hashable (got {label!r})."
+                ) from exc
+        probabilities = _validate_probability_vector(
+            self.kind,
+            self.probabilities,
+            len(raw_labels),
+            self.normalize,
+        )
+        labels = tuple(raw_labels)
+        object.__setattr__(self, "labels", labels)
+        object.__setattr__(self, "probabilities", probabilities)
+        object.__setattr__(self, "normalize", False)
+        object.__setattr__(
+            self,
+            "_probability_map",
+            {
+                label: probability
+                for label, probability in zip(labels, probabilities, strict=True)
+            },
+        )
+        object.__setattr__(
+            self,
+            "_cumulative",
+            np.cumsum(np.asarray(probabilities, dtype=float)),
+        )
+        if all(isinstance(label, (bool, np.bool_)) for label in labels):
+            dtype = np.dtype(bool)
+        elif all(isinstance(label, str) for label in labels):
+            dtype = np.asarray(labels).dtype
+        elif all(
+            isinstance(label, (int, np.integer))
+            and not isinstance(label, (bool, np.bool_))
+            for label in labels
+        ):
+            dtype = np.dtype(np.int64)
+        elif all(
+            isinstance(label, numbers.Real)
+            and not isinstance(label, (bool, np.bool_, str, bytes))
+            for label in labels
+        ):
+            dtype = np.dtype(float)
+        else:
+            dtype = np.dtype(object)
+        label_array = np.empty(len(labels), dtype=dtype)
+        for index, label in enumerate(labels):
+            label_array[index] = label
+        object.__setattr__(self, "_label_array", label_array)
+
+    def _make_scipy_dist(self):
+        return None
+
+    def _is_vector_argument(self, value: Any) -> bool:
+        if isinstance(value, np.ndarray):
+            return value.ndim > 0
+        return isinstance(value, list)
+
+    def pdf(self, value):
+        """Probability mass at one label or an array/list of labels."""
+        if self._is_vector_argument(value):
+            items = list(value)
+            return np.asarray(
+                [
+                    self._probability_map.get(
+                        item.item() if isinstance(item, np.generic) else item,
+                        0.0,
+                    )
+                    for item in items
+                ],
+                dtype=float,
+            )
+        key = value.item() if isinstance(value, np.generic) else value
+        try:
+            return float(self._probability_map.get(key, 0.0))
+        except TypeError as exc:
+            raise InvalidParameterError(
+                f"{self.kind}: labels must be hashable (got {value!r})."
+            ) from exc
+
+    def _cdf_for_label(self, label: Any) -> float:
+        key = label.item() if isinstance(label, np.generic) else label
+        for index, candidate in enumerate(self.labels):
+            if candidate == key:
+                return float(self._cumulative[index])
+        raise InvalidParameterError(f"{self.kind}: unknown label {label!r}.")
+
+    def cdf(self, value):
+        """Cumulative probability using the configured label order."""
+        if self._is_vector_argument(value):
+            return np.asarray(
+                [self._cdf_for_label(item) for item in value],
+                dtype=float,
+            )
+        return self._cdf_for_label(value)
+
+    def ppf(self, q):
+        """Return the label at the quantile ``q`` in configured label order."""
+        q_array = np.asarray(q, dtype=float)
+        if np.any(np.isnan(q_array)) or np.any((q_array < 0) | (q_array > 1)):
+            raise InvalidParameterError(
+                f"{self.kind}: probability q must be between 0 and 1."
+            )
+        indices = np.searchsorted(self._cumulative, q_array, side="left")
+        indices = np.clip(indices, 0, len(self.labels) - 1)
+        result = self._label_array[indices]
+        if q_array.ndim == 0:
+            item = result[()] if isinstance(result, np.ndarray) else result
+            return item.item() if isinstance(item, np.generic) else item
+        return result
+
+    def support(self) -> tuple[Any, ...]:
+        """Return the tuple of categorical labels."""
+        return tuple(self.labels)
+
+    def sample(self, rng: np.random.Generator, size: int) -> np.ndarray:
+        """Draw categorical labels using ``rng``."""
+        if not isinstance(rng, np.random.Generator):
+            raise InvalidParameterError(
+                "sample() requires a numpy.random.Generator instance."
+            )
+        if not isinstance(size, numbers.Integral) or isinstance(size, bool) or size < 0:
+            raise InvalidParameterError("size must be a non-negative integer.")
+        size = int(size)
+        if size == 0:
+            return np.empty(0, dtype=self._label_array.dtype)
+        indices = rng.choice(
+            len(self.labels),
+            size=size,
+            p=np.asarray(self.probabilities, dtype=float),
+        )
+        return self._label_array[indices]
+
+    def _numeric_labels(self) -> np.ndarray:
+        for label in self.labels:
+            if isinstance(label, (str, bytes)) or not isinstance(
+                label, (bool, numbers.Real)
+            ):
+                raise InvalidParameterError(
+                    f"{self.kind}: moments require numeric labels."
+                )
+        return np.asarray([float(label) for label in self.labels], dtype=float)
+
+    def mean(self) -> float:
+        """Expected value (requires numeric labels)."""
+        values = self._numeric_labels()
+        probabilities = np.asarray(self.probabilities, dtype=float)
+        return float(np.dot(values, probabilities))
+
+    def variance(self) -> float:
+        """Variance (requires numeric labels)."""
+        values = self._numeric_labels()
+        probabilities = np.asarray(self.probabilities, dtype=float)
+        mean = self.mean()
+        return max(0.0, float(np.dot((values - mean) ** 2, probabilities)))
+
+
+@register_distribution("empirical")
+@dataclass(frozen=True)
+class Empirical(DiscreteDistribution):
+    """Empirical distribution over observed numeric ``samples``.
+
+    Each observation has equal probability; duplicate values increase their
+    probability mass. Sampling draws uniformly with replacement from the
+    observed sample and preserves integer/boolean dtypes.
+    """
+
+    kind: ClassVar[str] = "empirical"
+    samples: Sequence[float]
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        samples = _validate_numeric_values(self.kind, "samples", self.samples)
+        ordered = tuple(sorted(samples, key=float))
+        object.__setattr__(self, "samples", ordered)
+
+    def _make_scipy_dist(self):
+        values = np.asarray(self.samples, dtype=float)
+        unique_values, counts = np.unique(values, return_counts=True)
+        probabilities = counts / counts.sum()
+        return stats.rv_discrete(
+            name=self.kind,
+            values=(unique_values, probabilities),
+        )
+
+    def _base_support(self) -> tuple[float, float]:
+        return (float(self.samples[0]), float(self.samples[-1]))
+
+    def _sample_dtype(self) -> np.dtype:
+        return _inferred_numeric_dtype(self.samples)
+
+
+@register_distribution("histogram")
+@dataclass(frozen=True)
+class Histogram(Distribution):
+    """Piecewise-uniform quantile/histogram distribution for binned data.
+
+    Parameters are strictly increasing ``bin_edges`` (length ``n + 1``) and
+    non-negative ``probabilities`` (length ``n``) summing to 1 (or normalized
+    with a warning when ``normalize=True``). Within each bin the distribution
+    is uniform, so CDF and PPF are piecewise-linear and PDF is piecewise
+    constant. Numeric truncation bounds are not supported.
+    """
+
+    kind: ClassVar[str] = "histogram"
+    bin_edges: Sequence[float]
+    probabilities: Sequence[float] | None = None
+    normalize: bool = False
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        if isinstance(self.bin_edges, np.ndarray):
+            if self.bin_edges.ndim != 1:
+                raise InvalidParameterError(
+                    f"{self.kind}: bin_edges must be a one-dimensional sequence."
+                )
+            raw_edges = list(self.bin_edges)
+        elif isinstance(self.bin_edges, Sequence) and not isinstance(
+            self.bin_edges, (str, bytes)
+        ):
+            raw_edges = list(self.bin_edges)
+        else:
+            raise InvalidParameterError(
+                f"{self.kind}: bin_edges must be a sequence of real numbers."
+            )
+        if len(raw_edges) < 2:
+            raise InvalidParameterError(
+                f"{self.kind}: bin_edges must contain at least two edges."
+            )
+        edges = tuple(
+            _check_real(self.kind, f"bin_edges[{index}]", edge)
+            for index, edge in enumerate(raw_edges)
+        )
+        for index in range(len(edges) - 1):
+            if edges[index + 1] <= edges[index]:
+                raise InvalidParameterError(
+                    f"{self.kind}: bin_edges must be strictly increasing with "
+                    "no duplicate or zero-width bins."
+                )
+        probabilities = _validate_probability_vector(
+            self.kind,
+            self.probabilities,
+            len(edges) - 1,
+            self.normalize,
+        )
+        object.__setattr__(self, "bin_edges", edges)
+        object.__setattr__(self, "probabilities", probabilities)
+        object.__setattr__(self, "normalize", False)
+
+    def _validate_truncation(self) -> None:
+        if self.lower is not None or self.upper is not None:
+            raise InvalidParameterError(
+                f"{self.kind}: truncation bounds are not supported for "
+                "Histogram distributions."
+            )
+
+    def _make_scipy_dist(self):
+        return None
+
+    def support(self) -> tuple[float, float]:
+        """Return the effective support ``(first_edge, last_edge)``."""
+        return (float(self.bin_edges[0]), float(self.bin_edges[-1]))
+
+    def _cdf_edges(self) -> np.ndarray:
+        cdf = np.concatenate(
+            (
+                [0.0],
+                np.cumsum(np.asarray(self.probabilities, dtype=float)),
+            )
+        )
+        cdf[-1] = 1.0
+        return cdf
+
+    def pdf(self, x):
+        """Piecewise-constant probability density."""
+        x_array = np.asarray(x, dtype=float)
+        edges = np.asarray(self.bin_edges, dtype=float)
+        probabilities = np.asarray(self.probabilities, dtype=float)
+        densities = probabilities / np.diff(edges)
+        indices = np.searchsorted(edges, x_array, side="right") - 1
+        indices = np.clip(indices, 0, len(densities) - 1)
+        inside = (x_array >= edges[0]) & (x_array <= edges[-1])
+        result = np.where(inside, densities[indices], 0.0)
+        return _scalar_or_array(x, result)
+
+    def cdf(self, x):
+        """Piecewise-linear cumulative distribution function."""
+        x_array = np.asarray(x, dtype=float)
+        edges = np.asarray(self.bin_edges, dtype=float)
+        result = np.interp(
+            x_array,
+            edges,
+            self._cdf_edges(),
+            left=0.0,
+            right=1.0,
+        )
+        return _scalar_or_array(x, result)
+
+    def ppf(self, q):
+        """Piecewise-linear inverse cumulative distribution function."""
+        q_array = np.asarray(q, dtype=float)
+        if np.any(np.isnan(q_array)) or np.any((q_array < 0) | (q_array > 1)):
+            raise InvalidParameterError(
+                f"{self.kind}: probability q must be between 0 and 1."
+            )
+        result = np.interp(
+            q_array,
+            self._cdf_edges(),
+            np.asarray(self.bin_edges, dtype=float),
+        )
+        return _scalar_or_array(q, result)
+
+    def sample(self, rng: np.random.Generator, size: int) -> np.ndarray:
+        """Draw samples by choosing a bin and a uniform point inside it."""
+        if not isinstance(rng, np.random.Generator):
+            raise InvalidParameterError(
+                "sample() requires a numpy.random.Generator instance."
+            )
+        if not isinstance(size, numbers.Integral) or isinstance(size, bool) or size < 0:
+            raise InvalidParameterError("size must be a non-negative integer.")
+        size = int(size)
+        if size == 0:
+            return np.empty(0, dtype=float)
+        edges = np.asarray(self.bin_edges, dtype=float)
+        indices = rng.choice(
+            len(self.probabilities),
+            size=size,
+            p=np.asarray(self.probabilities, dtype=float),
+        )
+        lows = edges[indices]
+        highs = edges[indices + 1]
+        return rng.uniform(lows, highs, size=size)
+
+    def mean(self) -> float:
+        """Expected value of the piecewise-uniform bin distribution."""
+        edges = np.asarray(self.bin_edges, dtype=float)
+        probabilities = np.asarray(self.probabilities, dtype=float)
+        bin_means = 0.5 * (edges[:-1] + edges[1:])
+        return float(np.dot(probabilities, bin_means))
+
+    def variance(self) -> float:
+        """Variance of the piecewise-uniform bin distribution."""
+        edges = np.asarray(self.bin_edges, dtype=float)
+        probabilities = np.asarray(self.probabilities, dtype=float)
+        second_moments = (
+            edges[:-1] ** 2 + edges[:-1] * edges[1:] + edges[1:] ** 2
+        ) / 3.0
+        mean = self.mean()
+        return max(0.0, float(np.dot(probabilities, second_moments)) - mean**2)

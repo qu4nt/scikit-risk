@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   distributions, moments/pdf/cdf/ppf/sample, lower/upper truncation with
   inverse-CDF and rejection fallback, dict serialization and a plugin
   registration hook.
+- Discrete, categorical, empirical and histogram distributions (Binomial,
+  Poisson, NegativeBinomial, Geometric, DiscreteValues, Categorical, Empirical,
+  Histogram) with probability-vector validation/normalization warnings,
+  dtype-preserving sampling and serialization.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

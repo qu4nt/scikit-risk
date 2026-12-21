@@ -59,6 +59,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   intervals for means and quantiles, effective sample size, running-mean and
   batch-mean convergence diagnostics, DataFrame/JSON serialization and explicit
   discrete/boolean/categorical conventions.
+- Local sensitivity analysis on `SimulationResult`: Spearman/Pearson
+  associations, standardized regression coefficients, covariance-decomposition
+  variance contributions, conditional expectations and conditional variance
+  contribution/correlation ratios, factor-role separation for inputs, random
+  and intermediate nodes, deterministic quantile-swing tornado data tables,
+  structured warnings for discrete/boolean/nonlinear/degenerate cases and
+  DataFrame/JSON serialization.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

@@ -162,9 +162,17 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parser.parse_args(argv)
     result = run_example(seed=args.seed, nsim=args.nsim, output_dir=args.output_dir)
     profit = result["profit"]
+    risk = result.risk_metrics(
+        nodes=["profit"],
+        confidence_levels=(0.95,),
+        tail="lower",
+    )["profit"]
     print(f"Expected profit: {profit.mean():,.2f}")
     print(f"Win probability: {result['win_contract'].mean():.1%}")
     print(f"5th percentile profit: {np.quantile(profit, 0.05):,.2f}")
+    print(f"95% lower-tail VaR (profit): {risk.var_at(0.95):,.2f}")
+    print(f"95% lower-tail expected shortfall: {risk.cvar_at(0.95):,.2f}")
+    print(f"Probability of profit: {result.probability_of_profit('profit'):.1%}")
     if args.output_dir is not None:
         print(
             f"Saved profit histogram to {args.output_dir / 'miller_profit_histogram.png'}"

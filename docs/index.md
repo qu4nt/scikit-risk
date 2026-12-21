@@ -21,6 +21,9 @@ consulting workflows.
 - [Guides: summary statistics and convergence](guides/summary-statistics.md)
   — structured summaries, Monte Carlo uncertainty, batch means/bootstrap
   confidence intervals and convergence diagnostics.
+- [Guides: risk metrics](guides/risk-metrics.md) — VaR, CVaR/expected
+  shortfall, exceedance/target probabilities, CDF/percentile queries and
+  stoplight threshold tables.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

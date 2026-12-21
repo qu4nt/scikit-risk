@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import numbers
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -25,6 +25,8 @@ __all__ = [
     "STREAM_BLOCK_SIZE",
     "DistributionStream",
     "RowRNGStream",
+    "correlation_rng",
+    "correlation_seed_words",
     "node_rng",
     "node_seed_hex",
     "node_seed_sequence",
@@ -42,6 +44,7 @@ _SEED_PREFIX = b"\x00seed\x00"
 _NODE_PREFIX = b"\x00node\x00"
 _BLOCK_PREFIX = b"\x00block\x00"
 _ROW_PREFIX = b"\x00row\x00"
+_CORRELATION_PREFIX = b"\x00correlation\x00"
 
 
 def _seed_material(seed: Any) -> bytes:
@@ -171,6 +174,72 @@ def node_rng(
     digest.update(RNG_SCHEME_VERSION.encode("ascii"))
     digest.update(_NODE_PREFIX)
     digest.update(node_name.encode("utf-8"))
+    digest.update(b"\x00words\x00")
+    for word in words:
+        digest.update(word.to_bytes(4, "little"))
+    digest.update(_BLOCK_PREFIX)
+    digest.update(str(int(block_index)).encode("ascii"))
+    raw = digest.digest()
+    block_words = [
+        int.from_bytes(raw[offset : offset + 4], "little")
+        for offset in range(0, len(raw), 4)
+    ]
+    return np.random.default_rng(np.random.SeedSequence(block_words))
+
+
+def correlation_seed_words(seed: Any, node_names: Sequence[str]) -> list[int]:
+    """Derive stable 32-bit seed words for a correlated-node group stream.
+
+    The joint stream identity depends on the model seed and the ordered tuple
+    of correlated node names, with domain separation from independent node,
+    block and row-wise streams. Adding or editing unrelated nodes therefore
+    does not change the joint stream.
+    """
+    if isinstance(node_names, str) or not isinstance(node_names, Sequence):
+        raise InvalidParameterError(
+            "node_names must be a sequence of non-empty node names."
+        )
+    names = tuple(node_names)
+    if len(names) < 2 or not all(isinstance(name, str) and name for name in names):
+        raise InvalidParameterError(
+            "correlation streams require at least two non-empty node names."
+        )
+    digest = hashlib.blake2b(digest_size=32)
+    digest.update(_HASH_DOMAIN)
+    digest.update(RNG_SCHEME_VERSION.encode("ascii"))
+    digest.update(_SEED_PREFIX)
+    digest.update(_seed_material(seed))
+    digest.update(_CORRELATION_PREFIX)
+    digest.update(len(names).to_bytes(4, "little"))
+    for name in names:
+        encoded = name.encode("utf-8")
+        digest.update(len(encoded).to_bytes(4, "little"))
+        digest.update(encoded)
+    raw = digest.digest()
+    return [
+        int.from_bytes(raw[offset : offset + 4], "little")
+        for offset in range(0, len(raw), 4)
+    ]
+
+
+def correlation_rng(
+    seed: Any,
+    node_names: Sequence[str],
+    *,
+    block_index: int = 0,
+) -> np.random.Generator:
+    """Return the deterministic generator for one correlation group block."""
+    if (
+        not isinstance(block_index, numbers.Integral)
+        or isinstance(block_index, bool)
+        or block_index < 0
+    ):
+        raise InvalidParameterError("block_index must be a non-negative integer.")
+    words = correlation_seed_words(seed, node_names)
+    digest = hashlib.blake2b(digest_size=32)
+    digest.update(_HASH_DOMAIN)
+    digest.update(RNG_SCHEME_VERSION.encode("ascii"))
+    digest.update(_CORRELATION_PREFIX)
     digest.update(b"\x00words\x00")
     for word in words:
         digest.update(word.to_bytes(4, "little"))

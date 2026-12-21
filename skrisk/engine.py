@@ -32,6 +32,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from .callables import call_callable, uses_injected_rng
+from .correlations import CorrelationGroupSampler
+from .correlations import correlation_diagnostics as build_correlation_diagnostics
 from .distributions import available_distributions, get_distribution
 from .exceptions import InvalidParameterError, SimulationCancelled
 from .results import SimulationResult
@@ -224,11 +226,6 @@ class SimulationRunner:
 
         report = self.model.validate()
         report.raise_for_errors()
-        if self.model._correlations:
-            raise NotImplementedError(
-                "Correlated sampling is not implemented yet; remove "
-                "correlations or wait for the dedicated correlation sampler."
-            )
 
         effective_nsim = self.model.nsim if self.nsim is None else self.nsim
         if not isinstance(effective_nsim, int) or effective_nsim <= 0:
@@ -294,6 +291,7 @@ class SimulationRunner:
             "rng_scheme_version": RNG_SCHEME_VERSION,
         }
 
+        normalized_distributions: dict[str, tuple[Any, dict[str, Any]]] = {}
         streams = {}
         for name, spec in nodes.items():
             if spec.node_type != "distribution":
@@ -307,12 +305,44 @@ class SimulationRunner:
             ):
                 distribution = get_distribution(distribution, parameters)
                 parameters = {}
+            normalized_distributions[name] = (distribution, parameters)
             streams[name] = DistributionStream(
                 effective_seed,
                 name,
                 distribution,
                 parameters,
             )
+        correlation_groups: list[
+            tuple[tuple[str, ...], np.ndarray, CorrelationGroupSampler]
+        ] = []
+        correlated_node_groups: dict[str, int] = {}
+        correlation_sampler_name: str | None = None
+        if self.model._correlations:
+            group_methods: set[str] = set()
+            for group_index, (node_names, raw_matrix) in enumerate(
+                self.model._correlations
+            ):
+                names = tuple(node_names)
+                group = CorrelationGroupSampler(
+                    effective_seed,
+                    names,
+                    raw_matrix,
+                    {name: normalized_distributions[name] for name in names},
+                    {name: streams[name] for name in names},
+                )
+                correlation_groups.append(
+                    (names, np.asarray(raw_matrix, dtype=float), group)
+                )
+                for name in names:
+                    correlated_node_groups[name] = group_index
+                group_methods.add(group.method)
+            if group_methods == {"gaussian_copula"}:
+                correlation_sampler_name = "gaussian_copula"
+            elif group_methods == {"iman_conover"}:
+                correlation_sampler_name = "iman_conover"
+            else:
+                correlation_sampler_name = "gaussian_copula+iman_conover"
+            run_config["correlation_sampler"] = correlation_sampler_name
         rowwise_nodes = [
             name
             for name in order
@@ -334,6 +364,9 @@ class SimulationRunner:
         ):
             stop = min(start + effective_chunk_size, effective_nsim)
             chunk_length = stop - start
+            group_chunks = [
+                group.sample_chunk(start, stop) for _, _, group in correlation_groups
+            ]
             chunk_values = dict(scalar_values)
             for name in order:
                 if name not in array_valued:
@@ -341,7 +374,10 @@ class SimulationRunner:
                 spec = nodes[name]
                 if spec.node_type == "distribution":
                     try:
-                        chunk = streams[name].sample(start, stop)
+                        if name in correlated_node_groups:
+                            chunk = group_chunks[correlated_node_groups[name]][name]
+                        else:
+                            chunk = streams[name].sample(start, stop)
                     except (TypeError, ValueError) as exc:
                         raise InvalidParameterError(
                             f"Invalid parameters for distribution node {name!r}: {exc}"
@@ -425,6 +461,26 @@ class SimulationRunner:
             else:
                 values[name] = scalar_values[name]
 
+        correlation_diagnostics: dict[str, Any] = {}
+        if correlation_groups:
+            group_diagnostics = []
+            for names, target, group in correlation_groups:
+                group_diagnostics.append(
+                    build_correlation_diagnostics(
+                        names,
+                        target,
+                        {name: arrays[name] for name in names},
+                        method=group.method,
+                    )
+                )
+            correlation_diagnostics = {
+                "sampler": correlation_sampler_name,
+                "target_type": "spearman",
+                "groups": group_diagnostics,
+            }
+            run_config["correlation_diagnostics"] = copy.deepcopy(
+                correlation_diagnostics
+            )
         node_metadata = self._node_metadata(self.model)
         return SimulationResult(
             values,
@@ -435,4 +491,5 @@ class SimulationRunner:
             rng_scheme_version=RNG_SCHEME_VERSION,
             node_metadata=node_metadata,
             run_config=run_config,
+            correlation_diagnostics=correlation_diagnostics,
         )

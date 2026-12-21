@@ -1,4 +1,11 @@
 from .base import RiskProject
+from .correlations import (
+    CorrelationGroupSampler,
+    correlation_diagnostics,
+    latent_correlation_from_spearman,
+    spearman_correlation_matrix,
+    validate_correlation_matrix,
+)
 from .distributions import (
     DISTRIBUTION_REGISTRY,
     PERT,
@@ -67,6 +74,8 @@ from .results import SimulationResult
 from .rng import (
     RNG_SCHEME_VERSION,
     RowRNGStream,
+    correlation_rng,
+    correlation_seed_words,
     node_rng,
     node_seed_hex,
     node_seed_sequence,
@@ -82,6 +91,7 @@ __all__ = [
     "Beta",
     "Binomial",
     "Categorical",
+    "CorrelationGroupSampler",
     "CycleError",
     "DiscreteDistribution",
     "DiscreteValues",
@@ -126,6 +136,9 @@ __all__ = [
     "available_distributions",
     "available_operations",
     "compile_expression",
+    "correlation_diagnostics",
+    "correlation_rng",
+    "correlation_seed_words",
     "distribution_from_dict",
     "evaluate_expression",
     "expression_from_dict",
@@ -134,6 +147,7 @@ __all__ = [
     "get_distribution",
     "get_operation",
     "irr",
+    "latent_correlation_from_spearman",
     "node_rng",
     "node_seed_hex",
     "node_seed_sequence",
@@ -148,5 +162,7 @@ __all__ = [
     "register_distribution",
     "register_operation",
     "seed_fingerprint",
+    "spearman_correlation_matrix",
+    "validate_correlation_matrix",
     "validate_expression",
 ]

@@ -43,6 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   logic, conditionals, math/finance functions and node references; dangerous
   constructs are rejected before evaluation and legacy `RiskProject` resolves
   operations through the registry without relying on graph object methods.
+- Correlated stochastic-node sampling with target Spearman correlation
+  matrices, positive-semidefinite validation, Gaussian copula marginal
+  inversion for continuous distributions, Iman-Conover rank adjustment for
+  discrete/general marginals, deterministic blockwise joint streams and
+  achieved-correlation diagnostics recorded on simulation results.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

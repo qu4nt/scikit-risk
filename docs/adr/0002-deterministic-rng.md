@@ -101,6 +101,29 @@ Randomness is organized as explicit, deterministic streams:
   run; `DistributionStream` slices the fixed blocks for any chunk boundaries,
   and progress events/cancellation never affect numerical results.
 
+## Implementation (P1-10, correlated inputs)
+
+- Correlated nodes in a group share a separate joint stream derived by
+  `correlation_rng` / `correlation_seed_words` from the model seed and the
+  ordered group node names; it is domain-separated from independent node,
+  block and row-wise streams and therefore unaffected by unrelated nodes or
+  other correlation groups.
+- The joint stream uses the same fixed-size block layout (1024 observations)
+  and yields latent standard normal scores block by block. Continuous nodes use
+  a Gaussian copula (latent normal scores transformed through the normal CDF
+  and the marginal inverse CDF); discrete or non-invertible nodes use
+  Iman-Conover rank reordering of their independent marginal samples per fixed
+  block, preserving each node's marginal sample distribution exactly.
+- Target matrices are interpreted as Spearman rank correlations and converted
+  to latent Gaussian correlations with `rho = 2 sin(pi * target / 6)`.
+  Validation rejects non-square, non-finite, asymmetric, non-unit-diagonal,
+  out-of-range, non-positive-semidefinite and overlapping-group matrices.
+- Correlated sampling is deterministic, prefix-stable and independent of engine
+  `chunk_size`; achieved Spearman correlations are compared with targets in
+  `SimulationResult.correlation_diagnostics` (and
+  `run_config["correlation_diagnostics"]`). Ties in discrete marginals attenuate
+  discrete rank correlations relative to the target.
+
 ## Consequences
 
 Positive:

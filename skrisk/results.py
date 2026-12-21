@@ -30,6 +30,9 @@ class SimulationResult:
     run_config : mapping of str to Any, optional
         Configuration of the simulation run (nsim, seed, effective chunk size,
         memory limit and RNG scheme version).
+    correlation_diagnostics : mapping of str to Any, optional
+        Diagnostics comparing target and achieved Spearman correlations for
+        correlation groups.
 
     Attributes
     ----------
@@ -51,6 +54,8 @@ class SimulationResult:
         Copy of per-node metadata.
     run_config : dict
         Copy of the run configuration.
+    correlation_diagnostics : dict
+        Copy of correlation diagnostics; empty when no correlations are used.
     """
 
     def __init__(
@@ -64,6 +69,7 @@ class SimulationResult:
         rng_scheme_version: str | None = None,
         node_metadata: dict[str, Any] | None = None,
         run_config: dict[str, Any] | None = None,
+        correlation_diagnostics: dict[str, Any] | None = None,
     ) -> None:
         self._values = dict(values)
         self._output_names = tuple(outputs or ())
@@ -73,6 +79,7 @@ class SimulationResult:
         self.rng_scheme_version = rng_scheme_version
         self.node_metadata = deepcopy(dict(node_metadata or {}))
         self.run_config = deepcopy(dict(run_config or {}))
+        self.correlation_diagnostics = deepcopy(dict(correlation_diagnostics or {}))
 
     @property
     def values(self):

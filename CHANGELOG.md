@@ -48,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   inversion for continuous distributions, Iman-Conover rank adjustment for
   discrete/general marginals, deterministic blockwise joint streams and
   achieved-correlation diagnostics recorded on simulation results.
+- Migrated runnable v2 reference examples: Miller bidding with row-wise
+  competing bids, safe formulas and explicit output paths, a complete camera
+  warranty model using gamma/lognormal distributions and formulas, integration
+  tests for determinism/headless execution, and updated README/notebook legacy
+  API guidance.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

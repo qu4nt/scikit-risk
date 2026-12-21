@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   intervals for means and quantiles, effective sample size, running-mean and
   batch-mean convergence diagnostics, DataFrame/JSON serialization and explicit
   discrete/boolean/categorical conventions.
+- Risk metrics on `SimulationResult`: upper/lower-tail VaR and CVaR/expected
+  shortfall at configurable confidence levels, strict/inclusive exceedance and
+  target/profit probabilities, CDF/percentile queries, confidence-interval
+  tables, structured multi-node `RiskMetricsResult` with labels/units/metadata
+  and stoplight threshold probability tables with JSON/DataFrame output.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -6,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 EXAMPLES_DIR = Path(__file__).resolve().parents[2] / "examples"
 
@@ -67,6 +69,34 @@ def test_miller_example_is_deterministic_and_matches_reference_behavior():
 
     different_seed = miller.build_model(seed=43, nsim=300).run()
     assert not np.allclose(first["profit"], different_seed["profit"])
+
+
+def test_miller_profit_risk_metrics_and_stoplight_workflow():
+    miller = _load_example("miller_rowwise.py")
+    result = miller.build_model(seed=42, nsim=600).run()
+    metrics = result.risk_metrics(
+        nodes=["profit"],
+        confidence_levels=(0.90, 0.95),
+        tail="lower",
+    )
+    profit_metrics = metrics["profit"]
+    assert profit_metrics.var_at(0.95) == pytest.approx(
+        float(np.quantile(result["profit"], 0.05))
+    )
+    assert profit_metrics.cvar_at(0.95) <= profit_metrics.var_at(0.95)
+    assert profit_metrics.cvar_at(0.90) <= profit_metrics.var_at(0.90)
+    assert 0.0 <= result.probability_of_profit("profit") <= 1.0
+    assert result.exceedance_probability("profit", 0.0) == pytest.approx(
+        result.probability_of_profit("profit")
+    )
+    assert result.cdf("profit", 0.0) == pytest.approx(
+        1.0 - result.exceedance_probability("profit", 0.0)
+    )
+    stoplight = result.stoplight("profit", (-2_000.0, 0.0), tail="lower")
+    table = stoplight.to_dataframe()
+    assert list(table["band"]) == ["Red", "Yellow", "Green"]
+    assert table["probability"].sum() == pytest.approx(1.0)
+    json.dumps(stoplight.to_dict(), allow_nan=False)
 
 
 def test_camera_warranty_example_is_deterministic_and_uses_formulas():

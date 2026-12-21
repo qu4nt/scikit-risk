@@ -23,10 +23,17 @@ from .distributions import (
 from .engine import SimulationRunner
 from .exceptions import (
     CycleError,
+    ExpressionError,
+    ExpressionSyntaxError,
     InvalidParameterError,
     ModelValidationError,
     UnknownDistributionError,
+    UnknownOperationError,
+    UnknownVariableError,
+    UnsafeExpressionError,
 )
+from .expressions import Expression, compile_expression
+from .operations import get_operation, operation_name
 from .results import SimulationResult
 from .rng import (
     RNG_SCHEME_VERSION,
@@ -160,8 +167,21 @@ class _NodeSpec:
     distribution: Any = None
     parameters: dict[str, Any] = field(default_factory=dict)
     operation: Callable[..., Any] | None = None
+    operation_name: str | None = None
     incoming_nodes: tuple[str, ...] | dict[str, str] | None = None
     rowwise: bool = False
+    expression_source: str | None = None
+    expression: Expression | None = None
+    expression_error: ExpressionError | None = None
+
+    def resolve_operation(self) -> Callable[..., Any] | None:
+        if self.expression is not None:
+            return self.expression
+        if self.operation is not None:
+            return self.operation
+        if self.operation_name is not None:
+            return get_operation(self.operation_name)
+        return None
 
 
 class Model:
@@ -332,8 +352,8 @@ class Model:
     def add_operation(
         self,
         name: str,
-        operation: Callable[..., Any],
-        incoming_nodes: Sequence[str] | Mapping[str, str] | str,
+        operation: Callable[..., Any] | str | Expression,
+        incoming_nodes: Sequence[str] | Mapping[str, str] | str | None = None,
         description: str = "",
         rowwise: bool = False,
     ) -> None:
@@ -343,15 +363,19 @@ class Model:
         ----------
         name : str
             Unique node name.
-        operation : callable
-            Callable evaluated with predecessor values. Vectorized callables
+        operation : callable, str or Expression
+            Callable evaluated with predecessor values, a registered operation
+            name from :mod:`skrisk.operations`, or a compiled
+            :class:`skrisk.expressions.Expression`. Vectorized callables
             receive arrays for the current chunk and must return a scalar or a
             1-D array matching the chunk. Row-wise callables (``rowwise=True``)
             are invoked once per observation with scalar or per-observation
             predecessor values and may return arbitrary objects/ragged values.
-        incoming_nodes : sequence, mapping or str
+        incoming_nodes : sequence, mapping or str, optional
             Names of predecessor nodes, or a mapping from parameter names to
-            predecessor node names.
+            predecessor node names. For a safe expression string, a mapping
+            maps expression variable names to node names; omitted variables
+            default to nodes of the same name.
         description : str, optional
             Human-readable description of the node.
         rowwise : bool, default False
@@ -359,22 +383,211 @@ class Model:
             declare a keyword-capable ``rng`` parameter to receive a
             deterministic per-observation ``numpy.random.Generator``.
         """
+        if isinstance(operation, str):
+            # Registry operation names are resolved lazily so registration
+            # order does not matter and validation can report clear errors.
+            self._add_node(
+                _NodeSpec(
+                    name=name,
+                    node_type="operation",
+                    description=description,
+                    operation=None,
+                    operation_name=operation,
+                    incoming_nodes=self._normalize_incoming(
+                        {} if incoming_nodes is None else incoming_nodes
+                    ),
+                    rowwise=rowwise,
+                )
+            )
+            return
+        if isinstance(operation, Expression):
+            self._add_expression_node(
+                name,
+                operation,
+                description=description,
+                rowwise=rowwise,
+                node_type="operation",
+                incoming_nodes=incoming_nodes,
+            )
+            return
         self._add_node(
             _NodeSpec(
                 name=name,
                 node_type="operation",
                 description=description,
                 operation=operation,
-                incoming_nodes=self._normalize_incoming(incoming_nodes),
+                operation_name=operation_name(operation),
+                incoming_nodes=self._normalize_incoming(
+                    {} if incoming_nodes is None else incoming_nodes
+                ),
                 rowwise=rowwise,
             )
+        )
+
+    def add_formula(
+        self,
+        name: str,
+        expression: str | Expression,
+        incoming_nodes: Sequence[str] | Mapping[str, str] | None = None,
+        description: str = "",
+        rowwise: bool = False,
+        *,
+        output: bool = False,
+    ) -> None:
+        """Add a safe expression formula node.
+
+        Parameters
+        ----------
+        name : str
+            Unique node name.
+        expression : str or Expression
+            Safe expression source referencing node names directly (for
+            example ``"price * quantity - cost"``). See
+            :mod:`skrisk.expressions` for the supported syntax and functions.
+        incoming_nodes : mapping or sequence, optional
+            Optional mapping from expression variable names to node names (or
+            a positional sequence matching the expression's variables). For
+            convenience a third positional string is interpreted as
+            ``description``.
+        description : str, optional
+            Human-readable description of the node.
+        rowwise : bool, default False
+            Evaluate the expression once per observation. Expressions are
+            vectorized over arrays by default.
+        output : bool, default False
+            Create an output node instead of an intermediate operation node.
+        """
+        if isinstance(incoming_nodes, str):
+            # Allow the common ``add_formula(name, expression, "description")``
+            # positional form while retaining explicit mapping as third arg.
+            if not description:
+                description = incoming_nodes
+                incoming_nodes = None
+            else:
+                incoming_nodes = (incoming_nodes,)
+        self._add_expression_node(
+            name,
+            expression,
+            description=description,
+            rowwise=rowwise,
+            node_type="output" if output else "operation",
+            incoming_nodes=incoming_nodes,
+        )
+
+    def _add_expression_node(
+        self,
+        name: str,
+        expression: Any,
+        *,
+        description: str,
+        rowwise: bool,
+        node_type: str,
+        incoming_nodes: Sequence[str] | Mapping[str, str] | None,
+    ) -> None:
+        source: str | None = None
+        compiled: Expression | None = None
+        error: ExpressionError | None = None
+        if isinstance(expression, Expression):
+            compile_input: Any = expression
+            source = expression.source
+        elif isinstance(expression, str):
+            compile_input = expression
+            source = expression
+        else:
+            compile_input = None
+            error = ExpressionError(
+                "Expression source must be a string.",
+                expression=None,
+            )
+        if error is None:
+            try:
+                compiled = compile_expression(compile_input)
+            except ExpressionError as exc:
+                error = exc
+                if compile_input is expression and isinstance(expression, str):
+                    source = expression
+        normalized: dict[str, str] = {}
+        if compiled is not None:
+            normalized = {reference: reference for reference in compiled.references}
+            if incoming_nodes is not None:
+                supplied = self._normalize_incoming(incoming_nodes)
+                if isinstance(supplied, Mapping):
+                    normalized.update(
+                        {str(key): str(value) for key, value in supplied.items()}
+                    )
+                else:
+                    supplied_tuple = tuple(supplied)
+                    if len(supplied_tuple) > len(compiled.references):
+                        count = len(compiled.references)
+                        noun = "variable" if count == 1 else "variables"
+                        raise ModelValidationError(
+                            f"Expression {source!r} has {count} {noun} but "
+                            f"incoming_nodes provides {len(supplied_tuple)} "
+                            "entries."
+                        )
+                    normalized.update(
+                        dict(zip(compiled.references, supplied_tuple, strict=False))
+                    )
+        elif incoming_nodes is not None and isinstance(incoming_nodes, Mapping):
+            normalized = {str(key): str(value) for key, value in incoming_nodes.items()}
+        self._add_node(
+            _NodeSpec(
+                name=name,
+                node_type=node_type,
+                description=description,
+                operation=None,
+                operation_name=None,
+                incoming_nodes=normalized,
+                rowwise=rowwise,
+                expression_source=source,
+                expression=compiled,
+                expression_error=error,
+            )
+        )
+
+    def add_expression(
+        self,
+        name: str,
+        expression: str | Expression,
+        incoming_nodes: Sequence[str] | Mapping[str, str] | None = None,
+        description: str = "",
+        rowwise: bool = False,
+        *,
+        output: bool = False,
+    ) -> None:
+        """Alias for :meth:`add_formula`."""
+        self.add_formula(
+            name,
+            expression,
+            incoming_nodes=incoming_nodes,
+            description=description,
+            rowwise=rowwise,
+            output=output,
+        )
+
+    def add_output_formula(
+        self,
+        name: str,
+        expression: str | Expression,
+        incoming_nodes: Sequence[str] | Mapping[str, str] | None = None,
+        description: str = "",
+        rowwise: bool = False,
+    ) -> None:
+        """Add a terminal output node from a safe expression."""
+        self.add_formula(
+            name,
+            expression,
+            incoming_nodes=incoming_nodes,
+            description=description,
+            rowwise=rowwise,
+            output=True,
         )
 
     def add_output(
         self,
         name: str,
-        operation: Callable[..., Any],
-        incoming_nodes: Sequence[str] | Mapping[str, str] | str,
+        operation: Callable[..., Any] | str | Expression,
+        incoming_nodes: Sequence[str] | Mapping[str, str] | str | None = None,
         description: str = "",
         rowwise: bool = False,
     ) -> None:
@@ -384,11 +597,12 @@ class Model:
         ----------
         name : str
             Unique node name.
-        operation : callable
-            Callable evaluated with predecessor values to produce the output.
-            Supports vectorized and ``rowwise=True`` semantics like
+        operation : callable, str or Expression
+            Callable, registered operation name or compiled expression
+            evaluated with predecessor values to produce the output. Supports
+            vectorized and ``rowwise=True`` semantics like
             :meth:`add_operation`.
-        incoming_nodes : sequence, mapping or str
+        incoming_nodes : sequence, mapping or str, optional
             Names of predecessor nodes, or a mapping from parameter names to
             predecessor node names.
         description : str, optional
@@ -397,13 +611,41 @@ class Model:
             Invoke ``operation`` once per observation; supports an injected
             deterministic ``rng`` parameter as in :meth:`add_operation`.
         """
+        if isinstance(operation, str):
+            self._add_node(
+                _NodeSpec(
+                    name=name,
+                    node_type="output",
+                    description=description,
+                    operation=None,
+                    operation_name=operation,
+                    incoming_nodes=self._normalize_incoming(
+                        {} if incoming_nodes is None else incoming_nodes
+                    ),
+                    rowwise=rowwise,
+                )
+            )
+            return
+        if isinstance(operation, Expression):
+            self._add_expression_node(
+                name,
+                operation,
+                description=description,
+                rowwise=rowwise,
+                node_type="output",
+                incoming_nodes=incoming_nodes,
+            )
+            return
         self._add_node(
             _NodeSpec(
                 name=name,
                 node_type="output",
                 description=description,
                 operation=operation,
-                incoming_nodes=self._normalize_incoming(incoming_nodes),
+                operation_name=operation_name(operation),
+                incoming_nodes=self._normalize_incoming(
+                    {} if incoming_nodes is None else incoming_nodes
+                ),
                 rowwise=rowwise,
             )
         )
@@ -523,6 +765,16 @@ class Model:
                     node=name,
                 )
 
+    @staticmethod
+    def _expression_error_code(error: ExpressionError) -> str:
+        if isinstance(error, ExpressionSyntaxError):
+            return "expression_syntax_error"
+        if isinstance(error, UnsafeExpressionError):
+            return "unsafe_expression"
+        if isinstance(error, UnknownVariableError):
+            return "unknown_variable"
+        return "invalid_expression"
+
     def _validate_operation_spec(
         self,
         name: str,
@@ -535,14 +787,64 @@ class Model:
                 f"Node {name!r} rowwise must be a boolean.",
                 node=name,
             )
-        if not callable(spec.operation):
-            report.add_error(
-                "invalid_operation",
-                f"Node {name!r} requires a callable operation.",
-                node=name,
-            )
-            return
         dependencies = self._dependency_names(spec)
+        is_expression = (
+            spec.expression is not None
+            or spec.expression_error is not None
+            or spec.expression_source is not None
+        )
+        if is_expression:
+            if spec.expression_error is not None:
+                error = spec.expression_error
+                report.add_error(
+                    self._expression_error_code(error),
+                    f"Node {name!r} has an invalid expression: {error}",
+                    node=name,
+                )
+                return
+            expression = spec.expression
+            assert expression is not None
+            mapping = (
+                spec.incoming_nodes if isinstance(spec.incoming_nodes, Mapping) else {}
+            )
+            checked_sources: set[str] = set()
+            for variable in expression.references:
+                source = mapping.get(variable, variable)
+                checked_sources.add(source)
+                position = expression.position_of(variable)
+                position_text = f" at position {position}" if position else ""
+                if source not in self._nodes:
+                    report.add_error(
+                        "unknown_variable",
+                        f"Node {name!r} expression references unknown variable "
+                        f"{variable!r}{position_text}; missing node "
+                        f"{source!r}.",
+                        node=name,
+                    )
+                elif self._nodes[source].node_type == "output":
+                    report.add_error(
+                        "output_as_input",
+                        f"Output node {source!r} cannot be used as an input to "
+                        f"node {name!r} (variable {variable!r}{position_text}).",
+                        node=name,
+                    )
+            for dependency in dependencies:
+                if dependency in checked_sources:
+                    continue
+                if dependency not in self._nodes:
+                    report.add_error(
+                        "unknown_dependency",
+                        f"Node {name!r} depends on unknown node {dependency!r}.",
+                        node=name,
+                    )
+                elif self._nodes[dependency].node_type == "output":
+                    report.add_error(
+                        "output_as_input",
+                        f"Output node {dependency!r} cannot be used as an input "
+                        f"to node {name!r}.",
+                        node=name,
+                    )
+            return
         for dependency in dependencies:
             if dependency not in self._nodes:
                 report.add_error(
@@ -557,8 +859,39 @@ class Model:
                     f"node {name!r}.",
                     node=name,
                 )
+        resolved: Callable[..., Any] | None = None
+        if spec.operation_name is not None:
+            if (
+                not isinstance(spec.operation_name, str)
+                or not spec.operation_name.strip()
+            ):
+                report.add_error(
+                    "unknown_operation",
+                    f"Node {name!r} requires a non-empty operation name.",
+                    node=name,
+                )
+                return
+            try:
+                resolved = get_operation(spec.operation_name)
+            except UnknownOperationError as exc:
+                report.add_error(
+                    "unknown_operation",
+                    f"Node {name!r}: {exc}",
+                    node=name,
+                )
+                return
+        else:
+            resolved = spec.operation
+        if not callable(resolved):
+            report.add_error(
+                "invalid_operation",
+                f"Node {name!r} requires a callable operation or registered "
+                "operation name.",
+                node=name,
+            )
+            return
         error = callable_argument_error(
-            spec.operation,
+            resolved,
             spec.incoming_nodes,
             rowwise=spec.rowwise is True,
         )

@@ -1,4 +1,5 @@
 import tempfile
+from collections.abc import Callable, Mapping, Sequence
 
 import networkx as nx
 import numpy as np
@@ -7,6 +8,13 @@ from matplotlib.figure import Figure
 from numpy.random import default_rng
 from scipy.stats import kurtosis, skew
 
+from .exceptions import (
+    ModelValidationError,
+    UnknownDistributionError,
+    UnknownOperationError,
+)
+from .expressions import Expression, compile_expression
+from .operations import get_operation
 from .report import DEFAULT_PLOT_PALETTE, DEFAULT_PLOT_STYLE, skrisk_report
 from .utils import check_path, generate_repeats, incremental_filename
 
@@ -171,8 +179,8 @@ class RiskProject(nx.DiGraph):
     def add_operation(
         self,
         name: str,
-        operation: str,
-        incoming_nodes: tuple[str, ...] | dict[str, str],
+        operation: str | Callable[..., object],
+        incoming_nodes: Sequence[str] | Mapping[str, str],
         description="",
         graphtype="histogram",
     ):
@@ -183,12 +191,20 @@ class RiskProject(nx.DiGraph):
             name
                 Name of the node.
             operation
-                Name of the function (in the form of a string) whose result will be saved inside this node's value attribute when this node is evaluated.
+                Registered operation name (see :mod:`skrisk.operations`) or a
+                callable. Legacy subclass method names remain supported for
+                backwards compatibility.
             incoming_nodes
-                Tuple with names for the input nodes whose value(s) will be taken as parameters for the function.
+                Tuple with names for the input nodes whose value(s) will be
+                taken as parameters, or a mapping from operation parameter
+                names to incoming node names.
             description
                 Comprehensive summary about the node.
         """
+        if not isinstance(operation, str) and not callable(operation):
+            raise ModelValidationError(
+                "Operation must be a registered operation name or callable."
+            )
         self.add_node(
             name,
             **{
@@ -201,7 +217,7 @@ class RiskProject(nx.DiGraph):
                 "graphtype": graphtype,
             },
         )
-        if isinstance(incoming_nodes, dict):
+        if isinstance(incoming_nodes, Mapping):
             for param, node in incoming_nodes.items():
                 self.add_edge(node, name, param=param)
         else:
@@ -211,7 +227,7 @@ class RiskProject(nx.DiGraph):
     def add_goal(
         self,
         name: str,
-        operation: str,
+        operation: str | Callable[..., object],
         incoming_nodes: tuple[str],
         description="",
         graphtype="histogram",
@@ -223,12 +239,17 @@ class RiskProject(nx.DiGraph):
             name
                 Name of the node.
             operation
-                Name of the function (in the form of a string) whose result will be saved inside this node's value attribute when this node is evaluated.
+                Registered operation name or callable.
             incoming_nodes
-                Tuple with names for the input nodes whose value(s) will be taken as parameters for the function.
+                Tuple with names for the input nodes whose value(s) will be
+                taken as parameters for the function.
             description
                 Comprehensive summary about the node.
         """
+        if not isinstance(operation, str) and not callable(operation):
+            raise ModelValidationError(
+                "Operation must be a registered operation name or callable."
+            )
         self.add_node(
             name,
             **{
@@ -243,6 +264,72 @@ class RiskProject(nx.DiGraph):
         )
         for node in incoming_nodes:
             self.add_edge(node, name)
+
+    def add_formula(
+        self,
+        name: str,
+        expression: str | Expression,
+        incoming_nodes: Mapping[str, str] | Sequence[str] | None = None,
+        description="",
+        graphtype="histogram",
+    ):
+        """Add a safe expression formula node to a legacy ``RiskProject``.
+
+        Expressions are validated immediately and evaluated safely without
+        Python ``eval``. ``incoming_nodes`` may map expression variable names to
+        node names; by default each variable refers to the node with the same
+        name.
+        """
+        if isinstance(incoming_nodes, str):
+            if not description:
+                description = incoming_nodes
+                incoming_nodes = None
+            else:
+                incoming_nodes = (incoming_nodes,)
+        compiled = (
+            expression
+            if isinstance(expression, Expression)
+            else compile_expression(expression)
+        )
+        mapping: dict[str, str] = {
+            reference: reference for reference in compiled.references
+        }
+        if incoming_nodes is not None:
+            if isinstance(incoming_nodes, Mapping):
+                mapping.update(
+                    {str(key): str(value) for key, value in incoming_nodes.items()}
+                )
+            elif isinstance(incoming_nodes, Sequence) and not isinstance(
+                incoming_nodes, (str, bytes)
+            ):
+                supplied = tuple(str(item) for item in incoming_nodes)
+                if len(supplied) > len(compiled.references):
+                    raise ModelValidationError(
+                        f"Expression {compiled.source!r} has "
+                        f"{len(compiled.references)} variables but "
+                        f"incoming_nodes provides {len(supplied)} entries."
+                    )
+                mapping.update(dict(zip(compiled.references, supplied, strict=False)))
+            else:
+                raise ModelValidationError(
+                    "incoming_nodes must be a mapping or sequence of node names."
+                )
+        self.add_node(
+            name,
+            **{
+                "value": None,
+                "operation": None,
+                "expression": compiled.source,
+                "compiled_expression": compiled,
+                "incoming_nodes": mapping,
+                "description": description,
+                "node_type": "operation",
+                "stats": None,
+                "graphtype": graphtype,
+            },
+        )
+        for variable, source in mapping.items():
+            self.add_edge(source, name, param=variable)
 
     def validate_inputs(self):
         """
@@ -265,15 +352,66 @@ class RiskProject(nx.DiGraph):
         """
         Returns a list of all the nodes whose node_type is "input".
         """
-        return [node for node in self.nodes if self.nodes[node]["node_type"] == "input"]
+        return [
+            node for node in self.nodes if self.nodes[node].get("node_type") == "input"
+        ]
 
     def random_nodes(self):
         """
         Returns a list of all the nodes whose node_type is "random".
         """
         return [
-            node for node in self.nodes if self.nodes[node]["node_type"] == "random"
+            node for node in self.nodes if self.nodes[node].get("node_type") == "random"
         ]
+
+    def _legacy_distribution(self, name: str) -> Callable[..., object]:
+        if not isinstance(name, str) or not name or name.startswith("_"):
+            raise UnknownDistributionError(f"Unknown legacy distribution {name!r}.")
+        legacy_methods = {
+            "binomial": RiskProject.binomial,
+            "triangular": RiskProject.triangular,
+            "gamma": RiskProject.gamma,
+        }
+        method = legacy_methods.get(name)
+        if method is not None:
+            return method.__get__(self, type(self))
+        try:
+            generator_method = object.__getattribute__(self.rng, name)
+        except AttributeError:
+            generator_method = None
+        if not callable(generator_method):
+            raise UnknownDistributionError(f"Unknown legacy distribution {name!r}.")
+
+        def draw(**parameters):
+            if "size" not in parameters:
+                parameters["size"] = self.nsim
+            return generator_method(**parameters)
+
+        return draw
+
+    def _legacy_subclass_operation(
+        self,
+        name: str,
+    ) -> Callable[..., object] | None:
+        """Resolve legacy methods defined on user subclasses of RiskProject.
+
+        This compatibility path never exposes graph methods from ``RiskProject``
+        itself; new code should register operations with :mod:`skrisk.operations`
+        or use :class:`skrisk.model.Model`.
+        """
+        if not isinstance(name, str) or not name or name.startswith("_"):
+            return None
+        for cls in type(self).__mro__:
+            if cls is RiskProject:
+                break
+            if name in cls.__dict__:
+                attribute = cls.__dict__[name]
+                if isinstance(attribute, (staticmethod, classmethod, property)):
+                    return None
+                if callable(attribute):
+                    return attribute.__get__(self, type(self))
+                return None
+        return None
 
     def eval(self, node: str):
         """
@@ -284,23 +422,70 @@ class RiskProject(nx.DiGraph):
             node
                 Name of the node to be evaluated (usually a goal node).
         """
+        data = self.nodes[node]
         if node in self.input_nodes():
-            return self.nodes[node]["value"]
-        elif node in self.random_nodes():
-            func = getattr(self, self.nodes[node]["distribution"])
-            self.nodes[node]["value"] = func(**(self.nodes[node]["parameters"]))
-            return self.nodes[node]["value"]
-        else:
+            return data["value"]
+        if node in self.random_nodes():
+            function = self._legacy_distribution(data["distribution"])
+            data["value"] = function(**(data["parameters"]))
+            return data["value"]
+        if data.get("expression") is not None:
+            compiled = data.get("compiled_expression")
+            if compiled is None:
+                compiled = compile_expression(data["expression"])
+                data["compiled_expression"] = compiled
+            mapping = data.get("incoming_nodes") or {}
+            values: dict[str, object] = {}
+            for variable, source in mapping.items():
+                source_data = self.nodes.get(source)
+                if source_data is None or "node_type" not in source_data:
+                    continue
+                values[variable] = self.eval(source)
+            data["value"] = compiled.evaluate(values)
+            return data["value"]
+        incoming = data.get("incoming_nodes")
+        if isinstance(incoming, Mapping):
             param_map = {
                 pred: self.get_edge_data(pred, node).get("param")
                 for pred in self.predecessors(node)
                 if self.get_edge_data(pred, node).get("param")
             }
-            param = {pred: self.eval(pred) for pred in self.predecessors(node)}
-            param = {param_map.get(key, key): param[key] for key in param}
-            func = getattr(self, self.nodes[node]["operation"])
-            self.nodes[node]["value"] = func(**param)
-            return self.nodes[node]["value"]
+            values = {pred: self.eval(pred) for pred in self.predecessors(node)}
+            parameters = {param_map.get(key, key): values[key] for key in values}
+            positional_args: tuple[object, ...] = ()
+        else:
+            dependencies = (
+                tuple(incoming)
+                if isinstance(incoming, Sequence)
+                and not isinstance(incoming, (str, bytes))
+                else tuple(self.predecessors(node))
+            )
+            positional_args = tuple(self.eval(pred) for pred in dependencies)
+            parameters = {}
+        operation = data.get("operation")
+        if isinstance(operation, str):
+            function = self._legacy_subclass_operation(operation)
+            if function is None:
+                try:
+                    function = get_operation(operation)
+                except UnknownOperationError:
+                    raise UnknownOperationError(
+                        f"Unknown operation {operation!r} for node {node!r}; "
+                        "register it with skrisk.operations.operation or use "
+                        "skrisk.model.Model."
+                    ) from None
+        elif callable(operation):
+            function = operation
+        else:
+            raise UnknownOperationError(
+                f"Node {node!r} requires a callable operation or a registered "
+                "operation name."
+            )
+        if isinstance(incoming, Mapping):
+            data["value"] = function(**parameters)
+        else:
+            data["value"] = function(*positional_args)
+        return data["value"]
 
     def generate_stats(self, node: str, ignore=None, additional=None):
         # TODO: Add the functionality related to the ignore/additional parameters.

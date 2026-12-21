@@ -47,27 +47,36 @@ uv sync --locked --all-extras
 ## Quickstart
 
 ```python
-from skrisk import RiskProject
+from skrisk import Model
 
-
-class BidModel(RiskProject):
-    def profit(self, bid, cost):
-        return bid - cost
-
-
-model = BidModel(seed=42, nsim=10_000)
+model = Model(seed=42, nsim=10_000)
 model.add_input("bid", 10_500)
-model.add_random(
+model.add_distribution(
     "cost",
     "triangular",
     {"left": 9_000, "mode": 10_000, "right": 15_000},
+    description="Project cost",
 )
-model.add_goal("profit", "profit", ("bid", "cost"))
+model.add_output_formula("profit", "bid - cost")
 
-profit = model.eval("profit")
+result = model.run()
+profit = result["profit"]
 print(f"Expected profit: {profit.mean():,.2f}")
 print(f"Probability of profit: {(profit > 0).mean():.1%}")
 ```
+
+The legacy `RiskProject` graph API remains available during the pre-alpha
+series as a compatibility shim, but new models and all current examples use
+the declarative v2 `Model` API.
+
+See runnable reference examples in [`examples/`](examples/):
+
+- [`examples/miller_rowwise.py`](examples/miller_rowwise.py) — Miller bidding
+  model with row-wise ragged competitor bids and safe formulas.
+- [`examples/camera_warranty.py`](examples/camera_warranty.py) — camera
+  warranty cost model with gamma/lognormal distributions and formulas.
+- [`examples/model_quickstart.py`](examples/model_quickstart.py) — minimal
+  model quickstart.
 
 ## Documentation and roadmap
 
@@ -89,11 +98,20 @@ print(f"Probability of profit: {(profit > 0).mean():.1%}")
    uv run python -c "import skrisk"
    ```
 
-   For examples that use optional features:
+   Examples run headless from a clean install; plots are only written when an
+   explicit `--output-dir` is provided:
+
+   ```bash
+   uv run python examples/miller_rowwise.py
+   uv run python examples/camera_warranty.py
+   ```
+
+   For examples that use optional plotting/reporting features:
 
    ```bash
    uv sync --locked --all-extras
-   uv run python examples/contract_bidding.py
+   uv run python examples/miller_rowwise.py --output-dir out/miller
+   uv run python examples/camera_warranty.py --output-dir out/camera
    ```
 
    Standard workflow commands:

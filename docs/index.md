@@ -34,30 +34,31 @@ Install with [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer:
 uv add scikit-risk
 ```
 
-A minimal model with the current legacy API:
+A minimal model with the v2 `Model` API:
 
 ```python
-from skrisk import RiskProject
+from skrisk import Model
 
-
-class BidModel(RiskProject):
-    def profit(self, bid, cost):
-        return bid - cost
-
-
-model = BidModel(seed=42, nsim=10_000)
+model = Model(seed=42, nsim=10_000)
 model.add_input("bid", 10_500)
-model.add_random(
+model.add_distribution(
     "cost",
     "triangular",
     {"left": 9_000, "mode": 10_000, "right": 15_000},
 )
-model.add_goal("profit", "profit", ("bid", "cost"))
+model.add_output_formula("profit", "bid - cost")
 
-profit = model.eval("profit")
+result = model.run()
+profit = result["profit"]
 print(f"Expected profit: {profit.mean():,.2f}")
 print(f"Probability of profit: {(profit > 0).mean():.1%}")
 ```
 
-The v2 `Model` API, distributions, risk analytics, CLI and reporting
-workflows are being implemented through the [roadmap](https://github.com/qu4nt/scikit-risk/blob/main/.github/plan/README.md).
+The legacy `RiskProject` graph API remains available as a pre-alpha
+compatibility shim; new models and examples use the declarative `Model` API.
+See the runnable reference examples
+[Miller bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py)
+and
+[camera warranty](https://github.com/qu4nt/scikit-risk/blob/main/examples/camera_warranty.py).
+The v2 distributions, risk analytics, CLI and reporting workflows are being
+implemented through the [roadmap](https://github.com/qu4nt/scikit-risk/blob/main/.github/plan/README.md).

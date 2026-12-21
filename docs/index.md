@@ -18,6 +18,9 @@ consulting workflows.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
   correlation matrices, Gaussian copula and Iman-Conover sampling, and
   achieved-correlation diagnostics.
+- [Guides: local sensitivity and tornado data](guides/sensitivity-analysis.md)
+  — Spearman/Pearson associations, standardized regression coefficients,
+  variance contributions, conditional measures and tornado-ready tables.
 - [Guides: summary statistics and convergence](guides/summary-statistics.md)
   — structured summaries, Monte Carlo uncertainty, batch means/bootstrap
   confidence intervals and convergence diagnostics.

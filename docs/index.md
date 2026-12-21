@@ -18,6 +18,9 @@ consulting workflows.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
   correlation matrices, Gaussian copula and Iman-Conover sampling, and
   achieved-correlation diagnostics.
+- [Guides: summary statistics and convergence](guides/summary-statistics.md)
+  — structured summaries, Monte Carlo uncertainty, batch means/bootstrap
+  confidence intervals and convergence diagnostics.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

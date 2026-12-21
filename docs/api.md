@@ -27,6 +27,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.correlations
 
+## Analytics
+
+::: skrisk.analytics
+
 ## SimulationResult
 
 ::: skrisk.results.SimulationResult

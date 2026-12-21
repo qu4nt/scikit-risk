@@ -53,6 +53,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warranty model using gamma/lognormal distributions and formulas, integration
   tests for determinism/headless execution, updated README/notebook legacy
   API guidance, and an HTML report script for validating rendered examples.
+- Structured `SimulationResult.summary()` analytics with mean, sample standard
+  deviation, extrema, median, configurable percentiles, skewness, kurtosis,
+  valid/missing counts, batch-means and deterministic bootstrap confidence
+  intervals for means and quantiles, effective sample size, running-mean and
+  batch-mean convergence diagnostics, DataFrame/JSON serialization and explicit
+  discrete/boolean/categorical conventions.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

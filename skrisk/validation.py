@@ -22,6 +22,7 @@ _CODE_EXCEPTIONS: dict[str, type[ModelValidationError]] = {
     "cycle": CycleError,
     "invalid_parameter": InvalidParameterError,
     "unknown_distribution": UnknownDistributionError,
+    "invalid_correlation": InvalidParameterError,
     "unknown_operation": UnknownOperationError,
     "invalid_expression": ExpressionError,
     "expression_syntax_error": ExpressionSyntaxError,

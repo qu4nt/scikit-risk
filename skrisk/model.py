@@ -662,10 +662,12 @@ class Model:
         nodes : sequence of str
             Names of the distribution nodes included in the matrix.
         matrix : array-like
-            Square target correlation matrix. Dimensions, node references and
-            basic matrix constraints are checked during :meth:`validate`.
-            Correlated sampling itself is provided by the correlation
-            framework.
+            Square target Spearman rank-correlation matrix. Entries describe
+            target rank dependence between the listed distribution nodes.
+            Dimensions, symmetry, unit diagonal, bounds, positive
+            semidefiniteness and node membership are checked during
+            :meth:`validate`. A node may participate in at most one correlation
+            group.
         """
         if isinstance(nodes, str):
             node_names = (nodes,)
@@ -903,6 +905,7 @@ class Model:
             )
 
     def _validate_correlations(self, report: ValidationReport) -> None:
+        group_membership: dict[str, int] = {}
         for index, (node_names, matrix) in enumerate(self._correlations):
             context = f"correlation[{index}]"
             if len(node_names) < 2:
@@ -919,6 +922,15 @@ class Model:
                         f"{context}: node {node!r} appears more than once.",
                         node=node if isinstance(node, str) else None,
                     )
+                elif isinstance(node, str):
+                    previous_group = group_membership.get(node)
+                    if previous_group is not None and previous_group != index:
+                        report.add_error(
+                            "invalid_correlation",
+                            f"{context}: node {node!r} already participates in "
+                            f"correlation[{previous_group}].",
+                            node=node,
+                        )
                 seen.add(node)
                 if node not in self._nodes:
                     report.add_error(
@@ -932,6 +944,8 @@ class Model:
                         f"{context}: node {node!r} must be a distribution node.",
                         node=node,
                     )
+                if isinstance(node, str) and node not in group_membership:
+                    group_membership[node] = index
             try:
                 array = np.asarray(matrix, dtype=float)
             except (TypeError, ValueError) as exc:
@@ -954,7 +968,8 @@ class Model:
                     f"{context}: correlation matrix must contain finite values.",
                 )
                 continue
-            if not np.allclose(array, array.T, atol=1e-8):
+            symmetric = np.allclose(array, array.T, atol=1e-8)
+            if not symmetric:
                 report.add_error(
                     "invalid_correlation",
                     f"{context}: correlation matrix must be symmetric.",
@@ -964,6 +979,20 @@ class Model:
                     "invalid_correlation",
                     f"{context}: correlation matrix diagonal must be 1.",
                 )
+            if np.any(np.abs(array) > 1.0 + 1e-8):
+                report.add_error(
+                    "invalid_correlation",
+                    f"{context}: correlation matrix entries must be between -1 and 1.",
+                )
+            if symmetric:
+                eigenvalues = np.linalg.eigvalsh((array + array.T) / 2.0)
+                if float(eigenvalues[0]) < -1e-8:
+                    report.add_error(
+                        "invalid_correlation",
+                        f"{context}: correlation matrix must be positive "
+                        f"semidefinite (minimum eigenvalue "
+                        f"{float(eigenvalues[0]):.6g}).",
+                    )
 
     def _validate_reachability(self, report: ValidationReport) -> None:
         outputs = self.output_names
@@ -1215,9 +1244,6 @@ class Model:
             single category; the collected report is attached as ``report``.
         SimulationCancelled
             If a progress callback returns ``False``.
-        NotImplementedError
-            If valid correlations were registered but correlated sampling is
-            not available yet.
         """
         return SimulationRunner(
             self,

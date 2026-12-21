@@ -1,15 +1,28 @@
-"""Miller bidding reference model using row-wise ragged operations.
+"""Miller bidding reference model using the v2 Model API and row-wise operations.
 
 The competing-bids node returns a variable-length array per simulation using a
 deterministic per-observation RNG. The ``win_contract`` row-wise node reduces
-each ragged array to a scalar, and the final vectorized output combines the
-resulting arrays. Prefer vectorized formulas where possible: row-wise nodes add
-Python per-observation overhead but are useful for ragged or variable-size
-values.
+each ragged array to a scalar boolean, and the final profit output is a safe
+vectorized formula combining the resulting arrays. Prefer vectorized formulas
+where possible: row-wise nodes add Python per-observation overhead but are
+useful for ragged or variable-size values.
+
+Run headless with ``uv run python examples/miller_rowwise.py``. Pass
+``--output-dir DIR`` to write an explicit profit histogram there; no files are
+written unless an output directory is requested.
 """
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 from skrisk import Model
+
+DEFAULT_SEED = 42
+DEFAULT_NSIM = 2_000
 
 
 def competing_bids(param_competitors, num_competitors, base_bid, rng):
@@ -26,28 +39,40 @@ def win_contract(competing_bids, my_bid):
     return best > my_bid
 
 
-def build_model(seed=42, nsim=2_000):
-    model = Model(seed=seed, nsim=nsim, metadata={"name": "miller-rowwise"})
-    model.add_input("base_bid", 10_000)
+def build_model(seed=DEFAULT_SEED, nsim=DEFAULT_NSIM):
+    """Build the Miller bidding model using the v2 Model API."""
+    model = Model(
+        seed=seed,
+        nsim=nsim,
+        metadata={
+            "name": "miller-rowwise",
+            "description": "Miller contracting bid model with ragged competitor bids",
+        },
+    )
+    model.add_input("base_bid", 10_000, "Reference project bid")
     model.add_input(
         "param_competitors",
         {"left": 0.9, "mode": 1.3, "right": 1.8},
+        "Triangular multipliers for competitor bids",
     )
-    model.add_input("my_bid", 10_500)
+    model.add_input("my_bid", 10_500, "Miller's bid")
     model.add_distribution(
         "num_competitors",
         "binomial",
         {"n": 4, "p": 0.5},
+        "Number of competing bids",
     )
     model.add_distribution(
         "project_cost",
         "triangular",
         {"left": 9_000, "mode": 10_000, "right": 15_000},
+        "Cost to complete the project",
     )
     model.add_distribution(
         "bid_cost",
         "triangular",
         {"left": 300, "mode": 350, "right": 500},
+        "Cost to prepare the bid",
     )
     model.add_operation(
         "competing_bids",
@@ -67,19 +92,84 @@ def build_model(seed=42, nsim=2_000):
         "Whether Miller wins the contract",
         rowwise=True,
     )
-    model.add_output(
+    model.add_output_formula(
         "profit",
-        lambda win_contract, my_bid, project_cost, bid_cost: (
-            win_contract * (my_bid - project_cost) - bid_cost
-        ),
-        ("win_contract", "my_bid", "project_cost", "bid_cost"),
-        "Profit",
+        "win_contract * (my_bid - project_cost) - bid_cost",
+        description="Profit for Miller's bid",
     )
     return model
 
 
-if __name__ == "__main__":
-    result = build_model().run()
+def validate_result(result) -> None:
+    """Assert expected structural and behavioral properties of a run."""
+    profit = result["profit"]
+    win = result["win_contract"]
+    bids = result["competing_bids"]
+    counts = result["num_competitors"]
+    assert profit.shape == (result.nsim,)
+    assert np.isfinite(profit).all()
+    assert win.dtype == np.dtype(bool)
+    assert 0.0 <= float(win.mean()) <= 1.0
+    assert bids.dtype == object
+    assert np.array_equal(
+        np.array([len(item) for item in bids]),
+        counts,
+    )
+    assert counts.min() >= 0
+    assert counts.max() <= 4
+
+
+def plot_result(result, output_dir: str | Path) -> Path:
+    """Save a profit histogram to an explicit output directory."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    directory = Path(output_dir).expanduser()
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "miller_profit_histogram.png"
+    figure, axis = plt.subplots()
+    axis.hist(result["profit"], bins=30, color="#30a2da", edgecolor="white")
+    axis.set_title("Miller bidding model: profit distribution")
+    axis.set_xlabel("Profit")
+    axis.set_ylabel("Frequency")
+    figure.tight_layout()
+    figure.savefig(path)
+    plt.close(figure)
+    return path
+
+
+def run_example(seed=DEFAULT_SEED, nsim=DEFAULT_NSIM, output_dir=None):
+    """Build, validate and run the example; optionally write an explicit plot."""
+    result = build_model(seed=seed, nsim=nsim).run()
+    validate_result(result)
+    if output_dir is not None:
+        plot_result(result, output_dir)
+    return result
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--nsim", type=int, default=DEFAULT_NSIM)
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Optional explicit directory for saving the profit histogram.",
+    )
+    args = parser.parse_args(argv)
+    result = run_example(seed=args.seed, nsim=args.nsim, output_dir=args.output_dir)
     profit = result["profit"]
     print(f"Expected profit: {profit.mean():,.2f}")
     print(f"Win probability: {result['win_contract'].mean():.1%}")
+    print(f"5th percentile profit: {np.quantile(profit, 0.05):,.2f}")
+    if args.output_dir is not None:
+        print(
+            f"Saved profit histogram to {args.output_dir / 'miller_profit_histogram.png'}"
+        )
+
+
+if __name__ == "__main__":
+    main()

@@ -6,6 +6,8 @@ from copy import deepcopy
 from types import MappingProxyType
 from typing import Any
 
+import numpy as np
+
 
 class SimulationResult:
     """Container for the values produced by a simulation run.
@@ -183,6 +185,185 @@ class SimulationResult:
             seed=seed,
             convergence_tolerance=convergence_tolerance,
         )
+
+    def _risk_node_values(self, node: str) -> Any:
+        if not isinstance(node, str) or node not in self._values:
+            raise KeyError(
+                f"Unknown node {node!r}; available nodes: {', '.join(self._values)}."
+            )
+        return self._values[node]
+
+    def value_at_risk(
+        self,
+        node: str,
+        confidence_level: float = 0.95,
+        *,
+        tail: str = "upper",
+    ) -> float:
+        """Empirical Value at Risk at ``confidence_level``.
+
+        ``tail="upper"`` (default) returns the upper-tail confidence quantile;
+        ``tail="lower"`` returns the lower-tail ``1 - confidence_level``
+        quantile. Values are not sign-flipped.
+        """
+        from .analytics import value_at_risk
+
+        return value_at_risk(
+            self._risk_node_values(node),
+            confidence_level,
+            tail=tail,
+        )
+
+    var = value_at_risk
+
+    def conditional_value_at_risk(
+        self,
+        node: str,
+        confidence_level: float = 0.95,
+        *,
+        tail: str = "upper",
+    ) -> float:
+        """Empirical CVaR / expected shortfall at ``confidence_level``."""
+        from .analytics import conditional_value_at_risk
+
+        return conditional_value_at_risk(
+            self._risk_node_values(node),
+            confidence_level,
+            tail=tail,
+        )
+
+    cvar = conditional_value_at_risk
+
+    def expected_shortfall(
+        self,
+        node: str,
+        confidence_level: float = 0.95,
+        *,
+        tail: str = "upper",
+    ) -> float:
+        """Alias for :meth:`conditional_value_at_risk`."""
+        return self.conditional_value_at_risk(
+            node,
+            confidence_level,
+            tail=tail,
+        )
+
+    def exceedance_probability(
+        self,
+        node: str,
+        threshold: Any,
+        *,
+        inclusive: bool = False,
+    ) -> float | np.ndarray:
+        """Empirical probability ``P(X > threshold)`` (or ``P(X >= threshold)``)."""
+        from .analytics import exceedance_probability
+
+        return exceedance_probability(
+            self._risk_node_values(node),
+            threshold,
+            inclusive=inclusive,
+        )
+
+    probability_of_exceedance = exceedance_probability
+
+    def cdf(self, node: str, x: Any) -> float | np.ndarray:
+        """Empirical CDF query ``P(X <= x)``."""
+        from .analytics import empirical_cdf
+
+        return empirical_cdf(self._risk_node_values(node), x)
+
+    def percentile(self, node: str, q: Any) -> float | np.ndarray:
+        """Empirical quantile/percentile query (linear interpolation)."""
+        from .analytics import empirical_percentile
+
+        return empirical_percentile(self._risk_node_values(node), q)
+
+    quantile = percentile
+    ppf = percentile
+
+    def probability_of_target(
+        self,
+        node: str,
+        target: Any,
+        *,
+        inclusive: bool = True,
+    ) -> float | np.ndarray:
+        """Probability of meeting ``target`` (``P(X >= target)`` by default)."""
+        from .analytics import probability_of_target
+
+        return probability_of_target(
+            self._risk_node_values(node),
+            target,
+            inclusive=inclusive,
+        )
+
+    target_probability = probability_of_target
+
+    def probability_of_profit(
+        self,
+        node: str,
+        threshold: float = 0.0,
+        *,
+        inclusive: bool = False,
+    ) -> float | np.ndarray:
+        """Probability of positive profit, ``P(X > 0)`` by default."""
+        from .analytics import probability_of_profit
+
+        return probability_of_profit(
+            self._risk_node_values(node),
+            threshold,
+            inclusive=inclusive,
+        )
+
+    positive_profit_probability = probability_of_profit
+    probability_of_positive_profit = probability_of_profit
+
+    def risk_metrics(
+        self,
+        nodes=None,
+        *,
+        confidence_levels=(0.95,),
+        confidence_level=None,
+        tail: str = "upper",
+        labels=None,
+        units=None,
+    ):
+        """Compute structured VaR/CVaR metrics for one or more nodes."""
+        from .analytics import risk_metrics
+
+        return risk_metrics(
+            self,
+            nodes=nodes,
+            confidence_levels=confidence_levels,
+            confidence_level=confidence_level,
+            tail=tail,
+            labels=labels,
+            units=units,
+        )
+
+    def stoplight(
+        self,
+        nodes,
+        thresholds,
+        *,
+        tail: str = "upper",
+        labels=None,
+        units=None,
+    ):
+        """Build stoplight threshold probability bands for one or more nodes."""
+        from .analytics import stoplight_table
+
+        return stoplight_table(
+            self,
+            nodes,
+            thresholds,
+            tail=tail,
+            labels=labels,
+            units=units,
+        )
+
+    stoplight_table = stoplight
+    stoplight_thresholds = stoplight
 
     def __repr__(self) -> str:
         outputs = ", ".join(self._output_names)

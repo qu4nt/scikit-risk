@@ -15,6 +15,14 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.fit
 
+## Operations
+
+::: skrisk.operations
+
+## Safe expressions
+
+::: skrisk.expressions
+
 ## SimulationResult
 
 ::: skrisk.results.SimulationResult

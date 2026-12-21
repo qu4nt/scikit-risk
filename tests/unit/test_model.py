@@ -270,8 +270,9 @@ def test_correlation_validation():
 
     valid_report = model.validate()
     assert valid_report.is_valid
-    with pytest.raises(NotImplementedError, match="Correlated sampling"):
-        model.run()
+    result = model.run()
+    assert result["total"].shape == (5,)
+    assert result.correlation_diagnostics["groups"][0]["nodes"] == ["a", "b"]
 
     invalid = Model(seed=1, nsim=5)
     invalid.add_distribution("a", "normal", {})

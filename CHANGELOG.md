@@ -37,6 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ranking, KS, Anderson-Darling (deterministic Monte Carlo p-values) and
   chi-square diagnostics, parameter standard errors, structured
   `FitResult`/`FitResults` objects and invalid-data validation.
+- Serializable operation registry (`@operation`/`register_operation`, built-ins
+  including arithmetic, math, NPV/IRR helpers) and a safe AST-based expression
+  DSL (`skrisk.expressions`) with vectorized arithmetic, comparisons, boolean
+  logic, conditionals, math/finance functions and node references; dangerous
+  constructs are rejected before evaluation and legacy `RiskProject` resolves
+  operations through the registry without relying on graph object methods.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

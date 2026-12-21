@@ -15,6 +15,9 @@ consulting workflows.
 - [API Reference](api.md) — Python API rendered from source docstrings.
 - [Guides: row-wise operations and ragged values](guides/rowwise-operations.md)
   — when and how to use per-observation callables and deterministic row RNGs.
+- [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
+  correlation matrices, Gaussian copula and Iman-Conover sampling, and
+  achieved-correlation diagnostics.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

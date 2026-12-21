@@ -23,6 +23,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.expressions
 
+## Correlations
+
+::: skrisk.correlations
+
 ## SimulationResult
 
 ::: skrisk.results.SimulationResult

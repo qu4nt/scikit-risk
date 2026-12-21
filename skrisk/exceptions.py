@@ -2,12 +2,17 @@
 
 __all__ = [
     "CycleError",
+    "ExpressionError",
+    "ExpressionSyntaxError",
     "InvalidParameterError",
     "ModelValidationError",
     "SerializationError",
     "SimulationCancelled",
     "SkriskError",
     "UnknownDistributionError",
+    "UnknownOperationError",
+    "UnknownVariableError",
+    "UnsafeExpressionError",
 ]
 
 
@@ -32,8 +37,58 @@ class UnknownDistributionError(ModelValidationError):
     """Raised when a model references an unsupported distribution."""
 
 
+class UnknownOperationError(ModelValidationError, AttributeError):
+    """Raised when a model or expression references an unknown operation."""
+
+
 class InvalidParameterError(ModelValidationError):
     """Raised when distribution parameters or operation arguments are invalid."""
+
+
+class ExpressionError(ModelValidationError):
+    """Base class for safe expression DSL errors.
+
+    Attributes
+    ----------
+    expression : str or None
+        Source expression text that caused the error.
+    position : int or None
+        1-based character position of the error in ``expression`` when known.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        expression: str | None = None,
+        position: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.expression = expression
+        self.position = position
+
+
+class ExpressionSyntaxError(ExpressionError):
+    """Raised when an expression cannot be parsed."""
+
+
+class UnsafeExpressionError(ExpressionError):
+    """Raised when an expression uses disallowed syntax or functions."""
+
+
+class UnknownVariableError(ExpressionError):
+    """Raised when an expression references a variable not supplied to it."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        expression: str | None = None,
+        position: int | None = None,
+        variable: str | None = None,
+    ) -> None:
+        super().__init__(message, expression=expression, position=position)
+        self.variable = variable
 
 
 class SerializationError(SkriskError):

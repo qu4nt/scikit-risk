@@ -6,9 +6,14 @@ from dataclasses import dataclass
 
 from .exceptions import (
     CycleError,
+    ExpressionError,
+    ExpressionSyntaxError,
     InvalidParameterError,
     ModelValidationError,
     UnknownDistributionError,
+    UnknownOperationError,
+    UnknownVariableError,
+    UnsafeExpressionError,
 )
 
 __all__ = ["ValidationIssue", "ValidationReport"]
@@ -17,6 +22,11 @@ _CODE_EXCEPTIONS: dict[str, type[ModelValidationError]] = {
     "cycle": CycleError,
     "invalid_parameter": InvalidParameterError,
     "unknown_distribution": UnknownDistributionError,
+    "unknown_operation": UnknownOperationError,
+    "invalid_expression": ExpressionError,
+    "expression_syntax_error": ExpressionSyntaxError,
+    "unsafe_expression": UnsafeExpressionError,
+    "unknown_variable": UnknownVariableError,
 }
 
 
@@ -112,8 +122,9 @@ class ValidationReport:
         """Build the most specific exception for the collected errors.
 
         Returns ``None`` when there are no errors. A single error category maps
-        to a specific exception class (``CycleError``,
-        ``UnknownDistributionError`` or ``InvalidParameterError``); mixed errors
+        to a specific exception class (for example ``CycleError``,
+        ``UnknownDistributionError``, ``UnknownOperationError``,
+        ``ExpressionSyntaxError`` or ``InvalidParameterError``); mixed errors
         produce a ``ModelValidationError`` containing all messages.
         """
         if not self.errors:

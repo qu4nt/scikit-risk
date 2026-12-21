@@ -138,8 +138,13 @@ class SimulationRunner:
         rowwise: bool = False,
         rng: Any = None,
     ) -> Any:
+        function = spec.resolve_operation()
+        if not callable(function):
+            raise InvalidParameterError(
+                f"Node {getattr(spec, 'name', '?')!r} has no callable operation."
+            )
         return call_callable(
-            spec.operation,
+            function,
             spec.incoming_nodes,
             values,
             rowwise=rowwise,
@@ -205,6 +210,10 @@ class SimulationRunner:
                 info["incoming_nodes"] = copy.deepcopy(spec.incoming_nodes)
             if spec.node_type in {"operation", "output"}:
                 info["rowwise"] = spec.rowwise
+                if getattr(spec, "operation_name", None) is not None:
+                    info["operation"] = spec.operation_name
+                if getattr(spec, "expression_source", None) is not None:
+                    info["expression"] = spec.expression_source
             metadata[name] = info
         return metadata
 
@@ -314,7 +323,7 @@ class SimulationRunner:
             name: RowRNGStream(effective_seed, name)
             for name in rowwise_nodes
             if uses_injected_rng(
-                nodes[name].operation,
+                nodes[name].resolve_operation(),
                 nodes[name].incoming_nodes,
                 rowwise=True,
             )

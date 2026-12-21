@@ -78,6 +78,14 @@ See runnable reference examples in [`examples/`](examples/):
 - [`examples/model_quickstart.py`](examples/model_quickstart.py) — minimal
   model quickstart.
 
+Render all examples into a self-contained HTML validation report (with stdout,
+status and embedded plots) using:
+
+```bash
+uv run python scripts/render_examples.py
+# opens build/examples-html/index.html
+```
+
 ## Documentation and roadmap
 
 - **Documentation site (Zensical):** https://qu4nt.github.io/scikit-risk/

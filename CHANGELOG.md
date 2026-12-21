@@ -51,8 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Migrated runnable v2 reference examples: Miller bidding with row-wise
   competing bids, safe formulas and explicit output paths, a complete camera
   warranty model using gamma/lognormal distributions and formulas, integration
-  tests for determinism/headless execution, and updated README/notebook legacy
-  API guidance.
+  tests for determinism/headless execution, updated README/notebook legacy
+  API guidance, and an HTML report script for validating rendered examples.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

@@ -126,6 +126,64 @@ class SimulationResult:
         """Return the value for ``node`` or ``default`` if it is missing."""
         return self._values.get(node, default)
 
+    def summary(
+        self,
+        nodes=None,
+        *,
+        percentiles=None,
+        confidence_level: float = 0.95,
+        method: str = "batch_means",
+        n_batches: int | None = None,
+        n_bootstrap: int = 500,
+        seed: Any = None,
+        convergence_tolerance: float = 0.10,
+    ):
+        """Compute summary statistics, uncertainty and convergence diagnostics.
+
+        Parameters
+        ----------
+        nodes : str or sequence of str, optional
+            Node names to summarize. Defaults to model outputs when present,
+            otherwise all nodes in the result.
+        percentiles : sequence of float or float, optional
+            Configurable quantiles as fractions in ``[0, 1]`` or percentages
+            in ``[0, 100]``. Defaults to 5, 25, 50, 75 and 95 percentiles.
+        confidence_level : float, default 0.95
+            Confidence level for mean and quantile intervals.
+        method : {"batch_means", "bootstrap"}, default "batch_means"
+            Monte Carlo uncertainty method. Bootstrap resampling is
+            deterministic for a fixed ``seed``.
+        n_batches : int, optional
+            Number of contiguous batches for batch-means diagnostics.
+        n_bootstrap : int, default 500
+            Number of bootstrap resamples when ``method="bootstrap"``.
+        seed : int, str, bytes or SeedSequence, optional
+            Seed for deterministic bootstrap resampling.
+        convergence_tolerance : float, default 0.10
+            Maximum allowed ratio of mean confidence-interval half-width to
+            node standard deviation (or ``|mean|`` when std is zero) for
+            convergence.
+
+        Returns
+        -------
+        skrisk.analytics.SummaryResult
+            Structured summary result with ``.to_dataframe()``,
+            ``.to_dict()``, ``.to_json()`` and per-node diagnostics.
+        """
+        from .analytics import summarize_result
+
+        return summarize_result(
+            self,
+            nodes=nodes,
+            percentiles=percentiles,
+            confidence_level=confidence_level,
+            method=method,
+            n_batches=n_batches,
+            n_bootstrap=n_bootstrap,
+            seed=seed,
+            convergence_tolerance=convergence_tolerance,
+        )
+
     def __repr__(self) -> str:
         outputs = ", ".join(self._output_names)
         return (

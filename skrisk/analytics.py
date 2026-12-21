@@ -53,10 +53,27 @@ from .exceptions import InvalidParameterError
 __all__ = [
     "ConvergenceDiagnostics",
     "DEFAULT_PERCENTILES",
+    "NodeRiskMetrics",
     "NodeSummary",
     "QuantileUncertainty",
+    "RiskMetricsResult",
+    "StoplightBand",
+    "StoplightResult",
     "SummaryResult",
+    "conditional_value_at_risk",
+    "cvar",
+    "empirical_cdf",
+    "empirical_percentile",
+    "exceedance_probability",
+    "expected_shortfall",
+    "probability_of_positive_profit",
+    "probability_of_profit",
+    "probability_of_target",
+    "risk_metrics",
+    "stoplight_table",
     "summarize_result",
+    "value_at_risk",
+    "var",
 ]
 
 DEFAULT_PERCENTILES: tuple[float, ...] = (0.05, 0.25, 0.5, 0.75, 0.95)
@@ -1246,4 +1263,979 @@ def summarize_result(
         deduplicated,
         summaries,
         config=config,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Risk metrics: VaR, CVaR/expected shortfall, probabilities and stoplights
+# ---------------------------------------------------------------------------
+
+_VALID_TAILS = {
+    "upper": "upper",
+    "right": "upper",
+    "high": "upper",
+    "lower": "lower",
+    "left": "lower",
+    "low": "lower",
+}
+
+
+def _normalize_tail(tail: str) -> str:
+    if not isinstance(tail, str) or tail.lower() not in _VALID_TAILS:
+        raise InvalidParameterError(
+            "tail must be 'upper' or 'lower' (aliases: right/high, left/low)."
+        )
+    return _VALID_TAILS[tail.lower()]
+
+
+def _extract_numeric_values(
+    raw_values: Any,
+    *,
+    context: str = "node",
+) -> tuple[np.ndarray, str, int, int]:
+    if isinstance(raw_values, np.ndarray):
+        array = raw_values
+    else:
+        array = np.asarray(raw_values)
+    if array.ndim == 0:
+        array = array.reshape(1)
+    elif array.ndim != 1:
+        array = array.reshape(-1)
+    kind = _infer_kind(array)
+    total = int(array.size)
+    if kind in {"categorical", "object"}:
+        raise InvalidParameterError(
+            f"Risk metrics require numeric or boolean observations for {context}."
+        )
+    if kind == "boolean":
+        values = array.astype(float)
+        missing = 0
+    else:
+        try:
+            numeric = array.astype(float)
+        except (TypeError, ValueError) as exc:
+            raise InvalidParameterError(
+                f"Risk metrics require numeric observations for {context}: {exc}"
+            ) from exc
+        finite_mask = np.isfinite(numeric)
+        missing = int(total - np.sum(finite_mask))
+        values = numeric[finite_mask]
+    if values.size == 0:
+        raise InvalidParameterError(
+            f"No finite numeric observations available for {context}."
+        )
+    return values, kind, total, missing
+
+
+def _validate_threshold_values(threshold: Any) -> tuple[np.ndarray, bool]:
+    if isinstance(threshold, bool):
+        threshold = float(threshold)
+    try:
+        threshold_array = np.asarray(threshold, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise InvalidParameterError(f"Threshold must be numeric: {exc}") from exc
+    is_scalar = threshold_array.ndim == 0
+    if threshold_array.ndim > 1:
+        raise InvalidParameterError(
+            "Threshold must be a scalar or one-dimensional sequence."
+        )
+    if np.any(np.isnan(threshold_array)):
+        raise InvalidParameterError("Threshold must not be NaN.")
+    return threshold_array, is_scalar
+
+
+def _normalize_quantile_query(q: Any) -> tuple[np.ndarray, bool]:
+    try:
+        values = np.asarray(q, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise InvalidParameterError(f"Quantile must be numeric: {exc}") from exc
+    scalar = values.ndim == 0
+    if values.ndim > 1:
+        raise InvalidParameterError(
+            "Quantile must be a scalar or one-dimensional sequence."
+        )
+    flat = values.reshape(-1)
+    if np.any(~np.isfinite(flat)):
+        raise InvalidParameterError("Quantile values must be finite.")
+    if np.any(flat < 0.0):
+        raise InvalidParameterError("Quantile values must be non-negative.")
+    if flat.size and np.all(flat <= 1.0):
+        normalized = flat
+    elif flat.size and np.all(flat <= 100.0):
+        normalized = flat / 100.0
+    else:
+        raise InvalidParameterError(
+            "Quantile values must be fractions in [0, 1] or percentages in [0, 100]."
+        )
+    return normalized, scalar
+
+
+def _tail_expected_shortfall(
+    sorted_values: np.ndarray,
+    alpha: float,
+    tail: str,
+) -> float:
+    count = len(sorted_values)
+    if count == 0:
+        raise InvalidParameterError("Expected shortfall requires observations.")
+    mass = alpha * count
+    full = int(math.floor(mass + 1e-12))
+    fraction = mass - full
+    if fraction < 1e-12:
+        fraction = 0.0
+        full = min(full, count)
+    elif fraction > 1.0 - 1e-12:
+        full = min(full + 1, count)
+        fraction = 0.0
+    if full >= count:
+        return float(np.mean(sorted_values))
+    if tail == "upper":
+        selected = sorted_values[count - full :] if full > 0 else np.empty(0)
+        next_value = (
+            float(sorted_values[count - full - 1])
+            if full < count
+            else float(selected[-1])
+        )
+    else:
+        selected = sorted_values[:full] if full > 0 else np.empty(0)
+        next_value = float(sorted_values[full]) if full < count else float(selected[-1])
+    total = float(np.sum(selected))
+    denominator = float(full)
+    if fraction > 0.0:
+        total += fraction * next_value
+        denominator += fraction
+    if denominator <= 0.0:
+        return next_value
+    return float(total / denominator)
+
+
+def value_at_risk(
+    values: Any,
+    confidence_level: float = 0.95,
+    *,
+    tail: str = "upper",
+) -> float:
+    """Empirical Value at Risk at ``confidence_level``.
+
+    ``tail="upper"`` returns the ``confidence_level`` quantile (upper tail);
+    ``tail="lower"`` returns the ``1 - confidence_level`` quantile (lower tail).
+    Values are not sign-flipped: for a profit node the lower tail often yields
+    negative values, while a loss/cost node typically uses the upper tail.
+    """
+    level = _normalize_confidence_level(confidence_level)
+    normalized_tail = _normalize_tail(tail)
+    numeric, _, _, _ = _extract_numeric_values(values)
+    quantile = level if normalized_tail == "upper" else 1.0 - level
+    return float(np.quantile(numeric, quantile, method="linear"))
+
+
+def conditional_value_at_risk(
+    values: Any,
+    confidence_level: float = 0.95,
+    *,
+    tail: str = "upper",
+) -> float:
+    """Empirical CVaR / expected shortfall at ``confidence_level``.
+
+    The tail expected shortfall is the sample analogue of
+    ``(1 / (1 - c)) * integral_c^1 VaR_u du`` (upper tail), or the symmetric
+    lower-tail integral. Ties and discrete observations are handled by
+    including a fractional mass of the observation at the tail boundary so
+    the tail probability is represented exactly.
+    """
+    level = _normalize_confidence_level(confidence_level)
+    normalized_tail = _normalize_tail(tail)
+    numeric, _, _, _ = _extract_numeric_values(values)
+    sorted_values = np.sort(numeric)
+    return _tail_expected_shortfall(
+        sorted_values,
+        1.0 - level,
+        normalized_tail,
+    )
+
+
+def expected_shortfall(
+    values: Any,
+    confidence_level: float = 0.95,
+    *,
+    tail: str = "upper",
+) -> float:
+    """Alias for :func:`conditional_value_at_risk`."""
+    return conditional_value_at_risk(
+        values,
+        confidence_level=confidence_level,
+        tail=tail,
+    )
+
+
+var = value_at_risk
+cvar = conditional_value_at_risk
+
+
+def exceedance_probability(
+    values: Any,
+    threshold: Any,
+    *,
+    inclusive: bool = False,
+) -> float | np.ndarray:
+    """Empirical probability ``P(X > threshold)`` (or ``P(X >= threshold)``).
+
+    By default the inequality is strictly greater than ``threshold``; set
+    ``inclusive=True`` for ``P(X >= threshold)``. Valid finite observations
+    form the denominator.
+    """
+    numeric, _, _, _ = _extract_numeric_values(values)
+    thresholds, scalar = _validate_threshold_values(threshold)
+    sorted_values = np.sort(numeric)
+    side = "left" if inclusive else "right"
+    below = np.searchsorted(sorted_values, thresholds, side=side)
+    counts = sorted_values.size - below
+    probabilities = counts / float(sorted_values.size)
+    if scalar:
+        return float(probabilities)
+    return np.asarray(probabilities, dtype=float)
+
+
+def empirical_cdf(values: Any, x: Any) -> float | np.ndarray:
+    """Empirical cumulative distribution function ``P(X <= x)``."""
+    numeric, _, _, _ = _extract_numeric_values(values)
+    points, scalar = _validate_threshold_values(x)
+    sorted_values = np.sort(numeric)
+    if np.any(np.isnan(points)):
+        raise InvalidParameterError("CDF query values must not be NaN.")
+    result = np.searchsorted(sorted_values, points, side="right") / float(
+        sorted_values.size
+    )
+    if scalar:
+        return float(result)
+    return np.asarray(result, dtype=float)
+
+
+def empirical_percentile(values: Any, q: Any) -> float | np.ndarray:
+    """Empirical quantile query using linear interpolation."""
+    numeric, _, _, _ = _extract_numeric_values(values)
+    quantiles, scalar = _normalize_quantile_query(q)
+    result = np.quantile(numeric, quantiles, method="linear")
+    if scalar:
+        return float(np.asarray(result).reshape(-1)[0])
+    return np.asarray(result, dtype=float)
+
+
+def probability_of_target(
+    values: Any,
+    target: Any,
+    *,
+    inclusive: bool = True,
+) -> float | np.ndarray:
+    """Probability of meeting ``target`` (``P(X >= target)`` by default)."""
+    return exceedance_probability(values, target, inclusive=inclusive)
+
+
+def probability_of_profit(
+    values: Any,
+    threshold: float = 0.0,
+    *,
+    inclusive: bool = False,
+) -> float | np.ndarray:
+    """Probability of positive profit: ``P(X > 0)`` by default."""
+    return exceedance_probability(values, threshold, inclusive=inclusive)
+
+
+probability_of_positive_profit = probability_of_profit
+
+
+def _confidence_key(level: float) -> str:
+    return f"{level:g}"
+
+
+def _confidence_column_label(level: float) -> str:
+    percent = level * 100.0
+    if abs(percent - round(percent)) < 1e-9:
+        return f"{int(round(percent))}"
+    return f"{percent:g}".replace(".", "_")
+
+
+def _model_metadata(result: Any) -> dict[str, Any]:
+    metadata = getattr(result, "metadata", None)
+    return dict(metadata) if isinstance(metadata, Mapping) else {}
+
+
+def _node_metadata_entry(result: Any, name: str) -> dict[str, Any]:
+    metadata = getattr(result, "node_metadata", None)
+    if isinstance(metadata, Mapping):
+        entry = metadata.get(name)
+        if isinstance(entry, Mapping):
+            return dict(entry)
+    return {}
+
+
+def _resolve_node_label(name: str, labels: Any) -> str:
+    if isinstance(labels, Mapping):
+        value = labels.get(name)
+        if value is not None:
+            return str(value)
+    return name
+
+
+def _resolve_node_unit(result: Any, name: str, units: Any) -> str | None:
+    if isinstance(units, Mapping) and name in units and units[name] is not None:
+        return str(units[name])
+    model_metadata = _model_metadata(result)
+    model_units = model_metadata.get("units")
+    if isinstance(model_units, Mapping) and name in model_units:
+        if model_units[name] is not None:
+            return str(model_units[name])
+    entry = _node_metadata_entry(result, name)
+    for key in ("unit", "units"):
+        if entry.get(key) is not None:
+            return str(entry[key])
+    if isinstance(model_metadata.get("unit"), str):
+        return str(model_metadata["unit"])
+    return None
+
+
+def _resolve_selected_nodes(result: Any, nodes: Any) -> tuple[str, ...]:
+    available = tuple(result._values.keys())
+    if nodes is None:
+        output_names = tuple(getattr(result, "output_names", ()) or ())
+        selected = output_names if output_names else available
+    elif isinstance(nodes, str):
+        selected = (nodes,)
+    elif isinstance(nodes, Sequence) and not isinstance(nodes, (bytes, bytearray)):
+        selected = tuple(nodes)
+    else:
+        raise InvalidParameterError(
+            "nodes must be a node name, a sequence of node names or None."
+        )
+    for name in selected:
+        if not isinstance(name, str) or name not in result._values:
+            raise KeyError(
+                f"Unknown node {name!r}; available nodes: {', '.join(available)}."
+            )
+    deduplicated: list[str] = []
+    for name in selected:
+        if name not in deduplicated:
+            deduplicated.append(name)
+    return tuple(deduplicated)
+
+
+def _resolve_confidence_levels(confidence_levels: Any) -> tuple[float, ...]:
+    if isinstance(confidence_levels, numbers.Real) and not isinstance(
+        confidence_levels, bool
+    ):
+        raw = [confidence_levels]
+    elif isinstance(confidence_levels, Sequence) and not isinstance(
+        confidence_levels, (str, bytes)
+    ):
+        raw = list(confidence_levels)
+    else:
+        raise InvalidParameterError(
+            "confidence_levels must be a confidence level or a sequence of levels."
+        )
+    if not raw:
+        raise InvalidParameterError(
+            "confidence_levels must contain at least one confidence level."
+        )
+    return tuple(sorted({_normalize_confidence_level(item) for item in raw}))
+
+
+@dataclass(frozen=True)
+class NodeRiskMetrics:
+    """Risk metrics for one simulation node."""
+
+    name: str
+    label: str
+    node_type: str | None
+    description: str
+    unit: str | None
+    kind: str
+    tail: str
+    confidence_levels: tuple[float, ...]
+    valid_count: int
+    missing_count: int
+    mean: float
+    std: float | None
+    var: Mapping[str, float]
+    cvar: Mapping[str, float]
+    metadata: Mapping[str, Any]
+    warnings: tuple[str, ...] = ()
+
+    def var_at(self, confidence_level: float) -> float:
+        """Return VaR for a configured confidence level."""
+        level = _normalize_confidence_level(confidence_level)
+        key = _confidence_key(level)
+        if key not in self.var:
+            raise KeyError(
+                f"Confidence level {level:g} was not requested for node {self.name!r}."
+            )
+        return float(self.var[key])
+
+    def cvar_at(self, confidence_level: float) -> float:
+        """Return CVaR/expected shortfall for a configured confidence level."""
+        level = _normalize_confidence_level(confidence_level)
+        key = _confidence_key(level)
+        if key not in self.cvar:
+            raise KeyError(
+                f"Confidence level {level:g} was not requested for node {self.name!r}."
+            )
+        return float(self.cvar[key])
+
+    value_at_risk = var_at
+    expected_shortfall = cvar_at
+
+    def to_dict(self) -> dict[str, Any]:
+        data: dict[str, Any] = {
+            "node": self.name,
+            "label": self.label,
+            "node_type": self.node_type,
+            "description": self.description,
+            "unit": self.unit,
+            "kind": self.kind,
+            "tail": self.tail,
+            "confidence_levels": [float(level) for level in self.confidence_levels],
+            "valid_count": self.valid_count,
+            "missing_count": self.missing_count,
+            "mean": _json_float(self.mean),
+            "std": _json_float(self.std),
+            "var": {key: _json_float(value) for key, value in self.var.items()},
+            "cvar": {key: _json_float(value) for key, value in self.cvar.items()},
+            "metadata": {
+                key: _as_python_scalar(value) for key, value in self.metadata.items()
+            },
+            "warnings": list(self.warnings),
+        }
+        for level in self.confidence_levels:
+            suffix = _confidence_column_label(level)
+            key = _confidence_key(level)
+            data[f"var_{suffix}"] = _json_float(self.var.get(key))
+            data[f"cvar_{suffix}"] = _json_float(self.cvar.get(key))
+        return data
+
+    def __getitem__(self, key: str) -> Any:
+        data = self.to_dict()
+        if key in data:
+            return data[key]
+        raise KeyError(key)
+
+    def __contains__(self, key: object) -> bool:
+        return isinstance(key, str) and key in self.to_dict()
+
+    def get(self, key: str, default: Any = None) -> Any:
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith(("var_", "cvar_")):
+            mapping = self.var if name.startswith("var_") else self.cvar
+            suffix = name.split("_", 1)[1]
+            for level in self.confidence_levels:
+                if _confidence_column_label(level) == suffix:
+                    return mapping[_confidence_key(level)]
+        raise AttributeError(name)
+
+
+class RiskMetricsResult(Mapping[str, NodeRiskMetrics]):
+    """Structured multi-node risk metrics table."""
+
+    def __init__(
+        self,
+        nodes: Sequence[str],
+        metrics: Mapping[str, NodeRiskMetrics],
+        *,
+        config: Mapping[str, Any] | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> None:
+        self._nodes = tuple(nodes)
+        self._metrics = dict(metrics)
+        self.config = dict(config or {})
+        self.metadata = dict(metadata or {})
+
+    @property
+    def nodes(self) -> tuple[str, ...]:
+        return self._nodes
+
+    @property
+    def tail(self) -> str:
+        return str(self.config.get("tail", "upper"))
+
+    @property
+    def confidence_levels(self) -> tuple[float, ...]:
+        return tuple(self.config.get("confidence_levels", ()))
+
+    @property
+    def labels(self) -> dict[str, str]:
+        return {name: self._metrics[name].label for name in self._nodes}
+
+    @property
+    def units(self) -> dict[str, str | None]:
+        return {name: self._metrics[name].unit for name in self._nodes}
+
+    def __getitem__(self, key: str) -> NodeRiskMetrics:
+        return self._metrics[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._nodes)
+
+    def __len__(self) -> int:
+        return len(self._nodes)
+
+    def to_dataframe(self) -> pd.DataFrame:
+        rows = []
+        for name in self._nodes:
+            item = self._metrics[name]
+            row: dict[str, Any] = {
+                "node": item.name,
+                "label": item.label,
+                "node_type": item.node_type,
+                "description": item.description,
+                "unit": item.unit,
+                "kind": item.kind,
+                "tail": item.tail,
+                "valid_count": item.valid_count,
+                "missing_count": item.missing_count,
+                "mean": _json_float(item.mean),
+                "std": _json_float(item.std),
+            }
+            for level in item.confidence_levels:
+                suffix = _confidence_column_label(level)
+                key = _confidence_key(level)
+                row[f"var_{suffix}"] = _json_float(item.var.get(key))
+                row[f"cvar_{suffix}"] = _json_float(item.cvar.get(key))
+            rows.append(row)
+        if not rows:
+            return pd.DataFrame(columns=["node", "label", "mean", "std"])
+        frame = pd.DataFrame(rows)
+        return frame.set_index("node", drop=False)
+
+    def to_df(self) -> pd.DataFrame:
+        return self.to_dataframe()
+
+    def to_frame(self) -> pd.DataFrame:
+        return self.to_dataframe()
+
+    @property
+    def dataframe(self) -> pd.DataFrame:
+        return self.to_dataframe()
+
+    table = dataframe
+
+    def to_dict(self, *, orient: str | None = None) -> dict[str, Any]:
+        if orient is not None:
+            return self.to_dataframe().to_dict(orient=orient)
+        return {name: self._metrics[name].to_dict() for name in self._nodes}
+
+    def to_json(self, *, orient: str | None = None, **kwargs: Any) -> str:
+        if orient is not None:
+            return self.to_dataframe().to_json(orient=orient, **kwargs)
+        return json.dumps(self.to_dict(), **kwargs)
+
+    def to_records(self) -> list[dict[str, Any]]:
+        return [self._metrics[name].to_dict() for name in self._nodes]
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        frame = self.to_dataframe()
+        if hasattr(frame, name):
+            return getattr(frame, name)
+        raise AttributeError(name)
+
+    def __repr__(self) -> str:
+        return f"RiskMetricsResult(nodes={list(self._nodes)!r})"
+
+
+def risk_metrics(
+    result: Any,
+    nodes: str | Sequence[str] | None = None,
+    *,
+    confidence_levels: Sequence[float] | float = (0.95,),
+    confidence_level: float | None = None,
+    tail: str = "upper",
+    labels: Mapping[str, str] | None = None,
+    units: Mapping[str, str] | None = None,
+) -> RiskMetricsResult:
+    """Compute VaR and CVaR risk metrics for one or more result nodes.
+
+    Parameters
+    ----------
+    result : SimulationResult
+        Simulation result to analyze.
+    nodes : str or sequence of str, optional
+        Node names to include; defaults to output nodes (or all nodes when no
+        outputs are declared).
+    confidence_levels : float or sequence of float, default 0.95
+        Confidence levels as fractions in ``(0, 1)`` or percentages in
+        ``(0, 100)``.
+    tail : {"upper", "lower"}, default "upper"
+        Tail examined for VaR/CVaR. Values are not sign-flipped.
+    labels : mapping, optional
+        Optional display labels keyed by node name.
+    units : mapping, optional
+        Optional units keyed by node name; model metadata ``units`` mapping
+        and node metadata units are used as fallbacks.
+    """
+    if not hasattr(result, "_values"):
+        raise InvalidParameterError(
+            "risk_metrics expects a SimulationResult-like object with _values."
+        )
+    if confidence_level is not None:
+        confidence_levels = confidence_level
+    selected = _resolve_selected_nodes(result, nodes)
+    levels = _resolve_confidence_levels(confidence_levels)
+    normalized_tail = _normalize_tail(tail)
+    model_metadata = _model_metadata(result)
+    metrics: dict[str, NodeRiskMetrics] = {}
+    for name in selected:
+        values, kind, total, missing = _extract_numeric_values(
+            result._values[name],
+            context=f"node {name!r}",
+        )
+        entry_metadata = _node_metadata_entry(result, name)
+        description = str(entry_metadata.get("description", "") or "")
+        node_type = entry_metadata.get("node_type")
+        node_type = node_type if isinstance(node_type, str) else None
+        label = _resolve_node_label(name, labels)
+        unit = _resolve_node_unit(result, name, units)
+        warnings_list: list[str] = []
+        if missing:
+            warnings_list.append(
+                f"Excluded {missing} missing/non-finite observation(s)."
+            )
+        if kind == "boolean":
+            warnings_list.append(
+                "Boolean node treated as 0/1 numeric values for risk metrics."
+            )
+        mean = float(np.mean(values))
+        std = float(np.std(values, ddof=1)) if values.size > 1 else None
+        var_values = {
+            _confidence_key(level): value_at_risk(
+                values,
+                confidence_level=level,
+                tail=normalized_tail,
+            )
+            for level in levels
+        }
+        cvar_values = {
+            _confidence_key(level): conditional_value_at_risk(
+                values,
+                confidence_level=level,
+                tail=normalized_tail,
+            )
+            for level in levels
+        }
+        metrics[name] = NodeRiskMetrics(
+            name=name,
+            label=label,
+            node_type=node_type,
+            description=description,
+            unit=unit,
+            kind=kind,
+            tail=normalized_tail,
+            confidence_levels=levels,
+            valid_count=int(values.size),
+            missing_count=int(missing),
+            mean=mean,
+            std=std,
+            var=var_values,
+            cvar=cvar_values,
+            metadata=entry_metadata or {"description": description},
+            warnings=tuple(warnings_list),
+        )
+    config = {
+        "tail": normalized_tail,
+        "confidence_levels": list(levels),
+    }
+    return RiskMetricsResult(
+        selected,
+        metrics,
+        config=config,
+        metadata=model_metadata,
+    )
+
+
+@dataclass(frozen=True)
+class StoplightBand:
+    """One probability band in a stoplight threshold table."""
+
+    node: str
+    label: str
+    node_type: str | None
+    description: str
+    unit: str | None
+    tail: str
+    band: str
+    lower: float | None
+    upper: float | None
+    probability: float
+    percentage: float
+    count: int
+    valid_count: int
+
+    @property
+    def lower_threshold(self) -> float | None:
+        return self.lower
+
+    @property
+    def upper_threshold(self) -> float | None:
+        return self.upper
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "node": self.node,
+            "label": self.label,
+            "node_type": self.node_type,
+            "description": self.description,
+            "unit": self.unit,
+            "tail": self.tail,
+            "band": self.band,
+            "lower": _json_float(self.lower),
+            "upper": _json_float(self.upper),
+            "lower_threshold": _json_float(self.lower),
+            "upper_threshold": _json_float(self.upper),
+            "probability": _json_float(self.probability),
+            "percentage": _json_float(self.percentage),
+            "count": self.count,
+            "valid_count": self.valid_count,
+        }
+
+    def __getitem__(self, key: str) -> Any:
+        return self.to_dict()[key]
+
+
+class StoplightResult(Mapping[str, tuple[StoplightBand, ...]]):
+    """Stoplight threshold probability table for one or more nodes."""
+
+    def __init__(
+        self,
+        nodes: Sequence[str],
+        bands: Mapping[str, tuple[StoplightBand, ...]],
+        *,
+        config: Mapping[str, Any] | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> None:
+        self._nodes = tuple(nodes)
+        self._bands = dict(bands)
+        self.config = dict(config or {})
+        self.metadata = dict(metadata or {})
+
+    @property
+    def nodes(self) -> tuple[str, ...]:
+        return self._nodes
+
+    def __getitem__(self, key: str) -> tuple[StoplightBand, ...]:
+        return self._bands[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._nodes)
+
+    def __len__(self) -> int:
+        return len(self._nodes)
+
+    def to_dataframe(self) -> pd.DataFrame:
+        rows = [band.to_dict() for name in self._nodes for band in self._bands[name]]
+        columns = [
+            "node",
+            "label",
+            "node_type",
+            "description",
+            "unit",
+            "tail",
+            "band",
+            "lower",
+            "upper",
+            "lower_threshold",
+            "upper_threshold",
+            "probability",
+            "percentage",
+            "count",
+            "valid_count",
+        ]
+        if not rows:
+            return pd.DataFrame(columns=columns)
+        return pd.DataFrame(rows)[columns]
+
+    def to_df(self) -> pd.DataFrame:
+        return self.to_dataframe()
+
+    def to_frame(self) -> pd.DataFrame:
+        return self.to_dataframe()
+
+    @property
+    def dataframe(self) -> pd.DataFrame:
+        return self.to_dataframe()
+
+    table = dataframe
+
+    def to_records(self) -> list[dict[str, Any]]:
+        return [band.to_dict() for name in self._nodes for band in self._bands[name]]
+
+    def to_dict(self, *, orient: str | None = None) -> dict[str, Any]:
+        if orient is not None:
+            return self.to_dataframe().to_dict(orient=orient)
+        return {
+            name: {"bands": [band.to_dict() for band in self._bands[name]]}
+            for name in self._nodes
+        }
+
+    def to_json(self, *, orient: str | None = None, **kwargs: Any) -> str:
+        if orient is not None:
+            return self.to_dataframe().to_json(orient=orient, **kwargs)
+        return json.dumps(self.to_dict(), **kwargs)
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        frame = self.to_dataframe()
+        if hasattr(frame, name):
+            return getattr(frame, name)
+        raise AttributeError(name)
+
+    def __repr__(self) -> str:
+        return f"StoplightResult(nodes={list(self._nodes)!r})"
+
+
+def _normalize_stoplight_thresholds(
+    thresholds: Any,
+) -> tuple[float, ...]:
+    if isinstance(thresholds, numbers.Real) and not isinstance(thresholds, bool):
+        raw = [thresholds]
+    elif isinstance(thresholds, Sequence) and not isinstance(thresholds, (str, bytes)):
+        raw = list(thresholds)
+    else:
+        raise InvalidParameterError(
+            "thresholds must be a number or a sequence of numeric cut points."
+        )
+    if not raw:
+        raise InvalidParameterError("thresholds must contain at least one cut point.")
+    cuts: list[float] = []
+    for item in raw:
+        if isinstance(item, bool) or not isinstance(item, numbers.Real):
+            raise InvalidParameterError(
+                f"Stoplight threshold {item!r} must be a real number."
+            )
+        value = float(item)
+        if not math.isfinite(value):
+            raise InvalidParameterError("Stoplight thresholds must be finite.")
+        cuts.append(value)
+    for left, right in zip(cuts, cuts[1:], strict=False):
+        if right <= left:
+            raise InvalidParameterError(
+                "Stoplight thresholds must be strictly increasing."
+            )
+    return tuple(cuts)
+
+
+def _default_stoplight_labels(
+    tail: str,
+    band_count: int,
+) -> tuple[str, ...]:
+    if band_count == 3:
+        return (
+            ("Green", "Yellow", "Red")
+            if tail == "upper"
+            else ("Red", "Yellow", "Green")
+        )
+    if band_count == 4:
+        return (
+            ("Green", "Yellow", "Orange", "Red")
+            if tail == "upper"
+            else ("Red", "Orange", "Yellow", "Green")
+        )
+    if band_count == 2:
+        return ("Green", "Red") if tail == "upper" else ("Red", "Green")
+    return tuple(f"Band {index + 1}" for index in range(band_count))
+
+
+def stoplight_table(
+    result: Any,
+    nodes: str | Sequence[str] | None,
+    thresholds: Any,
+    *,
+    tail: str = "upper",
+    labels: Sequence[str] | Mapping[str, str] | None = None,
+    units: Mapping[str, str] | None = None,
+) -> StoplightResult:
+    """Build stoplight threshold probability bands for one or more nodes.
+
+    ``thresholds`` is a strictly increasing sequence of cut points. For
+    ``tail="upper"`` the highest band (values above the last cut point) is
+    labelled ``Red`` by default; for ``tail="lower"`` the lowest band is
+    labelled ``Red``. Bands are half-open except for the inclusive upper bound:
+    ``X <= t1``, ``t1 < X <= t2``, ..., ``X > tn``. Boundary values therefore
+    fall into the lower band.
+    """
+    if not hasattr(result, "_values"):
+        raise InvalidParameterError(
+            "stoplight_table expects a SimulationResult-like object with _values."
+        )
+    selected = _resolve_selected_nodes(result, nodes)
+    normalized_tail = _normalize_tail(tail)
+    cuts = _normalize_stoplight_thresholds(thresholds)
+    band_count = len(cuts) + 1
+    node_labels: Mapping[str, str] | None = None
+    if isinstance(labels, Mapping):
+        node_labels = labels
+        band_labels = _default_stoplight_labels(normalized_tail, band_count)
+    elif labels is None:
+        band_labels = _default_stoplight_labels(normalized_tail, band_count)
+    else:
+        band_labels = tuple(str(item) for item in labels)
+        if len(band_labels) != band_count:
+            raise InvalidParameterError(
+                f"labels must contain {band_count} entries for "
+                f"{len(cuts)} threshold(s)."
+            )
+        if any(not item for item in band_labels):
+            raise InvalidParameterError("Stoplight labels must be non-empty.")
+    all_bands: dict[str, tuple[StoplightBand, ...]] = {}
+    for name in selected:
+        values, kind, total, missing = _extract_numeric_values(
+            result._values[name],
+            context=f"node {name!r}",
+        )
+        del total, missing
+        entry_metadata = _node_metadata_entry(result, name)
+        description = str(entry_metadata.get("description", "") or "")
+        node_type = entry_metadata.get("node_type")
+        node_type = node_type if isinstance(node_type, str) else None
+        node_label = _resolve_node_label(name, node_labels)
+        unit = _resolve_node_unit(result, name, units)
+        sorted_values = np.sort(values)
+        cumulative = np.searchsorted(sorted_values, cuts, side="right")
+        edge_counts = [0, *[int(item) for item in cumulative], int(values.size)]
+        bands: list[StoplightBand] = []
+        for index, band_label in enumerate(band_labels):
+            lower = None if index == 0 else cuts[index - 1]
+            upper = None if index == band_count - 1 else cuts[index]
+            count = edge_counts[index + 1] - edge_counts[index]
+            probability = count / float(values.size)
+            bands.append(
+                StoplightBand(
+                    node=name,
+                    label=node_label,
+                    node_type=node_type,
+                    description=description,
+                    unit=unit,
+                    tail=normalized_tail,
+                    band=band_label,
+                    lower=lower,
+                    upper=upper,
+                    probability=float(probability),
+                    percentage=float(probability * 100.0),
+                    count=int(count),
+                    valid_count=int(values.size),
+                )
+            )
+        all_bands[name] = tuple(bands)
+    return StoplightResult(
+        selected,
+        all_bands,
+        config={
+            "tail": normalized_tail,
+            "thresholds": list(cuts),
+            "labels": list(band_labels),
+        },
+        metadata=_model_metadata(result),
     )

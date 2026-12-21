@@ -105,6 +105,14 @@ from .rng import (
     observation_rng,
     seed_fingerprint,
 )
+from .sensitivity import (
+    FactorSensitivity,
+    SensitivityResult,
+    TornadoResult,
+    TornadoRow,
+    sensitivity_analysis,
+    tornado_data,
+)
 from .validation import ValidationIssue, ValidationReport
 
 __all__ = [
@@ -125,6 +133,7 @@ __all__ = [
     "Expression",
     "ExpressionError",
     "ExpressionSyntaxError",
+    "FactorSensitivity",
     "FitResult",
     "FitResults",
     "Gamma",
@@ -147,6 +156,7 @@ __all__ = [
     "RiskMetricsResult",
     "RiskProject",
     "RowRNGStream",
+    "SensitivityResult",
     "SerializationError",
     "SimulationCancelled",
     "SimulationResult",
@@ -155,6 +165,8 @@ __all__ = [
     "StoplightBand",
     "StoplightResult",
     "SummaryResult",
+    "TornadoResult",
+    "TornadoRow",
     "Triangular",
     "Uniform",
     "UnknownDistributionError",
@@ -201,9 +213,11 @@ __all__ = [
     "register_operation",
     "risk_metrics",
     "seed_fingerprint",
+    "sensitivity_analysis",
     "spearman_correlation_matrix",
     "stoplight_table",
     "summarize_result",
+    "tornado_data",
     "validate_correlation_matrix",
     "validate_expression",
     "value_at_risk",

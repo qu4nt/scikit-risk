@@ -1134,6 +1134,23 @@ class Model:
             raise CycleError(f"Model graph contains a cycle: {details}")
         return order
 
+    def clone(self) -> Model:
+        """Return an independent deep copy of this model.
+
+        The clone preserves node specifications, correlations, metadata,
+        simulation defaults and sampling configuration. Later edits to the
+        clone do not affect the original model.
+        """
+        cloned = Model(
+            seed=self.seed,
+            nsim=self.nsim,
+            metadata=copy.deepcopy(self.metadata),
+            sampling=self.sampler,
+        )
+        cloned._nodes = copy.deepcopy(self._nodes)
+        cloned._correlations = copy.deepcopy(self._correlations)
+        return cloned
+
     def export_rng_info(
         self,
         seed: Any = None,
@@ -1351,3 +1368,31 @@ class Model:
     sobol = sobol_indices
     global_sensitivity = sobol_indices
     sobol_sensitivity = sobol_indices
+
+    def run_scenarios(self, scenarios, **kwargs):
+        """Run named scenarios from this model and return a comparison object.
+
+        See :func:`skrisk.scenarios.run_scenarios` for supported scenario
+        overrides (input values, distribution parameters and model settings)
+        and comparison options.
+        """
+        from .scenarios import run_scenarios
+
+        return run_scenarios(self, scenarios, **kwargs)
+
+    scenarios = run_scenarios
+    compare_scenarios = run_scenarios
+
+    def run_scenario(self, scenario, **kwargs):
+        """Run one scenario on a model clone and return its SimulationResult."""
+        comparison = self.run_scenarios(scenario, **kwargs)
+        return next(iter(comparison.runs.values())).result
+
+    def run_scenario_sweep(self, parameter, values, **kwargs):
+        """Run a one-parameter scenario sweep and return a comparison object."""
+        from .scenarios import run_scenario_sweep
+
+        return run_scenario_sweep(self, parameter, values, **kwargs)
+
+    scenario_sweep = run_scenario_sweep
+    sweep = run_scenario_sweep

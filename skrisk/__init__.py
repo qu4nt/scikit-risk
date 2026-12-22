@@ -117,6 +117,17 @@ from .sampling import (
     normalize_sampler,
     normalize_sampling_method,
 )
+from .scenarios import (
+    Scenario,
+    ScenarioComparison,
+    ScenarioRun,
+    ScenarioStudy,
+    ScenarioSweepResult,
+    compare_scenarios,
+    run_scenario_sweep,
+    run_scenarios,
+    scenario_sweep,
+)
 from .sobol import (
     SobolConvergence,
     SobolIndex,
@@ -293,4 +304,13 @@ __all__ = [
     "render_chart_spec",
     "save_figure",
     "tornado_chart",
+    "Scenario",
+    "ScenarioComparison",
+    "ScenarioRun",
+    "compare_scenarios",
+    "run_scenario_sweep",
+    "run_scenarios",
+    "scenario_sweep",
+    "ScenarioStudy",
+    "ScenarioSweepResult",
 ]

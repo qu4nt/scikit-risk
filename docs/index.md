@@ -32,6 +32,9 @@ consulting workflows.
   histogram/density, CDF, exceedance, box/violin, discrete pie/bar, scatter
   and tornado charts with themes, per-node configs, chart specs and explicit
   output paths.
+- [Guides: scenarios and sweeps](guides/scenarios.md) — named scenario
+  overrides, weights, deterministic scenario comparison tables, CDF/stoplight
+  and dominance views, parameter sweeps and Miller bid-sweep workflow.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

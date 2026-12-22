@@ -130,13 +130,6 @@ from .rng import (
     sampling_seed_words,
     seed_fingerprint,
 )
-from .sensitivity import (
-    FactorSensitivity,
-    SensitivityResult,
-    TornadoResult,
-    TornadoRow,
-    sensitivity_analysis,
-    tornado_data,
 from .sampling import (
     SAMPLING_METHODS,
     Sampler,
@@ -157,6 +150,14 @@ from .scenarios import (
     run_scenario_sweep,
     run_scenarios,
     scenario_sweep,
+)
+from .sensitivity import (
+    FactorSensitivity,
+    SensitivityResult,
+    TornadoResult,
+    TornadoRow,
+    sensitivity_analysis,
+    tornado_data,
 )
 from .sobol import (
     SobolConvergence,

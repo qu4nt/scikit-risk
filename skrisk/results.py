@@ -9,6 +9,26 @@ from typing import Any
 import numpy as np
 
 
+def _json_safe(value: Any) -> Any:
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).hex()
+    if isinstance(value, np.random.SeedSequence):
+        return {
+            "entropy": _json_safe(value.entropy),
+            "spawn_key": _json_safe(list(value.spawn_key)),
+            "pool_size": value.pool_size,
+        }
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return _json_safe(value.tolist())
+    return value
+
+
 class SimulationResult:
     """Container for the values produced by a simulation run.
 
@@ -35,6 +55,12 @@ class SimulationResult:
     correlation_diagnostics : mapping of str to Any, optional
         Diagnostics comparing target and achieved Spearman correlations for
         correlation groups.
+    sampling_method : str, optional
+        Canonical sampling strategy used for the run (for example
+        ``"monte_carlo"``, ``"latin_hypercube"``, ``"sobol"`` or
+        ``"halton"``).
+    sampling_config : mapping of str to Any, optional
+        JSON-friendly configuration of the sampling strategy.
 
     Attributes
     ----------
@@ -58,6 +84,10 @@ class SimulationResult:
         Copy of the run configuration.
     correlation_diagnostics : dict
         Copy of correlation diagnostics; empty when no correlations are used.
+    sampling_method : str or None
+        Canonical sampling strategy used for the run.
+    sampling_config : dict
+        Copy of the sampling configuration recorded for the run.
     """
 
     def __init__(
@@ -72,6 +102,8 @@ class SimulationResult:
         node_metadata: dict[str, Any] | None = None,
         run_config: dict[str, Any] | None = None,
         correlation_diagnostics: dict[str, Any] | None = None,
+        sampling_method: str | None = None,
+        sampling_config: dict[str, Any] | None = None,
     ) -> None:
         self._values = dict(values)
         self._output_names = tuple(outputs or ())
@@ -82,6 +114,13 @@ class SimulationResult:
         self.node_metadata = deepcopy(dict(node_metadata or {}))
         self.run_config = deepcopy(dict(run_config or {}))
         self.correlation_diagnostics = deepcopy(dict(correlation_diagnostics or {}))
+        if sampling_method is None:
+            sampling_method = self.run_config.get("sampling_method")
+        self.sampling_method = sampling_method
+        if sampling_config is None:
+            config = self.run_config.get("sampling")
+            sampling_config = config if isinstance(config, dict) else {}
+        self.sampling_config = deepcopy(dict(sampling_config or {}))
 
     @property
     def values(self):
@@ -127,6 +166,38 @@ class SimulationResult:
     def get(self, node: str, default: Any = None) -> Any:
         """Return the value for ``node`` or ``default`` if it is missing."""
         return self._values.get(node, default)
+
+    @property
+    def sampler(self) -> str | None:
+        """Canonical sampling method recorded for the run."""
+        return self.sampling_method
+
+    def run_manifest(self) -> dict[str, Any]:
+        """Return a JSON-friendly reproducibility manifest for this run.
+
+        The manifest records the seed, simulation size, RNG scheme version,
+        canonical sampling method/configuration, outputs, model metadata and
+        correlation diagnostics. It is suitable for serialization alongside
+        model/report artifacts.
+        """
+        manifest: dict[str, Any] = {
+            "seed": _json_safe(self.seed),
+            "nsim": self.nsim,
+            "rng_scheme_version": self.rng_scheme_version,
+            "sampling_method": self.sampling_method,
+            "sampler": self.sampling_method,
+            "sampling": deepcopy(self.sampling_config),
+            "outputs": list(self._output_names),
+            "metadata": deepcopy(self.metadata),
+            "run_config": _json_safe(deepcopy(self.run_config)),
+        }
+        if self.correlation_diagnostics:
+            manifest["correlation_diagnostics"] = _json_safe(
+                deepcopy(self.correlation_diagnostics)
+            )
+        return manifest
+
+    manifest = run_manifest
 
     def summary(
         self,

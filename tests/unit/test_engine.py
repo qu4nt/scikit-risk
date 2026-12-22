@@ -136,7 +136,11 @@ def test_result_stores_node_metadata_and_run_config():
         "chunk_count": 4,
         "memory_limit_bytes": None,
         "rng_scheme_version": RNG_SCHEME_VERSION,
+        "sampling_method": "monte_carlo",
+        "sampling": {"method": "monte_carlo"},
     }
+    assert result.sampling_method == "monte_carlo"
+    assert result.run_manifest()["sampling_method"] == "monte_carlo"
     assert result.node_metadata["threshold"]["node_type"] == "input"
     assert result.node_metadata["continuous"]["node_type"] == "distribution"
     assert result.node_metadata["continuous"]["distribution"] == "triangular"

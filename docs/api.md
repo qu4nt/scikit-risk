@@ -31,6 +31,14 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.analytics
 
+## Sampling strategies
+
+::: skrisk.sampling
+
+## Global sensitivity
+
+::: skrisk.sobol
+
 ## SimulationResult
 
 ::: skrisk.results.SimulationResult

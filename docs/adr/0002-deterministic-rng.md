@@ -124,6 +124,27 @@ Randomness is organized as explicit, deterministic streams:
   `run_config["correlation_diagnostics"]`). Ties in discrete marginals attenuate
   discrete rank correlations relative to the target.
 
+## Implementation (P2-04, sampling strategies)
+
+- Optional sampling methods (`latin_hypercube`, `sobol`, `halton`) are recorded
+  in `SimulationResult.sampling_method`, `run_config["sampling_method"]`,
+  `run_config["sampling"]`, `Model.export_rng_info()` and `run_manifest()`.
+  The default `monte_carlo` path keeps the original RNG scheme and exact
+  results unchanged.
+- Sampling-strategy streams are domain-separated from node, block, row and
+  correlation streams through `sampling_seed_words` / `sampling_rng`. LHS
+  derives independent per-node streams; QMC derives one deterministic joint
+  sequence with node-name coordinate ordering. Uniform matrices are generated
+  once and sliced by engine chunks, preserving chunk-size invariance.
+- Correlated groups combine the configured LHS/QMC draws with the existing
+  Gaussian-copula/Iman-Conover joint construction, and correlation diagnostics
+  record the sampling method. Explicit distribution samples can bypass random
+  sampling for internal model evaluations (global Sobol design) and are marked
+  as `explicit_samples` (not replayable as random runs).
+- Global Sobol sensitivity uses Saltelli A/B/AB matrices, a domain-separated
+  sampling stream for the scrambled QMC design, and deterministic bootstrap
+  streams for uncertainty diagnostics.
+
 ## Consequences
 
 Positive:

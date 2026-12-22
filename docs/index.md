@@ -28,6 +28,10 @@ consulting workflows.
   — Latin Hypercube and randomized Sobol/Halton sampling, variance reduction,
   sampling manifests, and Saltelli/Jansen global Sobol indices with
   bootstrap uncertainty and convergence diagnostics.
+- [Guides: result visualization](guides/visualization.md) — headless
+  histogram/density, CDF, exceedance, box/violin, discrete pie/bar, scatter
+  and tornado charts with themes, per-node configs, chart specs and explicit
+  output paths.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

@@ -39,6 +39,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.sobol
 
+## Visualization
+
+::: skrisk.visualization
+
 ## SimulationResult
 
 ::: skrisk.results.SimulationResult

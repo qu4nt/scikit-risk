@@ -89,6 +89,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   summary/risk/target/CDF/exceedance/stoplight/stochastic-dominance and weighted
   comparison tables, parameter sweeps (`Model.run_scenario_sweep`) and a Miller
   bid-sweep example.
+- Simulated-vs-observed backtesting and calibration utilities
+  (`skrisk.calibration`, `skrisk.backtesting`,
+  `SimulationResult.compare_observed`): deterministic summary/quantile
+  comparison tables, empirical PIT values and uniformity/calibration checks,
+  two-sample KS/Anderson-Darling tests, discrete goodness-of-fit diagnostics,
+  empirical CRPS and KDE log scores, structured JSON-serializable
+  `ComparisonResult` warnings, and headless PIT/calibration/CDF plots.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

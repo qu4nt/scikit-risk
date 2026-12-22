@@ -39,6 +39,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.sobol
 
+## Calibration and backtesting
+
+::: skrisk.calibration
+
 ## Scenarios and sweeps
 
 ::: skrisk.scenarios

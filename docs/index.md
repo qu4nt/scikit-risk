@@ -35,6 +35,10 @@ consulting workflows.
 - [Guides: scenarios and sweeps](guides/scenarios.md) — named scenario
   overrides, weights, deterministic scenario comparison tables, CDF/stoplight
   and dominance views, parameter sweeps and Miller bid-sweep workflow.
+- [Guides: backtesting and calibration](guides/calibration.md) — simulated vs
+  observed summary/quantile comparisons, PIT and calibration checks,
+  KS/Anderson-Darling/discrete tests, CRPS/log score, warnings and
+  interpretation limits.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

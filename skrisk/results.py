@@ -443,6 +443,28 @@ class SimulationResult:
     stoplight_thresholds = stoplight
 
     # ------------------------------------------------------------------
+    # Backtesting / calibration comparison
+    # ------------------------------------------------------------------
+
+    def compare_observed(self, node: str, observed: Any, **kwargs: Any):
+        """Compare a simulated output node against observed sample data.
+
+        Returns a :class:`skrisk.calibration.ComparisonResult` with summary and
+        quantile comparisons, PIT checks, KS/Anderson-Darling tests, CRPS/log
+        score, calibration tables and explicit warnings.
+        """
+        from .calibration import compare_simulated_observed
+
+        values = self._risk_node_values(node)
+        kwargs.setdefault("name", node)
+        return compare_simulated_observed(values, observed, **kwargs)
+
+    compare_to_observed = compare_observed
+    backtest = compare_observed
+    calibration = compare_observed
+    validate_observed = compare_observed
+
+    # ------------------------------------------------------------------
     # Visualization API (headless-first Matplotlib figures)
     # ------------------------------------------------------------------
 

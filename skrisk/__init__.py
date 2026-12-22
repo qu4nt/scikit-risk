@@ -21,6 +21,23 @@ from .analytics import (
     value_at_risk,
 )
 from .base import RiskProject
+from .calibration import (
+    BacktestResult,
+    CalibrationResult,
+    ComparisonResult,
+    backtest,
+    calibration_table,
+    compare_samples,
+    compare_simulated_observed,
+    compare_simulation_to_observed,
+    compare_to_observed,
+    crps_score,
+    empirical_crps,
+    pit_table,
+    pit_values,
+    probability_integral_transform,
+    simulated_vs_observed,
+)
 from .correlations import (
     CorrelationGroupSampler,
     correlation_diagnostics,
@@ -313,4 +330,19 @@ __all__ = [
     "scenario_sweep",
     "ScenarioStudy",
     "ScenarioSweepResult",
+    "BacktestResult",
+    "CalibrationResult",
+    "ComparisonResult",
+    "backtest",
+    "calibration_table",
+    "compare_samples",
+    "compare_simulated_observed",
+    "compare_to_observed",
+    "crps_score",
+    "empirical_crps",
+    "pit_table",
+    "pit_values",
+    "probability_integral_transform",
+    "simulated_vs_observed",
+    "compare_simulation_to_observed",
 ]

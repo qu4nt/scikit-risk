@@ -83,6 +83,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   chart specifications and discrete/boolean/tornado chart support; legacy
   `RiskProject.generate_histogram`/`generate_piechart` now delegate with
   deprecation warnings and no Seaborn requirement.
+- Named scenario and strategy comparison (`skrisk.scenarios`): input,
+  distribution-parameter and model-setting overrides with weights, validated
+  deterministic runs on model clones, scenario metadata/manifests, side-by-side
+  summary/risk/target/CDF/exceedance/stoplight/stochastic-dominance and weighted
+  comparison tables, parameter sweeps (`Model.run_scenario_sweep`) and a Miller
+  bid-sweep example.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

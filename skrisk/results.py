@@ -198,6 +198,9 @@ class SimulationResult:
             manifest["correlation_diagnostics"] = _json_safe(
                 deepcopy(self.correlation_diagnostics)
             )
+        scenario = self.run_config.get("scenario") or self.metadata.get("scenario")
+        if scenario is not None:
+            manifest["scenario"] = _json_safe(deepcopy(scenario))
         return manifest
 
     manifest = run_manifest

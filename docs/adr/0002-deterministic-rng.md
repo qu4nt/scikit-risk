@@ -145,6 +145,21 @@ Randomness is organized as explicit, deterministic streams:
   sampling stream for the scrambled QMC design, and deterministic bootstrap
   streams for uncertainty diagnostics.
 
+## Implementation (P2-08, parallel chunk execution)
+
+- Independent absolute-index chunks are evaluated either in-process or in a
+  process pool (`workers > 1`). Stream slices, correlation groups, LHS/QMC
+  pre-samples, explicit distribution samples and row-wise per-observation RNGs
+  remain functions of absolute observation indices only, so worker count,
+  scheduling and start method do not change results.
+- Worker processes build per-worker stream/correlation/row-RNG state from the
+  pickled evaluator setup; progress events are emitted in deterministic chunk
+  order and cancellation/errors terminate and join the pool.
+- Worker environments cap BLAS/OpenMP thread variables to 1 during parallel
+  execution and restore the parent environment afterwards; spawn/forkserver
+  models without picklable callables fall back to sequential execution with a
+  recorded `parallel_fallback` diagnostic.
+
 ## Consequences
 
 Positive:

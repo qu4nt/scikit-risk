@@ -103,6 +103,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   two-sample KS/Anderson-Darling tests, discrete goodness-of-fit diagnostics,
   empirical CRPS and KDE log scores, structured JSON-serializable
   `ComparisonResult` warnings, and headless PIT/calibration/CDF plots.
+- Optional process-based parallel chunk execution for `Model.run`,
+  `SimulationRunner` and scenario runs (`workers` argument; default
+  single-process): deterministic bit-for-bit-identical results across worker
+  counts, auto-sized chunks when `chunk_size` is omitted, snapshot memory-limit
+  handling, deterministic progress/cancellation with pool termination,
+  worker BLAS/OpenMP thread capping, cross-platform start-method selection and
+  sequential fallback diagnostics for unpicklable models.
+- Parallel performance/memory benchmark helpers (`skrisk.benchmarks`) and a
+  runnable `benchmarks/parallel_benchmark.py` script with representative
+  vectorized and row-wise workloads.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

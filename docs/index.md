@@ -42,6 +42,9 @@ consulting workflows.
   observed summary/quantile comparisons, PIT and calibration checks,
   KS/Anderson-Darling/discrete tests, CRPS/log score, warnings and
   interpretation limits.
+- [Guides: parallel and chunked execution](guides/parallel-execution.md) —
+  process-based chunk workers, deterministic streams, progress/cancellation,
+  BLAS thread limits, platform behavior and performance/memory benchmarks.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

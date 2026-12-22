@@ -21,6 +21,12 @@ from .analytics import (
     value_at_risk,
 )
 from .base import RiskProject
+from .benchmarks import (
+    benchmark_parallel_execution,
+    benchmark_parallel_suite,
+    build_benchmark_models,
+    estimate_result_memory_bytes,
+)
 from .calibration import (
     BacktestResult,
     CalibrationResult,
@@ -124,13 +130,6 @@ from .rng import (
     sampling_seed_words,
     seed_fingerprint,
 )
-from .sensitivity import (
-    FactorSensitivity,
-    SensitivityResult,
-    TornadoResult,
-    TornadoRow,
-    sensitivity_analysis,
-    tornado_data,
 from .sampling import (
     SAMPLING_METHODS,
     Sampler,
@@ -151,6 +150,14 @@ from .scenarios import (
     run_scenario_sweep,
     run_scenarios,
     scenario_sweep,
+)
+from .sensitivity import (
+    FactorSensitivity,
+    SensitivityResult,
+    TornadoResult,
+    TornadoRow,
+    sensitivity_analysis,
+    tornado_data,
 )
 from .sobol import (
     SobolConvergence,
@@ -358,4 +365,8 @@ __all__ = [
     "probability_integral_transform",
     "simulated_vs_observed",
     "compare_simulation_to_observed",
+    "benchmark_parallel_execution",
+    "benchmark_parallel_suite",
+    "build_benchmark_models",
+    "estimate_result_memory_bytes",
 ]

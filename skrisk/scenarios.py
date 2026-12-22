@@ -1889,6 +1889,7 @@ def run_scenarios(
     chunk_size: int | None = None,
     memory_limit_bytes: int | None = None,
     weights: Any = None,
+    workers: int | None = None,
 ) -> ScenarioComparison:
     """Run named scenarios from one model and return a comparison object.
 
@@ -1957,6 +1958,7 @@ def run_scenarios(
         result = clone.run(
             chunk_size=chunk_size,
             memory_limit_bytes=memory_limit_bytes,
+            workers=workers,
         )
         record = scenario.to_dict()
         result.metadata["scenario"] = copy.deepcopy(record)
@@ -1991,6 +1993,7 @@ def run_scenarios(
             "sampling": _json_safe(sampling),
             "chunk_size": chunk_size,
             "memory_limit_bytes": memory_limit_bytes,
+            "workers": workers,
         },
     }
     return ScenarioComparison(

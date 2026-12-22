@@ -43,6 +43,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.sobol
 
+## Benchmarks
+
+::: skrisk.benchmarks
+
 ## Calibration and backtesting
 
 ::: skrisk.calibration

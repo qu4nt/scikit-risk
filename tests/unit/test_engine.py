@@ -138,6 +138,10 @@ def test_result_stores_node_metadata_and_run_config():
         "rng_scheme_version": RNG_SCHEME_VERSION,
         "sampling_method": "monte_carlo",
         "sampling": {"method": "monte_carlo"},
+        "workers": 1,
+        "effective_workers": 1,
+        "parallel_execution": False,
+        "worker_start_method": None,
     }
     assert result.sampling_method == "monte_carlo"
     assert result.run_manifest()["sampling_method"] == "monte_carlo"

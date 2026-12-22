@@ -24,7 +24,15 @@ deterministic per-observation generator.
 
 from __future__ import annotations
 
+import contextlib
 import copy
+import math
+import multiprocessing as mp
+import os
+import pickle
+import sys
+import threading
+import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -83,6 +91,287 @@ class ProgressEvent:
         return self.completed >= self.total
 
 
+_WORKER_THREAD_ENV = {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+}
+_WORKER_ENV_LOCK = threading.RLock()
+_WORKER_EVALUATOR: "_ChunkEvaluator | None" = None
+_WORKER_START_ENV = "SKRISK_MP_START_METHOD"
+
+
+def _validate_workers(value: Any) -> int:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, np.integer))
+        or int(value) <= 0
+    ):
+        raise ValueError("workers must be a positive integer.")
+    return int(value)
+
+
+def _select_worker_context() -> tuple[Any, str]:
+    methods = mp.get_all_start_methods()
+    requested = os.environ.get(_WORKER_START_ENV)
+    if requested:
+        normalized = requested.strip().lower()
+        if normalized not in methods:
+            raise InvalidParameterError(
+                f"Unsupported multiprocessing start method {requested!r}; "
+                f"available methods: {', '.join(methods)}."
+            )
+        method = normalized
+    elif sys.platform.startswith("linux") and "fork" in methods:
+        method = "fork"
+    elif "spawn" in methods:
+        method = "spawn"
+    else:
+        method = methods[0]
+    return mp.get_context(method), method
+
+
+@contextlib.contextmanager
+def _worker_thread_environment():
+    """Temporarily cap BLAS/OpenMP thread env vars for worker startup."""
+    with _WORKER_ENV_LOCK:
+        previous = {key: os.environ.get(key) for key in _WORKER_THREAD_ENV}
+        os.environ.update(_WORKER_THREAD_ENV)
+        try:
+            yield
+        finally:
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+
+def _init_worker(evaluator: "_ChunkEvaluator") -> None:
+    # Best-effort child-side enforcement (especially for fork workers); the
+    # parent context also sets these before spawn/forkserver creates workers.
+    os.environ.update(_WORKER_THREAD_ENV)
+    global _WORKER_EVALUATOR
+    _WORKER_EVALUATOR = evaluator
+
+
+def _worker_evaluate_chunk(start: int, stop: int):
+    if _WORKER_EVALUATOR is None:
+        raise RuntimeError("Worker evaluator was not initialized.")
+    return _WORKER_EVALUATOR.evaluate(start, stop)
+
+
+def _dependency_names(spec) -> tuple[str, ...]:
+    incoming = spec.incoming_nodes
+    if incoming is None:
+        return ()
+    if isinstance(incoming, Mapping):
+        return tuple(incoming.values())
+    return tuple(incoming)
+
+
+def _call_operation(
+    spec,
+    values: Mapping[str, Any],
+    *,
+    rowwise: bool = False,
+    rng: Any = None,
+) -> Any:
+    function = spec.resolve_operation()
+    if not callable(function):
+        raise InvalidParameterError(
+            f"Node {getattr(spec, 'name', '?')!r} has no callable operation."
+        )
+    return call_callable(
+        function,
+        spec.incoming_nodes,
+        values,
+        rowwise=rowwise,
+        rng=rng,
+    )
+
+
+def _is_scalar_value(value: Any) -> bool:
+    return value is None or isinstance(value, np.generic) or np.isscalar(value)
+
+
+class _ChunkEvaluator:
+    """Deterministic chunk evaluator usable in-process or in worker processes."""
+
+    def __init__(
+        self,
+        *,
+        model: "Model",
+        order: tuple[str, ...],
+        array_valued: frozenset[str],
+        scalar_values: Mapping[str, Any],
+        normalized_distributions: Mapping[str, tuple[Any, dict[str, Any]]],
+        effective_seed: Any,
+        explicit_samples: Mapping[str, np.ndarray] | None = None,
+        presampled_distributions: Mapping[str, np.ndarray] | None = None,
+    ) -> None:
+        self.model = model
+        self.order = tuple(order)
+        self.array_valued = frozenset(array_valued)
+        self.scalar_values = dict(scalar_values)
+        self.normalized_distributions = dict(normalized_distributions)
+        self.effective_seed = effective_seed
+        self.explicit_samples = (
+            None if explicit_samples is None else dict(explicit_samples)
+        )
+        self.presampled_distributions = (
+            None if presampled_distributions is None else dict(presampled_distributions)
+        )
+        self._build_runtime()
+
+    def _build_runtime(self) -> None:
+        self.streams = {}
+        for name, (distribution, parameters) in self.normalized_distributions.items():
+            self.streams[name] = DistributionStream(
+                self.effective_seed,
+                name,
+                distribution,
+                parameters,
+            )
+        self.correlation_groups: list[
+            tuple[tuple[str, ...], np.ndarray, CorrelationGroupSampler]
+        ] = []
+        self.correlated_node_groups: dict[str, int] = {}
+        if (
+            self.explicit_samples is None
+            and self.presampled_distributions is None
+            and self.model._correlations
+        ):
+            for group_index, (node_names, raw_matrix) in enumerate(
+                self.model._correlations
+            ):
+                names = tuple(node_names)
+                group = CorrelationGroupSampler(
+                    self.effective_seed,
+                    names,
+                    raw_matrix,
+                    {name: self.normalized_distributions[name] for name in names},
+                    {name: self.streams[name] for name in names},
+                )
+                self.correlation_groups.append(
+                    (names, np.asarray(raw_matrix, dtype=float), group)
+                )
+                for name in names:
+                    self.correlated_node_groups[name] = group_index
+        self.row_rng_streams: dict[str, RowRNGStream] = {}
+        for name in self.order:
+            spec = self.model._nodes[name]
+            if (
+                spec.node_type in {"operation", "output"}
+                and spec.rowwise is True
+                and uses_injected_rng(
+                    spec.resolve_operation(),
+                    spec.incoming_nodes,
+                    rowwise=True,
+                )
+            ):
+                self.row_rng_streams[name] = RowRNGStream(
+                    self.effective_seed,
+                    name,
+                )
+
+    def __getstate__(self) -> dict[str, Any]:
+        state = dict(self.__dict__)
+        for attr in (
+            "streams",
+            "correlation_groups",
+            "correlated_node_groups",
+            "row_rng_streams",
+        ):
+            state.pop(attr, None)
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        self._build_runtime()
+
+    def evaluate(self, start: int, stop: int) -> dict[str, np.ndarray]:
+        chunk_length = stop - start
+        if self.explicit_samples is None and self.presampled_distributions is None:
+            group_chunks = [
+                group.sample_chunk(start, stop)
+                for _, _, group in self.correlation_groups
+            ]
+        else:
+            group_chunks = []
+        chunk_values = dict(self.scalar_values)
+        chunks: dict[str, np.ndarray] = {}
+        nodes = self.model._nodes
+        for name in self.order:
+            if name not in self.array_valued:
+                continue
+            spec = nodes[name]
+            if spec.node_type == "distribution":
+                try:
+                    if self.explicit_samples is not None:
+                        chunk = self.explicit_samples[name][start:stop]
+                    elif self.presampled_distributions is not None:
+                        chunk = self.presampled_distributions[name][start:stop]
+                    elif name in self.correlated_node_groups:
+                        chunk = group_chunks[self.correlated_node_groups[name]][name]
+                    else:
+                        chunk = self.streams[name].sample(start, stop)
+                except (TypeError, ValueError) as exc:
+                    raise InvalidParameterError(
+                        f"Invalid parameters for distribution node {name!r}: {exc}"
+                    ) from exc
+            elif spec.rowwise is True:
+                dependencies = _dependency_names(spec)
+                row_outputs = []
+                for offset in range(chunk_length):
+                    row_values: dict[str, Any] = {}
+                    for dependency in dependencies:
+                        if dependency in self.array_valued:
+                            row_values[dependency] = chunk_values[dependency][offset]
+                        else:
+                            row_values[dependency] = self.scalar_values[dependency]
+                    rng = None
+                    if name in self.row_rng_streams:
+                        rng = self.row_rng_streams[name].rng(start + offset)
+                    row_outputs.append(
+                        _call_operation(
+                            spec,
+                            row_values,
+                            rowwise=True,
+                            rng=rng,
+                        )
+                    )
+                if all(_is_scalar_value(value) for value in row_outputs):
+                    chunk = np.asarray(row_outputs)
+                    if chunk.ndim != 1 or chunk.shape != (chunk_length,):
+                        chunk = np.empty(chunk_length, dtype=object)
+                        for index, value in enumerate(row_outputs):
+                            chunk[index] = value
+                else:
+                    chunk = np.empty(chunk_length, dtype=object)
+                    for index, value in enumerate(row_outputs):
+                        chunk[index] = value
+            else:
+                chunk = np.asarray(_call_operation(spec, chunk_values, rowwise=False))
+                if chunk.ndim == 0:
+                    chunk = np.full(
+                        chunk_length,
+                        chunk.item(),
+                        dtype=chunk.dtype,
+                    )
+                elif chunk.shape != (chunk_length,):
+                    raise ValueError(
+                        f"Node {name!r} returned shape {chunk.shape}; "
+                        "expected a scalar or a 1-D array of length "
+                        f"{chunk_length}."
+                    )
+            chunks[name] = chunk
+            chunk_values[name] = chunk
+        return chunks
+
+
 class SimulationRunner:
     """Run a validated model in observational chunks.
 
@@ -113,6 +402,12 @@ class SimulationRunner:
         Explicit samples for every distribution node. Used internally for
         counterfactual/model evaluations such as global Sobol sensitivity
         analysis; when supplied, random distribution sampling is bypassed.
+    workers : int, default 1
+        Number of worker processes for independent chunks. ``1`` runs
+        single-process; ``>1`` uses process-based parallelism while preserving
+        deterministic per-node streams. When ``chunk_size`` is omitted and
+        ``workers > 1``, chunks are auto-sized to distribute work across
+        workers.
     """
 
     def __init__(
@@ -126,6 +421,7 @@ class SimulationRunner:
         memory_limit_bytes: int | None = None,
         sampling: Any = None,
         distribution_samples: Mapping[str, Any] | None = None,
+        workers: int = 1,
     ) -> None:
         self.model = model
         self.nsim = nsim
@@ -135,15 +431,11 @@ class SimulationRunner:
         self.memory_limit_bytes = memory_limit_bytes
         self.sampling = sampling
         self.distribution_samples = distribution_samples
+        self.workers = workers
 
     @staticmethod
     def _dependency_names(spec) -> tuple[str, ...]:
-        incoming = spec.incoming_nodes
-        if incoming is None:
-            return ()
-        if isinstance(incoming, Mapping):
-            return tuple(incoming.values())
-        return tuple(incoming)
+        return _dependency_names(spec)
 
     @staticmethod
     def _call_operation(
@@ -153,18 +445,7 @@ class SimulationRunner:
         rowwise: bool = False,
         rng: Any = None,
     ) -> Any:
-        function = spec.resolve_operation()
-        if not callable(function):
-            raise InvalidParameterError(
-                f"Node {getattr(spec, 'name', '?')!r} has no callable operation."
-            )
-        return call_callable(
-            function,
-            spec.incoming_nodes,
-            values,
-            rowwise=rowwise,
-            rng=rng,
-        )
+        return _call_operation(spec, values, rowwise=rowwise, rng=rng)
 
     @staticmethod
     def _store_chunk(
@@ -192,10 +473,17 @@ class SimulationRunner:
 
     @staticmethod
     def _is_scalar_value(value: Any) -> bool:
-        return value is None or isinstance(value, np.generic) or np.isscalar(value)
+        return _is_scalar_value(value)
 
-    def _effective_chunk_size(self, nsim: int, node_count: int) -> int:
+    def _effective_chunk_size(
+        self,
+        nsim: int,
+        node_count: int,
+        workers: int = 1,
+    ) -> int:
         requested = nsim if self.chunk_size is None else self.chunk_size
+        if self.chunk_size is None and workers > 1:
+            requested = max(1, int(math.ceil(nsim / workers)))
         if self.memory_limit_bytes is not None:
             bytes_per_observation = max(1, node_count) * np.dtype(np.float64).itemsize
             memory_chunk = max(1, self.memory_limit_bytes // bytes_per_observation)
@@ -232,6 +520,64 @@ class SimulationRunner:
             metadata[name] = info
         return metadata
 
+    def _run_parallel_chunks(
+        self,
+        evaluator: _ChunkEvaluator,
+        chunk_ranges: list[tuple[int, int]],
+        *,
+        workers: int,
+        worker_context: Any,
+        effective_nsim: int,
+        arrays: dict[str, np.ndarray],
+    ) -> None:
+        chunk_count = len(chunk_ranges)
+        with _worker_thread_environment():
+            pool = worker_context.Pool(
+                processes=workers,
+                initializer=_init_worker,
+                initargs=(evaluator,),
+            )
+            terminated = False
+            try:
+                async_results = [
+                    pool.apply_async(_worker_evaluate_chunk, (start, stop))
+                    for start, stop in chunk_ranges
+                ]
+                for chunk_index, ((start, stop), async_result) in enumerate(
+                    zip(chunk_ranges, async_results, strict=True)
+                ):
+                    chunks = async_result.get()
+                    for name, chunk in chunks.items():
+                        self._store_chunk(
+                            arrays,
+                            name,
+                            start,
+                            stop,
+                            chunk,
+                            effective_nsim,
+                        )
+                    if self.progress is not None:
+                        event = ProgressEvent(
+                            completed=stop,
+                            total=effective_nsim,
+                            chunk_index=chunk_index,
+                            chunk_count=chunk_count,
+                        )
+                        if self.progress(event) is False:
+                            raise SimulationCancelled(
+                                f"Simulation cancelled after {stop}/{effective_nsim} "
+                                "observations."
+                            )
+            except BaseException:
+                pool.terminate()
+                pool.join()
+                terminated = True
+                raise
+            finally:
+                if not terminated:
+                    pool.close()
+                    pool.join()
+
     def run(self) -> SimulationResult:
         """Validate and execute the simulation in chunks."""
         if self.progress is not None and not callable(self.progress):
@@ -251,6 +597,7 @@ class SimulationRunner:
             not isinstance(self.memory_limit_bytes, int) or self.memory_limit_bytes <= 0
         ):
             raise ValueError("memory_limit_bytes must be a positive integer.")
+        requested_workers = _validate_workers(self.workers)
 
         effective_seed = self.model.seed if self.seed is None else self.seed
         validate_seed(effective_seed)
@@ -335,6 +682,7 @@ class SimulationRunner:
         effective_chunk_size = self._effective_chunk_size(
             effective_nsim,
             len(nodes),
+            requested_workers,
         )
         chunk_count = (
             effective_nsim + effective_chunk_size - 1
@@ -349,6 +697,10 @@ class SimulationRunner:
             "rng_scheme_version": RNG_SCHEME_VERSION,
             "sampling_method": sampling_method,
             "sampling": copy.deepcopy(sampling_config),
+            "workers": requested_workers,
+            "effective_workers": 1,
+            "parallel_execution": False,
+            "worker_start_method": None,
         }
 
         normalized_distributions: dict[str, tuple[Any, dict[str, Any]]] = {}
@@ -419,124 +771,87 @@ class SimulationRunner:
                 correlations=self.model._correlations,
                 streams=streams,
             )
-        rowwise_nodes = [
-            name
-            for name in order
-            if nodes[name].node_type in {"operation", "output"}
-            and nodes[name].rowwise is True
-        ]
-        row_rng_streams = {
-            name: RowRNGStream(effective_seed, name)
-            for name in rowwise_nodes
-            if uses_injected_rng(
-                nodes[name].resolve_operation(),
-                nodes[name].incoming_nodes,
-                rowwise=True,
-            )
-        }
-        arrays: dict[str, np.ndarray] = {}
-        for chunk_index, start in enumerate(
-            range(0, effective_nsim, effective_chunk_size)
-        ):
-            stop = min(start + effective_chunk_size, effective_nsim)
-            chunk_length = stop - start
-            if explicit_samples is None and presampled_distributions is None:
-                group_chunks = [
-                    group.sample_chunk(start, stop)
-                    for _, _, group in correlation_groups
-                ]
-            else:
-                group_chunks = []
-            chunk_values = dict(scalar_values)
-            for name in order:
-                if name not in array_valued:
-                    continue
-                spec = nodes[name]
-                if spec.node_type == "distribution":
-                    try:
-                        if explicit_samples is not None:
-                            chunk = explicit_samples[name][start:stop]
-                        elif presampled_distributions is not None:
-                            chunk = presampled_distributions[name][start:stop]
-                        elif name in correlated_node_groups:
-                            chunk = group_chunks[correlated_node_groups[name]][name]
-                        else:
-                            chunk = streams[name].sample(start, stop)
-                    except (TypeError, ValueError) as exc:
-                        raise InvalidParameterError(
-                            f"Invalid parameters for distribution node {name!r}: {exc}"
-                        ) from exc
-                elif spec.rowwise is True:
-                    dependencies = self._dependency_names(spec)
-                    row_outputs = []
-                    for offset in range(chunk_length):
-                        row_values: dict[str, Any] = {}
-                        for dependency in dependencies:
-                            if dependency in array_valued:
-                                row_values[dependency] = chunk_values[dependency][
-                                    offset
-                                ]
-                            else:
-                                row_values[dependency] = scalar_values[dependency]
-                        rng = None
-                        if name in row_rng_streams:
-                            rng = row_rng_streams[name].rng(start + offset)
-                        row_outputs.append(
-                            self._call_operation(
-                                spec,
-                                row_values,
-                                rowwise=True,
-                                rng=rng,
-                            )
-                        )
-                    if all(self._is_scalar_value(value) for value in row_outputs):
-                        chunk = np.asarray(row_outputs)
-                        if chunk.ndim != 1 or chunk.shape != (chunk_length,):
-                            chunk = np.empty(chunk_length, dtype=object)
-                            for index, value in enumerate(row_outputs):
-                                chunk[index] = value
-                    else:
-                        chunk = np.empty(chunk_length, dtype=object)
-                        for index, value in enumerate(row_outputs):
-                            chunk[index] = value
-                else:
-                    chunk = np.asarray(
-                        self._call_operation(spec, chunk_values, rowwise=False)
+        evaluator = _ChunkEvaluator(
+            model=self.model,
+            order=tuple(order),
+            array_valued=frozenset(array_valued),
+            scalar_values=scalar_values,
+            normalized_distributions=normalized_distributions,
+            effective_seed=effective_seed,
+            explicit_samples=explicit_samples,
+            presampled_distributions=presampled_distributions,
+        )
+        effective_workers = (
+            min(requested_workers, chunk_count) if requested_workers > 1 else 1
+        )
+        worker_context = None
+        worker_start_method: str | None = None
+        parallel_fallback: str | None = None
+        if effective_workers > 1:
+            worker_context, worker_start_method = _select_worker_context()
+            if worker_start_method != "fork":
+                try:
+                    pickle.dumps(evaluator)
+                except Exception as exc:
+                    parallel_fallback = (
+                        f"unpicklable model for '{worker_start_method}' workers: {exc}"
                     )
-                    if chunk.ndim == 0:
-                        chunk = np.full(
-                            chunk_length,
-                            chunk.item(),
-                            dtype=chunk.dtype,
-                        )
-                    elif chunk.shape != (chunk_length,):
-                        raise ValueError(
-                            f"Node {name!r} returned shape {chunk.shape}; "
-                            "expected a scalar or a 1-D array of length "
-                            f"{chunk_length}."
-                        )
-                self._store_chunk(
-                    arrays,
-                    name,
-                    start,
-                    stop,
-                    chunk,
-                    effective_nsim,
-                )
-                chunk_values[name] = chunk
+                    warnings.warn(
+                        f"Falling back to sequential execution because the model "
+                        f"cannot be pickled for {worker_start_method} workers: {exc}",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+                    effective_workers = 1
+                    worker_start_method = None
+                    worker_context = None
+        run_config["workers"] = requested_workers
+        run_config["effective_workers"] = effective_workers
+        run_config["parallel_execution"] = bool(
+            effective_workers > 1 and worker_context is not None
+        )
+        run_config["worker_start_method"] = worker_start_method
+        if parallel_fallback is not None:
+            run_config["parallel_fallback"] = parallel_fallback
 
-            if self.progress is not None:
-                event = ProgressEvent(
-                    completed=stop,
-                    total=effective_nsim,
-                    chunk_index=chunk_index,
-                    chunk_count=chunk_count,
-                )
-                if self.progress(event) is False:
-                    raise SimulationCancelled(
-                        f"Simulation cancelled after {stop}/{effective_nsim} "
-                        "observations."
+        chunk_ranges = [
+            (start, min(start + effective_chunk_size, effective_nsim))
+            for start in range(0, effective_nsim, effective_chunk_size)
+        ]
+        arrays: dict[str, np.ndarray] = {}
+        if effective_workers > 1 and worker_context is not None:
+            self._run_parallel_chunks(
+                evaluator,
+                chunk_ranges,
+                workers=effective_workers,
+                worker_context=worker_context,
+                effective_nsim=effective_nsim,
+                arrays=arrays,
+            )
+        else:
+            for chunk_index, (start, stop) in enumerate(chunk_ranges):
+                chunks = evaluator.evaluate(start, stop)
+                for name, chunk in chunks.items():
+                    self._store_chunk(
+                        arrays,
+                        name,
+                        start,
+                        stop,
+                        chunk,
+                        effective_nsim,
                     )
+                if self.progress is not None:
+                    event = ProgressEvent(
+                        completed=stop,
+                        total=effective_nsim,
+                        chunk_index=chunk_index,
+                        chunk_count=chunk_count,
+                    )
+                    if self.progress(event) is False:
+                        raise SimulationCancelled(
+                            f"Simulation cancelled after {stop}/{effective_nsim} "
+                            "observations."
+                        )
 
         values: dict[str, Any] = {}
         for name in self.model.node_names:

@@ -31,6 +31,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.analytics
 
+## Sensitivity analysis
+
+::: skrisk.sensitivity
+
 ## Sampling strategies
 
 ::: skrisk.sampling

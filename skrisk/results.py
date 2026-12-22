@@ -263,6 +263,73 @@ class SimulationResult:
             convergence_tolerance=convergence_tolerance,
         )
 
+    def sensitivity(
+        self,
+        output: str,
+        factors=None,
+        *,
+        include_intermediate: bool = False,
+        low_quantile: float = 0.10,
+        high_quantile: float = 0.90,
+        conditional_bins: int = 5,
+        labels=None,
+        units=None,
+    ):
+        """Compute local sensitivity metrics for one output node.
+
+        Returns a structured :class:`skrisk.sensitivity.SensitivityResult` with
+        Spearman/Pearson correlations, standardized regression coefficients,
+        variance contributions and conditional expectation/contribution
+        measures. Intermediate formula nodes are excluded unless
+        ``include_intermediate=True`` or explicitly listed in ``factors``.
+        """
+        from .sensitivity import sensitivity_analysis
+
+        return sensitivity_analysis(
+            self,
+            output,
+            factors,
+            include_intermediate=include_intermediate,
+            low_quantile=low_quantile,
+            high_quantile=high_quantile,
+            conditional_bins=conditional_bins,
+            labels=labels,
+            units=units,
+        )
+
+    sensitivity_analysis = sensitivity
+    local_sensitivity = sensitivity
+
+    def tornado_data(
+        self,
+        output: str,
+        factors=None,
+        *,
+        low_quantile: float = 0.10,
+        high_quantile: float = 0.90,
+        quantiles=None,
+        include_intermediate: bool = False,
+        labels=None,
+        units=None,
+    ):
+        """Return tornado-chart-ready low/high quantile swing data."""
+        from .sensitivity import tornado_data
+
+        return tornado_data(
+            self,
+            output,
+            factors,
+            low_quantile=low_quantile,
+            high_quantile=high_quantile,
+            quantiles=quantiles,
+            include_intermediate=include_intermediate,
+            labels=labels,
+            units=units,
+        )
+
+    tornado = tornado_data
+    tornado_chart_data = tornado_data
+
     def _risk_node_values(self, node: str) -> Any:
         if not isinstance(node, str) or node not in self._values:
             raise KeyError(

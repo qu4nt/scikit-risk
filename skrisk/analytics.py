@@ -1266,6 +1266,24 @@ def summarize_result(
     )
 
 
+_SENSITIVITY_FORWARDED_NAMES = {
+    "FactorSensitivity",
+    "SensitivityResult",
+    "TornadoResult",
+    "TornadoRow",
+    "sensitivity_analysis",
+    "tornado_data",
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name in _SENSITIVITY_FORWARDED_NAMES:
+        from . import sensitivity as _sensitivity
+
+        return getattr(_sensitivity, name)
+    raise AttributeError(name)
+
+
 # ---------------------------------------------------------------------------
 # Risk metrics: VaR, CVaR/expected shortfall, probabilities and stoplights
 # ---------------------------------------------------------------------------

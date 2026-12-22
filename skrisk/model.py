@@ -42,6 +42,7 @@ from .rng import (
     seed_fingerprint,
     validate_seed,
 )
+from .sampling import normalize_sampler
 from .validation import ValidationReport
 
 # Distributions currently supported by the NumPy Generator backend. The full
@@ -200,6 +201,10 @@ class Model:
         Default number of simulated observations.
     metadata : mapping of str to Any, optional
         Metadata stored with the model and copied into each result.
+    sampling : str, Sampler or mapping, default "monte_carlo"
+        Default sampling strategy for :meth:`run`: ``"monte_carlo"`` /
+        ``"mc"``, ``"latin_hypercube"`` / ``"lhs"``, ``"sobol"`` or
+        ``"halton"``.
 
     Examples
     --------
@@ -219,10 +224,14 @@ class Model:
         seed: Any = 42,
         nsim: int = 1000,
         metadata: Mapping[str, Any] | None = None,
+        *,
+        sampling: Any = "monte_carlo",
     ) -> None:
         self.seed = seed
         self.nsim = nsim
         self.metadata = copy.deepcopy(dict(metadata or {}))
+        self.sampler = normalize_sampler(sampling)
+        self.sampling = self.sampler.method
         self._nodes: dict[str, _NodeSpec] = {}
         self._correlations: list[tuple[tuple[str, ...], Any]] = []
 
@@ -1125,23 +1134,52 @@ class Model:
             raise CycleError(f"Model graph contains a cycle: {details}")
         return order
 
-    def export_rng_info(self, seed: Any = None) -> dict[str, Any]:
-        """Export the RNG scheme, seed and derived seeds for stochastic nodes.
+    def clone(self) -> Model:
+        """Return an independent deep copy of this model.
+
+        The clone preserves node specifications, correlations, metadata,
+        simulation defaults and sampling configuration. Later edits to the
+        clone do not affect the original model.
+        """
+        cloned = Model(
+            seed=self.seed,
+            nsim=self.nsim,
+            metadata=copy.deepcopy(self.metadata),
+            sampling=self.sampler,
+        )
+        cloned._nodes = copy.deepcopy(self._nodes)
+        cloned._correlations = copy.deepcopy(self._correlations)
+        return cloned
+
+    def export_rng_info(
+        self,
+        seed: Any = None,
+        *,
+        sampling: Any = None,
+    ) -> dict[str, Any]:
+        """Export the RNG scheme, seed, sampler and derived node seeds.
 
         Parameters
         ----------
         seed : int, str, bytes or numpy.random.SeedSequence, optional
             Seed to describe; defaults to the model seed.
+        sampling : str, Sampler or mapping, optional
+            Sampling strategy to describe; defaults to the model's configured
+            sampler.
 
         Returns
         -------
         dict
             Mapping with ``rng_scheme_version``, ``seed``,
-            ``seed_fingerprint``, ``nsim`` and per-distribution-node
-            ``seed_words``/``seed_hex`` entries.
+            ``seed_fingerprint``, ``nsim``, ``sampling_method``,
+            ``sampling`` and per-distribution-node ``seed_words``/``seed_hex``
+            entries.
         """
         effective_seed = self.seed if seed is None else seed
         validate_seed(effective_seed)
+        effective_sampler = (
+            self.sampler if sampling is None else normalize_sampler(sampling)
+        )
         nodes: dict[str, dict[str, Any]] = {}
         for name, spec in self._nodes.items():
             if spec.node_type == "distribution":
@@ -1154,6 +1192,8 @@ class Model:
             "seed": effective_seed,
             "seed_fingerprint": seed_fingerprint(effective_seed),
             "nsim": self.nsim,
+            "sampling_method": effective_sampler.method,
+            "sampling": effective_sampler.to_dict(),
             "nodes": nodes,
         }
 
@@ -1178,9 +1218,22 @@ class Model:
         TypeError
             If the source type is not supported.
         """
+        replay_sampling: Any = self.sampler
         if isinstance(source, SimulationResult):
             seed = source.seed
             nsim = source.nsim
+            config = source.run_config.get("sampling")
+            method = getattr(source, "sampling_method", None) or source.run_config.get(
+                "sampling_method"
+            )
+            if method == "explicit_samples":
+                raise InvalidParameterError(
+                    "Cannot replay a run that used explicit distribution samples."
+                )
+            if isinstance(config, Mapping) and config:
+                replay_sampling = config
+            elif method is not None:
+                replay_sampling = method
         elif isinstance(source, Mapping):
             if "seed" not in source:
                 raise InvalidParameterError(
@@ -1194,11 +1247,21 @@ class Model:
                 )
             seed = source["seed"]
             nsim = source.get("nsim", self.nsim)
+            config = source.get("sampling")
+            method = source.get("sampling_method")
+            if method == "explicit_samples":
+                raise InvalidParameterError(
+                    "Cannot replay a run that used explicit distribution samples."
+                )
+            if isinstance(config, Mapping) and config:
+                replay_sampling = config
+            elif method is not None:
+                replay_sampling = method
         else:
             raise TypeError(
                 "replay() expects a SimulationResult or an exported RNG mapping."
             )
-        return self.run(seed=seed, nsim=nsim)
+        return self.run(seed=seed, nsim=nsim, sampling=replay_sampling)
 
     def run(
         self,
@@ -1208,6 +1271,8 @@ class Model:
         chunk_size: int | None = None,
         progress=None,
         memory_limit_bytes: int | None = None,
+        sampling: Any = None,
+        distribution_samples: Mapping[str, Any] | None = None,
     ) -> SimulationResult:
         """Validate and simulate the model in topological order.
 
@@ -1228,6 +1293,13 @@ class Model:
             Optional memory hint used to cap the effective chunk size based on
             the number of model nodes. Result arrays still scale with
             ``nsim``; the cap bounds per-chunk working temporaries.
+        sampling : str, Sampler, mapping or None, optional
+            Sampling strategy override for this run: ``"monte_carlo"`` /
+            ``"mc"``, ``"latin_hypercube"`` / ``"lhs"``, ``"sobol"`` or
+            ``"halton"``. Defaults to the model's configured sampler.
+        distribution_samples : mapping of str to array-like, optional
+            Explicit samples for every distribution node. Mainly used by
+            global sensitivity / counterfactual evaluations.
 
         Returns
         -------
@@ -1252,4 +1324,75 @@ class Model:
             chunk_size=chunk_size,
             progress=progress,
             memory_limit_bytes=memory_limit_bytes,
+            sampling=self.sampler if sampling is None else sampling,
+            distribution_samples=distribution_samples,
         ).run()
+
+    def sobol_indices(
+        self,
+        output: str | None = None,
+        *,
+        factors: Sequence[str] | None = None,
+        nsim: int = 1024,
+        seed: Any = None,
+        sampling: Any = "sobol",
+        scramble: bool = True,
+        n_bootstrap: int = 200,
+        confidence_level: float = 0.95,
+        convergence_points: Sequence[int] | None = None,
+        labels: Mapping[str, str] | None = None,
+        units: Mapping[str, str] | None = None,
+    ):
+        """Compute global first-order and total-effect Sobol indices.
+
+        Uses Saltelli/Jansen estimators with a scrambled Sobol design by
+        default. See :func:`skrisk.sobol.sobol_indices` for parameter details.
+        """
+        from .sobol import sobol_indices
+
+        return sobol_indices(
+            self,
+            output,
+            factors=factors,
+            nsim=nsim,
+            seed=seed,
+            sampling=sampling,
+            scramble=scramble,
+            n_bootstrap=n_bootstrap,
+            confidence_level=confidence_level,
+            convergence_points=convergence_points,
+            labels=labels,
+            units=units,
+        )
+
+    sobol = sobol_indices
+    global_sensitivity = sobol_indices
+    sobol_sensitivity = sobol_indices
+
+    def run_scenarios(self, scenarios, **kwargs):
+        """Run named scenarios from this model and return a comparison object.
+
+        See :func:`skrisk.scenarios.run_scenarios` for supported scenario
+        overrides (input values, distribution parameters and model settings)
+        and comparison options.
+        """
+        from .scenarios import run_scenarios
+
+        return run_scenarios(self, scenarios, **kwargs)
+
+    scenarios = run_scenarios
+    compare_scenarios = run_scenarios
+
+    def run_scenario(self, scenario, **kwargs):
+        """Run one scenario on a model clone and return its SimulationResult."""
+        comparison = self.run_scenarios(scenario, **kwargs)
+        return next(iter(comparison.runs.values())).result
+
+    def run_scenario_sweep(self, parameter, values, **kwargs):
+        """Run a one-parameter scenario sweep and return a comparison object."""
+        from .scenarios import run_scenario_sweep
+
+        return run_scenario_sweep(self, parameter, values, **kwargs)
+
+    scenario_sweep = run_scenario_sweep
+    sweep = run_scenario_sweep

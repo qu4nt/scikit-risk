@@ -2,11 +2,34 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from copy import deepcopy
 from types import MappingProxyType
 from typing import Any
 
 import numpy as np
+
+from .exceptions import InvalidParameterError
+
+
+def _json_safe(value: Any) -> Any:
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).hex()
+    if isinstance(value, np.random.SeedSequence):
+        return {
+            "entropy": _json_safe(value.entropy),
+            "spawn_key": _json_safe(list(value.spawn_key)),
+            "pool_size": value.pool_size,
+        }
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return _json_safe(value.tolist())
+    return value
 
 
 class SimulationResult:
@@ -35,6 +58,12 @@ class SimulationResult:
     correlation_diagnostics : mapping of str to Any, optional
         Diagnostics comparing target and achieved Spearman correlations for
         correlation groups.
+    sampling_method : str, optional
+        Canonical sampling strategy used for the run (for example
+        ``"monte_carlo"``, ``"latin_hypercube"``, ``"sobol"`` or
+        ``"halton"``).
+    sampling_config : mapping of str to Any, optional
+        JSON-friendly configuration of the sampling strategy.
 
     Attributes
     ----------
@@ -58,6 +87,10 @@ class SimulationResult:
         Copy of the run configuration.
     correlation_diagnostics : dict
         Copy of correlation diagnostics; empty when no correlations are used.
+    sampling_method : str or None
+        Canonical sampling strategy used for the run.
+    sampling_config : dict
+        Copy of the sampling configuration recorded for the run.
     """
 
     def __init__(
@@ -72,6 +105,8 @@ class SimulationResult:
         node_metadata: dict[str, Any] | None = None,
         run_config: dict[str, Any] | None = None,
         correlation_diagnostics: dict[str, Any] | None = None,
+        sampling_method: str | None = None,
+        sampling_config: dict[str, Any] | None = None,
     ) -> None:
         self._values = dict(values)
         self._output_names = tuple(outputs or ())
@@ -82,6 +117,13 @@ class SimulationResult:
         self.node_metadata = deepcopy(dict(node_metadata or {}))
         self.run_config = deepcopy(dict(run_config or {}))
         self.correlation_diagnostics = deepcopy(dict(correlation_diagnostics or {}))
+        if sampling_method is None:
+            sampling_method = self.run_config.get("sampling_method")
+        self.sampling_method = sampling_method
+        if sampling_config is None:
+            config = self.run_config.get("sampling")
+            sampling_config = config if isinstance(config, dict) else {}
+        self.sampling_config = deepcopy(dict(sampling_config or {}))
 
     @property
     def values(self):
@@ -127,6 +169,41 @@ class SimulationResult:
     def get(self, node: str, default: Any = None) -> Any:
         """Return the value for ``node`` or ``default`` if it is missing."""
         return self._values.get(node, default)
+
+    @property
+    def sampler(self) -> str | None:
+        """Canonical sampling method recorded for the run."""
+        return self.sampling_method
+
+    def run_manifest(self) -> dict[str, Any]:
+        """Return a JSON-friendly reproducibility manifest for this run.
+
+        The manifest records the seed, simulation size, RNG scheme version,
+        canonical sampling method/configuration, outputs, model metadata and
+        correlation diagnostics. It is suitable for serialization alongside
+        model/report artifacts.
+        """
+        manifest: dict[str, Any] = {
+            "seed": _json_safe(self.seed),
+            "nsim": self.nsim,
+            "rng_scheme_version": self.rng_scheme_version,
+            "sampling_method": self.sampling_method,
+            "sampler": self.sampling_method,
+            "sampling": deepcopy(self.sampling_config),
+            "outputs": list(self._output_names),
+            "metadata": deepcopy(self.metadata),
+            "run_config": _json_safe(deepcopy(self.run_config)),
+        }
+        if self.correlation_diagnostics:
+            manifest["correlation_diagnostics"] = _json_safe(
+                deepcopy(self.correlation_diagnostics)
+            )
+        scenario = self.run_config.get("scenario") or self.metadata.get("scenario")
+        if scenario is not None:
+            manifest["scenario"] = _json_safe(deepcopy(scenario))
+        return manifest
+
+    manifest = run_manifest
 
     def summary(
         self,
@@ -431,6 +508,299 @@ class SimulationResult:
 
     stoplight_table = stoplight
     stoplight_thresholds = stoplight
+
+    # ------------------------------------------------------------------
+    # Backtesting / calibration comparison
+    # ------------------------------------------------------------------
+
+    def compare_observed(self, node: str, observed: Any, **kwargs: Any):
+        """Compare a simulated output node against observed sample data.
+
+        Returns a :class:`skrisk.calibration.ComparisonResult` with summary and
+        quantile comparisons, PIT checks, KS/Anderson-Darling tests, CRPS/log
+        score, calibration tables and explicit warnings.
+        """
+        from .calibration import compare_simulated_observed
+
+        values = self._risk_node_values(node)
+        kwargs.setdefault("name", node)
+        return compare_simulated_observed(values, observed, **kwargs)
+
+    compare_to_observed = compare_observed
+    backtest = compare_observed
+    calibration = compare_observed
+    validate_observed = compare_observed
+
+    # ------------------------------------------------------------------
+    # Visualization API (headless-first Matplotlib figures)
+    # ------------------------------------------------------------------
+
+    def plot(
+        self,
+        node: str | tuple[str, ...] | None = None,
+        kind: str = "histogram",
+        *,
+        output: str | None = None,
+        input_node: str | None = None,
+        output_node: str | None = None,
+        data: Any = None,
+        save_path: Any = None,
+        config: Any = None,
+        theme: Any = None,
+        ax: Any = None,
+        close: bool = False,
+        save_kwargs: Mapping[str, Any] | None = None,
+        **kwargs: Any,
+    ):
+        """Render any supported chart kind and return a Matplotlib Figure.
+
+        Chart kinds: ``histogram``, ``density``, ``cdf``, ``exceedance``/
+        ``ccdf``, ``box``, ``violin``, ``pie``, ``bar``, ``scatter`` and
+        ``tornado``. No files are written unless ``save_path`` is supplied.
+        """
+        from .visualization import plot_result
+
+        return plot_result(
+            self,
+            node,
+            kind,
+            output=output,
+            input_node=input_node,
+            output_node=output_node,
+            data=data,
+            save_path=save_path,
+            config=config,
+            theme=theme,
+            ax=ax,
+            close=close,
+            save_kwargs=save_kwargs,
+            **kwargs,
+        )
+
+    def histogram(self, node: str, **kwargs: Any):
+        """Return a histogram or aligned discrete/boolean bar chart Figure."""
+        from .visualization import plot_histogram
+
+        return plot_histogram(
+            self._risk_node_values(node),
+            name=node,
+            **kwargs,
+        )
+
+    def density(self, node: str, **kwargs: Any):
+        """Return a density histogram with KDE overlay Figure."""
+        from .visualization import plot_density
+
+        return plot_density(
+            self._risk_node_values(node),
+            name=node,
+            **kwargs,
+        )
+
+    def plot_cdf(self, node: str, **kwargs: Any):
+        """Return an empirical CDF chart Figure for ``node``."""
+        from .visualization import plot_cdf
+
+        return plot_cdf(
+            self._risk_node_values(node),
+            name=node,
+            **kwargs,
+        )
+
+    def plot_exceedance(
+        self,
+        node: str,
+        threshold: float | None = None,
+        *,
+        inclusive: bool = False,
+        **kwargs: Any,
+    ):
+        """Return an exceedance/CCDF chart Figure for ``node``."""
+        from .visualization import plot_exceedance
+
+        return plot_exceedance(
+            self._risk_node_values(node),
+            name=node,
+            threshold=threshold,
+            inclusive=inclusive,
+            **kwargs,
+        )
+
+    def plot_ccdf(
+        self,
+        node: str,
+        threshold: float | None = None,
+        *,
+        inclusive: bool = False,
+        **kwargs: Any,
+    ):
+        """Alias for :meth:`plot_exceedance`."""
+        return self.plot_exceedance(
+            node,
+            threshold,
+            inclusive=inclusive,
+            **kwargs,
+        )
+
+    def box(self, node: str | list[str] | tuple[str, ...], **kwargs: Any):
+        """Return a box plot Figure for one node or a sequence of nodes."""
+        from .visualization import plot_box
+
+        if isinstance(node, str):
+            names = [node]
+        else:
+            names = [str(item) for item in node]
+        if not names:
+            raise InvalidParameterError("At least one node name is required.")
+        series = {name: self._risk_node_values(name) for name in names}
+        return plot_box(
+            series,
+            names=names,
+            name=names[0] if len(names) == 1 else None,
+            **kwargs,
+        )
+
+    def violin(self, node: str | list[str] | tuple[str, ...], **kwargs: Any):
+        """Return a violin plot Figure for one node or a sequence of nodes."""
+        from .visualization import plot_violin
+
+        if isinstance(node, str):
+            names = [node]
+        else:
+            names = [str(item) for item in node]
+        if not names:
+            raise InvalidParameterError("At least one node name is required.")
+        series = {name: self._risk_node_values(name) for name in names}
+        return plot_violin(
+            series,
+            names=names,
+            name=names[0] if len(names) == 1 else None,
+            **kwargs,
+        )
+
+    def pie(self, node: str, **kwargs: Any):
+        """Return a pie chart Figure for discrete/boolean/categorical values."""
+        from .visualization import plot_pie
+
+        return plot_pie(
+            self._risk_node_values(node),
+            name=node,
+            **kwargs,
+        )
+
+    def bar(self, node: str, **kwargs: Any):
+        """Return a bar chart Figure for discrete/boolean/categorical values."""
+        from .visualization import plot_bar
+
+        return plot_bar(
+            self._risk_node_values(node),
+            name=node,
+            **kwargs,
+        )
+
+    def scatter(self, input_node: str, output_node: str, **kwargs: Any):
+        """Return a scatter plot Figure between input and output node samples."""
+        from .visualization import plot_scatter
+
+        x_values = self._risk_node_values(input_node)
+        y_values = self._risk_node_values(output_node)
+        return plot_scatter(
+            x_values,
+            y_values,
+            x_name=input_node,
+            y_name=output_node,
+            **kwargs,
+        )
+
+    def tornado_chart(
+        self,
+        output: Any = None,
+        data: Any = None,
+        *,
+        sensitivity: Any = None,
+        factors: Any = None,
+        low_quantile: float = 0.10,
+        high_quantile: float = 0.90,
+        **kwargs: Any,
+    ):
+        """Return a tornado chart Figure from sensitivity/tornado data.
+
+        When ``data`` is omitted, ``result.tornado_data(...)`` is used if
+        available; otherwise factor low/high quantile swings are derived
+        directly from the result node samples. No files are written unless
+        ``save_path`` is supplied.
+        """
+        from .visualization import plot_result
+
+        if output is not None and not isinstance(output, str) and data is None:
+            data = output
+            output = getattr(data, "output", None)
+        if data is None and sensitivity is not None:
+            data = sensitivity
+        return plot_result(
+            self,
+            output,
+            "tornado",
+            data=data,
+            factors=factors,
+            low_quantile=low_quantile,
+            high_quantile=high_quantile,
+            **kwargs,
+        )
+
+    def chart_spec(self, node: Any = None, kind: str = "histogram", **kwargs: Any):
+        """Return a JSON-friendly chart specification without rendering."""
+        from .visualization import build_chart_spec
+
+        return build_chart_spec(self, node, kind, **kwargs)
+
+    def render_chart_spec(
+        self,
+        spec: Mapping[str, Any],
+        *,
+        save_path: Any = None,
+        close: bool = False,
+    ):
+        """Render a chart specification created by :meth:`chart_spec`."""
+        from .visualization import render_chart_spec
+
+        return render_chart_spec(
+            self,
+            spec,
+            save_path=save_path,
+            close=close,
+        )
+
+    def close_chart(self, figure: Any) -> None:
+        """Release axes/artists from a returned figure."""
+        from .visualization import close_figure
+
+        close_figure(figure)
+
+    plot_histogram = histogram
+    histogram_plot = histogram
+    plot_density = density
+    density_plot = density
+    cdf_plot = plot_cdf
+    ecdf_plot = plot_cdf
+    plot_ccdf = plot_ccdf
+    ccdf_plot = plot_ccdf
+    exceedance_plot = plot_exceedance
+    plot_box = box
+    boxplot = box
+    plot_violin = violin
+    violinplot = violin
+    plot_pie = pie
+    pie_chart = pie
+    plot_bar = bar
+    bar_chart = bar
+    plot_scatter = scatter
+    scatter_plot = scatter
+    plot_tornado = tornado_chart
+    tornado_plot = tornado_chart
+    plot_spec = chart_spec
+    to_chart_spec = chart_spec
+    render_spec = render_chart_spec
 
     def __repr__(self) -> str:
         outputs = ", ".join(self._output_names)

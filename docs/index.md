@@ -27,6 +27,21 @@ consulting workflows.
 - [Guides: risk metrics](guides/risk-metrics.md) — VaR, CVaR/expected
   shortfall, exceedance/target probabilities, CDF/percentile queries and
   stoplight threshold tables.
+- [Guides: sampling and global sensitivity](guides/sampling-and-global-sensitivity.md)
+  — Latin Hypercube and randomized Sobol/Halton sampling, variance reduction,
+  sampling manifests, and Saltelli/Jansen global Sobol indices with
+  bootstrap uncertainty and convergence diagnostics.
+- [Guides: result visualization](guides/visualization.md) — headless
+  histogram/density, CDF, exceedance, box/violin, discrete pie/bar, scatter
+  and tornado charts with themes, per-node configs, chart specs and explicit
+  output paths.
+- [Guides: scenarios and sweeps](guides/scenarios.md) — named scenario
+  overrides, weights, deterministic scenario comparison tables, CDF/stoplight
+  and dominance views, parameter sweeps and Miller bid-sweep workflow.
+- [Guides: backtesting and calibration](guides/calibration.md) — simulated vs
+  observed summary/quantile comparisons, PIT and calibration checks,
+  KS/Anderson-Darling/discrete tests, CRPS/log score, warnings and
+  interpretation limits.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

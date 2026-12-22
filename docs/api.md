@@ -35,6 +35,26 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.sensitivity
 
+## Sampling strategies
+
+::: skrisk.sampling
+
+## Global sensitivity
+
+::: skrisk.sobol
+
+## Calibration and backtesting
+
+::: skrisk.calibration
+
+## Scenarios and sweeps
+
+::: skrisk.scenarios
+
+## Visualization
+
+::: skrisk.visualization
+
 ## SimulationResult
 
 ::: skrisk.results.SimulationResult

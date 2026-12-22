@@ -43,6 +43,7 @@ from .rng import (
     RowRNGStream,
     validate_seed,
 )
+from .sampling import Sampler, normalize_sampler, sample_distribution_nodes
 
 if TYPE_CHECKING:
     from .model import Model
@@ -104,6 +105,14 @@ class SimulationRunner:
         number of model nodes. The final result arrays still require memory
         proportional to ``nsim`` times the number of nodes; the cap bounds the
         per-chunk working set.
+    sampling : str, Sampler or mapping, optional
+        Sampling strategy override (``"monte_carlo"``, ``"latin_hypercube"``,
+        ``"sobol"`` or ``"halton"``). Defaults to the model's configured
+        sampling method.
+    distribution_samples : mapping of str to array-like, optional
+        Explicit samples for every distribution node. Used internally for
+        counterfactual/model evaluations such as global Sobol sensitivity
+        analysis; when supplied, random distribution sampling is bypassed.
     """
 
     def __init__(
@@ -115,6 +124,8 @@ class SimulationRunner:
         chunk_size: int | None = None,
         progress: ProgressCallback | None = None,
         memory_limit_bytes: int | None = None,
+        sampling: Any = None,
+        distribution_samples: Mapping[str, Any] | None = None,
     ) -> None:
         self.model = model
         self.nsim = nsim
@@ -122,6 +133,8 @@ class SimulationRunner:
         self.chunk_size = chunk_size
         self.progress = progress
         self.memory_limit_bytes = memory_limit_bytes
+        self.sampling = sampling
+        self.distribution_samples = distribution_samples
 
     @staticmethod
     def _dependency_names(spec) -> tuple[str, ...]:
@@ -244,6 +257,51 @@ class SimulationRunner:
         nodes = self.model._nodes
         order = self.model._topological_order()
 
+        explicit_samples: dict[str, np.ndarray] | None = None
+        sampler: Sampler | None = None
+        if self.distribution_samples is not None:
+            if not isinstance(self.distribution_samples, Mapping):
+                raise InvalidParameterError(
+                    "distribution_samples must be a mapping of node names to arrays."
+                )
+            distribution_names = tuple(
+                name for name, spec in nodes.items() if spec.node_type == "distribution"
+            )
+            unknown = set(self.distribution_samples) - set(distribution_names)
+            if unknown:
+                raise InvalidParameterError(
+                    "distribution_samples contains unknown or non-distribution "
+                    f"nodes: {sorted(unknown)}."
+                )
+            missing = set(distribution_names) - set(self.distribution_samples)
+            if missing:
+                raise InvalidParameterError(
+                    "distribution_samples must provide samples for every "
+                    f"distribution node; missing: {sorted(missing)}."
+                )
+            explicit_samples = {}
+            for name in distribution_names:
+                array = np.asarray(self.distribution_samples[name])
+                if array.ndim != 1 or array.shape[0] < effective_nsim:
+                    raise InvalidParameterError(
+                        f"distribution_samples[{name!r}] must be a 1-D array "
+                        f"with at least {effective_nsim} observations."
+                    )
+                explicit_samples[name] = array
+            sampling_method = "explicit_samples"
+            sampling_config: dict[str, Any] = {"method": "explicit_samples"}
+        else:
+            raw_sampling = self.sampling
+            if raw_sampling is None:
+                raw_sampling = getattr(
+                    self.model,
+                    "sampler",
+                    getattr(self.model, "sampling", "monte_carlo"),
+                )
+            sampler = normalize_sampler(raw_sampling)
+            sampling_method = sampler.method
+            sampling_config = sampler.to_dict()
+
         array_valued: set[str] = set()
         for name in order:
             spec = nodes[name]
@@ -289,6 +347,8 @@ class SimulationRunner:
             "chunk_count": chunk_count,
             "memory_limit_bytes": self.memory_limit_bytes,
             "rng_scheme_version": RNG_SCHEME_VERSION,
+            "sampling_method": sampling_method,
+            "sampling": copy.deepcopy(sampling_config),
         }
 
         normalized_distributions: dict[str, tuple[Any, dict[str, Any]]] = {}
@@ -343,6 +403,22 @@ class SimulationRunner:
             else:
                 correlation_sampler_name = "gaussian_copula+iman_conover"
             run_config["correlation_sampler"] = correlation_sampler_name
+            if sampling_method not in {"monte_carlo", "explicit_samples"}:
+                run_config["correlation_sampling_method"] = sampling_method
+        presampled_distributions: dict[str, np.ndarray] | None = None
+        if (
+            explicit_samples is None
+            and sampler is not None
+            and not sampler.is_monte_carlo
+        ):
+            presampled_distributions = sample_distribution_nodes(
+                sampler,
+                effective_seed,
+                normalized_distributions,
+                effective_nsim,
+                correlations=self.model._correlations,
+                streams=streams,
+            )
         rowwise_nodes = [
             name
             for name in order
@@ -364,9 +440,13 @@ class SimulationRunner:
         ):
             stop = min(start + effective_chunk_size, effective_nsim)
             chunk_length = stop - start
-            group_chunks = [
-                group.sample_chunk(start, stop) for _, _, group in correlation_groups
-            ]
+            if explicit_samples is None and presampled_distributions is None:
+                group_chunks = [
+                    group.sample_chunk(start, stop)
+                    for _, _, group in correlation_groups
+                ]
+            else:
+                group_chunks = []
             chunk_values = dict(scalar_values)
             for name in order:
                 if name not in array_valued:
@@ -374,7 +454,11 @@ class SimulationRunner:
                 spec = nodes[name]
                 if spec.node_type == "distribution":
                     try:
-                        if name in correlated_node_groups:
+                        if explicit_samples is not None:
+                            chunk = explicit_samples[name][start:stop]
+                        elif presampled_distributions is not None:
+                            chunk = presampled_distributions[name][start:stop]
+                        elif name in correlated_node_groups:
                             chunk = group_chunks[correlated_node_groups[name]][name]
                         else:
                             chunk = streams[name].sample(start, stop)
@@ -475,6 +559,7 @@ class SimulationRunner:
                 )
             correlation_diagnostics = {
                 "sampler": correlation_sampler_name,
+                "sampling_method": sampling_method,
                 "target_type": "spearman",
                 "groups": group_diagnostics,
             }
@@ -492,4 +577,6 @@ class SimulationRunner:
             node_metadata=node_metadata,
             run_config=run_config,
             correlation_diagnostics=correlation_diagnostics,
+            sampling_method=sampling_method,
+            sampling_config=sampling_config,
         )

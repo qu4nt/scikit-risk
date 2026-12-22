@@ -71,6 +71,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   target/profit probabilities, CDF/percentile queries, confidence-interval
   tables, structured multi-node `RiskMetricsResult` with labels/units/metadata
   and stoplight threshold probability tables with JSON/DataFrame output.
+- Variance-reduction sampling strategies for `Model` and `SimulationRunner`:
+  Latin Hypercube Sampling and randomized quasi-Monte Carlo (scrambled
+  Sobol/Halton via SciPy) with per-node deterministic streams, chunk-consistent
+  results, marginal inverse-CDF support, correlated-input handling, sampling
+  metadata/manifests and replay support.
+- Global variance-based sensitivity analysis (`Model.sobol_indices` /
+  `skrisk.sobol_indices`): Saltelli first-order and Jansen total-effect Sobol
+  indices with documented `N * (d + 2)` budgets, reproducible scrambled QMC
+  designs, deterministic bootstrap standard errors/confidence intervals,
+  convergence checkpoints, warnings for correlated/stochastic/held-out cases
+  and DataFrame/JSON serialization.
+- Headless-first result visualization API (`SimulationResult.plot`,
+  `histogram`, `density`, `plot_cdf`, `plot_exceedance`/`plot_ccdf`, `box`,
+  `violin`, `pie`, `bar`, `scatter`, `tornado_chart`, and `skrisk.visualization`
+  functions) returning Matplotlib figures with deterministic themes, per-node
+  configuration, explicit output paths, clean figure closure, JSON-friendly
+  chart specifications and discrete/boolean/tornado chart support; legacy
+  `RiskProject.generate_histogram`/`generate_piechart` now delegate with
+  deprecation warnings and no Seaborn requirement.
+- Named scenario and strategy comparison (`skrisk.scenarios`): input,
+  distribution-parameter and model-setting overrides with weights, validated
+  deterministic runs on model clones, scenario metadata/manifests, side-by-side
+  summary/risk/target/CDF/exceedance/stoplight/stochastic-dominance and weighted
+  comparison tables, parameter sweeps (`Model.run_scenario_sweep`) and a Miller
+  bid-sweep example.
+- Simulated-vs-observed backtesting and calibration utilities
+  (`skrisk.calibration`, `skrisk.backtesting`,
+  `SimulationResult.compare_observed`): deterministic summary/quantile
+  comparison tables, empirical PIT values and uniformity/calibration checks,
+  two-sample KS/Anderson-Darling tests, discrete goodness-of-fit diagnostics,
+  empirical CRPS and KDE log scores, structured JSON-serializable
+  `ComparisonResult` warnings, and headless PIT/calibration/CDF plots.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

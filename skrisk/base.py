@@ -1,10 +1,9 @@
 import tempfile
+import warnings as _warnings
 from collections.abc import Callable, Mapping, Sequence
 
 import networkx as nx
 import numpy as np
-from matplotlib.backends.backend_agg import FigureCanvasAgg
-from matplotlib.figure import Figure
 from numpy.random import default_rng
 from scipy.stats import kurtosis, skew
 
@@ -16,7 +15,14 @@ from .exceptions import (
 from .expressions import Expression, compile_expression
 from .operations import get_operation
 from .report import DEFAULT_PLOT_PALETTE, DEFAULT_PLOT_STYLE, skrisk_report
-from .utils import check_path, generate_repeats, incremental_filename
+from .utils import check_path, incremental_filename
+from .visualization import (
+    PlotConfig,
+    PlotTheme,
+    close_figure,
+    plot_histogram,
+    plot_pie,
+)
 
 
 def _plot_output_directory(file_path) -> str:
@@ -542,6 +548,13 @@ class RiskProject(nx.DiGraph):
         for name, value in selected:
             print(str(name).ljust(longesti) + " # " + str(value).rjust(longestj))
 
+    def _legacy_plot_theme(self) -> PlotTheme:
+        palette = tuple(self.plot_palette or DEFAULT_PLOT_PALETTE)
+        try:
+            return PlotTheme(palette=palette, grid=True, name="legacy")
+        except Exception:
+            return PlotTheme(grid=True, name="legacy")
+
     def generate_histogram(
         self,
         node,
@@ -549,40 +562,65 @@ class RiskProject(nx.DiGraph):
         file_path=None,
         **kwargs,
     ):
-        """
-        Generates a histogram for a node.
+        """Generate a histogram for a node (deprecated legacy API).
 
-        Parameters:
-            node
-                Node for which the histogram will be generated.
-            title
-                Title for the histogram.
-            file_path
-                Directory where the histogram will be generated. When omitted,
-                a new temporary directory is created.
-            **kwargs
-                Miscellaneous arguments for the seaborn.histplot() function.
+        .. deprecated::
+            Use :meth:`skrisk.results.SimulationResult.histogram` or
+            :func:`skrisk.visualization.plot_histogram` for explicit figure
+            handling, themes and output paths. This method delegates to the
+            new visualization backend and writes an incrementally named PNG
+            inside ``file_path`` (or a fresh temporary directory when omitted).
         """
-        try:
-            import seaborn as sns
-        except ImportError as exc:
-            raise ImportError(
-                "seaborn is required for plotting; install scikit-risk with the "
-                "'plot' extra (e.g. `pip install \"scikit-risk[plot]\"`)."
-            ) from exc
-
+        _warnings.warn(
+            "RiskProject.generate_histogram is deprecated; use "
+            "SimulationResult.histogram() or skrisk.visualization.plot_histogram().",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         output_dir = _plot_output_directory(file_path)
         hist_png_filename = incremental_filename(node, output_dir)
-        palette = sns.color_palette(self.plot_palette)
-        kwargs.setdefault("color", palette[0])
-
-        figure = Figure()
-        FigureCanvasAgg(figure)
-        axes = figure.add_subplot(111)
-        with sns.axes_style(self.plot_style):
-            sns.histplot(self.nodes[node]["value"], ax=axes, **kwargs)
-        axes.set_title(title)
-        figure.savefig(hist_png_filename)
+        options = dict(kwargs)
+        config_kwargs = {
+            "title": title,
+            "theme": self._legacy_plot_theme(),
+        }
+        if "bins" in options:
+            config_kwargs["bins"] = options.pop("bins")
+        if "legend" in options:
+            config_kwargs["legend"] = bool(options.pop("legend"))
+        if "color" in options:
+            config_kwargs["color"] = options.pop("color")
+        if "alpha" in options:
+            config_kwargs["alpha"] = options.pop("alpha")
+        kde = options.pop("kde", None)
+        if kde:
+            config_kwargs["kde"] = True
+            config_kwargs["density"] = True
+        stat = options.pop("stat", None)
+        if stat in {"density", "probability", "proportion"}:
+            config_kwargs["density"] = True
+        # Accept common histogram-axis kwargs while silently dropping
+        # seaborn-only styling options that no longer apply.
+        artist_kwargs = {}
+        for key in (
+            "rwidth",
+            "histtype",
+            "align",
+            "orientation",
+            "cumulative",
+            "edgecolor",
+            "linewidth",
+        ):
+            if key in options:
+                artist_kwargs[key] = options.pop(key)
+        figure = plot_histogram(
+            self.nodes[node]["value"],
+            name=node,
+            save_path=hist_png_filename,
+            config=PlotConfig(**config_kwargs),
+            **artist_kwargs,
+        )
+        close_figure(figure)
         self.last_generated_graphic = hist_png_filename
         print(f"Plot saved in file: {hist_png_filename}")
 
@@ -593,39 +631,39 @@ class RiskProject(nx.DiGraph):
         file_path=None,
         **kwargs,
     ):
-        """
-        Generates a pie chart for a node.
+        """Generate a pie chart for a node (deprecated legacy API).
 
-        Parameters:
-            node
-                Node for which the pie chart will be generated.
-            title
-                Title for the pie chart.
-            file_path
-                Directory where the chart will be generated. When omitted,
-                a new temporary directory is created.
-            **kwargs
-                Miscellaneous arguments passed to matplotlib's pie().
+        .. deprecated::
+            Use :meth:`skrisk.results.SimulationResult.pie` or
+            :func:`skrisk.visualization.plot_pie` instead. This delegate keeps
+            the legacy output naming and temporary-directory fallback.
         """
-        try:
-            import seaborn as sns
-        except ImportError as exc:
-            raise ImportError(
-                "seaborn is required for plotting; install scikit-risk with the "
-                "'plot' extra (e.g. `pip install \"scikit-risk[plot]\"`)."
-            ) from exc
-
+        _warnings.warn(
+            "RiskProject.generate_piechart is deprecated; use "
+            "SimulationResult.pie() or skrisk.visualization.plot_pie().",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         output_dir = _plot_output_directory(file_path)
         hist_png_filename = incremental_filename(node, output_dir)
-        palette = sns.color_palette(self.plot_palette)
-        data, keys = generate_repeats(self.nodes[node]["value"])
-
-        figure = Figure()
-        FigureCanvasAgg(figure)
-        axes = figure.add_subplot(111)
-        axes.pie(data, labels=keys, colors=palette, autopct="%.0f%%", **kwargs)
-        axes.set_title(title)
-        figure.savefig(hist_png_filename)
+        options = dict(kwargs)
+        config_kwargs = {
+            "title": title,
+            "theme": self._legacy_plot_theme(),
+            "autopct": options.pop("autopct", "%.0f%%"),
+        }
+        pie_kwargs = {}
+        for key in ("startangle", "counterclock", "wedgeprops", "textprops"):
+            if key in options:
+                pie_kwargs[key] = options.pop(key)
+        figure = plot_pie(
+            self.nodes[node]["value"],
+            name=node,
+            save_path=hist_png_filename,
+            config=PlotConfig(**config_kwargs),
+            **pie_kwargs,
+        )
+        close_figure(figure)
         self.last_generated_graphic = hist_png_filename
         print(f"Plot saved in file: {hist_png_filename}")
 

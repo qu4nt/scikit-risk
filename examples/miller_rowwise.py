@@ -9,7 +9,9 @@ useful for ragged or variable-size values.
 
 Run headless with ``uv run python examples/miller_rowwise.py``. Pass
 ``--output-dir DIR`` to write an explicit profit histogram there; no files are
-written unless an output directory is requested.
+written unless an output directory is requested. Pass ``--sweep-bids`` to run
+the bid-price grid through the scenario comparison API and print the summary
+table.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from skrisk import Model
 
 DEFAULT_SEED = 42
 DEFAULT_NSIM = 2_000
+DEFAULT_BID_SWEEP = (9_500, 10_000, 10_500, 11_000, 11_500)
 
 
 def competing_bids(param_competitors, num_competitors, base_bid, rng):
@@ -149,6 +152,22 @@ def run_example(seed=DEFAULT_SEED, nsim=DEFAULT_NSIM, output_dir=None):
     return result
 
 
+def run_bid_sweep(
+    seed=DEFAULT_SEED,
+    nsim=DEFAULT_NSIM,
+    bids=DEFAULT_BID_SWEEP,
+):
+    """Run a deterministic bid-price sweep using the scenario API."""
+    model = build_model(seed=seed, nsim=nsim)
+    return model.run_scenario_sweep(
+        "my_bid",
+        tuple(bids),
+        tail="lower",
+        targets={"profit": 0.0},
+        stoplight_thresholds={"profit": (0.0, 2_000.0)},
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
@@ -158,6 +177,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         type=Path,
         default=None,
         help="Optional explicit directory for saving the profit histogram.",
+    )
+    parser.add_argument(
+        "--sweep-bids",
+        action="store_true",
+        help="Print the Miller bid-price scenario comparison table.",
     )
     args = parser.parse_args(argv)
     result = run_example(seed=args.seed, nsim=args.nsim, output_dir=args.output_dir)
@@ -173,6 +197,23 @@ def main(argv: Sequence[str] | None = None) -> None:
     print(f"95% lower-tail VaR (profit): {risk.var_at(0.95):,.2f}")
     print(f"95% lower-tail expected shortfall: {risk.cvar_at(0.95):,.2f}")
     print(f"Probability of profit: {result.probability_of_profit('profit'):.1%}")
+    if args.sweep_bids:
+        comparison = run_bid_sweep(seed=args.seed, nsim=args.nsim)
+        table = comparison.summary_table()
+        columns = [
+            "scenario",
+            "mean",
+            "median",
+            "p05",
+            "probability_of_target",
+        ]
+        table = table.copy()
+        targets = comparison.target_probability_table()
+        target_map = {
+            row["scenario"]: row["probability"] for row in targets.to_dict("records")
+        }
+        table["probability_of_target"] = table["scenario"].map(target_map)
+        print(table[columns].to_string(index=False))
     if args.output_dir is not None:
         print(
             f"Saved profit histogram to {args.output_dir / 'miller_profit_histogram.png'}"

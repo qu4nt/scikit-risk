@@ -203,6 +203,116 @@ def test_camera_warranty_example_is_deterministic_and_uses_formulas():
     )
 
 
+def test_retirement_planning_example_is_deterministic_and_uses_real_cash_formulas():
+    retirement = _load_example("retirement_planning.py")
+    probabilities = retirement.damped_scenario_probabilities(0.98)
+    assert probabilities.shape == (62,)
+    assert float(probabilities.sum()) == pytest.approx(1.0)
+    assert probabilities[0] == pytest.approx(0.0082, abs=1e-4)
+    assert probabilities[-1] == pytest.approx(0.0280, abs=1e-4)
+    assert np.all(np.diff(probabilities) > 0.0)
+    uniform = retirement.damped_scenario_probabilities(1.0)
+    np.testing.assert_allclose(uniform, np.full(62, 1.0 / 62.0))
+
+    model = retirement.build_model(seed=13, nsim=300)
+    first = model.run()
+    second = model.run()
+    chunked = model.run(chunk_size=37)
+
+    assert first.metadata["name"] == "investing-for-retirement"
+    assert first.output_names == ("final_cash_today",)
+    assert first.node_metadata["nominal_cash"]["node_type"] == "operation"
+    assert first.node_metadata["final_cash_today"]["expression"] == (
+        "nominal_cash * final_deflator"
+    )
+    assert first.node_metadata["total_contributions"]["expression"] == (
+        "annual_investment * planning_horizon"
+    )
+    retirement.validate_result(first)
+    assert first["scenario_years"].dtype == object
+    assert first["scenario_years"].shape == (300,)
+    assert all(len(row) == 40 for row in first["scenario_years"])
+    assert all(
+        set(row).issubset(set(first["historical_years"]))
+        for row in first["scenario_years"]
+    )
+    assert first["final_cash_today"].shape == (300,)
+    assert np.isfinite(first["final_cash_today"]).all()
+    assert np.all(first["nominal_cash"] > 0.0)
+    assert np.all(first["final_deflator"] > 0.0)
+    np.testing.assert_allclose(
+        first["final_cash_today"],
+        first["nominal_cash"] * first["final_deflator"],
+    )
+    assert float(first["total_contributions"]) == pytest.approx(40_000.0)
+    assert float(first["final_cash_today"].mean()) > 40_000.0
+    assert 0.0 < float(first.probability_of_target("final_cash_today", 40_000.0)) < 1.0
+    lower_tail = first.risk_metrics(
+        nodes=["final_cash_today"],
+        confidence_levels=(0.95,),
+        tail="lower",
+    )["final_cash_today"]
+    assert lower_tail.var_at(0.95) == pytest.approx(
+        float(np.quantile(first["final_cash_today"], 0.05))
+    )
+    assert lower_tail.cvar_at(0.95) <= lower_tail.var_at(0.95)
+
+    _assert_results_equal(first, second)
+    _assert_results_equal(first, chunked)
+
+    different_seed = retirement.build_model(seed=14, nsim=300).run()
+    assert not np.allclose(
+        first["final_cash_today"],
+        different_seed["final_cash_today"],
+    )
+
+    shorter = retirement.run_example(seed=5, nsim=40, horizon=10)
+    retirement.validate_result(shorter)
+    assert all(len(row) == 10 for row in shorter["scenario_years"])
+    assert float(shorter["total_contributions"]) == pytest.approx(10_000.0)
+
+
+def test_retirement_strategy_comparison_uses_scenario_api_and_is_deterministic():
+    retirement = _load_example("retirement_planning.py")
+    first = retirement.run_strategy_comparison(seed=7, nsim=120)
+    second = retirement.run_strategy_comparison(seed=7, nsim=120)
+    expected_names = (
+        "stocks_80_bonds_10_bills_10",
+        "stocks_60_bonds_20_bills_20",
+        "stocks_40_bonds_30_bills_30",
+    )
+    assert first.scenario_names == expected_names
+    assert first.output_names == ("final_cash_today",)
+    for name in first.scenario_names:
+        for node in ("final_cash_today", "nominal_cash", "final_deflator"):
+            np.testing.assert_array_equal(
+                first.results[name][node],
+                second.results[name][node],
+            )
+        assert first.scenarios[name].description
+        assert first.results[name].metadata["scenario"]["description"] == (
+            first.scenarios[name].description
+        )
+
+    summary = first.summary_table()
+    risk = first.risk_table()
+    targets = first.target_probability_table()
+    assert len(summary) == 3
+    assert set(summary["scenario"]) == set(expected_names)
+    assert {"mean", "median", "p05", "p95"} <= set(summary.columns)
+    assert len(risk) == 3
+    assert {"var_95", "cvar_95"} <= set(risk.columns)
+    assert (risk["var_95"] > 0.0).all()
+    assert (risk["cvar_95"] <= risk["var_95"]).all()
+    assert len(targets) == 3
+    assert ((targets["probability"] >= 0.0) & (targets["probability"] <= 1.0)).all()
+    assert (
+        first.results[expected_names[0]]["final_cash_today"].mean()
+        > first.results[expected_names[-1]]["final_cash_today"].mean()
+    )
+    json.dumps(first.to_manifest(), allow_nan=False)
+
+
 def test_contract_bidding_compatibility_example_uses_v2_api():
     source = (EXAMPLES_DIR / "contract_bidding.py").read_text(encoding="utf-8")
     assert "RiskProject" not in source
@@ -227,6 +337,7 @@ def test_examples_run_headless_and_write_only_to_explicit_output_directory(tmp_p
     cases = [
         ("miller_rowwise.py", "miller_profit_histogram.png"),
         ("camera_warranty.py", "camera_warranty_summary.png"),
+        ("retirement_planning.py", "retirement_final_cash_histogram.png"),
     ]
     environment = {**os.environ, "MPLBACKEND": "Agg"}
     for filename, plot_filename in cases:

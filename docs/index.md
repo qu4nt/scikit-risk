@@ -13,6 +13,9 @@ consulting workflows.
 ## Documentation
 
 - [API Reference](api.md) — Python API rendered from source docstrings.
+- [Examples gallery](examples.md) — runnable reference models, including the
+  textbook **Investing for Retirement** example (§16.6) and its
+  [guide](guides/retirement-planning.md).
 - [Guides: row-wise operations and ragged values](guides/rowwise-operations.md)
   — when and how to use per-observation callables and deterministic row RNGs.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
@@ -83,9 +86,11 @@ print(f"Probability of profit: {(profit > 0).mean():.1%}")
 
 The legacy `RiskProject` graph API remains available as a pre-alpha
 compatibility shim; new models and examples use the declarative `Model` API.
-See the runnable reference examples
-[Miller bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py)
+See the runnable reference examples in the [examples gallery](examples.md),
+including
+[Miller bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py),
+[camera warranty](https://github.com/qu4nt/scikit-risk/blob/main/examples/camera_warranty.py)
 and
-[camera warranty](https://github.com/qu4nt/scikit-risk/blob/main/examples/camera_warranty.py).
+[Investing for Retirement](https://github.com/qu4nt/scikit-risk/blob/main/examples/retirement_planning.py).
 The v2 distributions, risk analytics, CLI and reporting workflows are being
 implemented through the [roadmap](https://github.com/qu4nt/scikit-risk/blob/main/.github/plan/README.md).

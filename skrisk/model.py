@@ -205,6 +205,10 @@ class Model:
         Default sampling strategy for :meth:`run`: ``"monte_carlo"`` /
         ``"mc"``, ``"latin_hypercube"`` / ``"lhs"``, ``"sobol"`` or
         ``"halton"``.
+    workers : int, default 1
+        Default number of worker processes for independent simulation chunks.
+        ``1`` runs single-process; larger values enable process-based
+        parallelism and can be overridden per :meth:`run` call.
 
     Examples
     --------
@@ -226,12 +230,14 @@ class Model:
         metadata: Mapping[str, Any] | None = None,
         *,
         sampling: Any = "monte_carlo",
+        workers: int = 1,
     ) -> None:
         self.seed = seed
         self.nsim = nsim
         self.metadata = copy.deepcopy(dict(metadata or {}))
         self.sampler = normalize_sampler(sampling)
         self.sampling = self.sampler.method
+        self.workers = workers
         self._nodes: dict[str, _NodeSpec] = {}
         self._correlations: list[tuple[tuple[str, ...], Any]] = []
 
@@ -1146,6 +1152,7 @@ class Model:
             nsim=self.nsim,
             metadata=copy.deepcopy(self.metadata),
             sampling=self.sampler,
+            workers=self.workers,
         )
         cloned._nodes = copy.deepcopy(self._nodes)
         cloned._correlations = copy.deepcopy(self._correlations)
@@ -1273,6 +1280,7 @@ class Model:
         memory_limit_bytes: int | None = None,
         sampling: Any = None,
         distribution_samples: Mapping[str, Any] | None = None,
+        workers: int | None = None,
     ) -> SimulationResult:
         """Validate and simulate the model in topological order.
 
@@ -1300,6 +1308,12 @@ class Model:
         distribution_samples : mapping of str to array-like, optional
             Explicit samples for every distribution node. Mainly used by
             global sensitivity / counterfactual evaluations.
+        workers : int, optional
+            Number of worker processes for independent chunks. ``1`` (default
+            model setting) runs single-process; larger values use process-based
+            parallelism with identical deterministic results and streams.
+            When ``chunk_size`` is omitted and ``workers > 1``, chunks are
+            auto-sized to spread work across workers.
 
         Returns
         -------
@@ -1326,6 +1340,7 @@ class Model:
             memory_limit_bytes=memory_limit_bytes,
             sampling=self.sampler if sampling is None else sampling,
             distribution_samples=distribution_samples,
+            workers=self.workers if workers is None else workers,
         ).run()
 
     def sobol_indices(

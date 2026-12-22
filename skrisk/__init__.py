@@ -21,6 +21,12 @@ from .analytics import (
     value_at_risk,
 )
 from .base import RiskProject
+from .benchmarks import (
+    benchmark_parallel_execution,
+    benchmark_parallel_suite,
+    build_benchmark_models,
+    estimate_result_memory_bytes,
+)
 from .calibration import (
     BacktestResult,
     CalibrationResult,
@@ -358,4 +364,8 @@ __all__ = [
     "probability_integral_transform",
     "simulated_vs_observed",
     "compare_simulation_to_observed",
+    "benchmark_parallel_execution",
+    "benchmark_parallel_suite",
+    "build_benchmark_models",
+    "estimate_result_memory_bytes",
 ]

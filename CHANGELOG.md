@@ -75,6 +75,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   designs, deterministic bootstrap standard errors/confidence intervals,
   convergence checkpoints, warnings for correlated/stochastic/held-out cases
   and DataFrame/JSON serialization.
+- Headless-first result visualization API (`SimulationResult.plot`,
+  `histogram`, `density`, `plot_cdf`, `plot_exceedance`/`plot_ccdf`, `box`,
+  `violin`, `pie`, `bar`, `scatter`, `tornado_chart`, and `skrisk.visualization`
+  functions) returning Matplotlib figures with deterministic themes, per-node
+  configuration, explicit output paths, clean figure closure, JSON-friendly
+  chart specifications and discrete/boolean/tornado chart support; legacy
+  `RiskProject.generate_histogram`/`generate_piechart` now delegate with
+  deprecation warnings and no Seaborn requirement.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

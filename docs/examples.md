@@ -1,0 +1,21 @@
+# Examples gallery
+
+Runnable reference models live in
+[`examples/`](https://github.com/qu4nt/scikit-risk/tree/main/examples) and use
+the v2 `Model` API. They run headless by default and write plots only when an
+explicit output directory is requested.
+
+| Example | Description | Run |
+| --- | --- | --- |
+| [Miller bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py) | Row-wise ragged competitor bids, safe formulas, lower-tail risk metrics, and bid-price scenario sweep. | `uv run python examples/miller_rowwise.py` |
+| [Camera warranty](https://github.com/qu4nt/scikit-risk/blob/main/examples/camera_warranty.py) | Gamma lifetime and lognormal replacement-cost distributions with safe formulas and NPV output. | `uv run python examples/camera_warranty.py` |
+| [Contract bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/contract_bidding.py) | Compact Miller contract-bidding compatibility example on the v2 API. | `uv run python examples/contract_bidding.py` |
+| [Investing for Retirement](https://github.com/qu4nt/scikit-risk/blob/main/examples/retirement_planning.py) | Textbook §16.6 retirement-savings model with damped historical scenarios, real cash outputs, risk metrics and strategy comparison. See the [guide](guides/retirement-planning.md). | `uv run python examples/retirement_planning.py --compare-strategies` |
+| [Model quickstart](https://github.com/qu4nt/scikit-risk/blob/main/examples/model_quickstart.py) | Minimal declarative `Model` example. | `uv run python examples/model_quickstart.py` |
+
+To render all examples into a self-contained HTML validation report with
+captured output and embedded plots:
+
+```bash
+uv run python scripts/render_examples.py
+```

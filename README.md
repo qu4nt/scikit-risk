@@ -75,8 +75,16 @@ See runnable reference examples in [`examples/`](examples/):
   model with row-wise ragged competitor bids and safe formulas.
 - [`examples/camera_warranty.py`](examples/camera_warranty.py) — camera
   warranty cost model with gamma/lognormal distributions and formulas.
+- [`examples/retirement_planning.py`](examples/retirement_planning.py) —
+  Investing for Retirement textbook example (Albright, Winston & Zappe, 4th
+  ed., §16.6) with damped historical scenarios, real final cash, risk metrics,
+  strategy comparison and an optional histogram.
 - [`examples/model_quickstart.py`](examples/model_quickstart.py) — minimal
   model quickstart.
+
+See the [examples gallery](https://qu4nt.github.io/scikit-risk/examples/) and
+the [Investing for Retirement guide](https://qu4nt.github.io/scikit-risk/guides/retirement-planning/)
+for model assumptions, formulas, citation and expected results.
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:
@@ -112,6 +120,7 @@ uv run python scripts/render_examples.py
    ```bash
    uv run python examples/miller_rowwise.py
    uv run python examples/camera_warranty.py
+   uv run python examples/retirement_planning.py
    ```
 
    For examples that use optional plotting/reporting features:
@@ -120,6 +129,7 @@ uv run python scripts/render_examples.py
    uv sync --locked --all-extras
    uv run python examples/miller_rowwise.py --output-dir out/miller
    uv run python examples/camera_warranty.py --output-dir out/camera
+   uv run python examples/retirement_planning.py --output-dir out/retirement
    ```
 
    Standard workflow commands:

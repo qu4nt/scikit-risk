@@ -113,6 +113,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Parallel performance/memory benchmark helpers (`skrisk.benchmarks`) and a
   runnable `benchmarks/parallel_benchmark.py` script with representative
   vectorized and row-wise workloads.
+- "Investing for Retirement" textbook reference example
+  (`examples/retirement_planning.py`; Albright, Winston & Zappe, *Data Analysis
+  and Decision Making with Microsoft Excel*, 4th ed., Example 16.6, §16.3.3,
+  p. 1014) using the v2 `Model` API, damped historical scenarios, safe formulas,
+  deterministic RNG, real final-cash risk metrics, strategy comparison, an
+  explicit-output histogram, integration tests and documentation including an
+  examples gallery entry.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

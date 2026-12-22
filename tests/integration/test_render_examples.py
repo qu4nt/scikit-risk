@@ -24,6 +24,7 @@ def test_render_examples_generates_self_contained_html_validation_report(tmp_pat
             str(output_dir),
             "camera_warranty.py",
             "miller_rowwise.py",
+            "retirement_planning.py",
         ],
         cwd=cwd,
         env=environment,
@@ -40,14 +41,19 @@ def test_render_examples_generates_self_contained_html_validation_report(tmp_pat
     assert "<title>scikit-risk example validation report</title>" in content
     assert "camera_warranty.py" in content
     assert "miller_rowwise.py" in content
-    assert "2/2 examples passed" in content
+    assert "retirement_planning.py" in content
+    assert "3/3 examples passed" in content
     assert "PASS" in content
     assert "FAIL" not in content
-    assert content.count("data:image/png;base64,") == 2
+    assert content.count("data:image/png;base64,") == 3
     assert "camera_warranty_summary.png" in content
     assert "miller_profit_histogram.png" in content
+    assert "retirement_final_cash_histogram.png" in content
     assert (output_dir / "camera_warranty" / "camera_warranty_summary.png").is_file()
     assert (output_dir / "miller_rowwise" / "miller_profit_histogram.png").is_file()
+    assert (
+        output_dir / "retirement_planning" / "retirement_final_cash_histogram.png"
+    ).is_file()
 
 
 def test_render_examples_reports_failures_and_preserves_stderr(tmp_path):

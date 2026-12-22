@@ -64,6 +64,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   target/profit probabilities, CDF/percentile queries, confidence-interval
   tables, structured multi-node `RiskMetricsResult` with labels/units/metadata
   and stoplight threshold probability tables with JSON/DataFrame output.
+- Variance-reduction sampling strategies for `Model` and `SimulationRunner`:
+  Latin Hypercube Sampling and randomized quasi-Monte Carlo (scrambled
+  Sobol/Halton via SciPy) with per-node deterministic streams, chunk-consistent
+  results, marginal inverse-CDF support, correlated-input handling, sampling
+  metadata/manifests and replay support.
+- Global variance-based sensitivity analysis (`Model.sobol_indices` /
+  `skrisk.sobol_indices`): Saltelli first-order and Jansen total-effect Sobol
+  indices with documented `N * (d + 2)` budgets, reproducible scrambled QMC
+  designs, deterministic bootstrap standard errors/confidence intervals,
+  convergence checkpoints, warnings for correlated/stochastic/held-out cases
+  and DataFrame/JSON serialization.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

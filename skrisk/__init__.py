@@ -103,7 +103,28 @@ from .rng import (
     node_seed_sequence,
     node_seed_words,
     observation_rng,
+    sampling_rng,
+    sampling_seed_words,
     seed_fingerprint,
+)
+from .sampling import (
+    SAMPLING_METHODS,
+    Sampler,
+    create_sampler,
+    get_sampler,
+    inverse_cdf_transform,
+    list_sampling_methods,
+    normalize_sampler,
+    normalize_sampling_method,
+)
+from .sobol import (
+    SobolConvergence,
+    SobolIndex,
+    SobolResult,
+    global_sensitivity,
+    sobol,
+    sobol_indices,
+    sobol_sensitivity,
 )
 from .validation import ValidationIssue, ValidationReport
 
@@ -207,4 +228,21 @@ __all__ = [
     "validate_correlation_matrix",
     "validate_expression",
     "value_at_risk",
+    "SAMPLING_METHODS",
+    "Sampler",
+    "SobolConvergence",
+    "SobolIndex",
+    "SobolResult",
+    "get_sampler",
+    "inverse_cdf_transform",
+    "list_sampling_methods",
+    "normalize_sampling_method",
+    "normalize_sampler",
+    "sampling_rng",
+    "sampling_seed_words",
+    "sobol_indices",
+    "sobol_sensitivity",
+    "global_sensitivity",
+    "sobol",
+    "create_sampler",
 ]

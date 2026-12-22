@@ -24,6 +24,10 @@ consulting workflows.
 - [Guides: risk metrics](guides/risk-metrics.md) — VaR, CVaR/expected
   shortfall, exceedance/target probabilities, CDF/percentile queries and
   stoplight threshold tables.
+- [Guides: sampling and global sensitivity](guides/sampling-and-global-sensitivity.md)
+  — Latin Hypercube and randomized Sobol/Halton sampling, variance reduction,
+  sampling manifests, and Saltelli/Jansen global Sobol indices with
+  bootstrap uncertainty and convergence diagnostics.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
   model format, API policy, documentation/reporting and development tooling.
 - [Español](es/index.md) — documentación para usuarios en español.

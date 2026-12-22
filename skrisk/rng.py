@@ -33,6 +33,8 @@ __all__ = [
     "node_seed_words",
     "observation_rng",
     "sample_distribution",
+    "sampling_rng",
+    "sampling_seed_words",
     "seed_fingerprint",
     "validate_seed",
 ]
@@ -45,6 +47,7 @@ _NODE_PREFIX = b"\x00node\x00"
 _BLOCK_PREFIX = b"\x00block\x00"
 _ROW_PREFIX = b"\x00row\x00"
 _CORRELATION_PREFIX = b"\x00correlation\x00"
+_SAMPLING_PREFIX = b"\x00sampling\x00"
 
 
 def _seed_material(seed: Any) -> bytes:
@@ -251,6 +254,58 @@ def correlation_rng(
         for offset in range(0, len(raw), 4)
     ]
     return np.random.default_rng(np.random.SeedSequence(block_words))
+
+
+def sampling_seed_words(
+    seed: Any,
+    method: str,
+    identifier: str = "",
+) -> list[int]:
+    """Derive stable 32-bit seed words for a sampling strategy stream.
+
+    The stream identity is domain-separated from independent distribution,
+    correlation-group and row-wise streams. ``identifier`` optionally scopes
+    the stream to a particular group or purpose so different sampling plans
+    never share random material.
+    """
+    validate_seed(seed)
+    if not isinstance(method, str) or not method:
+        raise InvalidParameterError(
+            "Sampling method must be a non-empty string for stream derivation."
+        )
+    if not isinstance(identifier, str):
+        raise InvalidParameterError("Sampling stream identifier must be a string.")
+    digest = hashlib.blake2b(digest_size=32)
+    digest.update(_HASH_DOMAIN)
+    digest.update(RNG_SCHEME_VERSION.encode("ascii"))
+    digest.update(_SEED_PREFIX)
+    digest.update(_seed_material(seed))
+    digest.update(_SAMPLING_PREFIX)
+    method_bytes = method.encode("utf-8")
+    digest.update(len(method_bytes).to_bytes(4, "little"))
+    digest.update(method_bytes)
+    identifier_bytes = identifier.encode("utf-8")
+    digest.update(len(identifier_bytes).to_bytes(4, "little"))
+    digest.update(identifier_bytes)
+    raw = digest.digest()
+    return [
+        int.from_bytes(raw[offset : offset + 4], "little")
+        for offset in range(0, len(raw), 4)
+    ]
+
+
+def sampling_rng(
+    seed: Any,
+    method: str,
+    identifier: str = "",
+) -> np.random.Generator:
+    """Return a deterministic generator for a sampling strategy stream.
+
+    The generator is reproducible for a fixed seed, method and identifier and
+    independent of unrelated model nodes or other sampling streams.
+    """
+    words = sampling_seed_words(seed, method, identifier)
+    return np.random.default_rng(np.random.SeedSequence(words))
 
 
 class DistributionStream:

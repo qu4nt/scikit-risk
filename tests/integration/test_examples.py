@@ -99,6 +99,51 @@ def test_miller_profit_risk_metrics_and_stoplight_workflow():
     json.dumps(stoplight.to_dict(), allow_nan=False)
 
 
+def test_miller_bid_sweep_uses_scenario_api_and_is_deterministic():
+    miller = _load_example("miller_rowwise.py")
+    first = miller.run_bid_sweep(
+        seed=11,
+        nsim=120,
+        bids=(9_500, 10_500, 11_500),
+    )
+    second = miller.run_bid_sweep(
+        seed=11,
+        nsim=120,
+        bids=(9_500, 10_500, 11_500),
+    )
+    assert first.scenario_names == (
+        "my_bid=9500",
+        "my_bid=10500",
+        "my_bid=11500",
+    )
+    assert first.output_names == ("profit",)
+    assert first.scenarios["my_bid=10500"].inputs == {"my_bid": 10500}
+    for name in first.scenario_names:
+        for node in ("profit", "win_contract", "project_cost"):
+            np.testing.assert_array_equal(
+                first.results[name][node],
+                second.results[name][node],
+            )
+        assert first.results[name].metadata["scenario"]["inputs"] == {
+            "my_bid": first.scenarios[name].inputs["my_bid"]
+        }
+    summary = first.summary_table()
+    assert len(summary) == 3
+    assert list(summary.index.names) == ["scenario", "node"]
+    assert (summary["mean"].diff().dropna() > 0).all()
+    targets = first.target_probability_table()
+    assert len(targets) == 3
+    assert ((targets["probability"] >= 0) & (targets["probability"] <= 1)).all()
+    stoplight = first.stoplight_table()
+    assert set(stoplight["scenario"]) == set(first.scenario_names)
+    assert len(stoplight) == 9
+    cdf = first.cdf_table(points=7)
+    assert len(cdf) == 21
+    dominance = first.dominance_table("profit")
+    assert len(dominance) == 3
+    json.dumps(first.to_manifest(), allow_nan=False)
+
+
 def test_camera_warranty_example_is_deterministic_and_uses_formulas():
     camera = _load_example("camera_warranty.py")
     model = camera.build_model(seed=7, nsim=500)

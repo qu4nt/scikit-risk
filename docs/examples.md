@@ -11,6 +11,7 @@ explicit output directory is requested.
 | [Camera warranty](https://github.com/qu4nt/scikit-risk/blob/main/examples/camera_warranty.py) | Gamma lifetime and lognormal replacement-cost distributions with safe formulas and NPV output. | `uv run python examples/camera_warranty.py` |
 | [Contract bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/contract_bidding.py) | Compact Miller contract-bidding compatibility example on the v2 API. | `uv run python examples/contract_bidding.py` |
 | [Investing for Retirement](https://github.com/qu4nt/scikit-risk/blob/main/examples/retirement_planning.py) | Textbook §16.6 retirement-savings model with damped historical scenarios, real cash outputs, risk metrics and strategy comparison. See the [guide](guides/retirement-planning.md). | `uv run python examples/retirement_planning.py --compare-strategies` |
+| [Selling Condos at Blackstone Development](https://github.com/qu4nt/scikit-risk/blob/main/examples/selling_condos.py) | Textbook §16.9 Poisson monthly sales, all-or-nothing bonuses, NPV and deterministic benchmark. See the [guide](guides/selling-condos.md). | `uv run python examples/selling_condos.py` |
 | [Model quickstart](https://github.com/qu4nt/scikit-risk/blob/main/examples/model_quickstart.py) | Minimal declarative `Model` example. | `uv run python examples/model_quickstart.py` |
 
 To render all examples into a self-contained HTML validation report with

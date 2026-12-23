@@ -313,6 +313,110 @@ def test_retirement_strategy_comparison_uses_scenario_api_and_is_deterministic()
     json.dumps(first.to_manifest(), allow_nan=False)
 
 
+def test_selling_condos_example_is_deterministic_and_reproduces_bonus_logic():
+    condos = _load_example("selling_condos.py")
+    deterministic = condos.run_deterministic_case()
+    assert deterministic["months_to_sell_out"] == 24
+    assert deterministic["total_bonus"] == pytest.approx(700_000.0)
+    assert deterministic["npv"] == pytest.approx(2_824_333.456, rel=1e-6)
+
+    model = condos.build_model(seed=7, nsim=400)
+    first = model.run()
+    second = model.run()
+    chunked = model.run(chunk_size=37)
+
+    assert first.metadata["name"] == "selling-condos-blackstone"
+    assert first.output_names == ("months_to_sell_out", "total_bonus", "npv")
+    assert first.node_metadata["commission_per_sale"]["expression"] == (
+        "condo_price * commission_rate"
+    )
+    assert first.node_metadata["year1_sales_threshold"]["expression"] == (
+        "condos_to_sell / 2"
+    )
+    assert first.node_metadata["total_bonus"]["expression"] == (
+        "year1_bonus + year2_bonus"
+    )
+    assert first.node_metadata["npv"]["expression"] == ("npv_operations + npv_bonuses")
+    condos.validate_result(first)
+
+    months = first["months_to_sell_out"]
+    total_bonus = first["total_bonus"]
+    npv = first["npv"]
+    assert months.shape == (400,)
+    assert np.issubdtype(months.dtype, np.integer)
+    assert months.min() >= 1
+    assert months.max() <= 40
+    assert np.isfinite(npv).all()
+    assert np.isfinite(total_bonus).all()
+    assert np.isin(total_bonus, [0.0, 200_000.0, 500_000.0, 700_000.0]).all()
+    assert np.allclose(npv, first["npv_operations"] + first["npv_bonuses"])
+    assert np.allclose(
+        total_bonus,
+        first["year1_bonus"] + first["year2_bonus"],
+    )
+    assert first["monthly_demands"].dtype == object
+    assert all(len(row) == 40 for row in first["monthly_demands"])
+    demand_values = np.concatenate(
+        [np.asarray(row, dtype=int) for row in first["monthly_demands"]]
+    )
+    assert demand_values.min() >= 0
+    assert 4.5 < float(demand_values.mean()) < 5.5
+    assert first["condo_path"].dtype == object
+    assert all(item["unsold_condos"] >= 0 for item in first["condo_path"])
+
+    deterministic_npv = float(deterministic["npv"])
+    assert float(npv.mean()) < deterministic_npv
+    both_bonus_probability = float(
+        first.probability_of_target("total_bonus", 700_000.0)
+    )
+    assert 0.2 < both_bonus_probability < 0.6
+    assert 0.0 < float(first.cdf("months_to_sell_out", 24.0)) < 1.0
+    lower_tail = first.risk_metrics(
+        nodes=["npv"],
+        confidence_levels=(0.95,),
+        tail="lower",
+    )["npv"]
+    assert lower_tail.var_at(0.95) == pytest.approx(float(np.quantile(npv, 0.05)))
+    assert lower_tail.cvar_at(0.95) <= lower_tail.var_at(0.95)
+
+    for node in (
+        "months_to_sell_out",
+        "total_bonus",
+        "npv",
+        "year1_bonus",
+        "year2_bonus",
+        "npv_operations",
+        "npv_bonuses",
+    ):
+        np.testing.assert_array_equal(first[node], second[node])
+        np.testing.assert_array_equal(first[node], chunked[node])
+    for first_row, second_row, chunked_row in zip(
+        first["monthly_demands"],
+        second["monthly_demands"],
+        chunked["monthly_demands"],
+        strict=True,
+    ):
+        np.testing.assert_array_equal(first_row, second_row)
+        np.testing.assert_array_equal(first_row, chunked_row)
+    for first_row, second_row, chunked_row in zip(
+        first["condo_path"],
+        second["condo_path"],
+        chunked["condo_path"],
+        strict=True,
+    ):
+        assert first_row == second_row == chunked_row
+
+    different_seed = condos.build_model(seed=8, nsim=400).run()
+    assert not np.array_equal(months, different_seed["months_to_sell_out"])
+    assert not np.allclose(npv, different_seed["npv"])
+
+    shorter = condos.run_example(seed=5, nsim=50, horizon_months=12)
+    condos.validate_result(shorter)
+    assert all(len(row) == 12 for row in shorter["monthly_demands"])
+    assert (shorter["months_to_sell_out"] <= 12).all()
+    assert (shorter["year2_bonus"] == 0.0).all()
+
+
 def test_contract_bidding_compatibility_example_uses_v2_api():
     source = (EXAMPLES_DIR / "contract_bidding.py").read_text(encoding="utf-8")
     assert "RiskProject" not in source
@@ -338,6 +442,7 @@ def test_examples_run_headless_and_write_only_to_explicit_output_directory(tmp_p
         ("miller_rowwise.py", "miller_profit_histogram.png"),
         ("camera_warranty.py", "camera_warranty_summary.png"),
         ("retirement_planning.py", "retirement_final_cash_histogram.png"),
+        ("selling_condos.py", "selling_condos_summary.png"),
     ]
     environment = {**os.environ, "MPLBACKEND": "Agg"}
     for filename, plot_filename in cases:

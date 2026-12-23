@@ -120,6 +120,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deterministic RNG, real final-cash risk metrics, strategy comparison, an
   explicit-output histogram, integration tests and documentation including an
   examples gallery entry.
+- "Selling Condos at Blackstone Development" textbook reference example
+  (`examples/selling_condos.py`; Albright, Winston & Zappe, 4th ed.,
+  Example 16.9, §16.4.2, p. 1030) using the v2 `Model` API, Poisson monthly
+  demand, inventory and all-or-nothing bonus rules, safe NPV/bonus formulas,
+  deterministic benchmark, risk metrics, three-panel explicit-output summary
+  plot, integration tests and documentation/gallery entry.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

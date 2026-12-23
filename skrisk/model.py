@@ -209,6 +209,12 @@ class Model:
         Default number of worker processes for independent simulation chunks.
         ``1`` runs single-process; larger values enable process-based
         parallelism and can be overridden per :meth:`run` call.
+    declared_scenarios : mapping, optional
+        Named scenario declarations carried with the model (for example when
+        loaded from a portable YAML file).
+    report_settings : mapping, optional
+        Report configuration carried with the model and serialized separately
+        from simulation semantics.
 
     Examples
     --------
@@ -231,6 +237,8 @@ class Model:
         *,
         sampling: Any = "monte_carlo",
         workers: int = 1,
+        declared_scenarios: Mapping[str, Any] | None = None,
+        report_settings: Mapping[str, Any] | None = None,
     ) -> None:
         self.seed = seed
         self.nsim = nsim
@@ -238,6 +246,8 @@ class Model:
         self.sampler = normalize_sampler(sampling)
         self.sampling = self.sampler.method
         self.workers = workers
+        self.declared_scenarios = copy.deepcopy(dict(declared_scenarios or {}))
+        self.report_settings = copy.deepcopy(dict(report_settings or {}))
         self._nodes: dict[str, _NodeSpec] = {}
         self._correlations: list[tuple[tuple[str, ...], Any]] = []
 
@@ -1153,6 +1163,8 @@ class Model:
             metadata=copy.deepcopy(self.metadata),
             sampling=self.sampler,
             workers=self.workers,
+            declared_scenarios=copy.deepcopy(self.declared_scenarios),
+            report_settings=copy.deepcopy(self.report_settings),
         )
         cloned._nodes = copy.deepcopy(self._nodes)
         cloned._correlations = copy.deepcopy(self._correlations)
@@ -1398,6 +1410,15 @@ class Model:
     scenarios = run_scenarios
     compare_scenarios = run_scenarios
 
+    def run_declared_scenarios(self, **kwargs):
+        """Run the scenarios declared on this model (for example from YAML)."""
+        if not self.declared_scenarios:
+            raise InvalidParameterError(
+                "Model has no declared scenarios; load a model file with a "
+                "'scenarios' section or set declared_scenarios."
+            )
+        return self.run_scenarios(self.declared_scenarios, **kwargs)
+
     def run_scenario(self, scenario, **kwargs):
         """Run one scenario on a model clone and return its SimulationResult."""
         comparison = self.run_scenarios(scenario, **kwargs)
@@ -1411,3 +1432,36 @@ class Model:
 
     scenario_sweep = run_scenario_sweep
     sweep = run_scenario_sweep
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize the model to the versioned portable model dictionary."""
+        from .schema import model_to_dict
+
+        return model_to_dict(self)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Model:
+        """Build and validate a model from a portable model dictionary."""
+        from .schema import model_from_dict
+
+        return model_from_dict(data)
+
+    def to_yaml(self) -> str:
+        """Serialize the model to canonical versioned YAML text."""
+        from .schema import dumps_model
+
+        return dumps_model(self)
+
+    @classmethod
+    def from_yaml(cls, text: str) -> Model:
+        """Build and validate a model from safe YAML text."""
+        from .schema import loads_model
+
+        return loads_model(text)
+
+    @classmethod
+    def from_yaml_file(cls, path) -> Model:
+        """Build and validate a model from a YAML file path."""
+        from .schema import load_model
+
+        return load_model(path)

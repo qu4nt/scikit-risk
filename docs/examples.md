@@ -15,6 +15,15 @@ explicit output directory is requested.
 | [March Madness](https://github.com/qu4nt/scikit-risk/blob/main/examples/march_madness.py) | Textbook Example 16.11 / §16.5.2 64-team 2009 NCAA tournament simulation with Normal point spreads and champion, finalist and semifinalist tallies. See the [guide](guides/march-madness.md). | `uv run python examples/march_madness.py` |
 | [Model quickstart](https://github.com/qu4nt/scikit-risk/blob/main/examples/model_quickstart.py) | Minimal declarative `Model` example. | `uv run python examples/model_quickstart.py` |
 
+Portable YAML versions of reference models live in
+[`examples/models/`](https://github.com/qu4nt/scikit-risk/tree/main/examples/models):
+
+- [Miller bidding model](https://github.com/qu4nt/scikit-risk/blob/main/examples/models/miller.yaml)
+- [Correlated demand and cost model](https://github.com/qu4nt/scikit-risk/blob/main/examples/models/correlated_scenarios.yaml)
+
+See the [portable model files guide](guides/model-files.md) for the schema,
+validation API, safe loading rules and `uv run skrisk schema` output.
+
 To render all examples into a self-contained HTML validation report with
 captured output and embedded plots:
 

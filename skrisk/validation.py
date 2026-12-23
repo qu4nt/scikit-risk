@@ -9,6 +9,7 @@ from .exceptions import (
     ExpressionError,
     ExpressionSyntaxError,
     InvalidParameterError,
+    ModelSchemaError,
     ModelValidationError,
     UnknownDistributionError,
     UnknownOperationError,
@@ -18,7 +19,7 @@ from .exceptions import (
 
 __all__ = ["ValidationIssue", "ValidationReport"]
 
-_CODE_EXCEPTIONS: dict[str, type[ModelValidationError]] = {
+_CODE_EXCEPTIONS: dict[str, type[Exception]] = {
     "cycle": CycleError,
     "invalid_parameter": InvalidParameterError,
     "unknown_distribution": UnknownDistributionError,
@@ -28,6 +29,11 @@ _CODE_EXCEPTIONS: dict[str, type[ModelValidationError]] = {
     "expression_syntax_error": ExpressionSyntaxError,
     "unsafe_expression": UnsafeExpressionError,
     "unknown_variable": UnknownVariableError,
+    "schema_validation": ModelSchemaError,
+    "yaml_safety": ModelSchemaError,
+    "yaml_syntax": ModelSchemaError,
+    "unsupported_format_version": ModelSchemaError,
+    "migration_error": ModelSchemaError,
 }
 
 
@@ -46,12 +52,16 @@ class ValidationIssue:
         Name of the node related to the issue, when applicable.
     severity : {"error", "warning"}
         Severity of the issue.
+    path : str or None
+        Document path for model-file/schema issues (for example
+        ``distributions.project_cost.parameters.left``).
     """
 
     code: str
     message: str
     node: str | None = None
     severity: str = "error"
+    path: str | None = None
 
     def __str__(self) -> str:
         return self.message
@@ -91,6 +101,7 @@ class ValidationReport:
         message: str,
         *,
         node: str | None = None,
+        path: str | None = None,
     ) -> ValidationIssue:
         """Add an error issue and return it."""
         issue = ValidationIssue(
@@ -98,6 +109,7 @@ class ValidationReport:
             message=message,
             node=node,
             severity="error",
+            path=path,
         )
         self.errors.append(issue)
         return issue
@@ -108,6 +120,7 @@ class ValidationReport:
         message: str,
         *,
         node: str | None = None,
+        path: str | None = None,
     ) -> ValidationIssue:
         """Add a warning issue and return it."""
         issue = ValidationIssue(
@@ -115,6 +128,7 @@ class ValidationReport:
             message=message,
             node=node,
             severity="warning",
+            path=path,
         )
         self.warnings.append(issue)
         return issue
@@ -140,8 +154,15 @@ class ValidationReport:
             else ModelValidationError
         )
         message = "\n".join(str(issue) for issue in self.errors)
-        exception = exception_class(message)
-        exception.report = self
+        if issubclass(exception_class, ModelSchemaError):
+            exception = exception_class(
+                message,
+                issues=tuple(self.errors),
+                report=self,
+            )
+        else:
+            exception = exception_class(message)
+            exception.report = self
         return exception
 
     def raise_for_errors(self) -> None:

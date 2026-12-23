@@ -5,6 +5,7 @@ __all__ = [
     "ExpressionError",
     "ExpressionSyntaxError",
     "InvalidParameterError",
+    "ModelSchemaError",
     "ModelValidationError",
     "SerializationError",
     "SimulationCancelled",
@@ -93,6 +94,23 @@ class UnknownVariableError(ExpressionError):
 
 class SerializationError(SkriskError):
     """Raised when saving or loading a model fails."""
+
+
+class ModelSchemaError(SerializationError):
+    """Raised when model file parsing, schema validation or migration fails.
+
+    Attributes
+    ----------
+    issues : tuple of skrisk.validation.ValidationIssue
+        Collected node- and path-level issues, when available.
+    report : skrisk.validation.ValidationReport or None
+        Full validation report attached by loaders, when available.
+    """
+
+    def __init__(self, message: str, *, issues=(), report=None) -> None:
+        super().__init__(message)
+        self.issues = tuple(issues)
+        self.report = report
 
 
 class SimulationCancelled(SkriskError):

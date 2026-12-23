@@ -22,6 +22,9 @@ consulting workflows.
   [March Madness](guides/march-madness.md) guides.
 - [Guides: row-wise operations and ragged values](guides/rowwise-operations.md)
   — when and how to use per-observation callables and deterministic row RNGs.
+- [Guides: portable model files and JSON Schema](guides/model-files.md) —
+  versioned YAML model format, generated JSON Schema, safe loading, reference
+  model files and migration hooks.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
   correlation matrices, Gaussian copula and Iman-Conover sampling, and
   achieved-correlation diagnostics.

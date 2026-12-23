@@ -1,0 +1,80 @@
+format_version: 1
+metadata:
+  name: correlated-demand-cost
+  title: Correlated Demand and Cost Model
+  description: >-
+    Small portable model demonstrating truncated distributions, a target
+    rank-correlation matrix, formulas, a registered operation output, declared
+    scenarios and report settings.
+  assumptions:
+    - Demand is a truncated normal random variable between 0 and 200.
+    - Unit cost is a truncated lognormal random variable above 1.
+    - Demand and cost have a target Spearman correlation of -0.35.
+  citations:
+    - Example model for the scikit-risk portable YAML format.
+  tags:
+    - example
+    - correlation
+seed: 42
+nsim: 2000
+inputs:
+  price:
+    value: 10.0
+    description: Unit selling price
+distributions:
+  demand:
+    type: normal
+    parameters:
+      mu: 100.0
+      sigma: 20.0
+    truncation:
+      lower: 0.0
+      upper: 200.0
+    description: Truncated demand
+  cost:
+    type: lognormal
+    parameters:
+      mu: 1.4
+      sigma: 0.2
+    truncation:
+      lower: 1.0
+    description: Truncated unit cost
+formulas:
+  revenue:
+    expression: price * demand
+    description: Revenue at the chosen price
+  total_cost:
+    expression: cost * demand
+    description: Variable production cost
+outputs:
+  profit:
+    operation: subtract
+    inputs:
+      a: revenue
+      b: total_cost
+    description: Revenue minus variable cost
+correlations:
+  - nodes:
+      - demand
+      - cost
+    matrix:
+      - [1.0, -0.35]
+      - [-0.35, 1.0]
+scenarios:
+  base: {}
+  high_price:
+    description: Higher selling price
+    inputs:
+      price: 12.0
+  tight_capacity:
+    description: Cap demand at 120 units
+    distributions:
+      demand:
+        upper: 120.0
+report:
+  formats:
+    - html
+  include_plots: true
+  sections:
+    - summary
+    - results

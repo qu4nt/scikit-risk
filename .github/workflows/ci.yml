@@ -39,6 +39,9 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked
 
+      - name: Check generated model JSON Schema
+        run: uv run python scripts/generate_model_schema.py --check
+
       - name: Run ruff lint
         run: uv run ruff check .
 

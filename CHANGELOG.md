@@ -132,6 +132,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deterministic rowwise RNG, champion/finalist/semifinalist outputs and
   tallies, rating-advantage formula, validation, three-panel explicit-output
   summary plot, integration tests and documentation/gallery entry.
+- Versioned portable YAML model files and generated JSON Schema validation
+  (`skrisk.schema`, `skrisk` CLI `schema` command): format version 1 covering
+  metadata, inputs, truncated distributions, formulas, registered operations,
+  outputs, correlations, scenarios and report settings; safe YAML loading with
+  duplicate/non-string key and Python-tag rejection; node- and path-level
+  validation errors; `Model` dict/YAML round-trip methods; migration hooks;
+  checked-in `skrisk/schemas/model-v1.schema.json` with CI freshness check;
+  reference `examples/models/miller.yaml` and
+  `examples/models/correlated_scenarios.yaml` files; and portable-model
+  documentation guide/API reference.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

@@ -104,6 +104,13 @@ Portable YAML reference models are available in [`examples/models/`](examples/mo
 - [`examples/models/correlated_scenarios.yaml`](examples/models/correlated_scenarios.yaml)
   — truncated distributions, correlation matrix, scenarios and report settings.
 
+Models carry validated provenance metadata and expose a deterministic canonical
+hash (`model.model_hash`, `model.canonical_hash()`, or the
+`canonical_model_hash`/`model_hash` helpers) that is stable across YAML key and
+formatting order changes. See the
+[portable model files guide](https://qu4nt.github.io/scikit-risk/guides/model-files/)
+for details.
+
 Print the generated model format JSON Schema with:
 
 ```bash

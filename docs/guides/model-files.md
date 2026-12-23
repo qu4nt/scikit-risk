@@ -79,7 +79,7 @@ report:
 | Section | Contents |
 | --- | --- |
 | `format_version` | Required integer schema version; currently `1`. |
-| `metadata` | Optional validated metadata: `name`, `title`, `authors`, `organization`, `description`, `version`, `license`, `assumptions`, `citations`, `provenance`, `created_at`, `updated_at`, `tags`, `keywords`, `units`, and `x-*` extension entries. |
+| `metadata` | Optional validated provenance metadata: `name`, `title`, `author`, `authors`, `organization`, `description`, `version`, `license`, `assumptions`, `citations`, `provenance`, `created`, `updated`, `created_at`, `updated_at`, `tags`, `keywords`, `units`, and `x-*` extension entries. |
 | `seed`, `nsim`, `sampling`, `workers` | Optional simulation defaults; omitted values use `42`, `1000`, `monte_carlo` and `1`. `sampling` accepts a method string or a mapping with `method`, `scramble`, `stratified` and `randomized` fields. |
 | `inputs` | Mapping of input node names to `{value, description?}`. Values must be portable YAML/JSON data. |
 | `distributions` | Mapping of distribution node names to `{type, parameters?, truncation?, description?}`. `type` must resolve to a registered distribution; `truncation` may contain finite `lower`/`upper` bounds. |
@@ -140,6 +140,52 @@ operations.bad_op: Unknown operation 'not_registered'; available operations: ...
 `model_from_dict` and `load_model` raise `ModelSchemaError` (a subclass of
 `SerializationError`) with the collected `ValidationIssue` objects on
 `exception.issues` and a full validation report on `exception.report`.
+
+### Provenance metadata
+
+The validated `metadata` mapping carries document provenance without
+executable state: `author`/`authors`, `organization`, `description`, `version`,
+`license`, `assumptions`, `citations`, `provenance` (string or mapping),
+`created`/`updated`, `created_at`/`updated_at`, `tags`, `keywords` and `units`.
+Unknown metadata keys are rejected unless they use the `x-` extension prefix.
+Metadata survives dict, YAML and file round-trips unchanged and is included in
+the canonical model hash.
+
+## Canonical model hashing
+
+Every model exposes a deterministic canonical hash for comparing versions and
+recording provenance. The hash is SHA-256 over compact, key-sorted UTF-8 JSON
+derived from the full versioned portable representation (schema version,
+metadata, settings, inputs, distributions, formulas, operations, outputs,
+correlations, scenarios and report settings):
+
+```python
+from skrisk import (
+    canonical_model_dict,
+    canonical_model_json,
+    model_hash,
+)
+
+model = load_model("examples/models/correlated_scenarios.yaml")
+
+digest = model.model_hash
+assert digest == model.canonical_hash()
+assert digest == model_hash(model)
+assert digest == model.canonical_hash(algorithm="sha256")
+
+canonical = canonical_model_dict(model)
+compact_json = canonical_model_json(model)
+```
+
+The canonical representation sorts mapping keys recursively (including node
+and scenario names), normalizes equivalent numeric literals such as `10` and
+`10.0`, sorts independent correlation groups and canonicalizes correlation node
+ordering with the matching matrix permutation. Consequently the hash is stable
+across YAML key order, block/flow formatting, comments, node declaration order
+and dict/file serialization round-trips. Changing a distribution parameter,
+formula, operation, output, correlation, scenario, setting or provenance
+metadata changes the hash. `algorithm` accepts any algorithm supported by
+`hashlib` (for example `sha512`).
 
 ## Safe YAML loading
 

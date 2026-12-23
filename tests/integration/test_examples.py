@@ -417,6 +417,77 @@ def test_selling_condos_example_is_deterministic_and_reproduces_bonus_logic():
     assert (shorter["year2_bonus"] == 0.0).all()
 
 
+def test_march_madness_example_is_deterministic_and_tallies_tournament_progress():
+    madness = _load_example("march_madness.py")
+    assert len(madness.TEAM_NAMES) == 64
+    assert len(set(madness.TEAM_NAMES)) == 64
+    assert madness.TEAM_RATINGS.shape == (64,)
+    assert np.isfinite(madness.TEAM_RATINGS).all()
+    ratings_by_name = dict(madness.TOURNAMENT_TEAMS)
+    assert ratings_by_name["North Carolina"] == pytest.approx(93.48)
+    assert ratings_by_name["Pittsburgh"] == pytest.approx(92.78)
+    assert ratings_by_name["Duke"] == pytest.approx(92.20)
+    assert ratings_by_name["East Tenn. St."] == pytest.approx(73.94)
+    assert ratings_by_name["Radford"] == pytest.approx(72.19)
+
+    model = madness.build_model(seed=11, nsim=300)
+    first = model.run()
+    second = model.run()
+    chunked = model.run(chunk_size=29)
+
+    assert first.metadata["name"] == "march-madness-2009"
+    assert first.output_names == (
+        "champion_index",
+        "finalist_1_index",
+        "finalist_2_index",
+        "semifinalist_1_index",
+        "semifinalist_2_index",
+        "semifinalist_3_index",
+        "semifinalist_4_index",
+        "champion_rating_advantage",
+    )
+    assert first.node_metadata["tournament_games"]["expression"] == ("team_count - 1")
+    assert first.node_metadata["uniform_champion_probability"]["expression"] == (
+        "1 / team_count"
+    )
+    assert first.node_metadata["champion_rating_advantage"]["expression"] == (
+        "champion_rating - field_average_rating"
+    )
+    assert first.node_metadata["tournament_path"]["rowwise"] is True
+    madness.validate_result(first)
+    assert int(first["tournament_games"]) == 63
+    assert float(first["uniform_champion_probability"]) == pytest.approx(1.0 / 64.0)
+    assert first["tournament_path"].dtype == object
+    assert first["tournament_path"].shape == (300,)
+
+    tallies = madness.tally_results(first)
+    assert tallies["champion_counts"].shape == (64,)
+    assert tallies["champion_counts"].sum() == 300
+    assert tallies["finalist_counts"].sum() == 600
+    assert tallies["semifinalist_counts"].sum() == 1200
+    assert np.all(tallies["champion_counts"] <= tallies["finalist_counts"])
+    assert np.all(tallies["finalist_counts"] <= tallies["semifinalist_counts"])
+    assert np.all(tallies["champion_counts"] >= 0)
+    assert np.count_nonzero(tallies["champion_counts"]) >= 2
+    assert tallies["champion_probabilities"].sum() == pytest.approx(1.0)
+    assert tallies["finalist_probabilities"].sum() == pytest.approx(2.0)
+    assert tallies["semifinalist_probabilities"].sum() == pytest.approx(4.0)
+    assert float(first["champion_rating"].mean()) > float(first["field_average_rating"])
+
+    _assert_results_equal(first, second)
+    _assert_results_equal(first, chunked)
+
+    different_seed = madness.build_model(seed=12, nsim=300).run()
+    assert not np.array_equal(
+        first["champion_index"],
+        different_seed["champion_index"],
+    )
+
+    smaller_sd = madness.run_example(seed=5, nsim=40, spread_sd=1.0)
+    madness.validate_result(smaller_sd)
+    assert np.isfinite(smaller_sd["champion_rating_advantage"]).all()
+
+
 def test_contract_bidding_compatibility_example_uses_v2_api():
     source = (EXAMPLES_DIR / "contract_bidding.py").read_text(encoding="utf-8")
     assert "RiskProject" not in source
@@ -443,6 +514,7 @@ def test_examples_run_headless_and_write_only_to_explicit_output_directory(tmp_p
         ("camera_warranty.py", "camera_warranty_summary.png"),
         ("retirement_planning.py", "retirement_final_cash_histogram.png"),
         ("selling_condos.py", "selling_condos_summary.png"),
+        ("march_madness.py", "march_madness_summary.png"),
     ]
     environment = {**os.environ, "MPLBACKEND": "Agg"}
     for filename, plot_filename in cases:

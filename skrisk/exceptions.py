@@ -7,6 +7,7 @@ __all__ = [
     "InvalidParameterError",
     "ModelSchemaError",
     "ModelValidationError",
+    "ReplayMismatchError",
     "SerializationError",
     "SimulationCancelled",
     "SkriskError",
@@ -111,6 +112,27 @@ class ModelSchemaError(SerializationError):
         super().__init__(message)
         self.issues = tuple(issues)
         self.report = report
+
+
+class ReplayMismatchError(SerializationError):
+    """Raised when a manifest replay does not reproduce recorded results.
+
+    Attributes
+    ----------
+    verification : skrisk.reproducibility.ReplayVerification or None
+        Structured verification report with checksum and environment details.
+    diagnostics : dict or None
+        JSON-friendly diagnostics for the failed verification.
+    """
+
+    def __init__(self, message: str, *, verification=None) -> None:
+        super().__init__(message)
+        self.verification = verification
+        self.diagnostics = (
+            verification.to_dict()
+            if verification is not None and hasattr(verification, "to_dict")
+            else None
+        )
 
 
 class SimulationCancelled(SkriskError):

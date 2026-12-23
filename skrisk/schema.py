@@ -1354,7 +1354,10 @@ def load_model(source: Any) -> Model:
         raise SerializationError(f"Cannot read model file {source!r}: {exc}") from exc
     try:
         raw = _safe_load_yaml(text)
-        return model_from_dict(raw)
+        model = model_from_dict(raw)
+        if not hasattr(source, "read"):
+            model._source_path = Path(source).expanduser().resolve()
+        return model
     except ModelSchemaError as exc:
         raise ModelSchemaError(
             f"{name}: {exc}",
@@ -1892,4 +1895,5 @@ def dump_model(model: Model, target: Any) -> Any:
     path = Path(target).expanduser()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
+    model._source_path = path.resolve()
     return path

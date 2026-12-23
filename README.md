@@ -92,9 +92,24 @@ See runnable reference examples in [`examples/`](examples/):
 
 See the [examples gallery](https://qu4nt.github.io/scikit-risk/examples/),
 the [Investing for Retirement guide](https://qu4nt.github.io/scikit-risk/guides/retirement-planning/),
-the [Selling Condos guide](https://qu4nt.github.io/scikit-risk/guides/selling-condos/)
-and the [March Madness guide](https://qu4nt.github.io/scikit-risk/guides/march-madness/)
-for model assumptions, formulas, citations and expected results.
+the [Selling Condos guide](https://qu4nt.github.io/scikit-risk/guides/selling-condos/),
+the [March Madness guide](https://qu4nt.github.io/scikit-risk/guides/march-madness/)
+and the [portable model files guide](https://qu4nt.github.io/scikit-risk/guides/model-files/)
+for model assumptions, formulas, citations, YAML schema and expected results.
+
+Portable YAML reference models are available in [`examples/models/`](examples/models/):
+
+- [`examples/models/miller.yaml`](examples/models/miller.yaml) — Miller
+  contract-bidding model with row-wise bids and declared scenarios.
+- [`examples/models/correlated_scenarios.yaml`](examples/models/correlated_scenarios.yaml)
+  — truncated distributions, correlation matrix, scenarios and report settings.
+
+Print the generated model format JSON Schema with:
+
+```bash
+uv run skrisk schema
+uv run skrisk schema --output build/model-v1.schema.json
+```
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:

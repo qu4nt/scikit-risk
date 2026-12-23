@@ -7,6 +7,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.model.Model
 
+## Model files and schema
+
+::: skrisk.schema
+
 ## Distributions
 
 ::: skrisk.distributions

@@ -266,3 +266,27 @@ The built-in operation registry includes `competing_bids` and
 `beats_competing_bids` support for the row-wise Miller reference file. Custom
 operations must be registered with `@skrisk.operation` (or
 `register_operation`) before loading a model file that references them.
+
+## Run manifests and replay
+
+Models loaded from YAML record their source path in run manifests so a result
+can be audited and replayed deterministically:
+
+```python
+from skrisk import load_model, replay_manifest
+
+model = load_model("examples/models/miller.yaml")
+result = model.run(seed=42, nsim=2_000)
+result.write_manifest("results/miller-run.json")
+
+replayed = replay_manifest("results/miller-run.json", strict_environment=True)
+assert replayed.replay_verification.verified
+```
+
+The versioned JSON manifest records the canonical `model_hash` and model schema
+version, seed, `nsim`, sampler/chunking settings, input data hashes, package
+versions, Python/platform and `uv.lock` snapshot, command/arguments, timestamps
+and deterministic per-node/overall result checksums. `skrisk replay
+results/miller-run.json` provides the same verification from the CLI. See the
+[run manifests and deterministic replay guide](reproducibility.md) for the
+format and the full reproducibility contract.

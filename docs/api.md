@@ -11,6 +11,10 @@ This reference is generated from the Python source docstrings with
 
 ::: skrisk.schema
 
+## Run manifests and reproducibility
+
+::: skrisk.reproducibility
+
 ## Distributions
 
 ::: skrisk.distributions

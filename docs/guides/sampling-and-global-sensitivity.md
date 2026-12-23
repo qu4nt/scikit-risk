@@ -87,8 +87,14 @@ Every result records the canonical strategy in:
 - `Model.export_rng_info(...)["sampling_method"]` / `["sampling"]`.
 
 `Model.replay(result)` and `Model.replay(exported_info)` preserve the recorded
-sampling strategy, including QMC scrambling options. Runs evaluated with
-explicit distribution samples cannot be replayed through random sampling.
+sampling strategy, including QMC scrambling options. Versioned run manifests
+add checksum verification and environment/input provenance:
+`result.write_manifest("run.json")`,
+`model.replay("run.json", strict_environment=True)` and
+`uv run skrisk replay run.json` reproduce the recorded sampling design and
+verify deterministic results. Runs evaluated with explicit distribution
+samples cannot be replayed through random sampling. See the
+[reproducibility guide](reproducibility.md).
 
 ### Variance-reduction benchmark
 

@@ -135,9 +135,16 @@ Tables are pandas DataFrames suitable for CLI, reports and UIs.
 `comparison.to_dataframe()`/`to_df()` are aliases for `summary_table()`;
 `comparison.to_dict()`, `to_json()`, `to_records()` and `to_manifest()` provide
 JSON-friendly serialization including scenario definitions, normalized weights
-and per-scenario run manifests. Result metadata records the applied scenario
-under `result.metadata["scenario"]`, `result.run_config["scenario"]` and
-`result.run_manifest()["scenario"]`.
+and per-scenario run manifests. `comparison.write_manifest(path)` writes the
+versioned scenario manifest (each entry under `runs` is a full run manifest
+with model hash, environment, input hashes and result checksums); replay an
+individual scenario with
+`replay_manifest(comparison_manifest["runs"][name])` or
+`model.replay(comparison_manifest["runs"][name])` to apply the recorded
+scenario overrides on the base model. Result metadata records the applied
+scenario under `result.metadata["scenario"]`, `result.run_config["scenario"]`
+and `result.run_manifest()["scenario"]`. See the
+[reproducibility guide](reproducibility.md) for checksum and replay details.
 
 Dominance convention: with `higher_is_better=True`, scenario A first-order
 dominates B when `F_A(x) <= F_B(x)` over the pooled support; second-order

@@ -14,8 +14,10 @@ consulting workflows.
 
 - [API Reference](api.md) — Python API rendered from source docstrings.
 - [Examples gallery](examples.md) — runnable reference models, including the
-  textbook **Investing for Retirement** example (§16.6) and its
-  [guide](guides/retirement-planning.md).
+  textbook **Investing for Retirement** example (§16.6) and
+  **Selling Condos at Blackstone Development** (§16.9), with their
+  [retirement](guides/retirement-planning.md) and
+  [condo](guides/selling-condos.md) guides.
 - [Guides: row-wise operations and ragged values](guides/rowwise-operations.md)
   — when and how to use per-observation callables and deterministic row RNGs.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
@@ -91,6 +93,8 @@ including
 [Miller bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py),
 [camera warranty](https://github.com/qu4nt/scikit-risk/blob/main/examples/camera_warranty.py)
 and
-[Investing for Retirement](https://github.com/qu4nt/scikit-risk/blob/main/examples/retirement_planning.py).
+[Investing for Retirement](https://github.com/qu4nt/scikit-risk/blob/main/examples/retirement_planning.py)
+and
+[Selling Condos at Blackstone Development](https://github.com/qu4nt/scikit-risk/blob/main/examples/selling_condos.py).
 The v2 distributions, risk analytics, CLI and reporting workflows are being
 implemented through the [roadmap](https://github.com/qu4nt/scikit-risk/blob/main/.github/plan/README.md).

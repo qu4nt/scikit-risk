@@ -79,12 +79,17 @@ See runnable reference examples in [`examples/`](examples/):
   Investing for Retirement textbook example (Albright, Winston & Zappe, 4th
   ed., §16.6) with damped historical scenarios, real final cash, risk metrics,
   strategy comparison and an optional histogram.
+- [`examples/selling_condos.py`](examples/selling_condos.py) — Selling Condos
+  at Blackstone Development textbook example (4th ed., §16.9) with Poisson
+  monthly demand, all-or-nothing bonuses, NPV/deterministic comparison, risk
+  metrics and an optional summary plot.
 - [`examples/model_quickstart.py`](examples/model_quickstart.py) — minimal
   model quickstart.
 
-See the [examples gallery](https://qu4nt.github.io/scikit-risk/examples/) and
+See the [examples gallery](https://qu4nt.github.io/scikit-risk/examples/),
 the [Investing for Retirement guide](https://qu4nt.github.io/scikit-risk/guides/retirement-planning/)
-for model assumptions, formulas, citation and expected results.
+and the [Selling Condos guide](https://qu4nt.github.io/scikit-risk/guides/selling-condos/)
+for model assumptions, formulas, citations and expected results.
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:
@@ -121,6 +126,7 @@ uv run python scripts/render_examples.py
    uv run python examples/miller_rowwise.py
    uv run python examples/camera_warranty.py
    uv run python examples/retirement_planning.py
+   uv run python examples/selling_condos.py
    ```
 
    For examples that use optional plotting/reporting features:
@@ -130,6 +136,7 @@ uv run python scripts/render_examples.py
    uv run python examples/miller_rowwise.py --output-dir out/miller
    uv run python examples/camera_warranty.py --output-dir out/camera
    uv run python examples/retirement_planning.py --output-dir out/retirement
+   uv run python examples/selling_condos.py --output-dir out/condos
    ```
 
    Standard workflow commands:

@@ -1,0 +1,626 @@
+{
+  "$defs": {
+    "correlation": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "matrix": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "type": "array"
+          },
+          "minItems": 2,
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/node_name"
+          },
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "nodes",
+        "matrix"
+      ],
+      "type": "object"
+    },
+    "dependencies": {
+      "oneOf": [
+        {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "propertyNames": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "distribution": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          },
+          "type": "object"
+        },
+        "truncation": {
+          "additionalProperties": false,
+          "properties": {
+            "lower": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "upper": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "type": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "formula": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "expression": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "propertyNames": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "rowwise": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "type": "object"
+    },
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/json_value"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "json_value": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/json_value"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {
+          "$ref": "#/$defs/json_value"
+        }
+      },
+      "properties": {
+        "assumptions": {
+          "$ref": "#/$defs/text_or_list"
+        },
+        "authors": {
+          "$ref": "#/$defs/text_or_list"
+        },
+        "citations": {
+          "$ref": "#/$defs/text_or_list"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "keywords": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "license": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "organization": {
+          "type": "string"
+        },
+        "provenance": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/json_value"
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "units": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "node_name": {
+      "minLength": 1,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "type": "string"
+    },
+    "operation": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "inputs": {
+          "$ref": "#/$defs/dependencies"
+        },
+        "operation": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "rowwise": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "type": "object"
+    },
+    "output": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "expression": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "inputs": {
+              "additionalProperties": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "propertyNames": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "rowwise": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "expression"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "inputs": {
+              "$ref": "#/$defs/dependencies"
+            },
+            "operation": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "rowwise": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "operation"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "report": {
+      "additionalProperties": false,
+      "properties": {
+        "branding": {
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          },
+          "type": "object"
+        },
+        "formats": {
+          "items": {
+            "enum": [
+              "html",
+              "pdf",
+              "docx"
+            ]
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "include_manifest": {
+          "type": "boolean"
+        },
+        "include_plots": {
+          "type": "boolean"
+        },
+        "options": {
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          },
+          "type": "object"
+        },
+        "sections": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "template": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "sampling": {
+      "oneOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "method": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "randomized": {
+              "type": "boolean"
+            },
+            "sampling_method": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "scramble": {
+              "type": "boolean"
+            },
+            "stratified": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "scenario": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "distributions": {
+          "additionalProperties": {
+            "$ref": "#/$defs/scenario_distribution"
+          },
+          "propertyNames": {
+            "minLength": 1,
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          },
+          "type": "object"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          },
+          "type": "object"
+        },
+        "overrides": {
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          },
+          "type": "object"
+        },
+        "settings": {
+          "additionalProperties": false,
+          "properties": {
+            "nsim": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "sampling": {
+              "$ref": "#/$defs/sampling"
+            },
+            "seed": {
+              "$ref": "#/$defs/seed"
+            }
+          },
+          "type": "object"
+        },
+        "weight": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "scenario_distribution": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/distribution"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "distribution": {
+              "$ref": "#/$defs/distribution"
+            }
+          },
+          "required": [
+            "distribution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          },
+          "minProperties": 1,
+          "not": {
+            "required": [
+              "type"
+            ]
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "seed": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "text_or_list": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ]
+    }
+  },
+  "$id": "https://qu4nt.github.io/scikit-risk/schema/model-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Portable, versioned YAML/JSON model document schema for scikit-risk.",
+  "properties": {
+    "correlations": {
+      "items": {
+        "$ref": "#/$defs/correlation"
+      },
+      "type": "array"
+    },
+    "distributions": {
+      "additionalProperties": {
+        "$ref": "#/$defs/distribution"
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "format_version": {
+      "const": 1,
+      "description": "Version of the portable model format.",
+      "type": "integer"
+    },
+    "formulas": {
+      "additionalProperties": {
+        "$ref": "#/$defs/formula"
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "inputs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/input"
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "nsim": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "operations": {
+      "additionalProperties": {
+        "$ref": "#/$defs/operation"
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "outputs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/output"
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "report": {
+      "$ref": "#/$defs/report"
+    },
+    "sampling": {
+      "$ref": "#/$defs/sampling"
+    },
+    "scenarios": {
+      "additionalProperties": {
+        "$ref": "#/$defs/scenario"
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "seed": {
+      "$ref": "#/$defs/seed"
+    },
+    "workers": {
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "format_version"
+  ],
+  "title": "scikit-risk model format version 1",
+  "type": "object"
+}

@@ -33,7 +33,9 @@ __all__ = [
     "add",
     "available_operations",
     "ceil",
+    "beats_competing_bids",
     "clip",
+    "competing_bids",
     "divide",
     "exp",
     "floor",
@@ -390,6 +392,46 @@ def _maybe_scalar(value: Any) -> Any:
     if array.ndim == 0:
         return array.item()
     return array
+
+
+@operation(
+    "competing_bids",
+    parameters=("param_competitors", "num_competitors", "base_bid"),
+    description=(
+        "Generate a ragged array of competing triangular bids for one "
+        "row-wise simulation observation."
+    ),
+)
+def competing_bids(
+    param_competitors: Mapping[str, Any],
+    num_competitors: Any,
+    base_bid: Any,
+    rng: np.random.Generator | None = None,
+) -> np.ndarray:
+    """Return one competing-bid array for a single simulation observation."""
+    if rng is None:
+        raise InvalidParameterError(
+            "competing_bids requires a deterministic rng; use rowwise=True."
+        )
+    size = int(num_competitors)
+    if size <= 0:
+        return np.array([], dtype=float)
+    return rng.triangular(**dict(param_competitors), size=size) * base_bid
+
+
+@operation(
+    "beats_competing_bids",
+    parameters=("competing_bids", "my_bid"),
+    description=(
+        "Return whether Miller's bid beats every competing bid in a "
+        "row-wise observation."
+    ),
+)
+def beats_competing_bids(competing_bids: Any, my_bid: Any) -> bool:
+    """Return whether ``my_bid`` beats the cheapest competing bid."""
+    bids = np.asarray(competing_bids)
+    best = bids.min() if bids.size else np.inf
+    return bool(best > my_bid)
 
 
 @operation("add", description="Elementwise addition of two values.")

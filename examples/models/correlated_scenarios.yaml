@@ -2,6 +2,12 @@ format_version: 1
 metadata:
   name: correlated-demand-cost
   title: Correlated Demand and Cost Model
+  author: scikit-risk maintainers
+  organization: qu4nt
+  license: BSD-3-Clause
+  version: "1.0.0"
+  created: "2026-12-23"
+  updated: "2026-12-23"
   description: >-
     Small portable model demonstrating truncated distributions, a target
     rank-correlation matrix, formulas, a registered operation output, declared

@@ -142,6 +142,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reference `examples/models/miller.yaml` and
   `examples/models/correlated_scenarios.yaml` files; and portable-model
   documentation guide/API reference.
+- Canonical model hashing and provenance metadata support: deterministic
+  SHA-256 `Model.model_hash`/`Model.canonical_hash()`, `canonical_model_dict`,
+  `canonical_model_json`, `canonical_model_hash`/`model_hash` over
+  order-independent canonical JSON including schema version, distributions,
+  formulas, operations, outputs, correlations, scenarios and metadata; stable
+  across YAML formatting/key/node/correlation-group order and numeric literal
+  variations; expanded metadata validation for `author`, `created` and
+  `updated` provenance fields; and round-trip, hash-stability and
+  missing-operation tests for Python-defined and YAML models.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

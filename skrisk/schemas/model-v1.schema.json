@@ -178,11 +178,17 @@
         "assumptions": {
           "$ref": "#/$defs/text_or_list"
         },
+        "author": {
+          "type": "string"
+        },
         "authors": {
           "$ref": "#/$defs/text_or_list"
         },
         "citations": {
           "$ref": "#/$defs/text_or_list"
+        },
+        "created": {
+          "type": "string"
         },
         "created_at": {
           "type": "string"
@@ -232,6 +238,9 @@
             "type": "string"
           },
           "type": "object"
+        },
+        "updated": {
+          "type": "string"
         },
         "updated_at": {
           "type": "string"

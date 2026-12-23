@@ -18,6 +18,7 @@ nav = [
     { "Row-wise operations and ragged values" = "guides/rowwise-operations.md" },
     { "Investing for Retirement (textbook §16.6)" = "guides/retirement-planning.md" },
     { "Selling Condos at Blackstone Development (textbook §16.9)" = "guides/selling-condos.md" },
+    { "March Madness (textbook §16.11)" = "guides/march-madness.md" },
   ] },
   { "Architecture" = [
     { "ADR Index" = "adr/README.md" },

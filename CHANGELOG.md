@@ -126,6 +126,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   demand, inventory and all-or-nothing bonus rules, safe NPV/bonus formulas,
   deterministic benchmark, risk metrics, three-panel explicit-output summary
   plot, integration tests and documentation/gallery entry.
+- "March Madness" textbook reference example (`examples/march_madness.py`;
+  Albright, Winston & Zappe, 4th ed., Example 16.11, §16.5.2, p. 1039) using
+  the v2 `Model` API, 64-team 2009 NCAA bracket with Normal point spreads,
+  deterministic rowwise RNG, champion/finalist/semifinalist outputs and
+  tallies, rating-advantage formula, validation, three-panel explicit-output
+  summary plot, integration tests and documentation/gallery entry.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

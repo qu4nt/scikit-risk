@@ -6,6 +6,7 @@ import copy
 import inspect
 import math
 import numbers
+import os
 import re
 from collections import deque
 from collections.abc import Callable, Mapping, Sequence
@@ -34,6 +35,7 @@ from .exceptions import (
 )
 from .expressions import Expression, compile_expression
 from .operations import get_operation, operation_name
+from .reproducibility import MANIFEST_KIND
 from .results import SimulationResult
 from .rng import (
     RNG_SCHEME_VERSION,
@@ -250,6 +252,7 @@ class Model:
         self.report_settings = copy.deepcopy(dict(report_settings or {}))
         self._nodes: dict[str, _NodeSpec] = {}
         self._correlations: list[tuple[tuple[str, ...], Any]] = []
+        self._source_path: Any = None
 
     @property
     def node_names(self) -> tuple[str, ...]:
@@ -1168,6 +1171,7 @@ class Model:
         )
         cloned._nodes = copy.deepcopy(self._nodes)
         cloned._correlations = copy.deepcopy(self._correlations)
+        cloned._source_path = self._source_path
         return cloned
 
     def export_rng_info(
@@ -1216,27 +1220,69 @@ class Model:
             "nodes": nodes,
         }
 
-    def replay(self, source: SimulationResult | Mapping[str, Any]) -> SimulationResult:
-        """Replay a previous run or exported RNG description.
+    def replay(
+        self,
+        source: SimulationResult | Mapping[str, Any] | str | os.PathLike[str],
+        *,
+        verify: bool = True,
+        strict_environment: bool = False,
+    ) -> SimulationResult:
+        """Replay a previous run, exported RNG description or run manifest.
 
         Parameters
         ----------
-        source : SimulationResult or mapping
-            A previous result (uses its ``seed`` and ``nsim``) or an exported
-            RNG info mapping from :meth:`export_rng_info`.
+        source : SimulationResult, mapping or path
+            A previous result (uses its ``seed`` and ``nsim``), an exported
+            RNG info mapping from :meth:`export_rng_info`, or a versioned run
+            manifest (mapping, JSON path, stream or JSON text). Manifests are
+            verified against the model identity and recorded result checksums.
+        verify : bool, default True
+            Verify model identity, result checksums and manifest metadata for
+            versioned manifests. When false the run is re-executed without
+            checksum enforcement.
+        strict_environment : bool, default False
+            Treat Python/platform/package/lockfile differences as replay
+            mismatches for versioned manifests.
 
         Returns
         -------
         SimulationResult
-            Reproduced result using the same model seed and simulation size.
+            Reproduced result using the same model seed, sampling settings and
+            simulation size. Verified manifest replays carry a
+            ``replay_verification`` report.
 
         Raises
         ------
         InvalidParameterError
             If the source is missing a seed or uses an unsupported RNG scheme.
+        ReplayMismatchError
+            If manifest verification detects a model, result or strict
+            environment mismatch.
         TypeError
             If the source type is not supported.
         """
+        if isinstance(source, (str, os.PathLike)) or (
+            callable(getattr(source, "read", None)) and not isinstance(source, Mapping)
+        ):
+            from .reproducibility import replay_manifest
+
+            return replay_manifest(
+                source,
+                model=self,
+                verify=verify,
+                strict_environment=strict_environment,
+            )
+        if isinstance(source, Mapping) and (
+            "manifest_version" in source or source.get("kind") == MANIFEST_KIND
+        ):
+            from .reproducibility import replay_manifest
+
+            return replay_manifest(
+                source,
+                model=self,
+                verify=verify,
+                strict_environment=strict_environment,
+            )
         replay_sampling: Any = self.sampler
         if isinstance(source, SimulationResult):
             seed = source.seed
@@ -1278,9 +1324,27 @@ class Model:
                 replay_sampling = method
         else:
             raise TypeError(
-                "replay() expects a SimulationResult or an exported RNG mapping."
+                "replay() expects a SimulationResult, an exported RNG mapping, "
+                "or a run manifest path/mapping."
             )
         return self.run(seed=seed, nsim=nsim, sampling=replay_sampling)
+
+    def replay_from_manifest(
+        self,
+        manifest: Mapping[str, Any] | str | os.PathLike[str],
+        *,
+        verify: bool = True,
+        strict_environment: bool = False,
+    ) -> SimulationResult:
+        """Replay a versioned run manifest against this model."""
+        from .reproducibility import replay_manifest
+
+        return replay_manifest(
+            manifest,
+            model=self,
+            verify=verify,
+            strict_environment=strict_environment,
+        )
 
     def run(
         self,
@@ -1293,6 +1357,7 @@ class Model:
         sampling: Any = None,
         distribution_samples: Mapping[str, Any] | None = None,
         workers: int | None = None,
+        manifest_path: str | os.PathLike[str] | None = None,
     ) -> SimulationResult:
         """Validate and simulate the model in topological order.
 
@@ -1326,12 +1391,16 @@ class Model:
             parallelism with identical deterministic results and streams.
             When ``chunk_size`` is omitted and ``workers > 1``, chunks are
             auto-sized to spread work across workers.
+        manifest_path : path, optional
+            If supplied, write the run's JSON reproducibility manifest to this
+            explicit path after execution.
 
         Returns
         -------
         SimulationResult
             Container with values for every node, output values, metadata,
-            seed, simulation size, node metadata and run configuration.
+            seed, simulation size, node metadata, run configuration and
+            captured run provenance.
 
         Raises
         ------
@@ -1343,7 +1412,7 @@ class Model:
         SimulationCancelled
             If a progress callback returns ``False``.
         """
-        return SimulationRunner(
+        result = SimulationRunner(
             self,
             nsim=nsim,
             seed=seed,
@@ -1354,6 +1423,9 @@ class Model:
             distribution_samples=distribution_samples,
             workers=self.workers if workers is None else workers,
         ).run()
+        if manifest_path is not None:
+            result.write_manifest(manifest_path)
+        return result
 
     def sobol_indices(
         self,
@@ -1465,6 +1537,11 @@ class Model:
         from .schema import load_model
 
         return load_model(path)
+
+    @property
+    def source_path(self):
+        """Path this model was loaded from or saved to, when known."""
+        return self._source_path
 
     @property
     def format_version(self) -> int:

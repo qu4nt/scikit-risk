@@ -44,6 +44,7 @@ from .correlations import CorrelationGroupSampler
 from .correlations import correlation_diagnostics as build_correlation_diagnostics
 from .distributions import available_distributions, get_distribution
 from .exceptions import InvalidParameterError, SimulationCancelled
+from .reproducibility import _utc_now, build_run_provenance
 from .results import SimulationResult
 from .rng import (
     RNG_SCHEME_VERSION,
@@ -580,6 +581,7 @@ class SimulationRunner:
 
     def run(self) -> SimulationResult:
         """Validate and execute the simulation in chunks."""
+        started_at = _utc_now()
         if self.progress is not None and not callable(self.progress):
             raise TypeError("progress must be callable or None.")
 
@@ -882,7 +884,15 @@ class SimulationRunner:
                 correlation_diagnostics
             )
         node_metadata = self._node_metadata(self.model)
-        return SimulationResult(
+        completed_at = _utc_now()
+        provenance = build_run_provenance(
+            self.model,
+            run_config=run_config,
+            started_at=started_at,
+            completed_at=completed_at,
+            distribution_samples=explicit_samples,
+        )
+        result = SimulationResult(
             values,
             metadata=self.model.metadata,
             seed=effective_seed,
@@ -894,4 +904,9 @@ class SimulationRunner:
             correlation_diagnostics=correlation_diagnostics,
             sampling_method=sampling_method,
             sampling_config=sampling_config,
+            provenance=provenance,
         )
+        source_path = getattr(self.model, "_source_path", None)
+        if source_path is not None:
+            result._source_model_path = source_path
+        return result

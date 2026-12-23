@@ -151,6 +151,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   variations; expanded metadata validation for `author`, `created` and
   `updated` provenance fields; and round-trip, hash-stability and
   missing-operation tests for Python-defined and YAML models.
+- Versioned JSON run manifests and deterministic replay verification
+  (`skrisk.reproducibility`): provenance recorded on every `SimulationResult`
+  (canonical or runtime model hash and schema version, seed/`nsim`, sampler
+  and chunking/parallel settings, input hashes, environment snapshot with
+  Python/platform/package versions and `uv.lock` digest, redacted command line
+  and timestamps); per-node/output/overall `skrisk-result-v1` SHA-256 result
+  checksums; `result.run_manifest()`, `result.write_manifest()`,
+  `Model.run(manifest_path=...)`, scenario comparison manifests,
+  `replay_manifest()`/`Model.replay()`/`ReplayVerification` mismatch
+  diagnostics, `skrisk replay` CLI with strict-environment verification, and
+  reproducibility documentation for academic replication and consulting
+  audit trails.
 - Structured `Model` validation reports collecting all errors/warnings with
   node context, and an expanded public exception hierarchy (`CycleError`,
   `UnknownDistributionError`, `InvalidParameterError`, `SerializationError`).

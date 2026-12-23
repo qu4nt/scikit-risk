@@ -64,6 +64,10 @@ class SimulationResult:
         ``"halton"``).
     sampling_config : mapping of str to Any, optional
         JSON-friendly configuration of the sampling strategy.
+    provenance : mapping of str to Any, optional
+        Run provenance captured by the simulation engine: model identity and
+        hash, environment snapshot, input data hashes, command line and
+        timestamps.
 
     Attributes
     ----------
@@ -91,6 +95,11 @@ class SimulationResult:
         Canonical sampling strategy used for the run.
     sampling_config : dict
         Copy of the sampling configuration recorded for the run.
+    provenance : dict
+        Copy of the run provenance captured for the manifest.
+    replay_verification : ReplayVerification or None
+        Verification report attached when the result was produced by a
+        verified manifest replay.
     """
 
     def __init__(
@@ -107,6 +116,7 @@ class SimulationResult:
         correlation_diagnostics: dict[str, Any] | None = None,
         sampling_method: str | None = None,
         sampling_config: dict[str, Any] | None = None,
+        provenance: dict[str, Any] | None = None,
     ) -> None:
         self._values = dict(values)
         self._output_names = tuple(outputs or ())
@@ -124,6 +134,31 @@ class SimulationResult:
             config = self.run_config.get("sampling")
             sampling_config = config if isinstance(config, dict) else {}
         self.sampling_config = deepcopy(dict(sampling_config or {}))
+        self.provenance = deepcopy(dict(provenance or {}))
+        self.replay_verification = None
+
+    @property
+    def model_hash(self) -> str | None:
+        """Canonical model hash recorded in this result's provenance."""
+        model = self.provenance.get("model")
+        if isinstance(model, Mapping):
+            value = model.get("hash")
+            return str(value) if value is not None else None
+        return None
+
+    @property
+    def result_checksum(self) -> str:
+        """Overall deterministic checksum of this result's node values."""
+        from .reproducibility import result_checksum
+
+        return result_checksum(self)
+
+    @property
+    def result_checksums(self) -> dict[str, Any]:
+        """Structured checksums for all nodes and outputs of this result."""
+        from .reproducibility import result_checksum_details
+
+        return result_checksum_details(self)
 
     @property
     def values(self):
@@ -175,35 +210,44 @@ class SimulationResult:
         """Canonical sampling method recorded for the run."""
         return self.sampling_method
 
-    def run_manifest(self) -> dict[str, Any]:
+    def run_manifest(
+        self,
+        *,
+        base_directory: Any = None,
+    ) -> dict[str, Any]:
         """Return a JSON-friendly reproducibility manifest for this run.
 
-        The manifest records the seed, simulation size, RNG scheme version,
-        canonical sampling method/configuration, outputs, model metadata and
-        correlation diagnostics. It is suitable for serialization alongside
-        model/report artifacts.
+        The manifest records the seed, simulation size, RNG scheme/sampling,
+        chunking and worker settings, model hash and schema version, input
+        hashes, environment snapshot, command line and timestamps, plus
+        deterministic per-node/overall result checksums. It contains no
+        environment variables or secret-bearing command arguments.
         """
-        manifest: dict[str, Any] = {
-            "seed": _json_safe(self.seed),
-            "nsim": self.nsim,
-            "rng_scheme_version": self.rng_scheme_version,
-            "sampling_method": self.sampling_method,
-            "sampler": self.sampling_method,
-            "sampling": deepcopy(self.sampling_config),
-            "outputs": list(self._output_names),
-            "metadata": deepcopy(self.metadata),
-            "run_config": _json_safe(deepcopy(self.run_config)),
-        }
-        if self.correlation_diagnostics:
-            manifest["correlation_diagnostics"] = _json_safe(
-                deepcopy(self.correlation_diagnostics)
-            )
-        scenario = self.run_config.get("scenario") or self.metadata.get("scenario")
-        if scenario is not None:
-            manifest["scenario"] = _json_safe(deepcopy(scenario))
-        return manifest
+        from .reproducibility import build_run_manifest
+
+        return build_run_manifest(self, base_directory=base_directory)
 
     manifest = run_manifest
+    to_manifest = run_manifest
+
+    def manifest_json(self, *, indent: int | None = 2) -> str:
+        """Serialize this result's run manifest as strict JSON text."""
+        from .reproducibility import manifest_json
+
+        return manifest_json(self, indent=indent)
+
+    to_manifest_json = manifest_json
+
+    def write_manifest(
+        self,
+        path: Any,
+        *,
+        indent: int | None = 2,
+    ):
+        """Write the run manifest as JSON to ``path`` and return the path."""
+        from .reproducibility import write_run_manifest
+
+        return write_run_manifest(self, path, indent=indent)
 
     def summary(
         self,

@@ -37,6 +37,15 @@ from .analytics import (
 )
 from .distributions import Distribution, distribution_from_dict
 from .exceptions import InvalidParameterError, ModelValidationError
+from .reproducibility import (
+    MANIFEST_FORMAT_VERSION,
+    SCENARIO_MANIFEST_KIND,
+    manifest_json,
+    model_provenance,
+    sanitize_manifest_data,
+    scenario_result_checksum,
+    write_run_manifest,
+)
 from .rng import validate_seed
 from .sampling import Sampler, normalize_sampler
 
@@ -691,10 +700,13 @@ class ScenarioRun(Mapping[str, Any]):
     def run_config(self) -> Any:
         return getattr(self.result, "run_config", {})
 
-    def run_manifest(self) -> dict[str, Any]:
-        return self.result.run_manifest()
+    def run_manifest(self, *, base_directory: Any = None) -> dict[str, Any]:
+        return self.result.run_manifest(base_directory=base_directory)
 
     manifest = run_manifest
+
+    def write_manifest(self, path: Any, *, indent: int | None = 2):
+        return self.result.write_manifest(path, indent=indent)
 
     def __getitem__(self, key: str) -> Any:
         return self.result[key]
@@ -858,6 +870,7 @@ class ScenarioComparison(Mapping[str, ScenarioRun]):
         config: Mapping[str, Any] | None = None,
         warnings: Sequence[str] = (),
         model_metadata: Mapping[str, Any] | None = None,
+        model_provenance: Mapping[str, Any] | None = None,
     ) -> None:
         self._runs = dict(runs)
         self._scenario_names = tuple(self._runs)
@@ -865,6 +878,7 @@ class ScenarioComparison(Mapping[str, ScenarioRun]):
         self.config = copy.deepcopy(dict(config or {}))
         self.warnings = tuple(str(item) for item in warnings)
         self.metadata = copy.deepcopy(dict(model_metadata or {}))
+        self.model_provenance = copy.deepcopy(dict(model_provenance or {}))
 
     @property
     def scenario_names(self) -> tuple[str, ...]:
@@ -1757,25 +1771,97 @@ class ScenarioComparison(Mapping[str, ScenarioRun]):
 
     table = dataframe
 
-    def to_manifest(self) -> dict[str, Any]:
+    def to_manifest(self, *, base_directory: Any = None) -> dict[str, Any]:
         """Return a JSON-friendly manifest of all scenarios and their runs."""
-        return {
+        runs = {
+            name: self._runs[name].run_manifest(base_directory=base_directory)
+            for name in self._scenario_names
+        }
+        checksums = scenario_result_checksum(runs)
+        manifest: dict[str, Any] = {
+            "manifest_version": MANIFEST_FORMAT_VERSION,
+            "kind": SCENARIO_MANIFEST_KIND,
             "scenario_names": list(self._scenario_names),
             "scenarios": [
-                self._runs[name].scenario.to_dict() for name in self._scenario_names
+                sanitize_manifest_data(self._runs[name].scenario.to_dict())
+                for name in self._scenario_names
             ],
             "weights": _json_safe(self.weights),
             "normalized_weights": _json_safe(self.normalized_weights),
             "outputs": list(self._output_names),
-            "config": _json_safe(self.config),
-            "metadata": _json_safe(self.metadata),
-            "warnings": list(self.warnings),
-            "runs": {
-                name: self._runs[name].run_manifest() for name in self._scenario_names
-            },
+            "config": sanitize_manifest_data(_json_safe(self.config)),
+            "metadata": sanitize_manifest_data(_json_safe(self.metadata)),
+            "warnings": sanitize_manifest_data(list(self.warnings)),
+            "runs": runs,
+            "result": {"checksums": checksums},
+            "result_checksum": checksums["overall"],
         }
+        if self.model_provenance:
+            manifest["model"] = copy.deepcopy(self.model_provenance)
+            manifest["model_hash"] = self.model_provenance.get("hash")
+            manifest["model_format_version"] = self.model_provenance.get(
+                "format_version"
+            )
+            manifest["schema_version"] = self.model_provenance.get("schema_version")
+        if runs:
+            first = next(iter(runs.values()))
+            if "environment" in first:
+                manifest["environment"] = copy.deepcopy(first["environment"])
+            starts = [
+                run["timestamps"]["started_at"]
+                for run in runs.values()
+                if isinstance(run.get("timestamps"), Mapping)
+                and run["timestamps"].get("started_at")
+            ]
+            ends = [
+                run["timestamps"]["completed_at"]
+                for run in runs.values()
+                if isinstance(run.get("timestamps"), Mapping)
+                and run["timestamps"].get("completed_at")
+            ]
+            created = [
+                run.get("created_at") for run in runs.values() if run.get("created_at")
+            ]
+            durations = [
+                run["timestamps"].get("duration_seconds")
+                for run in runs.values()
+                if isinstance(run.get("timestamps"), Mapping)
+                and run["timestamps"].get("duration_seconds") is not None
+            ]
+            manifest["timestamps"] = {
+                "started_at": min(starts) if starts else None,
+                "completed_at": max(ends) if ends else None,
+                "duration_seconds": sum(durations) if durations else None,
+                "manifest_created_at": max(created) if created else None,
+            }
+        return manifest
 
     manifest = to_manifest
+
+    def manifest_json(
+        self, *, indent: int | None = 2, base_directory: Any = None
+    ) -> str:
+        """Serialize the scenario manifest as strict JSON text."""
+        return manifest_json(
+            self.to_manifest(base_directory=base_directory),
+            indent=indent,
+        )
+
+    to_manifest_json = manifest_json
+
+    def write_manifest(
+        self,
+        path: Any,
+        *,
+        indent: int | None = 2,
+        base_directory: Any = None,
+    ):
+        """Write the scenario comparison manifest as JSON to ``path``."""
+        return write_run_manifest(
+            self.to_manifest(base_directory=base_directory),
+            path,
+            indent=indent,
+        )
 
     def to_dict(self, *, orient: str | None = None) -> dict[str, Any]:
         """Serialize scenario comparison data to a JSON-friendly dictionary."""
@@ -2002,6 +2088,7 @@ def run_scenarios(
         config=config,
         warnings=warnings,
         model_metadata=model.metadata,
+        model_provenance=model_provenance(model),
     )
 
 

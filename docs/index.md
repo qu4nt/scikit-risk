@@ -14,10 +14,12 @@ consulting workflows.
 
 - [API Reference](api.md) — Python API rendered from source docstrings.
 - [Examples gallery](examples.md) — runnable reference models, including the
-  textbook **Investing for Retirement** example (§16.6) and
-  **Selling Condos at Blackstone Development** (§16.9), with their
-  [retirement](guides/retirement-planning.md) and
-  [condo](guides/selling-condos.md) guides.
+  textbook **Investing for Retirement** example (§16.6),
+  **Selling Condos at Blackstone Development** (§16.9) and
+  **March Madness** (Example 16.11 / §16.5.2), with their
+  [retirement](guides/retirement-planning.md),
+  [condo](guides/selling-condos.md) and
+  [March Madness](guides/march-madness.md) guides.
 - [Guides: row-wise operations and ragged values](guides/rowwise-operations.md)
   — when and how to use per-observation callables and deterministic row RNGs.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
@@ -91,10 +93,10 @@ compatibility shim; new models and examples use the declarative `Model` API.
 See the runnable reference examples in the [examples gallery](examples.md),
 including
 [Miller bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py),
-[camera warranty](https://github.com/qu4nt/scikit-risk/blob/main/examples/camera_warranty.py)
+[camera warranty](https://github.com/qu4nt/scikit-risk/blob/main/examples/camera_warranty.py),
+[Investing for Retirement](https://github.com/qu4nt/scikit-risk/blob/main/examples/retirement_planning.py),
+[Selling Condos at Blackstone Development](https://github.com/qu4nt/scikit-risk/blob/main/examples/selling_condos.py)
 and
-[Investing for Retirement](https://github.com/qu4nt/scikit-risk/blob/main/examples/retirement_planning.py)
-and
-[Selling Condos at Blackstone Development](https://github.com/qu4nt/scikit-risk/blob/main/examples/selling_condos.py).
+[March Madness](https://github.com/qu4nt/scikit-risk/blob/main/examples/march_madness.py).
 The v2 distributions, risk analytics, CLI and reporting workflows are being
 implemented through the [roadmap](https://github.com/qu4nt/scikit-risk/blob/main/.github/plan/README.md).

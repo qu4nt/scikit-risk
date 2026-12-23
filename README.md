@@ -83,12 +83,17 @@ See runnable reference examples in [`examples/`](examples/):
   at Blackstone Development textbook example (4th ed., §16.9) with Poisson
   monthly demand, all-or-nothing bonuses, NPV/deterministic comparison, risk
   metrics and an optional summary plot.
+- [`examples/march_madness.py`](examples/march_madness.py) — March Madness
+  textbook example (4th ed., Example 16.11 / §16.5.2) with the 64-team 2009
+  NCAA bracket, Normal game point spreads, deterministic seeds, and champion,
+  finalist and semifinalist tallies plus an optional summary plot.
 - [`examples/model_quickstart.py`](examples/model_quickstart.py) — minimal
   model quickstart.
 
 See the [examples gallery](https://qu4nt.github.io/scikit-risk/examples/),
-the [Investing for Retirement guide](https://qu4nt.github.io/scikit-risk/guides/retirement-planning/)
-and the [Selling Condos guide](https://qu4nt.github.io/scikit-risk/guides/selling-condos/)
+the [Investing for Retirement guide](https://qu4nt.github.io/scikit-risk/guides/retirement-planning/),
+the [Selling Condos guide](https://qu4nt.github.io/scikit-risk/guides/selling-condos/)
+and the [March Madness guide](https://qu4nt.github.io/scikit-risk/guides/march-madness/)
 for model assumptions, formulas, citations and expected results.
 
 Render all examples into a self-contained HTML validation report (with stdout,
@@ -127,6 +132,7 @@ uv run python scripts/render_examples.py
    uv run python examples/camera_warranty.py
    uv run python examples/retirement_planning.py
    uv run python examples/selling_condos.py
+   uv run python examples/march_madness.py
    ```
 
    For examples that use optional plotting/reporting features:
@@ -137,6 +143,7 @@ uv run python scripts/render_examples.py
    uv run python examples/camera_warranty.py --output-dir out/camera
    uv run python examples/retirement_planning.py --output-dir out/retirement
    uv run python examples/selling_condos.py --output-dir out/condos
+   uv run python examples/march_madness.py --output-dir out/march-madness
    ```
 
    Standard workflow commands:

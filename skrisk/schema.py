@@ -15,6 +15,7 @@ validation errors rather than partial models.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import numbers
@@ -29,7 +30,12 @@ import yaml
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
-from .distributions import Distribution, available_distributions, get_distribution
+from .distributions import (
+    Distribution,
+    available_distributions,
+    distribution_from_dict,
+    get_distribution,
+)
 from .exceptions import (
     InvalidParameterError,
     ModelSchemaError,
@@ -50,13 +56,18 @@ __all__ = [
     "MIGRATIONS",
     "MIGRATION_REGISTRY",
     "MODEL_FORMAT_VERSION",
+    "MODEL_HASH_ALGORITHM",
     "SCHEMA_PATH",
+    "canonical_model_dict",
+    "canonical_model_hash",
+    "canonical_model_json",
     "dump_model",
     "dumps_model",
     "load_model",
     "loads_model",
     "migrate_model_data",
     "model_from_dict",
+    "model_hash",
     "model_schema",
     "model_schema_json",
     "model_to_dict",
@@ -69,6 +80,7 @@ __all__ = [
 
 MODEL_FORMAT_VERSION = 1
 FORMAT_VERSION = MODEL_FORMAT_VERSION
+MODEL_HASH_ALGORITHM = "sha256"
 SCHEMA_PATH = Path(__file__).resolve().parent / "schemas" / "model-v1.schema.json"
 
 _NODE_SECTIONS = ("inputs", "distributions", "formulas", "operations", "outputs")
@@ -303,6 +315,7 @@ def _schema_v1() -> dict[str, Any]:
                 "properties": {
                     "name": {"type": "string"},
                     "title": {"type": "string"},
+                    "author": {"type": "string"},
                     "authors": {"$ref": "#/$defs/text_or_list"},
                     "organization": {"type": "string"},
                     "description": {"type": "string"},
@@ -319,6 +332,8 @@ def _schema_v1() -> dict[str, Any]:
                             },
                         ]
                     },
+                    "created": {"type": "string"},
+                    "updated": {"type": "string"},
                     "created_at": {"type": "string"},
                     "updated_at": {"type": "string"},
                     "tags": {
@@ -1568,6 +1583,37 @@ def _scenario_to_data(name: str, scenario: Any) -> dict[str, Any]:
         data.pop("metadata", None)
     if not data.get("overrides"):
         data.pop("overrides", None)
+    raw_distributions = data.get("distributions")
+    if isinstance(raw_distributions, Mapping):
+        normalized_distributions: dict[str, Any] = {}
+        for node, override in raw_distributions.items():
+            if isinstance(override, Mapping):
+                if "type" in override and set(override) != {"distribution"}:
+                    try:
+                        spec = distribution_from_dict(override).to_dict()
+                    except (InvalidParameterError, TypeError, ValueError) as exc:
+                        raise SerializationError(
+                            f"Scenario {name!r} distribution override for node "
+                            f"{node!r} is invalid: {exc}"
+                        ) from exc
+                    normalized_distributions[node] = {"distribution": spec}
+                    continue
+                if set(override) == {"distribution"} and isinstance(
+                    override.get("distribution"), Mapping
+                ):
+                    try:
+                        spec = distribution_from_dict(
+                            override["distribution"]
+                        ).to_dict()
+                    except (InvalidParameterError, TypeError, ValueError) as exc:
+                        raise SerializationError(
+                            f"Scenario {name!r} distribution override for node "
+                            f"{node!r} is invalid: {exc}"
+                        ) from exc
+                    normalized_distributions[node] = {"distribution": spec}
+                    continue
+            normalized_distributions[node] = override
+        data["distributions"] = normalized_distributions
     return _json_compatible(data, context=f"scenarios.{name}")
 
 
@@ -1647,10 +1693,25 @@ def model_to_dict(model: Model) -> dict[str, Any]:
 
     declared_scenarios = getattr(model, "declared_scenarios", {}) or {}
     if declared_scenarios:
-        data["scenarios"] = {
-            str(name): _scenario_to_data(str(name), scenario)
-            for name, scenario in declared_scenarios.items()
-        }
+        serialized_scenarios: dict[str, Any] = {}
+        for name, scenario in declared_scenarios.items():
+            scenario_name = str(name)
+            try:
+                resolved_scenario = _coerce_scenario(
+                    model,
+                    scenario,
+                    default_name=scenario_name,
+                )
+                _apply_scenario_to_model(model, resolved_scenario)
+            except (InvalidParameterError, ModelValidationError) as exc:
+                raise SerializationError(
+                    f"Scenario {scenario_name!r} cannot be serialized: {exc}"
+                ) from exc
+            serialized_scenarios[scenario_name] = _scenario_to_data(
+                scenario_name,
+                resolved_scenario,
+            )
+        data["scenarios"] = serialized_scenarios
     report_settings = getattr(model, "report_settings", {}) or {}
     if report_settings:
         data["report"] = _json_compatible(
@@ -1683,6 +1744,130 @@ def model_from_dict(data: Mapping[str, Any]) -> Model:
             report=report,
         )
     return model
+
+
+def _canonicalize_value(value: Any, *, path: str = "$") -> Any:
+    if value is None or isinstance(value, bool) or isinstance(value, str):
+        return value
+    if isinstance(value, numbers.Integral) and not isinstance(value, bool):
+        return int(value)
+    if isinstance(value, numbers.Real) and not isinstance(value, bool):
+        number = float(value)
+        if not math.isfinite(number):
+            raise SerializationError(
+                f"{path}: canonical model data must contain finite numbers."
+            )
+        if number == 0.0:
+            return 0
+        if number.is_integer() and abs(number) <= 2**53:
+            return int(number)
+        return number
+    if isinstance(value, Mapping):
+        for key in value:
+            if not isinstance(key, str):
+                raise SerializationError(
+                    f"{path}: canonical model mappings must have string keys."
+                )
+        return {
+            key: _canonicalize_value(value[key], path=f"{path}.{key}")
+            for key in sorted(value)
+        }
+    if isinstance(value, (list, tuple)):
+        return [
+            _canonicalize_value(item, path=f"{path}[{index}]")
+            for index, item in enumerate(value)
+        ]
+    raise SerializationError(
+        f"{path}: value of type {type(value).__name__} cannot be hashed "
+        "as canonical model data."
+    )
+
+
+def _canonical_correlation_group(group: Mapping[str, Any]) -> dict[str, Any]:
+    nodes = list(group.get("nodes") or [])
+    matrix = group.get("matrix") or []
+    order = sorted(range(len(nodes)), key=lambda index: str(nodes[index]))
+    sorted_nodes = [str(nodes[index]) for index in order]
+    try:
+        canonical_matrix = [[matrix[row][column] for column in order] for row in order]
+    except (IndexError, TypeError):
+        canonical_matrix = matrix
+    result = {
+        key: value for key, value in group.items() if key not in {"nodes", "matrix"}
+    }
+    result["nodes"] = sorted_nodes
+    result["matrix"] = canonical_matrix
+    return result
+
+
+def canonical_model_dict(model: Model) -> dict[str, Any]:
+    """Return the canonical, order-independent mapping for a model.
+
+    The canonical mapping is derived from the versioned portable
+    representation and recursively sorts mapping keys, normalizes numeric
+    representations, sorts independent correlation-group blocks, and
+    canonicalizes correlation node ordering (with matching matrix row/column
+    permutation). It is the input to :func:`canonical_model_json` and
+    :func:`model_hash`.
+    """
+    data = model_to_dict(model)
+    if isinstance(data.get("correlations"), list):
+        groups = [_canonical_correlation_group(group) for group in data["correlations"]]
+        groups.sort(
+            key=lambda group: json.dumps(
+                _canonicalize_value(group),
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            )
+        )
+        data["correlations"] = groups
+    return _canonicalize_value(data)
+
+
+def canonical_model_json(model: Model, *, ensure_ascii: bool = False) -> str:
+    """Return canonical compact JSON text for a model."""
+    canonical = canonical_model_dict(model)
+    return json.dumps(
+        canonical,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=ensure_ascii,
+        allow_nan=False,
+    )
+
+
+def model_hash(model: Model, *, algorithm: str = MODEL_HASH_ALGORITHM) -> str:
+    """Return the canonical hexadecimal hash of a model.
+
+    Parameters
+    ----------
+    model : Model
+        Model to hash using its complete versioned portable representation,
+        including schema version, inputs, distributions, formulas,
+        operations, outputs, correlations, scenarios, settings and metadata.
+    algorithm : str, default "sha256"
+        Any hashlib-supported algorithm name.
+
+    Returns
+    -------
+    str
+        Lowercase hexadecimal digest.
+    """
+    if not isinstance(algorithm, str) or not algorithm.strip():
+        raise SerializationError("Hash algorithm must be a non-empty string.")
+    name = algorithm.strip().lower()
+    try:
+        digest = hashlib.new(name)
+    except ValueError as exc:
+        raise SerializationError(
+            f"Unsupported model hash algorithm {algorithm!r}."
+        ) from exc
+    digest.update(canonical_model_json(model).encode("utf-8"))
+    return digest.hexdigest()
+
+
+canonical_model_hash = model_hash
 
 
 def dumps_model(model: Model) -> str:

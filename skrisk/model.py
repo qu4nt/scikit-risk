@@ -1465,3 +1465,38 @@ class Model:
         from .schema import load_model
 
         return load_model(path)
+
+    @property
+    def format_version(self) -> int:
+        """Portable model format version represented by this model."""
+        from .schema import MODEL_FORMAT_VERSION
+
+        return MODEL_FORMAT_VERSION
+
+    @property
+    def schema_version(self) -> int:
+        """Alias for :attr:`format_version`."""
+        return self.format_version
+
+    def canonical_dict(self) -> dict[str, Any]:
+        """Return the canonical order-independent mapping for this model."""
+        from .schema import canonical_model_dict
+
+        return canonical_model_dict(self)
+
+    def canonical_json(self) -> str:
+        """Return compact canonical JSON text for this model."""
+        from .schema import canonical_model_json
+
+        return canonical_model_json(self)
+
+    def canonical_hash(self, *, algorithm: str = "sha256") -> str:
+        """Return this model's canonical hexadecimal hash."""
+        from .schema import model_hash
+
+        return model_hash(self, algorithm=algorithm)
+
+    @property
+    def model_hash(self) -> str:
+        """Canonical SHA-256 hash of this model's portable representation."""
+        return self.canonical_hash()

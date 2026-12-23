@@ -25,6 +25,7 @@ def test_render_examples_generates_self_contained_html_validation_report(tmp_pat
             "camera_warranty.py",
             "miller_rowwise.py",
             "retirement_planning.py",
+            "selling_condos.py",
         ],
         cwd=cwd,
         env=environment,
@@ -42,18 +43,21 @@ def test_render_examples_generates_self_contained_html_validation_report(tmp_pat
     assert "camera_warranty.py" in content
     assert "miller_rowwise.py" in content
     assert "retirement_planning.py" in content
-    assert "3/3 examples passed" in content
+    assert "selling_condos.py" in content
+    assert "4/4 examples passed" in content
     assert "PASS" in content
     assert "FAIL" not in content
-    assert content.count("data:image/png;base64,") == 3
+    assert content.count("data:image/png;base64,") == 4
     assert "camera_warranty_summary.png" in content
     assert "miller_profit_histogram.png" in content
     assert "retirement_final_cash_histogram.png" in content
+    assert "selling_condos_summary.png" in content
     assert (output_dir / "camera_warranty" / "camera_warranty_summary.png").is_file()
     assert (output_dir / "miller_rowwise" / "miller_profit_histogram.png").is_file()
     assert (
         output_dir / "retirement_planning" / "retirement_final_cash_histogram.png"
     ).is_file()
+    assert (output_dir / "selling_condos" / "selling_condos_summary.png").is_file()
 
 
 def test_render_examples_reports_failures_and_preserves_stderr(tmp_path):

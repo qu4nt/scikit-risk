@@ -1,0 +1,17 @@
+meta:
+  name: scikit-risk
+
+color:
+  palette:
+    primary: "#1f4e79"
+    secondary: "#6d904f"
+    muted: "#6c757d"
+  primary: "#1f4e79"
+  secondary: "#6d904f"
+
+typography:
+  base:
+    size: 11pt
+    line-height: 1.45
+  headings:
+    color: "#1f4e79"

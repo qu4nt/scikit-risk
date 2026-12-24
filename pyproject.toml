@@ -87,7 +87,11 @@ docs = [
 include = ["skrisk*"]
 
 [tool.setuptools.package-data]
-skrisk = ["schemas/*.json", "py.typed"]
+skrisk = [
+    "schemas/*.json",
+    "py.typed",
+    "templates/quarto/report/*",
+]
 
 [tool.ruff]
 target-version = "py311"

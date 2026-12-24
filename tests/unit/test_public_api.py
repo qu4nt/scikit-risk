@@ -35,6 +35,7 @@ PUBLIC_MODULES = (
     "fit",
     "model",
     "operations",
+    "reporting",
     "reproducibility",
     "results",
     "risk",

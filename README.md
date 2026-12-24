@@ -145,6 +145,7 @@ uv run skrisk list-distributions --json
 uv run skrisk sensitivity model.yaml --method sobol --nsim 256 --output out/sobol
 uv run skrisk fit historical.csv --column value --output out/fit
 uv run skrisk scenarios model.yaml --output out/scenarios
+uv run skrisk export examples/models/miller.yaml --output dist/miller-reproducibility.zip
 uv run skrisk schema --output build/model-v1.schema.json
 uv run skrisk replay out/model/manifest.json
 ```
@@ -157,6 +158,9 @@ CSV/Parquet results, see the
 For versioned report data bundles, consulting-grade sections/branding and
 headless Quarto rendering to HTML, PDF (Typst by default, LaTeX optional) and
 DOCX, see the [reporting guide](https://qu4nt.github.io/scikit-risk/guides/reporting/).
+For deterministic manifests, replay verification and one-command academic
+reproducibility packages (`skrisk export`), see the
+[reproducibility guide](https://qu4nt.github.io/scikit-risk/guides/reproducibility/).
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:

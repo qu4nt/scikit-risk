@@ -17,12 +17,13 @@ uv run skrisk sensitivity model.yaml --output results/sensitivity
 uv run skrisk fit historical.csv --column value --output results/fit
 uv run skrisk scenarios model.yaml --output results/scenarios
 uv run skrisk report examples/models/miller.yaml --output results/report --format html,pdf,docx
+uv run skrisk export examples/models/miller.yaml --output dist/miller-reproducibility.zip --seed 42 --nsim 2000
 uv run skrisk replay results/run/manifest.json
 ```
 
-The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`) reuse the
-Python API implementations through `skrisk.services` and support the same
-consistent flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
+The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`, `export`)
+reuse the Python API implementations through `skrisk.services` and support the
+same consistent flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
 
 Every command supports `--json` where meaningful for scripts, CI and
 consulting pipelines. JSON mode writes strict JSON to stdout and suppresses
@@ -334,6 +335,53 @@ contains `status`, `model`/`bundle` input, `layout`, `branding`,
 `bibliography_path`, `figures`, optional `project_dir`, `quarto_version`,
 `command` and `commands`.
 
+### `skrisk export`
+
+Create a self-contained academic reproducibility package archive (`.zip`,
+`.tar` or `.tar.gz`) from a model in one command:
+
+```bash
+uv run skrisk export examples/models/miller.yaml \
+  --output dist/miller-reproducibility.zip \
+  --seed 42 --nsim 2000 --format html,pdf --json
+
+# Fast archive without Quarto, TAR.GZ container, explicit overwrite guard
+uv run skrisk export examples/models/miller.yaml \
+  --output dist/miller-reproducibility.tar.gz --no-report --archive-format tar.gz
+# Existing archives require --overwrite to be replaced.
+```
+
+Options: `MODEL` or `--model PATH`; required `--output/-o PATH` (archive path
+or existing directory receiving `<model-slug>-reproducibility.<ext>`);
+`--format`/`--formats` accepting report formats (`html`, `pdf`, `docx`,
+`all`) and/or an archive token (`zip`, `tar`, `tar.gz`); `--archive-format`/
+`--bundle-format`; `--report-formats`; `--seed`, `--nsim`, `--sampler`/
+`--sampling`, `--chunk-size`, `--workers`; `--report/--no-report`;
+`--sensitivity/--no-sensitivity`; `--figures/--no-figures`;
+`--samples/--no-samples`; `--input-files/--no-input-files`;
+`--max-input-file-bytes`; repeatable `--input-file PATH`; `--lockfile PATH`;
+`--template`/`--template-dir`; `--brand`/`--brand-file`; `--pdf-engine`;
+`--quarto`; `--timeout`; `--audience`; `--sections`; `--outputs`;
+`--stoplight-thresholds`; `--stoplight-tail`;
+`--overwrite/--no-overwrite` (default off); and `--json`.
+
+The archive contains `README.md` with exact `uv`/`skrisk` replay,
+simulation, report and re-export commands plus expected outputs/checksums;
+`package-manifest.json`; `checksums.sha256`; `model/model.yaml`;
+`manifest/run-manifest.json`; `environment/environment.json`,
+`environment/requirements.txt`, `environment/uv-export.txt` and matching
+`uv.lock` copies; `data/input-data.json` and permitted `data/files/`;
+`results/{summary.csv,risk_metrics.csv,samples.csv,metadata.json,results.json}`;
+`report/report.{html,pdf,docx}`, `report/report.json`,
+`report/manifest.json`, `report/references.bib`, `report/figures/` and
+`report/quarto-source/`; and `CITATION.cff`, `CITATION.bib`, `citations.json`.
+All member paths are validated against traversal/absolute/duplicate/symlink
+attacks, secret-looking and oversized input copies are skipped with warnings
+(hash provenance retained), and archive timestamps/metadata are deterministic
+from the run manifest. `--json` output includes `status`, `model`, `archive`,
+`archive_path`, `archive_format`, `output_dir`, `files`, `checksums`,
+`package_manifest` and `warnings`.
+
 ### `skrisk schema`
 
 Print or write the generated model format JSON Schema (same behavior as the
@@ -419,7 +467,11 @@ uv run skrisk report models/pricing.yaml --output results/pricing-report \
   --format html,pdf,docx --seed 42 --nsim 10000 \
   --audience consulting --stoplight-thresholds 0,500
 
-# 6. Archive and verify the deterministic run manifest before delivery
+# 6. Export a self-contained reproducibility package (report + provenance + citations)
+uv run skrisk export models/pricing.yaml --output dist/pricing-reproducibility.zip \
+  --seed 42 --nsim 10000 --format html,pdf --overwrite
+
+# 7. Archive and verify the deterministic run manifest before delivery
 uv run skrisk replay results/pricing/manifest.json --strict-environment --json \
   > results/pricing/replay-verification.json
 ```

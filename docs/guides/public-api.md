@@ -31,7 +31,7 @@ The top-level package is organized into these functional groups:
 | Operations and expressions | `OperationSpec`, `OPERATION_REGISTRY`, `available_operations`, `get_operation`, `operation_name`, `operation`, `register_operation`, `operation_to_dict`, `operation_from_dict`, `npv`, `irr`, `Expression`, `compile_expression`, `parse_expression`, `validate_expression`, `evaluate_expression`, `expression_from_dict` |
 | Correlations | `CorrelationGroupSampler`, `validate_correlation_matrix`, `latent_correlation_from_spearman`, `spearman_correlation_matrix`, `correlation_diagnostics` |
 | Model files and hashing | `load_model`, `loads_model`, `dump_model`, `dumps_model`, `model_from_dict`, `model_to_dict`, `validate_model_file`, `validate_model_dict`, `validate_model_data`, `model_schema`, `model_schema_json`, `MODEL_FORMAT_VERSION`, `FORMAT_VERSION`, `MODEL_HASH_ALGORITHM`, `SCHEMA_PATH`, `MIGRATIONS`, `MIGRATION_REGISTRY`, `register_migration`, `unregister_migration`, `migrate_model_data`, `canonical_model_dict`, `canonical_model_json`, `canonical_model_hash`, `model_hash` |
-| Reproducibility and replay | `ReplayVerification`, `ReplayMismatchError`, `replay_manifest`, `verify_replay`, `verify_result_against_manifest`, `build_run_manifest`, `write_run_manifest`, `load_run_manifest`, `manifest_json`, `environment_snapshot`, `model_provenance`, `result_checksum`, `result_checksum_details`, `node_checksums`, `sanitize_command`, `sanitize_manifest_data`, `scenario_result_checksum`, `MANIFEST_FORMAT_VERSION`, `MANIFEST_KIND`, `SCENARIO_MANIFEST_KIND`, `RESULT_CHECKSUM_FORMAT`, `RESULT_CHECKSUM_ALGORITHM`, `ENVIRONMENT_SNAPSHOT_FORMAT` |
+| Reproducibility and replay | `ReplayVerification`, `ReplayMismatchError`, `replay_manifest`, `verify_replay`, `verify_result_against_manifest`, `build_run_manifest`, `write_run_manifest`, `load_run_manifest`, `manifest_json`, `environment_snapshot`, `model_provenance`, `result_checksum`, `result_checksum_details`, `node_checksums`, `sanitize_command`, `sanitize_manifest_data`, `scenario_result_checksum`, `ReproducibilityPackageArtifacts`, `export_reproducibility_package`, `build_reproducibility_package`, `verify_reproducibility_package`, `extract_reproducibility_package`, `REPRODUCIBILITY_PACKAGE_KIND`, `REPRODUCIBILITY_PACKAGE_VERSION`, `REPRODUCIBILITY_PACKAGE_FORMATS`, `MANIFEST_FORMAT_VERSION`, `MANIFEST_KIND`, `SCENARIO_MANIFEST_KIND`, `RESULT_CHECKSUM_FORMAT`, `RESULT_CHECKSUM_ALGORITHM`, `ENVIRONMENT_SNAPSHOT_FORMAT` |
 | Scenarios and sweeps | `Scenario`, `ScenarioRun`, `ScenarioComparison`, `ScenarioStudy`, `ScenarioSweepResult`, `run_scenarios`, `compare_scenarios`, `run_scenario_sweep`, `scenario_sweep` |
 | Summary and risk analytics | `SummaryResult`, `NodeSummary`, `ConvergenceDiagnostics`, `QuantileUncertainty`, `DEFAULT_PERCENTILES`, `summarize_result`, `RiskMetricsResult`, `NodeRiskMetrics`, `StoplightResult`, `StoplightBand`, `risk_metrics`, `stoplight_table`, `value_at_risk`, `conditional_value_at_risk`, `expected_shortfall`, `probability_of_profit`, `probability_of_target`, `empirical_cdf`, `empirical_percentile`, `exceedance_probability` |
 | Sensitivity and global Sobol | `SensitivityResult`, `FactorSensitivity`, `TornadoResult`, `TornadoRow`, `sensitivity_analysis`, `tornado_data`, `SobolResult`, `SobolIndex`, `SobolConvergence`, `sobol_indices`, `sobol_sensitivity`, `global_sensitivity`, `sobol` |
@@ -58,8 +58,8 @@ these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`,
 `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration
 re-exports) remain available as stable aliases. CLI usage is available through
 `python -m skrisk` / the `skrisk` console script (`init`, `validate`, `run`,
-`list-distributions`, `sensitivity`, `fit`, `scenarios`, `schema` and `replay`
-commands); see the [CLI guide](cli.md).
+`list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`,
+`schema` and `replay` commands); see the [CLI guide](cli.md).
 
 ### Convenience helpers
 
@@ -71,7 +71,9 @@ workflow so common tasks need one import:
   `validate_model_dict`, `model_schema`, `model_schema_json`;
 - identity and provenance: `model_hash`, `canonical_model_hash`,
   `canonical_model_dict`, `canonical_model_json`, `replay_manifest`,
-  `write_run_manifest`, `load_run_manifest`, `environment_snapshot`;
+  `write_run_manifest`, `load_run_manifest`, `environment_snapshot`,
+  `export_reproducibility_package`, `build_reproducibility_package`,
+  `verify_reproducibility_package`, `extract_reproducibility_package`;
 - data and exports: `load_data`, `load_csv`, `load_excel`, `hash_dataframe`,
   `export_results`, `export_csv`, `export_parquet`, `samples_dataframe`,
   `summary_dataframe`, `risk_metrics_dataframe`, `metadata_payload`;

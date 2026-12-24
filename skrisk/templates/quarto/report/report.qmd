@@ -4,9 +4,6 @@ subtitle: "%%SKRISK_SUBTITLE%%"
 author:
 %%SKRISK_AUTHORS_YAML%%
 date: "%%SKRISK_DATE%%"
-format:
-  html:
-    embed-resources: true
 ---
 
 {{< include _sections/overview.qmd >}}
@@ -26,3 +23,5 @@ format:
 {{< include _sections/figures.qmd >}}
 
 {{< include _sections/provenance.qmd >}}
+
+{{< include _sections/bibliography.qmd >}}

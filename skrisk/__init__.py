@@ -166,9 +166,11 @@ from .operations import (
     register_operation,
 )
 from .reporting import (
+    MIN_QUARTO_VERSION,
     REPORT_BUNDLE_FILENAME,
     REPORT_BUNDLE_KIND,
     REPORT_BUNDLE_VERSION,
+    SUPPORTED_REPORT_FORMATS,
     ReportArtifacts,
     ReportBundle,
     build_report_bundle,
@@ -356,6 +358,7 @@ __all__ = [
     "MANIFEST_KIND",
     "MIGRATIONS",
     "MIGRATION_REGISTRY",
+    "MIN_QUARTO_VERSION",
     "MODEL_FORMAT_VERSION",
     "MODEL_HASH_ALGORITHM",
     "Model",
@@ -389,6 +392,7 @@ __all__ = [
     "SAMPLING_METHODS",
     "SCENARIO_MANIFEST_KIND",
     "SCHEMA_PATH",
+    "SUPPORTED_REPORT_FORMATS",
     "Sampler",
     "Scenario",
     "ScenarioComparison",

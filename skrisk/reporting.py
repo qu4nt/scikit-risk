@@ -27,6 +27,7 @@ import subprocess
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as distribution_version
 from importlib.resources import files as resource_files
@@ -34,15 +35,18 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import yaml
 
 from .distributions import Distribution
 from .exceptions import InvalidParameterError, SerializationError
 from .reproducibility import _strict_json_value, load_run_manifest
 
 __all__ = [
+    "MIN_QUARTO_VERSION",
     "REPORT_BUNDLE_FILENAME",
     "REPORT_BUNDLE_KIND",
     "REPORT_BUNDLE_VERSION",
+    "SUPPORTED_REPORT_FORMATS",
     "ReportArtifacts",
     "ReportBundle",
     "build_report_bundle",
@@ -73,11 +77,28 @@ _REQUIRED_CONTRACT_SECTIONS = (
     "bibliography",
     "provenance",
 )
-_SUPPORTED_FORMATS = {"html": ".html"}
+SUPPORTED_REPORT_FORMATS = ("html", "pdf", "docx")
+MIN_QUARTO_VERSION = "1.6.0"
+_MIN_QUARTO_VERSION_TUPLE = (1, 6, 0)
+_SUPPORTED_FORMATS = {"html": ".html", "pdf": ".pdf", "docx": ".docx"}
+_PDF_ENGINE_ALIASES = {
+    "typst": "typst",
+    "latex": "latex",
+    "xelatex": "xelatex",
+    "lualatex": "lualatex",
+    "tectonic": "tectonic",
+    "pdflatex": "pdflatex",
+}
 _QUARTO_INSTALL_GUIDANCE = (
     "Quarto is an external binary and is not installed by uv or pip. "
     "Install it from https://quarto.org/docs/get-started/ and ensure the "
     "'quarto' executable is on PATH (or pass quarto='/path/to/quarto')."
+)
+_TYPST_INSTALL_GUIDANCE = (
+    "PDF rendering with Quarto's Typst engine requires the external 'typst' "
+    "CLI, which is not installed by uv or pip. Install Typst from "
+    "https://github.com/typst/typst/releases and ensure 'typst' is on PATH, "
+    "or pass pdf_engine='latex' with a LaTeX installation."
 )
 
 
@@ -1258,15 +1279,61 @@ def _copy_traversable(source: Any, destination: Path) -> None:
         destination.write_bytes(source.read_bytes())
 
 
-def _copy_template(template_dir: str | Path | None, destination: Path) -> None:
-    if template_dir is not None:
-        source = Path(template_dir).expanduser()
+def _validate_template_dir(template_dir: str | Path | None) -> Path | None:
+    if template_dir is None:
+        return None
+    source = Path(template_dir).expanduser()
+    if not source.exists():
+        raise FileNotFoundError(f"Report template directory not found: {source}")
+    if not source.is_dir():
+        raise NotADirectoryError(f"Report template path is not a directory: {source}")
+    return source
+
+
+def _validate_brand_source(
+    brand_file: str | Path | Mapping[str, Any] | None,
+) -> Path | Mapping[str, Any] | None:
+    if brand_file is None:
+        return None
+    if isinstance(brand_file, Mapping):
+        return _strict_json_value(copy.deepcopy(dict(brand_file)))
+    if isinstance(brand_file, (str, os.PathLike)):
+        raw = os.fspath(brand_file)
+        if not isinstance(raw, str) or not raw.strip():
+            raise InvalidParameterError("brand_file path must be non-empty.")
+        source = Path(raw).expanduser()
         if not source.exists():
-            raise FileNotFoundError(f"Report template directory not found: {source}")
-        if not source.is_dir():
-            raise NotADirectoryError(
-                f"Report template path is not a directory: {source}"
-            )
+            raise FileNotFoundError(f"Report brand file not found: {source}")
+        if not source.is_file():
+            raise NotADirectoryError(f"Report brand path is not a file: {source}")
+        return source
+    raise InvalidParameterError(
+        "brand_file must be a YAML file path or a brand mapping."
+    )
+
+
+def _apply_brand(
+    brand_source: Path | Mapping[str, Any] | None,
+    project_dir: Path,
+) -> None:
+    if brand_source is None:
+        return
+    target = project_dir / "brand.yml"
+    if isinstance(brand_source, Mapping):
+        text = yaml.safe_dump(
+            _strict_json_value(dict(brand_source)),
+            sort_keys=True,
+            allow_unicode=True,
+            default_flow_style=False,
+        )
+        target.write_text(text, encoding="utf-8", newline="\n")
+        return
+    shutil.copyfile(brand_source, target)
+
+
+def _copy_template(template_dir: str | Path | None, destination: Path) -> None:
+    source = _validate_template_dir(template_dir)
+    if source is not None:
         shutil.copytree(source, destination, dirs_exist_ok=True)
         return
     resource = resource_files("skrisk")
@@ -1361,6 +1428,35 @@ def _version_for_executable(executable: str) -> str:
         )
     output = (completed.stdout or completed.stderr or "").strip()
     return output.splitlines()[0].strip() if output else "unknown"
+
+
+def _parse_quarto_version(version: str) -> tuple[int, int, int]:
+    match = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", str(version))
+    if match is None:
+        raise RuntimeError(
+            f"Could not parse Quarto version {version!r}; reporting requires "
+            f"Quarto >= {MIN_QUARTO_VERSION}."
+        )
+    major, minor, patch = match.groups()
+    return (int(major), int(minor), int(patch or 0))
+
+
+def _validate_quarto_version(version: str) -> str:
+    parsed = _parse_quarto_version(version)
+    if parsed < _MIN_QUARTO_VERSION_TUPLE:
+        raise RuntimeError(
+            f"Quarto {version} is too old; scikit-risk reporting requires "
+            f"Quarto >= {MIN_QUARTO_VERSION}. Upgrade from "
+            "https://quarto.org/docs/get-started/."
+        )
+    return version
+
+
+def _require_typst() -> str:
+    resolved = shutil.which("typst")
+    if resolved is None:
+        raise FileNotFoundError(_TYPST_INSTALL_GUIDANCE)
+    return resolved
 
 
 def quarto_version(quarto: str | Path | None = None) -> str:
@@ -1601,17 +1697,124 @@ def load_report_bundle(source: Any) -> ReportBundle:
     )
 
 
-def _normalize_report_format(format: str) -> str:
-    if not isinstance(format, str) or not format.strip():
-        raise InvalidParameterError("format must be a non-empty string.")
-    normalized = format.strip().lower().lstrip(".")
-    if normalized == "htm":
-        normalized = "html"
-    if normalized not in _SUPPORTED_FORMATS:
+def _normalize_report_formats(value: str | Sequence[str] | None) -> tuple[str, ...]:
+    if value is None:
+        raw_items: list[str] = ["html"]
+    elif isinstance(value, str):
+        raw_items = [value]
+    elif isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
+        raw_items = [str(item) for item in value]
+    else:
         raise InvalidParameterError(
-            f"Unsupported report format {format!r}; currently supported: html."
+            "Report formats must be a format name or a sequence of format names."
         )
-    return normalized
+    selected: list[str] = []
+    for item in raw_items:
+        for token in str(item).split(","):
+            normalized = token.strip().lower().lstrip(".")
+            if not normalized:
+                continue
+            if normalized == "all":
+                candidates = list(SUPPORTED_REPORT_FORMATS)
+            else:
+                aliases = {"htm": "html", "word": "docx"}
+                normalized = aliases.get(normalized, normalized)
+                if normalized not in _SUPPORTED_FORMATS:
+                    raise InvalidParameterError(
+                        f"Unsupported report format {token.strip()!r}; "
+                        "supported formats: html, pdf, docx (or all)."
+                    )
+                candidates = [normalized]
+            for candidate in candidates:
+                if candidate not in selected:
+                    selected.append(candidate)
+    if not selected:
+        raise InvalidParameterError(
+            "At least one report format is required (html, pdf or docx)."
+        )
+    return tuple(selected)
+
+
+def _resolve_report_formats(
+    format_value: str | Sequence[str] | None,
+    formats_value: str | Sequence[str] | None,
+) -> tuple[str, ...]:
+    if format_value is not None and formats_value is not None:
+        raise InvalidParameterError("Specify either format or formats, not both.")
+    selected = formats_value if formats_value is not None else format_value
+    return _normalize_report_formats(selected)
+
+
+def _normalize_pdf_engine(pdf_engine: str | None) -> str:
+    if pdf_engine is None:
+        return "typst"
+    if not isinstance(pdf_engine, str) or not pdf_engine.strip():
+        raise InvalidParameterError(
+            "pdf_engine must be a non-empty engine name or None."
+        )
+    normalized = pdf_engine.strip().lower()
+    if normalized not in _PDF_ENGINE_ALIASES:
+        raise InvalidParameterError(
+            f"Unsupported PDF engine {pdf_engine!r}; choose from typst, latex, "
+            "xelatex, lualatex, tectonic or pdflatex."
+        )
+    return _PDF_ENGINE_ALIASES[normalized]
+
+
+def _quarto_render_spec(
+    format_name: str,
+    pdf_engine: str,
+) -> tuple[str, str, tuple[str, ...]]:
+    if format_name == "html":
+        return "html", ".html", ()
+    if format_name == "docx":
+        return "docx", ".docx", ()
+    if format_name == "pdf":
+        if pdf_engine == "typst":
+            return "typst", ".pdf", ()
+        if pdf_engine == "latex":
+            return "pdf", ".pdf", ()
+        return "pdf", ".pdf", ("--metadata", f"pdf-engine:{pdf_engine}")
+    raise InvalidParameterError(f"Unsupported report format {format_name!r}.")
+
+
+def _preflight_report_render(
+    output_dir: str | Path,
+    *,
+    format_value: str | Sequence[str] | None,
+    formats_value: str | Sequence[str] | None,
+    pdf_engine: str | None,
+    template_dir: str | Path | None,
+    brand_file: str | Path | Mapping[str, Any] | None,
+    quarto: str | Path | None,
+    overwrite: bool,
+) -> tuple[
+    Path,
+    tuple[str, ...],
+    str,
+    str,
+    str,
+    Path | None,
+    Path | Mapping[str, Any] | None,
+]:
+    output_path = _validate_output_directory(output_dir, overwrite=overwrite)
+    format_names = _resolve_report_formats(format_value, formats_value)
+    engine = _normalize_pdf_engine(pdf_engine)
+    template_path = _validate_template_dir(template_dir)
+    brand_source = _validate_brand_source(brand_file)
+    executable = find_quarto(quarto)
+    version = _validate_quarto_version(_version_for_executable(executable))
+    if "pdf" in format_names and engine == "typst":
+        _require_typst()
+    return (
+        output_path,
+        format_names,
+        engine,
+        executable,
+        version,
+        template_path,
+        brand_source,
+    )
 
 
 def _md_cell(value: Any) -> str:
@@ -2115,6 +2318,38 @@ def _format_section_provenance(data: Mapping[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _format_section_bibliography(data: Mapping[str, Any]) -> str:
+    bibliography = data.get("bibliography") or {}
+    entries = bibliography.get("entries") or []
+    lines = ["# References", ""]
+    if not entries:
+        lines.append(_placeholder("No bibliography entries were provided."))
+        return "\n".join(lines).rstrip() + "\n"
+    for entry in entries:
+        if not isinstance(entry, Mapping):
+            continue
+        authors = entry.get("authors") or []
+        author_text = (
+            "; ".join(str(item) for item in authors)
+            if isinstance(authors, list)
+            else str(authors)
+        )
+        year = entry.get("year")
+        title = entry.get("title")
+        parts: list[str] = []
+        if author_text:
+            parts.append(author_text.rstrip(".") + ".")
+        if year:
+            parts.append(f"({year}).")
+        if title:
+            parts.append(str(title).rstrip(".") + ".")
+        if not parts:
+            parts.append(str(entry.get("raw") or entry.get("id") or "Reference"))
+        lines.append("- " + " ".join(parts))
+    lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def _generate_sections(data: Mapping[str, Any]) -> dict[str, str]:
     return {
         "overview.qmd": _format_section_overview(data),
@@ -2126,6 +2361,7 @@ def _generate_sections(data: Mapping[str, Any]) -> dict[str, str]:
         "scenarios.qmd": _format_section_scenarios(data),
         "figures.qmd": _format_section_figures(data),
         "provenance.qmd": _format_section_provenance(data),
+        "bibliography.qmd": _format_section_bibliography(data),
     }
 
 
@@ -2171,12 +2407,40 @@ def _copy_tree_contents(source: Path, destination: Path) -> None:
             shutil.copyfile(child, target)
 
 
+def _source_date_epoch(bundle: ReportBundle) -> str | None:
+    manifest = bundle.data.get("provenance", {}).get("manifest")
+    if not isinstance(manifest, Mapping):
+        return None
+    timestamps = manifest.get("timestamps")
+    candidates: list[Any] = [manifest.get("created_at")]
+    if isinstance(timestamps, Mapping):
+        candidates.extend(
+            [timestamps.get("completed_at"), timestamps.get("started_at")]
+        )
+    for raw in candidates:
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        text = raw.strip()
+        if text.endswith(("Z", "z")):
+            text = text[:-1] + "+00:00"
+        try:
+            parsed = datetime.fromisoformat(text)
+        except ValueError:
+            continue
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return str(max(0, int(parsed.timestamp())))
+    return None
+
+
 def _run_quarto_render(
     project_dir: Path,
     *,
     executable: str,
     format_name: str,
+    pdf_engine: str,
     timeout: float,
+    environment: Mapping[str, str] | None = None,
 ) -> tuple[tuple[str, ...], subprocess.CompletedProcess[str]]:
     if (
         isinstance(timeout, bool)
@@ -2184,20 +2448,24 @@ def _run_quarto_render(
         or timeout <= 0
     ):
         raise InvalidParameterError("timeout must be a positive number of seconds.")
+    target, _extension, extra_args = _quarto_render_spec(format_name, pdf_engine)
     command = (
         executable,
         "render",
         "report.qmd",
         "--to",
-        format_name,
+        target,
         "--no-execute",
+        "--no-clean",
         "--output-dir",
         "_output",
+        *extra_args,
     )
     try:
         completed = subprocess.run(
             list(command),
             cwd=project_dir,
+            env=None if environment is None else dict(environment),
             capture_output=True,
             text=True,
             timeout=float(timeout),
@@ -2205,14 +2473,16 @@ def _run_quarto_render(
         )
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(
-            f"Quarto report render timed out after {timeout} seconds."
+            f"Quarto report render for format {format_name!r} timed out after "
+            f"{timeout} seconds."
         ) from exc
     except OSError as exc:
         raise RuntimeError(f"Cannot execute Quarto at {executable!r}: {exc}") from exc
     if completed.returncode != 0:
         details = (completed.stderr or completed.stdout or "").strip()
         raise RuntimeError(
-            f"Quarto report render failed with exit code {completed.returncode}."
+            f"Quarto report render failed for format {format_name!r} "
+            f"(target {target!r}) with exit code {completed.returncode}."
             + (f"\n{details}" if details else "")
         )
     return command, completed
@@ -2222,8 +2492,10 @@ def _render_bundle_impl(
     bundle: ReportBundle,
     output_path: Path,
     *,
-    template_dir: str | Path | None,
-    format_name: str,
+    template_dir: Path | None,
+    brand_file: Path | Mapping[str, Any] | None,
+    format_names: tuple[str, ...],
+    pdf_engine: str,
     executable: str,
     version: str,
     timeout: float,
@@ -2239,20 +2511,47 @@ def _render_bundle_impl(
             raise FileNotFoundError(
                 f"Quarto report template is missing report.qmd: {project_dir}"
             )
+        _apply_brand(brand_file, project_dir)
         _materialize_bundle(bundle, project_dir, result=result)
         _write_sections(bundle.data, project_dir)
         _process_report_qmd(report_qmd, bundle.data)
-        command, _completed = _run_quarto_render(
-            project_dir,
-            executable=executable,
-            format_name=format_name,
-            timeout=timeout,
-        )
+        environment = os.environ.copy()
+        source_epoch = _source_date_epoch(bundle)
+        if source_epoch is not None:
+            environment["SOURCE_DATE_EPOCH"] = source_epoch
+        commands: list[tuple[str, ...]] = []
+        for format_name in format_names:
+            command, _completed = _run_quarto_render(
+                project_dir,
+                executable=executable,
+                format_name=format_name,
+                pdf_engine=pdf_engine,
+                timeout=timeout,
+                environment=environment,
+            )
+            commands.append(command)
         rendered_stage = project_dir / "_output"
         if not rendered_stage.is_dir():
             raise RuntimeError(
                 "Quarto completed without creating the expected _output directory."
             )
+        staged_files: dict[str, Path] = {}
+        for format_name in format_names:
+            extension = _SUPPORTED_FORMATS[format_name]
+            expected = rendered_stage / f"report{extension}"
+            if not expected.is_file():
+                candidates = sorted(
+                    path
+                    for path in rendered_stage.rglob("*")
+                    if path.is_file() and path.suffix.lower() == extension
+                )
+                if not candidates:
+                    raise RuntimeError(
+                        "Quarto completed but no rendered report file was found "
+                        f"for format {format_name!r} in the staged output."
+                    )
+                expected = candidates[0]
+            staged_files[format_name] = expected
         output_path.mkdir(parents=True, exist_ok=True)
         _copy_tree_contents(rendered_stage, output_path)
         for filename in (
@@ -2266,20 +2565,10 @@ def _render_bundle_impl(
         figures_dir = project_dir / "figures"
         if figures_dir.is_dir():
             shutil.copytree(figures_dir, output_path / "figures", dirs_exist_ok=True)
-        expected_rendered = output_path / f"report{_SUPPORTED_FORMATS[format_name]}"
-        if not expected_rendered.is_file():
-            candidates = sorted(
-                path
-                for path in output_path.rglob("*")
-                if path.is_file()
-                and path.suffix.lower() == _SUPPORTED_FORMATS[format_name]
-            )
-            if not candidates:
-                raise RuntimeError(
-                    "Quarto completed but no rendered report file was found in "
-                    "the output directory."
-                )
-            expected_rendered = candidates[0]
+        rendered = {
+            format_name: output_path / staged.relative_to(rendered_stage)
+            for format_name, staged in staged_files.items()
+        }
         project_source_path: Path | None = None
         if keep_source:
             project_source_path = output_path / "quarto-source"
@@ -2300,9 +2589,10 @@ def _render_bundle_impl(
             manifest_path=output_path / _REPORT_MANIFEST_FILENAME,
             bibliography_path=output_path / _REPORT_BIBLIOGRAPHY_FILENAME,
             figures=figures,
-            rendered={format_name: expected_rendered},
+            rendered=rendered,
             project_dir=project_source_path,
-            command=command,
+            command=commands[0] if commands else (),
+            commands=tuple(commands),
             quarto_version=version,
         )
 
@@ -2312,7 +2602,10 @@ def render_report_bundle(
     output_dir: str | Path,
     *,
     template_dir: str | Path | None = None,
-    format: str = "html",
+    brand_file: str | Path | Mapping[str, Any] | None = None,
+    format: str | Sequence[str] | None = None,
+    formats: str | Sequence[str] | None = None,
+    pdf_engine: str | None = None,
     quarto: str | Path | None = None,
     timeout: float = 300.0,
     overwrite: bool = True,
@@ -2322,9 +2615,10 @@ def render_report_bundle(
     """Render a precomputed report bundle with the external Quarto CLI.
 
     The packaged template is copied to a temporary staging directory, the
-    bundle is materialized there, Quarto runs with ``--no-execute`` and the
-    rendered document plus bundle artifacts are published to ``output_dir``.
-    No files are written to the current working directory.
+    bundle is materialized there, Quarto runs with ``--no-execute`` for every
+    requested format, and the rendered documents plus bundle artifacts are
+    published to ``output_dir``. No files are written to the current working
+    directory.
 
     Parameters
     ----------
@@ -2334,12 +2628,23 @@ def render_report_bundle(
         Explicit output directory for published artifacts.
     template_dir : str or pathlib.Path, optional
         Custom Quarto template directory overriding the packaged template.
-    format : str, default "html"
-        Output format. HTML is supported by the baseline template.
+    brand_file : str, pathlib.Path or mapping, optional
+        Brand YAML file copied as ``brand.yml`` in the staged project, or a
+        brand mapping serialized to YAML. Defaults to the template's file.
+    format : str, sequence of str or None, optional
+        Backward-compatible single format or sequence alias for ``formats``.
+        Supported values: ``html``, ``pdf``, ``docx`` or ``all``.
+    formats : str, sequence of str or None, optional
+        Output formats rendered from the same staged project in one call
+        (default: ``html``). Comma-separated strings and ``all`` are accepted.
+        PDF defaults to Quarto's Typst engine; see ``pdf_engine``.
+    pdf_engine : str, optional
+        PDF engine: ``typst`` (default), ``latex`` or explicit LaTeX engine
+        names such as ``xelatex``, ``lualatex``, ``tectonic`` or ``pdflatex``.
     quarto : str or pathlib.Path, optional
         Explicit Quarto executable path; defaults to ``quarto`` on PATH.
     timeout : float, default 300.0
-        Timeout in seconds for the Quarto subprocess.
+        Timeout in seconds for each Quarto subprocess.
     overwrite : bool, default True
         If false, fail before rendering when ``output_dir`` is non-empty.
     keep_source : bool, default False
@@ -2352,31 +2657,37 @@ def render_report_bundle(
     Returns
     -------
     ReportArtifacts
-        Paths to the bundle, figures and rendered document, plus Quarto
-        version and command metadata.
+        Paths to the bundle, figures and rendered documents for every format,
+        plus Quarto version and command metadata.
     """
-    output_path = _validate_output_directory(output_dir, overwrite=overwrite)
-    format_name = _normalize_report_format(format)
+    (
+        output_path,
+        format_names,
+        engine,
+        executable,
+        version,
+        template_path,
+        brand_source,
+    ) = _preflight_report_render(
+        output_dir,
+        format_value=format,
+        formats_value=formats,
+        pdf_engine=pdf_engine,
+        template_dir=template_dir,
+        brand_file=brand_file,
+        quarto=quarto,
+        overwrite=overwrite,
+    )
     report_bundle = (
         bundle if isinstance(bundle, ReportBundle) else ReportBundle.from_dict(bundle)
     )
-    if template_dir is not None:
-        template_path = Path(template_dir).expanduser()
-        if not template_path.exists():
-            raise FileNotFoundError(
-                f"Report template directory not found: {template_path}"
-            )
-        if not template_path.is_dir():
-            raise NotADirectoryError(
-                f"Report template path is not a directory: {template_path}"
-            )
-    executable = find_quarto(quarto)
-    version = _version_for_executable(executable)
     return _render_bundle_impl(
         report_bundle,
         output_path,
-        template_dir=template_dir,
-        format_name=format_name,
+        template_dir=template_path,
+        brand_file=brand_source,
+        format_names=format_names,
+        pdf_engine=engine,
         executable=executable,
         version=version,
         timeout=timeout,
@@ -2392,7 +2703,10 @@ def render_report(
     *,
     manifest: Mapping[str, Any] | Any | None = None,
     template_dir: str | Path | None = None,
-    format: str = "html",
+    brand_file: str | Path | Mapping[str, Any] | None = None,
+    format: str | Sequence[str] | None = None,
+    formats: str | Sequence[str] | None = None,
+    pdf_engine: str | None = None,
     quarto: str | Path | None = None,
     timeout: float = 300.0,
     overwrite: bool = True,
@@ -2415,7 +2729,8 @@ def render_report(
 
     This is the high-level reporting entry point. It never invokes
     ``model.run()``; all numbers are derived from the supplied ``result`` and
-    run manifest. The rendered report is staged in a temporary directory and
+    run manifest. One call can render HTML, Typst/LaTeX PDF and DOCX from the
+    same report bundle. Rendering is staged in a temporary directory and
     published to ``output_dir``; nothing is written to the current working
     directory implicitly.
 
@@ -2426,18 +2741,25 @@ def render_report(
     result : skrisk.results.SimulationResult
         Precomputed simulation result.
     output_dir : str or pathlib.Path
-        Explicit output directory for bundle files and rendered report.
+        Explicit output directory for bundle files and rendered reports.
     manifest : mapping or path, optional
         Run manifest; defaults to ``result.run_manifest()``.
     template_dir : str or pathlib.Path, optional
         Custom Quarto template directory; see
         :func:`copy_report_template` and the reporting guide.
-    format : str, default "html"
-        Output format (HTML supported by the baseline template).
+    brand_file : str, pathlib.Path or mapping, optional
+        Brand YAML file or mapping overriding the staged ``brand.yml``.
+    format : str, sequence of str or None, optional
+        Backward-compatible single format or sequence alias for ``formats``.
+    formats : str, sequence of str or None, optional
+        Output formats: ``html``, ``pdf``, ``docx`` or ``all`` (default:
+        ``html``). PDF defaults to Quarto's Typst engine.
+    pdf_engine : str, optional
+        PDF engine: ``typst`` (default), ``latex`` or explicit LaTeX engine.
     quarto : str or pathlib.Path, optional
         Explicit Quarto executable path.
     timeout : float, default 300.0
-        Quarto render timeout in seconds.
+        Quarto render timeout in seconds per format.
     overwrite : bool, default True
         If false, fail before rendering when ``output_dir`` is non-empty.
     keep_source : bool, default False
@@ -2451,22 +2773,26 @@ def render_report(
     -------
     ReportArtifacts
         Paths to ``report.json``, ``manifest.json``, ``references.bib``,
-        figures, rendered document and optional project source.
+        figures, rendered reports per format and optional project source.
     """
-    output_path = _validate_output_directory(output_dir, overwrite=overwrite)
-    format_name = _normalize_report_format(format)
-    if template_dir is not None:
-        template_path = Path(template_dir).expanduser()
-        if not template_path.exists():
-            raise FileNotFoundError(
-                f"Report template directory not found: {template_path}"
-            )
-        if not template_path.is_dir():
-            raise NotADirectoryError(
-                f"Report template path is not a directory: {template_path}"
-            )
-    executable = find_quarto(quarto)
-    version = _version_for_executable(executable)
+    (
+        output_path,
+        format_names,
+        engine,
+        executable,
+        version,
+        template_path,
+        brand_source,
+    ) = _preflight_report_render(
+        output_dir,
+        format_value=format,
+        formats_value=formats,
+        pdf_engine=pdf_engine,
+        template_dir=template_dir,
+        brand_file=brand_file,
+        quarto=quarto,
+        overwrite=overwrite,
+    )
     bundle = build_report_bundle(
         model,
         result,
@@ -2488,8 +2814,10 @@ def render_report(
     return _render_bundle_impl(
         bundle,
         output_path,
-        template_dir=template_dir,
-        format_name=format_name,
+        template_dir=template_path,
+        brand_file=brand_source,
+        format_names=format_names,
+        pdf_engine=engine,
         executable=executable,
         version=version,
         timeout=timeout,
@@ -2520,8 +2848,10 @@ class ReportArtifacts:
     project_dir : pathlib.Path or None
         Copied Quarto project source directory when ``keep_source=True``.
     command : tuple of str
-        Quarto command executed for rendering, or empty for bundle-only
+        First Quarto command executed for rendering, or empty for bundle-only
         writes.
+    commands : tuple of tuple of str
+        All Quarto commands executed, one per rendered format.
     quarto_version : str or None
         Detected Quarto CLI version used for rendering.
     """
@@ -2534,6 +2864,7 @@ class ReportArtifacts:
     rendered: dict[str, Path] = field(default_factory=dict)
     project_dir: Path | None = None
     command: tuple[str, ...] = ()
+    commands: tuple[tuple[str, ...], ...] = ()
     quarto_version: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -2549,5 +2880,6 @@ class ReportArtifacts:
             },
             "project_dir": str(self.project_dir) if self.project_dir else None,
             "command": list(self.command),
+            "commands": [list(command) for command in self.commands],
             "quarto_version": self.quarto_version,
         }

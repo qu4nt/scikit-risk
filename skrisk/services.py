@@ -32,6 +32,7 @@ from .reporting import (
     ReportArtifacts,
     _normalize_layout,
     _preflight_report_render,
+    _resolve_template_selection,
     load_report_bundle,
     render_report,
     render_report_bundle,
@@ -605,8 +606,11 @@ def run_report(
     chunk_size: int | None = None,
     workers: int | None = None,
     template_dir: str | Path | None = None,
+    template: str | None = None,
     brand_file: str | Path | Mapping[str, Any] | None = None,
+    csl: str | Path | Mapping[str, Any] | None = None,
     pdf_engine: str | None = None,
+    executable: bool = False,
     include_sensitivity: bool = True,
     include_figures: bool = True,
     keep_source: bool = False,
@@ -661,8 +665,9 @@ def run_report(
         Explicit Quarto executable path.
     timeout : float, default 300.0
         Timeout in seconds for each Quarto render invocation.
-    audience : {"consulting", "technical"}, optional
-        Default section preset for the report. Defaults to consulting.
+    audience : {"consulting", "technical", "academic"}, optional
+        Default section preset/template for the report. Defaults to consulting;
+        academic selects the scholarly manuscript template.
     sections : str or sequence of str, optional
         Explicit section selection (names or comma-separated string)
         overriding the audience preset.
@@ -672,6 +677,15 @@ def run_report(
     branding : mapping, optional
         Branding overrides merged with model metadata/report settings
         (name, logo, colors, typography, contact, footer, classification).
+    template : {"report", "academic"}, optional
+        Packaged template name. Defaults to ``report`` (or ``academic`` when
+        ``audience="academic"``).
+    csl : path-like or mapping, optional
+        Optional CSL citation style for the manuscript/report bibliography.
+    executable : bool, default False
+        Opt-in executable academic manuscript mode. Replays the portable model
+        through a Jupyter kernel in the project uv environment (requires the
+        ``execute`` extra); default rendering never executes code.
     stoplight_thresholds : float or sequence of float, optional
         Strictly increasing stoplight cut points for the report.
     stoplight_tail : {"upper", "lower"}, optional
@@ -705,6 +719,7 @@ def run_report(
             for item in (
                 outputs,
                 branding,
+                csl,
                 stoplight_thresholds,
                 stoplight_tail,
                 stoplight_labels,
@@ -717,6 +732,13 @@ def run_report(
         _normalize_layout(audience, sections)
         bundle_source = Path(bundle_path).expanduser()
         bundle = load_report_bundle(bundle_source)
+        if template is None and audience is None:
+            layout = bundle.layout
+            if (
+                isinstance(layout, Mapping)
+                and str(layout.get("audience")) == "academic"
+            ):
+                template = "academic"
     else:
         assert model_path is not None
         model_source = _normalize_model_path(model_path)
@@ -734,6 +756,12 @@ def run_report(
             raise ValueError("workers must be a positive integer.")
         _normalize_layout(audience, sections)
         model = load_model(model_source)
+    template_kind, audience = _resolve_template_selection(template, audience)
+    if executable and template_kind != "academic":
+        raise InvalidParameterError(
+            "Executable report mode requires the academic manuscript template; "
+            "pass audience='academic' or template='academic'."
+        )
     (
         output_path,
         format_names,
@@ -751,12 +779,14 @@ def run_report(
         brand_file=brand_file,
         quarto=quarto,
         overwrite=overwrite,
+        run_executable=executable,
     )
     if bundle is not None:
         return render_report_bundle(
             bundle,
             output_path,
             template_dir=template_path,
+            template=template_kind,
             brand_file=brand_source,
             formats=format_names,
             pdf_engine=engine,
@@ -766,6 +796,7 @@ def run_report(
             keep_source=keep_source,
             audience=audience,
             sections=sections,
+            executable=executable,
         )
     assert model is not None
     result = model.run(
@@ -780,6 +811,7 @@ def run_report(
         result,
         output_path,
         template_dir=template_path,
+        template=template_kind,
         brand_file=brand_source,
         formats=format_names,
         pdf_engine=engine,
@@ -793,6 +825,8 @@ def run_report(
         sections=sections,
         outputs=outputs,
         branding=branding,
+        csl=csl,
+        executable=executable,
         stoplight_thresholds=stoplight_thresholds,
         stoplight_tail=stoplight_tail,
         stoplight_labels=stoplight_labels,

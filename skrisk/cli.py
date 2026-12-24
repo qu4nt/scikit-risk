@@ -18,6 +18,8 @@ from .exceptions import ReplayMismatchError
 from .reproducibility import replay_manifest
 from .schema import MODEL_FORMAT_VERSION, model_schema
 
+__all__ = ["main"]
+
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(

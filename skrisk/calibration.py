@@ -33,6 +33,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 from scipy import stats
 
+from ._frames import DataFrameProxy
 from .analytics import _infer_kind, _normalize_percentiles, _quantile_label
 from .distributions import Uniform
 from .exceptions import InvalidParameterError
@@ -507,7 +508,7 @@ def _discrete_chi_square(
 
 
 @dataclass(frozen=True)
-class ComparisonResult:
+class ComparisonResult(DataFrameProxy):
     """Structured simulated-vs-observed calibration/backtest diagnostics."""
 
     name: str | None
@@ -1116,14 +1117,6 @@ class ComparisonResult:
             save_kwargs=save_kwargs,
             close=close,
         )
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        frame = self.summary_table()
-        if hasattr(frame, name):
-            return getattr(frame, name)
-        raise AttributeError(name)
 
     def __repr__(self) -> str:
         return (

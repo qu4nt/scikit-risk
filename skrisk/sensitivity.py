@@ -43,6 +43,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as scipy_stats
 
+from ._frames import DataFrameProxy
 from .analytics import (
     _infer_kind,
     _json_float,
@@ -604,7 +605,7 @@ class FactorSensitivity:
             return default
 
 
-class SensitivityResult(Mapping[str, FactorSensitivity]):
+class SensitivityResult(DataFrameProxy, Mapping[str, FactorSensitivity]):
     """Structured local sensitivity results for one output node."""
 
     def __init__(
@@ -780,14 +781,6 @@ class SensitivityResult(Mapping[str, FactorSensitivity]):
         if orient is not None:
             return self.to_dataframe().to_json(orient=orient, **kwargs)
         return json.dumps(self.to_dict(), **kwargs)
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        frame = self.to_dataframe()
-        if hasattr(frame, name):
-            return getattr(frame, name)
-        raise AttributeError(name)
 
     def __repr__(self) -> str:
         return f"SensitivityResult(output={self.output!r}, factors={list(self._factor_order)!r})"
@@ -1219,7 +1212,7 @@ class TornadoRow:
             return default
 
 
-class TornadoResult:
+class TornadoResult(DataFrameProxy):
     """Ordered tornado-chart-ready factor rows sorted by absolute swing."""
 
     def __init__(
@@ -1345,14 +1338,6 @@ class TornadoResult:
         if orient is not None:
             return self.to_dataframe().to_json(orient=orient, **kwargs)
         return json.dumps(self.to_dict(), **kwargs)
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        frame = self.to_dataframe()
-        if hasattr(frame, name):
-            return getattr(frame, name)
-        raise AttributeError(name)
 
     def __repr__(self) -> str:
         return f"TornadoResult(output={self.output!r}, factors={list(self.factors)!r})"

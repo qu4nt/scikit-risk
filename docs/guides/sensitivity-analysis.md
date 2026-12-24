@@ -82,7 +82,8 @@ values are used with a warning. If a factor is constant or has fewer than two
 paired observations its swing is `None` and a warning is recorded.
 
 Both results support `.to_dataframe()` (DataFrame proxy attributes such as
-`.loc` included), `.to_dict()`, `.to_json()`, `.to_records()` and label/unit
+explicit `.loc`/`.iloc` and DataFrame accessors included), `.to_dict()`,
+`.to_json()`, `.to_records()` and label/unit
 metadata resolution (explicit mappings or model metadata `units`/node unit).
 Plotting is deliberately outside this API; P2-05 can consume the tabular
 fields directly.

@@ -32,6 +32,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ._frames import DataFrameProxy
 from .callables import uses_injected_rng
 from .engine import SimulationRunner
 from .exceptions import InvalidParameterError
@@ -344,7 +345,7 @@ class SobolConvergence:
         }
 
 
-class SobolResult(Mapping[str, SobolIndex]):
+class SobolResult(DataFrameProxy, Mapping[str, SobolIndex]):
     """Structured global Sobol sensitivity analysis result."""
 
     def __init__(
@@ -625,14 +626,6 @@ class SobolResult(Mapping[str, SobolIndex]):
         }
 
     manifest = to_manifest
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        frame = self.to_dataframe()
-        if hasattr(frame, name):
-            return getattr(frame, name)
-        raise AttributeError(name)
 
     def __repr__(self) -> str:
         return (

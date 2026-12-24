@@ -162,4 +162,6 @@ and `last_generated_graphic` attribute; they no longer require Seaborn.
 | `project.generate_piechart(node, title=..., file_path=dir)` | `result.pie(node, title=..., save_path=dir / "file.png")` |
 
 New code should use the explicit `save_path` API above so output locations are
-fully under the caller's control.
+fully under the caller's control. Legacy plotting methods emit
+`DeprecationWarning` with the replacement and removal target; see the
+[RiskProject migration guide](migrating-from-riskproject.md).

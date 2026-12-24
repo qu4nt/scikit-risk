@@ -3,6 +3,11 @@
 This reference is generated from the Python source docstrings with
 [`mkdocstrings`](https://mkdocstrings.github.io/).
 
+The stable top-level import surface (`from skrisk import Model, ...`), grouped
+export list, typing guarantees and deprecation policy are documented in
+[Public API and versioning](guides/public-api.md). The deprecated legacy graph
+API is covered by the [RiskProject migration guide](guides/migrating-from-riskproject.md).
+
 ## Model
 
 ::: skrisk.model.Model

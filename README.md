@@ -66,8 +66,12 @@ print(f"Probability of profit: {(profit > 0).mean():.1%}")
 ```
 
 The legacy `RiskProject` graph API remains available during the pre-alpha
-series as a compatibility shim, but new models and all current examples use
-the declarative v2 `Model` API.
+series as a deprecated compatibility shim (removal no earlier than `v1.0.0`)
+and emits a `DeprecationWarning` with migration guidance. New models and all
+current examples use the declarative v2 `Model` API. See the
+[public API and versioning guide](https://qu4nt.github.io/scikit-risk/guides/public-api/)
+and the
+[RiskProject migration guide](https://qu4nt.github.io/scikit-risk/guides/migrating-from-riskproject/).
 
 See runnable reference examples in [`examples/`](examples/):
 

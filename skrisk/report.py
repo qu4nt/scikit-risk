@@ -1,3 +1,7 @@
+"""Internal legacy SnakeMD report implementation used by RiskProject."""
+
+__all__: list[str] = []
+
 from pathlib import Path
 
 from .utils import node_title

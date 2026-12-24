@@ -1245,7 +1245,7 @@ def _json_text(payload: Mapping[str, Any]) -> str:
 
 def _write_json_file(path: Path, payload: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(_json_text(payload), encoding="utf-8")
+    path.write_text(_json_text(payload), encoding="utf-8", newline="\n")
 
 
 def _copy_traversable(source: Any, destination: Path) -> None:
@@ -1451,7 +1451,7 @@ def _materialize_bundle(
     data = bundle.data
     report_json = target_root / REPORT_BUNDLE_FILENAME
     report_json.parent.mkdir(parents=True, exist_ok=True)
-    report_json.write_text(bundle.to_json(), encoding="utf-8")
+    report_json.write_text(bundle.to_json(), encoding="utf-8", newline="\n")
     manifest = data.get("provenance", {}).get("manifest")
     if not isinstance(manifest, Mapping):
         raise SerializationError(
@@ -1467,6 +1467,7 @@ def _materialize_bundle(
     bibliography_path.write_text(
         _bibtex_from_bibliography(bibliography),
         encoding="utf-8",
+        newline="\n",
     )
     result_obj = result if result is not None else bundle._runtime.get("result")
     sensitivity_runtime = bundle._runtime.get("sensitivity") or {}
@@ -2132,7 +2133,7 @@ def _write_sections(data: Mapping[str, Any], project_dir: Path) -> None:
     sections_dir = project_dir / "_sections"
     sections_dir.mkdir(parents=True, exist_ok=True)
     for filename, content in _generate_sections(data).items():
-        (sections_dir / filename).write_text(content, encoding="utf-8")
+        (sections_dir / filename).write_text(content, encoding="utf-8", newline="\n")
 
 
 def _process_report_qmd(path: Path, data: Mapping[str, Any]) -> None:
@@ -2156,7 +2157,7 @@ def _process_report_qmd(path: Path, data: Mapping[str, Any]) -> None:
     }
     for token, value in replacements.items():
         text = text.replace(token, value)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def _copy_tree_contents(source: Path, destination: Path) -> None:

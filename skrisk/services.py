@@ -14,6 +14,8 @@ import inspect
 import json
 import math
 import numbers
+import os
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -53,23 +55,162 @@ from .validation import ValidationReport
 
 __all__ = [
     "DEFAULT_MODEL_FILENAME",
+    "ApplicationService",
     "FitArtifacts",
+    "ModelDocument",
+    "ResultSummary",
     "RunArtifacts",
     "ScenarioArtifacts",
     "SensitivityArtifacts",
     "distribution_catalog",
     "initialize_model_file",
+    "open_model_file",
+    "resolve_safe_path",
     "run_export",
     "run_fit",
     "run_model_file",
     "run_report",
     "run_scenario_comparison",
     "run_sensitivity_analysis",
+    "summarize_result",
     "validate_model_path",
 ]
 
 DEFAULT_MODEL_FILENAME = "model.yaml"
 ProgressCallback = Callable[[Any], None]
+_SAFE_PATH_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
+_MODEL_SUFFIXES = (".yaml", ".yml")
+
+
+@dataclass(frozen=True)
+class ModelDocument:
+    """Opened portable model document and its validated metadata.
+
+    Attributes
+    ----------
+    path : pathlib.Path
+        Resolved model file path inside the application workspace.
+    model : skrisk.model.Model
+        Validated model object ready for simulation.
+    validation : skrisk.validation.ValidationReport
+        Validation report for the model file.
+    metadata : dict
+        JSON-safe copy of model metadata.
+    model_hash : str
+        Canonical model hash.
+    format_version : int
+        Model format version.
+    schema_version : int
+        Model schema version.
+    nodes : tuple of str
+        Model node names in declaration order.
+    outputs : tuple of str
+        Declared output node names.
+    size_bytes : int
+        Model file size in bytes.
+    """
+
+    path: Path
+    model: Model
+    validation: ValidationReport
+    metadata: dict[str, Any]
+    model_hash: str
+    format_version: int
+    schema_version: int
+    nodes: tuple[str, ...]
+    outputs: tuple[str, ...]
+    size_bytes: int
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-safe summary of the opened model."""
+        return _strict_json_value(
+            {
+                "path": str(self.path),
+                "metadata": self.metadata,
+                "model_hash": self.model_hash,
+                "format_version": self.format_version,
+                "schema_version": self.schema_version,
+                "nodes": list(self.nodes),
+                "outputs": list(self.outputs),
+                "size_bytes": self.size_bytes,
+                "valid": self.validation.is_valid,
+                "errors": [str(issue) for issue in self.validation.errors],
+                "warnings": [str(issue) for issue in self.validation.warnings],
+            }
+        )
+
+
+@dataclass(frozen=True)
+class ResultSummary:
+    """UI-independent summary of a completed simulation result.
+
+    Attributes
+    ----------
+    result : skrisk.results.SimulationResult
+        Original simulation result object.
+    summary : tuple of dict
+        JSON-safe summary-statistics records for selected output nodes.
+    risk_metrics : tuple of dict
+        JSON-safe VaR/CVaR records for selected output nodes.
+    sensitivity : tuple of dict
+        JSON-safe local sensitivity records (empty when disabled).
+    manifest : dict
+        Run manifest captured for the result.
+    metadata : dict
+        JSON-safe result metadata.
+    """
+
+    result: SimulationResult
+    summary: tuple[dict[str, Any], ...]
+    risk_metrics: tuple[dict[str, Any], ...]
+    sensitivity: tuple[dict[str, Any], ...]
+    manifest: dict[str, Any]
+    metadata: dict[str, Any]
+
+    @property
+    def outputs(self) -> tuple[str, ...]:
+        """Output node names included in this result."""
+        return tuple(str(name) for name in self.result.output_names)
+
+    @property
+    def seed(self) -> Any:
+        """Simulation seed recorded in the manifest."""
+        return self.manifest.get("seed")
+
+    @property
+    def nsim(self) -> int | None:
+        """Simulation count recorded in the manifest."""
+        value = self.manifest.get("nsim")
+        return int(value) if value is not None else None
+
+    @property
+    def model_hash(self) -> str | None:
+        """Model hash recorded in the manifest."""
+        value = self.manifest.get("model_hash")
+        return str(value) if value is not None else None
+
+    @property
+    def result_checksum(self) -> str | None:
+        """Result checksum recorded in the manifest."""
+        value = self.manifest.get("result_checksum")
+        return str(value) if value is not None else None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-safe summary payload for UI/CLI presentation."""
+        return _strict_json_value(
+            {
+                "outputs": list(self.outputs),
+                "seed": self.seed,
+                "nsim": self.nsim,
+                "model_hash": self.model_hash,
+                "result_checksum": self.result_checksum,
+                "summary": list(self.summary),
+                "risk_metrics": list(self.risk_metrics),
+                "sensitivity": list(self.sensitivity),
+                "manifest": self.manifest,
+                "metadata": self.metadata,
+            }
+        )
 
 
 @dataclass(frozen=True)
@@ -220,6 +361,127 @@ class ScenarioArtifacts:
 
 def _normalize_model_path(path: str | Path) -> Path:
     return Path(path).expanduser()
+
+
+def resolve_safe_path(
+    path: str | Path,
+    *,
+    workspace_root: str | Path | None = None,
+    must_exist: bool = False,
+    expect: str | None = None,
+    allowed_suffixes: Sequence[str] | None = None,
+    max_bytes: int | None = None,
+) -> Path:
+    """Resolve a local path safely, optionally confined to a workspace root.
+
+    Unsafe path forms (empty paths, control characters, URLs, ``..`` traversal
+    components, paths escaping the workspace root, unexpected file suffixes or
+    oversized files) raise :class:`~skrisk.exceptions.InvalidParameterError` or
+    the corresponding filesystem error. Symlinks are resolved before checking
+    workspace confinement.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Local path to resolve. Relative paths are resolved against
+        ``workspace_root`` when supplied, otherwise the current directory.
+    workspace_root : str or pathlib.Path, optional
+        Existing directory that confines the resolved path. When omitted only
+        structural traversal/URL checks apply.
+    must_exist : bool, default False
+        Require the resolved path to exist.
+    expect : {"file", "directory"}, optional
+        Require the resolved path to be a file or directory.
+    allowed_suffixes : sequence of str, optional
+        Allowed case-insensitive filename endings (checked before existence
+        for output paths).
+    max_bytes : int, optional
+        Maximum size for an existing file.
+
+    Returns
+    -------
+    pathlib.Path
+        Resolved absolute path.
+    """
+    try:
+        raw = os.fspath(path)
+    except TypeError as exc:
+        raise InvalidParameterError("path must be a filesystem path.") from exc
+    if not isinstance(raw, str) or not raw.strip():
+        raise InvalidParameterError("path must be a non-empty filesystem path.")
+    if "\x00" in raw or any(ord(character) < 32 for character in raw):
+        raise InvalidParameterError(
+            f"Unsafe path {raw!r}: control characters are not allowed."
+        )
+    if _SAFE_PATH_SCHEME_RE.match(raw) or raw.lower().startswith("file:"):
+        raise InvalidParameterError(
+            f"Unsafe path {raw!r}: URLs are not allowed; use a local workspace path."
+        )
+    if os.name != "nt" and re.match(r"^[A-Za-z]:[\\/]", raw):
+        raise InvalidParameterError(
+            f"Unsafe path {raw!r}: Windows drive paths are not allowed on this platform."
+        )
+    if raw.startswith("\\\\"):
+        raise InvalidParameterError(
+            f"Unsafe path {raw!r}: UNC network paths are not allowed."
+        )
+    candidate = Path(raw).expanduser()
+    if any(part == ".." for part in candidate.parts):
+        raise InvalidParameterError(
+            f"Unsafe path {raw!r}: '..' traversal components are not allowed."
+        )
+    root_resolved: Path | None = None
+    if workspace_root is not None:
+        root = Path(workspace_root).expanduser()
+        if not root.exists():
+            raise FileNotFoundError(f"Workspace root not found: {root}")
+        if not root.is_dir():
+            raise NotADirectoryError(f"Workspace root is not a directory: {root}")
+        root_resolved = root.resolve()
+        raw_candidate = (
+            candidate if candidate.is_absolute() else root_resolved / candidate
+        )
+        resolved = raw_candidate.resolve(strict=False)
+        if not resolved.is_relative_to(root_resolved):
+            raise InvalidParameterError(
+                f"Unsafe path {raw!r}: resolves outside workspace root {root_resolved}."
+            )
+    else:
+        raw_candidate = candidate if candidate.is_absolute() else Path.cwd() / candidate
+        resolved = raw_candidate.resolve(strict=False)
+    if must_exist and not resolved.exists():
+        raise FileNotFoundError(f"Path not found: {resolved}")
+    if expect == "file":
+        if not resolved.exists():
+            raise FileNotFoundError(f"File not found: {resolved}")
+        if not resolved.is_file():
+            raise IsADirectoryError(f"Expected a file path: {resolved}")
+    elif expect == "directory":
+        if not resolved.exists():
+            raise FileNotFoundError(f"Directory not found: {resolved}")
+        if not resolved.is_dir():
+            raise NotADirectoryError(f"Expected a directory path: {resolved}")
+    elif expect is not None:
+        raise InvalidParameterError(
+            f"Unsupported path expectation {expect!r}; choose 'file' or 'directory'."
+        )
+    if allowed_suffixes is not None and expect != "directory":
+        suffixes = tuple(str(suffix).lower() for suffix in allowed_suffixes)
+        if suffixes and not any(
+            str(resolved).lower().endswith(suffix) for suffix in suffixes
+        ):
+            raise InvalidParameterError(
+                f"Unsupported path {raw!r}; allowed suffixes: {', '.join(suffixes)}."
+            )
+    if max_bytes is not None and resolved.is_file():
+        if max_bytes < 0:
+            raise InvalidParameterError("max_bytes must be non-negative.")
+        if resolved.stat().st_size > max_bytes:
+            raise InvalidParameterError(
+                f"Unsafe path {raw!r}: file exceeds maximum allowed size of "
+                f"{max_bytes} bytes."
+            )
+    return resolved
 
 
 def _optional_float(value: Any) -> float | None:
@@ -389,6 +651,63 @@ def validate_model_path(path: str | Path) -> ValidationReport:
         Collected errors and warnings, including node and document paths.
     """
     return validate_model_file(_normalize_model_path(path))
+
+
+def open_model_file(
+    path: str | Path,
+    *,
+    workspace_root: str | Path | None = None,
+    max_bytes: int | None = 10 * 1024 * 1024,
+) -> ModelDocument:
+    """Open and validate a portable YAML model for application services.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        YAML model path. Relative paths resolve against ``workspace_root`` when
+        provided; unsafe paths are rejected by :func:`resolve_safe_path`.
+    workspace_root : str or pathlib.Path, optional
+        Workspace directory confining the model path.
+    max_bytes : int, optional
+        Maximum allowed model file size in bytes (default 10 MiB).
+
+    Returns
+    -------
+    ModelDocument
+        Validated model, metadata, hash, node/output names and validation
+        report.
+
+    Raises
+    ------
+    FileNotFoundError, IsADirectoryError, InvalidParameterError
+        For missing, non-file or unsafe paths.
+    ModelSchemaError, ModelValidationError
+        If the model fails loading/validation.
+    """
+    resolved = resolve_safe_path(
+        path,
+        workspace_root=workspace_root,
+        must_exist=True,
+        expect="file",
+        allowed_suffixes=_MODEL_SUFFIXES,
+        max_bytes=max_bytes,
+    )
+    report = validate_model_file(resolved)
+    if not report.is_valid:
+        report.raise_for_errors()
+    model = load_model(resolved)
+    return ModelDocument(
+        path=resolved,
+        model=model,
+        validation=report,
+        metadata=_strict_json_value(dict(model.metadata)),
+        model_hash=model.model_hash,
+        format_version=model.format_version,
+        schema_version=model.schema_version,
+        nodes=tuple(model.node_names),
+        outputs=tuple(model.output_names),
+        size_bytes=resolved.stat().st_size,
+    )
 
 
 def distribution_catalog() -> list[dict[str, Any]]:
@@ -591,6 +910,115 @@ def run_model_file(
         result=result,
         summary_frame=summary_frame,
         model_path=source,
+    )
+
+
+def summarize_result(
+    result: SimulationResult,
+    *,
+    nodes: str | Sequence[str] | None = None,
+    confidence_levels: Sequence[float] | float = (0.95,),
+    risk_tail: str = "upper",
+    include_sensitivity: bool = True,
+    sensitivity: Any | None = None,
+    labels: Mapping[str, str] | None = None,
+    units: Mapping[str, str] | None = None,
+) -> ResultSummary:
+    """Summarize a precomputed result without running a simulation.
+
+    Parameters
+    ----------
+    result : SimulationResult
+        Completed simulation result to summarize.
+    nodes : str or sequence of str, optional
+        Output nodes to summarize. Defaults to the result's declared outputs
+        (or all result nodes when no outputs are declared).
+    confidence_levels : float or sequence of float, default (0.95,)
+        Confidence levels for VaR/CVaR metrics.
+    risk_tail : {"upper", "lower"}, default "upper"
+        Tail used for risk metrics.
+    include_sensitivity : bool, default True
+        Derive local sensitivity records for each summarized output when
+        ``sensitivity`` is not supplied.
+    sensitivity : SensitivityResult or sequence of mappings, optional
+        Precomputed sensitivity result or records to include instead of
+        deriving local sensitivity.
+    labels, units : mapping, optional
+        Display labels and units forwarded to analytics functions.
+
+    Returns
+    -------
+    ResultSummary
+        JSON-safe summary, risk, sensitivity, manifest and metadata payload.
+
+    Raises
+    ------
+    InvalidParameterError
+        If ``result`` is not a simulation result or inputs are invalid.
+    """
+    if not hasattr(result, "_values") or not callable(getattr(result, "summary", None)):
+        raise InvalidParameterError(
+            "summarize_result expects a SimulationResult-like result."
+        )
+    if sensitivity is not None and not include_sensitivity:
+        include_sensitivity = True
+    if isinstance(nodes, str):
+        selected_nodes: str | tuple[str, ...] = nodes
+    elif nodes is not None and isinstance(nodes, Sequence):
+        selected_nodes = tuple(str(item) for item in nodes)
+    elif nodes is not None:
+        raise InvalidParameterError(
+            "nodes must be an output name or sequence of output names."
+        )
+    else:
+        selected_nodes = None
+    summary_obj = result.summary(nodes=selected_nodes)
+    risk_obj = result.risk_metrics(
+        nodes=selected_nodes,
+        confidence_levels=confidence_levels,
+        tail=risk_tail,
+        labels=labels,
+        units=units,
+    )
+    summary_records = tuple(
+        _strict_json_value(record) for record in summary_obj.to_records()
+    )
+    risk_records = tuple(_strict_json_value(record) for record in risk_obj.to_records())
+    sensitivity_records: list[dict[str, Any]] = []
+    if sensitivity is not None:
+        if hasattr(sensitivity, "to_records"):
+            raw_records = sensitivity.to_records()
+        elif isinstance(sensitivity, Mapping):
+            raw_records = [sensitivity]
+        elif isinstance(sensitivity, Sequence) and not isinstance(
+            sensitivity, (str, bytes, bytearray)
+        ):
+            raw_records = list(sensitivity)
+        else:
+            raise InvalidParameterError(
+                "sensitivity must be a SensitivityResult or sequence of records."
+            )
+        sensitivity_records = [_strict_json_value(record) for record in raw_records]
+    elif include_sensitivity:
+        output_nodes = [str(record.get("node")) for record in summary_records]
+        for output_node in output_nodes:
+            sensitivity_obj = sensitivity_analysis(
+                result,
+                output_node,
+                labels=labels,
+                units=units,
+            )
+            sensitivity_records.extend(
+                _strict_json_value(record) for record in sensitivity_obj.to_records()
+            )
+    manifest = _strict_json_value(result.run_manifest())
+    return ResultSummary(
+        result=result,
+        summary=summary_records,
+        risk_metrics=risk_records,
+        sensitivity=tuple(sensitivity_records),
+        manifest=manifest,
+        metadata=_strict_json_value(dict(result.metadata)),
     )
 
 
@@ -1618,3 +2046,172 @@ def run_scenario_comparison(
         csv_path=csv_target,
         manifest_path=manifest_target,
     )
+
+
+class ApplicationService:
+    """UI-independent application facade for local workspaces.
+
+    The service combines the shared model validation, simulation, summary and
+    export functions used by the CLI with workspace-confined path validation
+    for GUI/application callers. NiceGUI handlers only invoke these methods and
+    format their results; no simulation or analytics logic lives in the UI
+    layer.
+
+    Parameters
+    ----------
+    workspace_root : str or pathlib.Path, optional
+        Directory that confines all model/input/output paths opened through
+        this service. Defaults to the current working directory and is created
+        when missing.
+    """
+
+    def __init__(self, workspace_root: str | Path | None = None) -> None:
+        root = (
+            Path.cwd() if workspace_root is None else Path(workspace_root).expanduser()
+        )
+        if root.exists() and not root.is_dir():
+            raise NotADirectoryError(f"Workspace root is not a directory: {root}")
+        if not root.exists():
+            root.mkdir(parents=True, exist_ok=True)
+        self.workspace_root = root.resolve()
+
+    def resolve_path(
+        self,
+        path: str | Path,
+        *,
+        must_exist: bool = False,
+        expect: str | None = None,
+        allowed_suffixes: Sequence[str] | None = None,
+        max_bytes: int | None = None,
+    ) -> Path:
+        """Resolve a path inside this service's workspace safely."""
+        return resolve_safe_path(
+            path,
+            workspace_root=self.workspace_root,
+            must_exist=must_exist,
+            expect=expect,
+            allowed_suffixes=allowed_suffixes,
+            max_bytes=max_bytes,
+        )
+
+    def open_model(
+        self,
+        path: str | Path,
+        *,
+        max_bytes: int | None = 10 * 1024 * 1024,
+    ) -> ModelDocument:
+        """Open and validate a model path confined to the workspace."""
+        resolved = self.resolve_path(
+            path,
+            must_exist=True,
+            expect="file",
+            allowed_suffixes=_MODEL_SUFFIXES,
+            max_bytes=max_bytes,
+        )
+        return open_model_file(
+            resolved,
+            workspace_root=self.workspace_root,
+            max_bytes=max_bytes,
+        )
+
+    def validate_model(self, path: str | Path) -> ValidationReport:
+        """Validate a model path confined to the workspace without raising on
+        model validation errors."""
+        resolved = self.resolve_path(
+            path,
+            must_exist=False,
+            allowed_suffixes=_MODEL_SUFFIXES,
+        )
+        return validate_model_path(resolved)
+
+    def run_model(
+        self,
+        path: str | Path,
+        *,
+        output_dir: str | Path,
+        seed: Any = None,
+        nsim: int | None = None,
+        sampler: str | None = None,
+        manifest_path: str | Path | None = None,
+        chunk_size: int | None = None,
+        workers: int | None = None,
+        progress: ProgressCallback | None = None,
+    ) -> RunArtifacts:
+        """Run a workspace model and write artifacts inside the workspace."""
+        model_path = self.resolve_path(
+            path,
+            must_exist=True,
+            expect="file",
+            allowed_suffixes=_MODEL_SUFFIXES,
+            max_bytes=10 * 1024 * 1024,
+        )
+        destination = self.resolve_path(output_dir)
+        if destination.exists() and not destination.is_dir():
+            raise NotADirectoryError(f"Output path is not a directory: {destination}")
+        manifest_target = (
+            None if manifest_path is None else self.resolve_path(manifest_path)
+        )
+        return run_model_file(
+            model_path,
+            output_dir=destination,
+            seed=seed,
+            nsim=nsim,
+            sampler=sampler,
+            manifest_path=manifest_target,
+            chunk_size=chunk_size,
+            workers=workers,
+            progress=progress,
+        )
+
+    def summarize(
+        self,
+        result: SimulationResult,
+        *,
+        nodes: str | Sequence[str] | None = None,
+        confidence_levels: Sequence[float] | float = (0.95,),
+        risk_tail: str = "upper",
+        include_sensitivity: bool = True,
+        sensitivity: Any | None = None,
+        labels: Mapping[str, str] | None = None,
+        units: Mapping[str, str] | None = None,
+    ) -> ResultSummary:
+        """Summarize a completed result using shared analytics services."""
+        return summarize_result(
+            result,
+            nodes=nodes,
+            confidence_levels=confidence_levels,
+            risk_tail=risk_tail,
+            include_sensitivity=include_sensitivity,
+            sensitivity=sensitivity,
+            labels=labels,
+            units=units,
+        )
+
+    def export(
+        self,
+        path: str | Path,
+        *,
+        output_path: str | Path,
+        **options: Any,
+    ) -> ReproducibilityPackageArtifacts:
+        """Export a reproducibility package for a workspace model.
+
+        ``options`` are forwarded to :func:`run_export` (for example
+        ``seed``, ``nsim``, ``include_report``, ``report_formats`` or
+        ``overwrite``). Both the model path and archive target are confined to
+        the service workspace.
+        """
+        if "model_path" in options or "output_path" in options:
+            raise TypeError(
+                "Use ApplicationService.export(path, output_path=...) instead "
+                "of passing model_path/output_path in options."
+            )
+        model_path = self.resolve_path(
+            path,
+            must_exist=True,
+            expect="file",
+            allowed_suffixes=_MODEL_SUFFIXES,
+            max_bytes=10 * 1024 * 1024,
+        )
+        destination = self.resolve_path(output_path)
+        return run_export(model_path, output_path=destination, **options)

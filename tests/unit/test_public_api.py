@@ -46,6 +46,7 @@ PUBLIC_MODULES = (
     "sensitivity",
     "services",
     "sobol",
+    "ui",
     "utils",
     "validation",
     "visualization",

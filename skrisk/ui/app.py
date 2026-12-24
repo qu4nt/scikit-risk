@@ -1,0 +1,719 @@
+"""NiceGUI presentation layer for the scikit-risk local workbench.
+
+UI callbacks are intentionally thin: all validation, simulation, summary and
+export work is delegated to :mod:`skrisk.services`. The presentation layer only
+collects inputs, calls the application service, renders results and turns
+exceptions into user-facing notifications.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from nicegui import ui
+
+from ..services import (
+    ApplicationService,
+    ModelDocument,
+    ResultSummary,
+    RunArtifacts,
+)
+
+__all__ = ["NAV_ITEMS", "UIState", "build_ui"]
+
+NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
+    ("/", "Home", "home"),
+    ("/model", "Model", "schema"),
+    ("/run", "Run", "play_arrow"),
+    ("/results", "Results", "bar_chart"),
+    ("/export", "Export", "inventory_2"),
+)
+
+_APP_CSS = """
+:root { --skrisk-primary: #ef3332; --skrisk-secondary: #fe9506; }
+.q-page { background: #f8fafc; }
+.skrisk-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+}
+.skrisk-muted { color: #64748b; }
+.skrisk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+"""
+
+
+@dataclass
+class UIState:
+    """Shared in-process state for the local single-user application shell.
+
+    The state holds the application service and references to the most recent
+    opened model, run, result summary and export so navigation pages can render
+    the current workflow session without duplicating simulation logic.
+    """
+
+    service: ApplicationService
+    workspace_root: Path
+    open_document: ModelDocument | None = None
+    last_artifacts: RunArtifacts | None = None
+    last_summary: ResultSummary | None = None
+    last_export: Any | None = None
+    notifications: list[str] = field(default_factory=list)
+    root_page: Callable[[], None] | None = field(
+        default=None,
+        repr=False,
+        compare=False,
+    )
+
+    def record_notification(self, message: str) -> None:
+        """Record a user-facing notification message for diagnostics/tests."""
+        self.notifications.append(message)
+
+
+def _notify_error(state: UIState, error: Exception) -> None:
+    message = str(error).strip() or type(error).__name__
+    state.record_notification(message)
+    ui.notify(f"Error: {message}", type="negative", multi_line=True, timeout=7000)
+
+
+def _notify_success(state: UIState, message: str) -> None:
+    state.record_notification(message)
+    ui.notify(message, type="positive", timeout=4000)
+
+
+def _summary_percentile(record: dict[str, Any], key: str) -> Any:
+    percentiles = record.get("percentiles")
+    if isinstance(percentiles, dict):
+        return percentiles.get(key)
+    return None
+
+
+def _summary_table_data(
+    summary: ResultSummary,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    summary_rows = [
+        {
+            "node": record.get("node"),
+            "mean": record.get("mean"),
+            "median": record.get("median"),
+            "p05": _summary_percentile(record, "p05"),
+            "p95": _summary_percentile(record, "p95"),
+            "converged": record.get("converged"),
+        }
+        for record in summary.summary
+    ]
+    risk_rows = []
+    for record in summary.risk_metrics:
+        var_value = record.get("var_95")
+        cvar_value = record.get("cvar_95")
+        if var_value is None:
+            for key, value in record.items():
+                if key.startswith("var_"):
+                    var_value = value
+                    break
+        if cvar_value is None:
+            for key, value in record.items():
+                if key.startswith("cvar_"):
+                    cvar_value = value
+                    break
+        risk_rows.append(
+            {
+                "node": record.get("node"),
+                "tail": record.get("tail"),
+                "var": var_value,
+                "cvar": cvar_value,
+                "mean": record.get("mean"),
+            }
+        )
+    return summary_rows, risk_rows
+
+
+def _extract_value(input_value: Any, default: Any) -> Any:
+    if input_value is None:
+        return default
+    if isinstance(input_value, str):
+        text = input_value.strip()
+        return text or default
+    return input_value
+
+
+def build_ui(
+    workspace_root: str | Path | None = None,
+    *,
+    service: ApplicationService | None = None,
+    state: UIState | None = None,
+) -> UIState:
+    """Register the NiceGUI pages and return the shared shell state."""
+    if state is not None:
+        return state
+    effective_service = (
+        service if service is not None else ApplicationService(workspace_root)
+    )
+    state = UIState(
+        service=effective_service,
+        workspace_root=effective_service.workspace_root,
+    )
+
+    def _page_heading(title: str, subtitle: str) -> None:
+        ui.label(title).classes("text-3xl font-bold text-slate-900")
+        ui.label(subtitle).classes("text-slate-500 text-base")
+
+    def _stat_card(label: str, value: str, icon: str) -> None:
+        with ui.card().classes("skrisk-card min-w-56 grow"):
+            with ui.row().classes("items-center gap-2"):
+                ui.icon(icon).classes("text-2xl text-red-500")
+                ui.label(label).classes(
+                    "text-xs uppercase tracking-wide text-slate-500"
+                )
+            ui.label(value).classes("text-base font-semibold break-all")
+
+    def _action_card(title: str, description: str, target: str, icon: str) -> None:
+        with ui.card().classes("skrisk-card grow min-w-64"):
+            with ui.row().classes("items-center gap-2"):
+                ui.icon(icon).classes("text-2xl text-orange-500")
+                ui.label(title).classes("text-lg font-semibold")
+            ui.label(description).classes("text-sm text-slate-500")
+            ui.button(
+                f"Open {title.lower()}",
+                icon="arrow_forward",
+                on_click=lambda: ui.navigate.to(target),
+            ).props("flat")
+
+    def _render_model_details(container: Any, document: ModelDocument) -> None:
+        container.clear()
+        with container:
+            metadata = document.metadata
+            with ui.row().classes("w-full gap-4 flex-wrap"):
+                _stat_card(
+                    "Model",
+                    str(
+                        metadata.get("title")
+                        or metadata.get("name")
+                        or document.path.name
+                    ),
+                    "schema",
+                )
+                _stat_card("Model hash", document.model_hash, "fingerprint")
+                _stat_card(
+                    "Graph",
+                    f"{len(document.nodes)} nodes · {len(document.outputs)} outputs",
+                    "account_tree",
+                )
+            if document.outputs:
+                ui.label(
+                    "Outputs: " + ", ".join(str(name) for name in document.outputs)
+                ).classes("text-sm text-slate-600")
+            ui.label(f"Path: {document.path}").classes("text-xs skrisk-mono")
+            ui.label(
+                f"Format version {document.format_version} · schema {document.schema_version} "
+                f"· {document.size_bytes} bytes"
+            ).classes("text-xs text-slate-500")
+
+    def _render_validation_report(container: Any, report: Any) -> None:
+        container.clear()
+        with container:
+            if report.is_valid:
+                ui.label("Valid model").classes("text-lg font-semibold text-green-700")
+            else:
+                ui.label("Invalid model").classes("text-lg font-semibold text-red-700")
+            for issue in report.errors:
+                location = f" [{issue.code}]"
+                if issue.node:
+                    location = f" · {issue.node}{location}"
+                ui.label(f"Error: {issue}{location}").classes("text-sm text-red-700")
+            for issue in report.warnings:
+                ui.label(f"Warning: {issue} [{issue.code}]").classes(
+                    "text-sm text-amber-700"
+                )
+            if report.is_valid and not report.warnings:
+                ui.label("No validation errors or warnings.").classes(
+                    "text-sm text-slate-500"
+                )
+
+    def _render_run_result(container: Any, artifacts: RunArtifacts) -> None:
+        container.clear()
+        with container:
+            with ui.row().classes("w-full gap-4 flex-wrap"):
+                _stat_card(
+                    "Result checksum",
+                    str(artifacts.manifest.get("result_checksum")),
+                    "verified",
+                )
+                _stat_card(
+                    "Simulations",
+                    str(artifacts.manifest.get("nsim")),
+                    "numbers",
+                )
+                _stat_card(
+                    "Sampling",
+                    str(artifacts.manifest.get("sampling_method")),
+                    "tune",
+                )
+            ui.label(f"Output directory: {artifacts.output_dir}").classes(
+                "text-xs skrisk-mono"
+            )
+            if not artifacts.summary_frame.empty:
+                ui.label("Summary").classes("text-lg font-semibold mt-2")
+                rows = artifacts.summary_frame.replace({float("nan"): None}).to_dict(
+                    orient="records"
+                )
+                columns = [
+                    {"name": str(name), "label": str(name), "field": str(name)}
+                    for name in artifacts.summary_frame.columns
+                ]
+                ui.table(columns=columns, rows=rows, pagination=10).classes("w-full")
+
+    def _render_summary(container: Any, summary: ResultSummary) -> None:
+        container.clear()
+        with container:
+            with ui.row().classes("w-full gap-4 flex-wrap"):
+                _stat_card("Model hash", str(summary.model_hash), "fingerprint")
+                _stat_card("Result checksum", str(summary.result_checksum), "verified")
+                _stat_card(
+                    "Run",
+                    f"seed {summary.seed} · nsim {summary.nsim}",
+                    "play_circle",
+                )
+            summary_rows, risk_rows = _summary_table_data(summary)
+            ui.label("Summary statistics").classes("text-xl font-semibold mt-2")
+            if summary_rows:
+                ui.table(
+                    columns=[
+                        {
+                            "name": "node",
+                            "label": "Output",
+                            "field": "node",
+                            "align": "left",
+                        },
+                        {
+                            "name": "mean",
+                            "label": "Mean",
+                            "field": "mean",
+                            "align": "right",
+                        },
+                        {
+                            "name": "median",
+                            "label": "Median",
+                            "field": "median",
+                            "align": "right",
+                        },
+                        {
+                            "name": "p05",
+                            "label": "P05",
+                            "field": "p05",
+                            "align": "right",
+                        },
+                        {
+                            "name": "p95",
+                            "label": "P95",
+                            "field": "p95",
+                            "align": "right",
+                        },
+                        {
+                            "name": "converged",
+                            "label": "Converged",
+                            "field": "converged",
+                            "align": "center",
+                        },
+                    ],
+                    rows=summary_rows,
+                    row_key="node",
+                ).classes("w-full")
+            else:
+                ui.label("No summary records available.").classes(
+                    "text-sm text-slate-500"
+                )
+            ui.label("Tail risk").classes("text-xl font-semibold mt-2")
+            if risk_rows:
+                ui.table(
+                    columns=[
+                        {
+                            "name": "node",
+                            "label": "Output",
+                            "field": "node",
+                            "align": "left",
+                        },
+                        {
+                            "name": "tail",
+                            "label": "Tail",
+                            "field": "tail",
+                            "align": "left",
+                        },
+                        {
+                            "name": "var",
+                            "label": "VaR",
+                            "field": "var",
+                            "align": "right",
+                        },
+                        {
+                            "name": "cvar",
+                            "label": "CVaR",
+                            "field": "cvar",
+                            "align": "right",
+                        },
+                        {
+                            "name": "mean",
+                            "label": "Mean",
+                            "field": "mean",
+                            "align": "right",
+                        },
+                    ],
+                    rows=risk_rows,
+                    row_key="node",
+                ).classes("w-full")
+            else:
+                ui.label("No risk metrics available.").classes("text-sm text-slate-500")
+            if summary.sensitivity:
+                ui.label("Sensitivity drivers").classes("text-xl font-semibold mt-2")
+                rows = [
+                    {
+                        "factor": record.get("factor"),
+                        "output": record.get("output"),
+                        "role": record.get("role"),
+                        "spearman": record.get("spearman"),
+                        "pearson": record.get("pearson"),
+                    }
+                    for record in summary.sensitivity
+                ]
+                ui.table(
+                    columns=[
+                        {"name": "factor", "label": "Factor", "field": "factor"},
+                        {"name": "output", "label": "Output", "field": "output"},
+                        {"name": "role", "label": "Role", "field": "role"},
+                        {"name": "spearman", "label": "Spearman", "field": "spearman"},
+                        {"name": "pearson", "label": "Pearson", "field": "pearson"},
+                    ],
+                    rows=rows,
+                ).classes("w-full")
+
+    def home_page() -> None:
+        _page_heading(
+            "Monte Carlo workbench",
+            "A local-first application shell over the shared scikit-risk service layer.",
+        )
+        with ui.row().classes("w-full gap-4 flex-wrap"):
+            _stat_card("Workspace", str(state.workspace_root), "folder")
+            _stat_card(
+                "Current model",
+                (
+                    str(
+                        state.open_document.metadata.get("title")
+                        or state.open_document.path.name
+                    )
+                    if state.open_document is not None
+                    else "No model opened"
+                ),
+                "schema",
+            )
+            _stat_card(
+                "Latest run",
+                (
+                    str(state.last_summary.result_checksum)
+                    if state.last_summary is not None
+                    else "No run yet"
+                ),
+                "play_arrow",
+            )
+        ui.label("Workflow").classes("text-xl font-semibold mt-2")
+        with ui.row().classes("w-full gap-4 flex-wrap"):
+            _action_card(
+                "Model",
+                "Open and validate portable YAML models within the workspace.",
+                "/model",
+                "schema",
+            )
+            _action_card(
+                "Run",
+                "Run a simulation with explicit seed, simulation count and output directory.",
+                "/run",
+                "play_arrow",
+            )
+            _action_card(
+                "Results",
+                "Inspect summary statistics, tail risk and sensitivity drivers.",
+                "/results",
+                "bar_chart",
+            )
+            _action_card(
+                "Export",
+                "Create a reproducibility package archive without leaving the UI.",
+                "/export",
+                "inventory_2",
+            )
+
+    def model_page() -> None:
+        _page_heading(
+            "Model workspace",
+            "Open and validate a portable YAML model without running a simulation.",
+        )
+        model_input = (
+            ui.input("Model path", value="examples/models/miller.yaml")
+            .props("outlined dense")
+            .classes("w-full max-w-2xl")
+            .mark("model-path")
+        )
+        result_area = ui.column().classes("w-full gap-3 mt-2").mark("model-result")
+        with ui.row().classes("gap-2"):
+
+            def open_handler() -> None:
+                try:
+                    document = state.service.open_model(str(model_input.value))
+                    state.open_document = document
+                    _notify_success(state, f"Opened {document.path.name}")
+                    _render_model_details(result_area, document)
+                except Exception as exc:  # noqa: BLE001 - UI boundary notification
+                    _notify_error(state, exc)
+
+            def validate_handler() -> None:
+                try:
+                    report = state.service.validate_model(str(model_input.value))
+                    _notify_success(
+                        state,
+                        "Model is valid"
+                        if report.is_valid
+                        else "Model validation failed",
+                    )
+                    _render_validation_report(result_area, report)
+                except Exception as exc:  # noqa: BLE001 - UI boundary notification
+                    _notify_error(state, exc)
+
+            ui.button("Open model", icon="folder_open", on_click=open_handler).mark(
+                "open-model"
+            )
+            ui.button("Validate", icon="fact_check", on_click=validate_handler).props(
+                "outline"
+            ).mark("validate-model")
+        if state.open_document is not None:
+            _render_model_details(result_area, state.open_document)
+        else:
+            with result_area:
+                ui.label(
+                    "Enter a model path relative to the workspace and click Open model."
+                ).classes("text-sm text-slate-500")
+
+    def run_page() -> None:
+        _page_heading(
+            "Run simulation",
+            "Run a workspace model through the shared simulation service and inspect the result.",
+        )
+        with ui.card().classes("skrisk-card w-full max-w-3xl"):
+            model_input = (
+                ui.input("Model path", value="examples/models/miller.yaml")
+                .props("outlined dense")
+                .classes("w-full")
+                .mark("run-model-path")
+            )
+            output_input = (
+                ui.input("Output directory", value="runs/ui-run")
+                .props("outlined dense")
+                .classes("w-full")
+                .mark("run-output-dir")
+            )
+            with ui.row().classes("gap-4"):
+                seed_input = (
+                    ui.number("Seed", value=42, precision=0)
+                    .props("outlined dense")
+                    .mark("run-seed")
+                )
+                nsim_input = (
+                    ui.number("Simulations", value=200, min=1, precision=0)
+                    .props("outlined dense")
+                    .mark("run-nsim")
+                )
+            result_area = ui.column().classes("w-full gap-3 mt-2").mark("run-result")
+
+            def run_handler() -> None:
+                try:
+                    artifacts = state.service.run_model(
+                        str(model_input.value),
+                        output_dir=str(output_input.value),
+                        seed=int(seed_input.value)
+                        if seed_input.value is not None
+                        else None,
+                        nsim=int(nsim_input.value)
+                        if nsim_input.value is not None
+                        else None,
+                    )
+                    summary = state.service.summarize(
+                        artifacts.result,
+                        confidence_levels=(0.95,),
+                        risk_tail="upper",
+                        include_sensitivity=False,
+                    )
+                    state.last_artifacts = artifacts
+                    state.last_summary = summary
+                    _notify_success(
+                        state,
+                        f"Simulation completed: {artifacts.manifest.get('result_checksum')}",
+                    )
+                    _render_run_result(result_area, artifacts)
+                except Exception as exc:  # noqa: BLE001 - UI boundary notification
+                    _notify_error(state, exc)
+
+            ui.button("Run simulation", icon="play_arrow", on_click=run_handler).mark(
+                "run-simulation"
+            )
+        if state.last_artifacts is not None:
+            _render_run_result(result_area, state.last_artifacts)
+
+    def results_page() -> None:
+        _page_heading(
+            "Results dashboard",
+            "Summary statistics, tail risk and local sensitivity from the latest completed run.",
+        )
+        result_area = ui.column().classes("w-full gap-3").mark("results-summary")
+        if state.last_summary is None:
+            with result_area:
+                ui.label(
+                    "No run yet. Open the Run page to simulate a workspace model."
+                ).classes("text-sm text-slate-500")
+        else:
+            _render_summary(result_area, state.last_summary)
+        with ui.row().classes("gap-2 mt-2"):
+            ui.button(
+                "Go to Run", icon="play_arrow", on_click=lambda: ui.navigate.to("/run")
+            )
+
+    def export_page() -> None:
+        _page_heading(
+            "Export reproducibility package",
+            "Archive model, manifest, results, environment and citations inside the workspace.",
+        )
+        with ui.card().classes("skrisk-card w-full max-w-3xl"):
+            model_input = (
+                ui.input("Model path", value="examples/models/miller.yaml")
+                .props("outlined dense")
+                .classes("w-full")
+                .mark("export-model-path")
+            )
+            output_input = (
+                ui.input("Archive path", value="exports/model-reproducibility.zip")
+                .props("outlined dense")
+                .classes("w-full")
+                .mark("export-archive-path")
+            )
+            with ui.row().classes("gap-4"):
+                include_report = ui.checkbox("Include Quarto report", value=False).mark(
+                    "export-include-report"
+                )
+                overwrite = ui.checkbox("Overwrite existing archive", value=False).mark(
+                    "export-overwrite"
+                )
+            export_area = ui.column().classes("w-full gap-3 mt-2").mark("export-result")
+
+            def export_handler() -> None:
+                try:
+                    artifacts = state.service.export(
+                        str(model_input.value),
+                        output_path=str(output_input.value),
+                        include_report=bool(include_report.value),
+                        overwrite=bool(overwrite.value),
+                    )
+                    state.last_export = artifacts
+                    _notify_success(state, f"Exported {artifacts.archive_path.name}")
+                    export_area.clear()
+                    with export_area:
+                        _stat_card(
+                            "Archive", str(artifacts.archive_path), "inventory_2"
+                        )
+                        ui.label(
+                            f"{len(artifacts.files)} files · format {artifacts.archive_format}"
+                        ).classes("text-sm text-slate-600")
+                        if artifacts.warnings:
+                            for warning in artifacts.warnings:
+                                ui.label(f"Warning: {warning}").classes(
+                                    "text-sm text-amber-700"
+                                )
+                except Exception as exc:  # noqa: BLE001 - UI boundary notification
+                    _notify_error(state, exc)
+
+            ui.button("Export package", icon="archive", on_click=export_handler).mark(
+                "export-package"
+            )
+        if state.last_export is not None:
+            with export_area:
+                _stat_card(
+                    "Last archive", str(state.last_export.archive_path), "inventory_2"
+                )
+
+    def root_page() -> None:
+        ui.colors(
+            primary="#ef3332",
+            secondary="#fe9506",
+            accent="#05071e",
+            positive="#2e7d32",
+            negative="#c62828",
+            warning="#f9a825",
+        )
+        ui.add_css(_APP_CSS)
+        dark = ui.dark_mode(False)
+        nav_buttons: dict[str, Any] = {}
+        with ui.header(elevated=True).classes(
+            "bg-slate-900 text-white items-center justify-between px-6 py-3"
+        ):
+            with ui.row().classes("items-center gap-3"):
+                ui.icon("insights").classes("text-3xl text-orange-400")
+                with ui.column().classes("gap-0"):
+                    ui.label("scikit-risk").classes("text-2xl font-bold")
+                    ui.label("Monte Carlo workbench").classes("text-xs text-slate-300")
+            with ui.row().classes("items-center gap-3"):
+                ui.label(f"Workspace: {state.workspace_root}").classes(
+                    "text-xs text-slate-300 hidden md:block"
+                )
+                ui.button(icon="dark_mode", on_click=dark.toggle).props(
+                    "flat round color=white"
+                ).tooltip("Toggle dark mode")
+        with ui.left_drawer(value=True, bordered=True).classes("bg-slate-50 p-4 gap-2"):
+            ui.label("Navigation").classes(
+                "text-xs uppercase tracking-wide text-slate-500"
+            )
+            for path, label, icon in NAV_ITEMS:
+                button = ui.button(
+                    label,
+                    icon=icon,
+                    on_click=lambda target=path: ui.navigate.to(target),
+                ).props("flat align=left no-caps")
+                button.mark("nav-" + (path.strip("/") or "home"))
+                nav_buttons[path] = button
+            ui.separator()
+            ui.label("Application service").classes(
+                "text-xs uppercase tracking-wide text-slate-500"
+            )
+            ui.label("open · validate · run · summarize · export").classes(
+                "text-xs text-slate-500"
+            )
+        with ui.footer().classes("bg-slate-100 text-slate-500 px-6 py-2 text-xs"):
+            ui.label(
+                "Local-first workbench · data stays in your workspace · "
+                "server binds to 127.0.0.1 by default"
+            )
+        router = ui.context.client.sub_pages_router
+
+        def update_active(path: str) -> None:
+            normalized = path.split("?", 1)[0] or "/"
+            for target, button in nav_buttons.items():
+                if target == normalized:
+                    button.classes(add="bg-slate-200 text-slate-900 font-semibold")
+                else:
+                    button.classes(remove="bg-slate-200 text-slate-900 font-semibold")
+
+        router.on_path_changed(update_active)
+        with ui.column().classes("w-full max-w-6xl mx-auto p-6 gap-4"):
+            ui.sub_pages(
+                {
+                    "/": home_page,
+                    "/model": model_page,
+                    "/run": run_page,
+                    "/results": results_page,
+                    "/export": export_page,
+                },
+                show_404=True,
+            )
+        update_active(router.current_path)
+
+    state.root_page = root_page
+    return state

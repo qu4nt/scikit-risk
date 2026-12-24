@@ -151,6 +151,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   variations; expanded metadata validation for `author`, `created` and
   `updated` provenance fields; and round-trip, hash-stability and
   missing-operation tests for Python-defined and YAML models.
+- CSV/XLSX data import and result export utilities (P3-07):
+  `skrisk.data.load_data`/`load_csv`/`load_excel` with pandas validation,
+  source→target column mapping, missing-value raise/drop/fill policies,
+  dtype/required-column/min-row checks, sheet selection, deterministic
+  file/data/column SHA-256 hashes and `LoadedData` manifest entries;
+  `Model.run(input_data=...)` records external file/column hashes in
+  `input_data.files`/`hashes` matching loader hashes; `skrisk.export` and
+  `SimulationResult.export_*` write explicit deterministic tidy CSV/Parquet
+  sample tables, summaries, optional VaR/CVaR risk metrics, metadata JSON and
+  optional manifests; optional `excel`/`xlsx` (`openpyxl`) and
+  `parquet`/`arrow` (`pyarrow`) extras with actionable install errors; fixture
+  CSV/XLSX tests and data import/export documentation.
 - Analytics, fitting and scenario CLI workflows (P3-06): `skrisk sensitivity`
   (local/tornado/global Sobol with `--seed`/`--nsim`/`--sampler`, JSON/CSV
   exports and Rich tables), `skrisk fit` (CSV/TSV/JSON sample loading,

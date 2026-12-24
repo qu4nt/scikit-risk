@@ -85,7 +85,7 @@ earlier `result.run_manifest()` callers:
 | `environment` | Exported environment snapshot: `format`, `python`, `platform`, `packages` (core dependency versions plus installed optional extras), `lockfile` (`uv.lock` path, algorithm, SHA-256 digest, `present`) and convenience mirrors `python_version`, `platform_string`, `uv_lock_hash`. |
 | `uv_lock_hash` | Convenience mirror of `environment.lockfile.hash`. |
 | `python_version`, `packages` | Convenience mirrors of `environment.python.version` and `environment.packages`. |
-| `input_data` | Input-data provenance: `algorithm`, flat `hashes` map of input node values and distribution specifications to SHA-256 digests, `files` map reserved for external input files, and optional `explicit_samples` checksums/summaries. |
+| `input_data` | Input-data provenance: `algorithm`, flat `hashes` map of input node values and distribution specifications to SHA-256 digests, `files` map of external data-file entries (path, format, `data_hash`/`hash`, `file_hash`, columns, column mapping, column hashes, missing-value summary, warnings) recorded from `skrisk.data.load_data` via `Model.run(input_data=...)`, and optional `explicit_samples` checksums/summaries. |
 | `input_data_hashes`, `input_hashes` | Convenience mirrors of `input_data.hashes`. |
 | `command` | `name`, `arguments` and `argv` captured from process invocation with secrets redacted and paths made relative where practical. |
 | `arguments` | Convenience mirror of `command.arguments`. |

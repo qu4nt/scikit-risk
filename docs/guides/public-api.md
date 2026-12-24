@@ -37,6 +37,7 @@ The top-level package is organized into these functional groups:
 | Sensitivity and global Sobol | `SensitivityResult`, `FactorSensitivity`, `TornadoResult`, `TornadoRow`, `sensitivity_analysis`, `tornado_data`, `SobolResult`, `SobolIndex`, `SobolConvergence`, `sobol_indices`, `sobol_sensitivity`, `global_sensitivity`, `sobol` |
 | Calibration and backtesting | `ComparisonResult`, `CalibrationResult`, `BacktestResult`, `compare_simulated_observed`, `compare_simulation_to_observed`, `compare_to_observed`, `compare_samples`, `simulated_vs_observed`, `backtest`, `calibration_table`, `pit_table`, `pit_values`, `probability_integral_transform`, `empirical_crps`, `crps_score` |
 | Fitting | `FitResult`, `FitResults`, `fit_distribution`, `fit_distributions` |
+| Data import and result export | `LoadedData`, `DataLoadResult`, `load_data`, `load_csv`, `load_excel`, `hash_dataframe`, `hash_data`, `ExportArtifacts`, `export_results`, `export_csv`, `export_parquet`, `export_samples`, `export_summary`, `export_risk_metrics`, `write_samples`, `write_summary`, `write_risk_metrics`, `samples_dataframe`, `summary_dataframe`, `risk_metrics_dataframe`, `metadata_payload` |
 | Visualization | `PlotTheme`, `PlotConfig`, `VisualizationConfig`, `DEFAULT_PALETTE`, `DEFAULT_THEME`, `plot_histogram`, `plot_density`, `plot_cdf`, `plot_exceedance`, `plot_ccdf`, `plot_box`, `plot_violin`, `plot_pie`, `plot_bar`, `plot_scatter`, `plot_tornado`, `tornado_chart`, `plot_result`, `build_chart_spec`, `chart_spec`, `render_chart_spec`, `save_figure`, `close_figure` |
 | Benchmarks | `benchmark_parallel_execution`, `benchmark_parallel_suite`, `build_benchmark_models`, `estimate_result_memory_bytes` |
 | Validation and exceptions | `ValidationIssue`, `ValidationReport`, `SkriskError`, `ModelValidationError`, `CycleError`, `InvalidParameterError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionError`, `ExpressionSyntaxError`, `UnsafeExpressionError`, `UnknownVariableError`, `SerializationError`, `ModelSchemaError`, `ReplayMismatchError`, `SimulationCancelled` |
@@ -49,8 +50,9 @@ these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`,
 `skrisk.sensitivity`, `skrisk.sobol`, `skrisk.calibration`,
 `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`,
 `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`,
-`skrisk.benchmarks`, `skrisk.base`, `skrisk.services` (shared CLI/Python
-service functions) and `skrisk.utils` (legacy helpers). Compatibility modules
+`skrisk.data`, `skrisk.export`, `skrisk.benchmarks`, `skrisk.base`,
+`skrisk.services` (shared CLI/Python service functions) and `skrisk.utils`
+(legacy helpers). Compatibility modules
 `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration
 re-exports) remain available as stable aliases. CLI usage is available through
 `python -m skrisk` / the `skrisk` console script (`init`, `validate`, `run`,
@@ -68,6 +70,9 @@ workflow so common tasks need one import:
 - identity and provenance: `model_hash`, `canonical_model_hash`,
   `canonical_model_dict`, `canonical_model_json`, `replay_manifest`,
   `write_run_manifest`, `load_run_manifest`, `environment_snapshot`;
+- data and exports: `load_data`, `load_csv`, `load_excel`, `hash_dataframe`,
+  `export_results`, `export_csv`, `export_parquet`, `samples_dataframe`,
+  `summary_dataframe`, `risk_metrics_dataframe`, `metadata_payload`;
 - registries: `available_distributions`, `get_distribution`,
   `register_distribution`, `available_operations`, `get_operation`,
   `register_operation`, `operation`;

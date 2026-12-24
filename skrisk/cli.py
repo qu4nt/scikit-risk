@@ -35,7 +35,7 @@ from rich.progress import (
 from rich.table import Table
 
 from . import __version__
-from .exceptions import ModelSchemaError, ReplayMismatchError
+from .exceptions import InvalidParameterError, ModelSchemaError, ReplayMismatchError
 from .reproducibility import replay_manifest
 from .schema import MODEL_FORMAT_VERSION, model_schema, model_schema_json
 from .services import (
@@ -53,6 +53,16 @@ from .services import (
     run_scenario_comparison,
     run_sensitivity_analysis,
     validate_model_path,
+)
+from .ui import (
+    DEFAULT_UI_HOST,
+    DEFAULT_UI_PORT,
+    UiBindingError,
+    UiDependencyError,
+    ensure_available,
+    is_loopback_host,
+    launch_ui,
+    resolve_bind_address,
 )
 from .validation import ValidationIssue
 
@@ -255,6 +265,100 @@ def _root(
     if version:
         typer.echo(__version__)
         raise typer.Exit(code=EXIT_OK)
+
+
+@app.command("ui")
+def ui_command(
+    host: str = typer.Option(
+        DEFAULT_UI_HOST,
+        "--host",
+        help=(
+            "Bind host for the local UI (default: 127.0.0.1). Non-loopback hosts "
+            "require --allow-remote."
+        ),
+    ),
+    port: int = typer.Option(
+        DEFAULT_UI_PORT,
+        "--port",
+        min=1,
+        max=65535,
+        help="Bind port for the local UI server (default: 8080).",
+    ),
+    allow_remote: bool = typer.Option(
+        False,
+        "--allow-remote",
+        help=(
+            "Explicitly allow binding to a non-loopback interface. The local UI "
+            "has no authentication; use only on trusted networks."
+        ),
+    ),
+    workspace: Path | None = typer.Option(
+        None,
+        "--workspace",
+        help=(
+            "Workspace directory confining model and output paths "
+            "(default: current working directory)."
+        ),
+    ),
+    show: bool = typer.Option(
+        True,
+        "--show/--no-show",
+        help="Open the UI in the default browser when the server starts.",
+    ),
+    reload: bool = typer.Option(
+        False,
+        "--reload/--no-reload",
+        help="Enable NiceGUI auto-reload for UI development.",
+    ),
+) -> None:
+    """Launch the local-first NiceGUI application shell.
+
+    Requires the optional UI extra installed with ``uv sync --extra ui``. The
+    server binds to ``127.0.0.1`` by default; exposing it on a network
+    interface requires an explicit ``--allow-remote`` opt-in. All model,
+    simulation, summary and export work is delegated to the shared service
+    layer in :mod:`skrisk.services`.
+    """
+    try:
+        bind_host = resolve_bind_address(host, allow_remote=allow_remote)
+        if not is_loopback_host(bind_host):
+            _console(stderr=True).print(
+                f"Warning: binding UI to non-loopback host {bind_host}; the local "
+                "application has no authentication.",
+                style="yellow",
+                markup=False,
+            )
+        ensure_available()
+        workspace_path = (
+            Path(workspace).expanduser().resolve()
+            if workspace is not None
+            else Path.cwd().resolve()
+        )
+        _console().print(
+            f"Starting scikit-risk UI at http://{bind_host}:{port} "
+            f"(workspace: {workspace_path})",
+            markup=False,
+        )
+        launch_ui(
+            host=bind_host,
+            port=port,
+            allow_remote=allow_remote,
+            workspace_root=workspace,
+            show=show,
+            reload=reload,
+        )
+    except UiDependencyError as exc:
+        _fail(str(exc), exit_code=EXIT_ERROR)
+    except UiBindingError as exc:
+        _fail(str(exc), exit_code=EXIT_USAGE)
+    except InvalidParameterError as exc:
+        _fail(str(exc), exit_code=EXIT_USAGE)
+    except KeyboardInterrupt:
+        raise typer.Exit(code=EXIT_OK) from None
+    except Exception as exc:
+        if isinstance(exc, typer.Exit):
+            raise
+        _fail(str(exc), exit_code=EXIT_ERROR)
 
 
 @app.command("init")

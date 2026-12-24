@@ -48,6 +48,7 @@ from .services import (
     initialize_model_file,
     run_fit,
     run_model_file,
+    run_report,
     run_scenario_comparison,
     run_sensitivity_analysis,
     validate_model_path,
@@ -615,6 +616,221 @@ def run_command(
                 title="Output summary",
             )
         )
+
+
+@app.command("report")
+def report_command(
+    model: Path | None = typer.Argument(
+        None,
+        help="YAML model file to run and report (or pass --model/--bundle).",
+    ),
+    model_option: Path | None = typer.Option(
+        None,
+        "--model",
+        help="YAML model file (alternative to positional MODEL).",
+    ),
+    bundle_path: Path | None = typer.Option(
+        None,
+        "--bundle",
+        help="Existing report.json bundle to render without re-running a model.",
+    ),
+    output_dir: Path | None = typer.Option(
+        None,
+        "--output",
+        "--output-dir",
+        "-o",
+        help="Mandatory explicit output directory for report bundle and rendered files.",
+    ),
+    formats_text: str = typer.Option(
+        "html",
+        "--format",
+        "--formats",
+        help=(
+            "Output format(s): html, pdf, docx, comma-separated, or all "
+            "(default: html). PDF uses Quarto's Typst engine by default."
+        ),
+    ),
+    template_dir: Path | None = typer.Option(
+        None,
+        "--template",
+        "--template-dir",
+        help="Custom Quarto template directory (copy via copy_report_template).",
+    ),
+    brand_file: Path | None = typer.Option(
+        None,
+        "--brand",
+        "--brand-file",
+        help="Custom Quarto brand YAML file copied as brand.yml in staging.",
+    ),
+    pdf_engine: str = typer.Option(
+        "typst",
+        "--pdf-engine",
+        help=(
+            "PDF engine: typst (default, lightweight), latex, xelatex, "
+            "lualatex, tectonic or pdflatex (LaTeX installation optional)."
+        ),
+    ),
+    seed_text: str | None = typer.Option(
+        None,
+        "--seed",
+        help="Seed override when running MODEL (integer or string).",
+    ),
+    nsim: int | None = typer.Option(
+        None,
+        "--nsim",
+        min=1,
+        help="Simulation count override when running MODEL.",
+    ),
+    sampler: str | None = typer.Option(
+        None,
+        "--sampler",
+        "--sampling",
+        help="Sampling strategy override when running MODEL.",
+    ),
+    chunk_size: int | None = typer.Option(
+        None,
+        "--chunk-size",
+        min=1,
+        help="Observations per simulation chunk when running MODEL.",
+    ),
+    workers: int | None = typer.Option(
+        None,
+        "--workers",
+        min=1,
+        help="Worker processes for independent chunks when running MODEL.",
+    ),
+    include_sensitivity: bool = typer.Option(
+        True,
+        "--sensitivity/--no-sensitivity",
+        help="Include local sensitivity tables derived from the precomputed result.",
+    ),
+    include_figures: bool = typer.Option(
+        True,
+        "--figures/--no-figures",
+        help="Include histogram/tornado figures in the report bundle.",
+    ),
+    keep_source: bool = typer.Option(
+        False,
+        "--keep-source",
+        help="Copy the staged Quarto project source to OUTPUT/quarto-source.",
+    ),
+    overwrite: bool = typer.Option(
+        True,
+        "--overwrite/--no-overwrite",
+        help="Allow overwriting generated artifacts in a non-empty output directory.",
+    ),
+    quarto: Path | None = typer.Option(
+        None,
+        "--quarto",
+        help="Explicit Quarto CLI executable path (external binary, not a uv package).",
+    ),
+    timeout: float = typer.Option(
+        300.0,
+        "--timeout",
+        min=0.1,
+        help="Timeout in seconds for each Quarto render invocation.",
+    ),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Emit a machine-readable JSON result.",
+    ),
+) -> None:
+    """Render a Quarto report in HTML, PDF and DOCX from a model or bundle.
+
+    Formats are selected with ``--format``/``--formats``: ``html`` (self-contained
+    with embedded resources), ``pdf`` (Quarto's Typst engine by default; LaTeX
+    is optional via ``--pdf-engine latex``/xelatex/lualatex/tectonic) and
+    ``docx``, or ``all`` for all three. Custom templates and branding can be
+    selected with ``--template`` and ``--brand``; generated files are written
+    only inside the explicit ``--output`` directory.
+
+    Pass a model (MODEL or ``--model``) to simulate once and render, or pass an
+    existing ``--bundle report.json`` to render precomputed artifacts without
+    re-running a simulation. Quarto must be installed separately and available
+    on PATH (or via ``--quarto``); PDF with the default engine also requires
+    the external Typst CLI. Use ``--json`` for machine-readable artifact paths.
+    """
+    if bundle_path is not None and (model is not None or model_option is not None):
+        _fail(
+            "Specify either MODEL/--model or --bundle, not both.",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    model_path: Path | None = None
+    if bundle_path is None:
+        model_path = _resolve_model_argument(
+            model,
+            model_option,
+            json_output=json_output,
+        )
+    if output_dir is None:
+        _fail(
+            "An explicit --output/--output-dir directory is required.",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    try:
+        with _status_context("Rendering Quarto report...", not json_output):
+            artifacts = run_report(
+                model_path,
+                output_dir=output_dir,
+                bundle_path=bundle_path,
+                formats=formats_text,
+                seed=_parse_seed(seed_text),
+                nsim=nsim,
+                sampler=sampler,
+                chunk_size=chunk_size,
+                workers=workers,
+                template_dir=template_dir,
+                brand_file=brand_file,
+                pdf_engine=pdf_engine,
+                include_sensitivity=include_sensitivity,
+                include_figures=include_figures,
+                keep_source=keep_source,
+                overwrite=overwrite,
+                quarto=quarto,
+                timeout=timeout,
+            )
+    except ModelSchemaError as exc:
+        _fail(
+            str(exc),
+            json_output=json_output,
+            exit_code=EXIT_ERROR,
+            issues=exc.issues,
+        )
+    except Exception as exc:
+        if isinstance(exc, typer.Exit):
+            raise
+        _fail(str(exc), json_output=json_output, exit_code=EXIT_ERROR)
+    payload = {
+        "status": "ok",
+        "model": str(model_path) if model_path is not None else None,
+        "bundle": str(bundle_path) if bundle_path is not None else None,
+        **artifacts.to_dict(),
+    }
+    if json_output:
+        _write_json(payload)
+        return
+    console = _console()
+    table = Table(title="Quarto report", show_header=False)
+    table.add_column("Field", style="cyan")
+    table.add_column("Value", overflow="fold")
+    table.add_row("Model", str(model_path) if model_path is not None else "-")
+    table.add_row("Bundle input", str(bundle_path) if bundle_path is not None else "-")
+    table.add_row("Output directory", str(artifacts.output_dir))
+    table.add_row("Formats", ", ".join(artifacts.rendered))
+    for format_name, path in sorted(artifacts.rendered.items()):
+        table.add_row(f"Rendered {format_name.upper()}", str(path))
+    table.add_row("Report bundle", str(artifacts.report_json))
+    table.add_row("Manifest", str(artifacts.manifest_path))
+    table.add_row("Bibliography", str(artifacts.bibliography_path))
+    if artifacts.project_dir is not None:
+        table.add_row("Quarto source", str(artifacts.project_dir))
+    table.add_row("Quarto version", str(artifacts.quarto_version or "-"))
+    console.print(table)
+    for format_name, path in sorted(artifacts.rendered.items()):
+        console.print(f"Wrote {format_name.upper()}: {path}", markup=False)
 
 
 def _render_sensitivity_table(artifacts: SensitivityArtifacts) -> Table:

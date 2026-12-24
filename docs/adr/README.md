@@ -16,6 +16,7 @@ research and consulting.
 | [0004](0004-api-and-deprecation-policy.md) | Public API, versioning and deprecation policy | Accepted |
 | [0005](0005-docs-and-reporting-toolchain.md) | Documentation and reporting toolchain | Accepted |
 | [0006](0006-development-tooling.md) | Development tooling and CI | Accepted |
+| [0007](0007-ui-architecture.md) | Local-first UI architecture (NiceGUI shell and service boundary) | Accepted |
 
 ## When is an ADR required?
 

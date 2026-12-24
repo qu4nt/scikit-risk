@@ -570,7 +570,11 @@ outputs:
 
 
 def test_cli_report_help_documents_formats_templates_and_options():
-    result = _runner().invoke(app, ["report", "--help"])
+    result = _runner().invoke(
+        app,
+        ["report", "--help"],
+        env={"COLUMNS": "200"},
+    )
     assert result.exit_code == EXIT_OK
     output = result.output
     for token in (

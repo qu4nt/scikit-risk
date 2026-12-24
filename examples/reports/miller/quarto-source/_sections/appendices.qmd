@@ -1,0 +1,66 @@
+# Appendices
+
+## Appendix A — Execution environment
+
+- Python: CPython 3.15.3
+- Platform: Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44
+
+| Package | Version |
+| --- | --- |
+| PyYAML | 6.0.5 |
+| jsonschema | 4.26.0 |
+| matplotlib | 3.11.2 |
+| networkx | 3.7 |
+| numpy | 2.5.5 |
+| pandas | 3.1.2 |
+| scikit-risk | 0.1.0 |
+| scipy | 1.18.1 |
+
+: Recorded Python package versions. Source: Run manifest environment snapshot. {#tbl-environment-packages}
+
+
+## Appendix B — Simulation configuration
+
+| Setting | Value |
+| --- | --- |
+| chunk_count | 1 |
+| chunk_size | 2000 |
+| effective_workers | 1 |
+| memory_limit_bytes | — |
+| nsim | 2000 |
+| parallel_execution | false |
+| requested_chunk_size | — |
+| rng_scheme_version | 1 |
+| sampling | method=monte_carlo |
+| sampling_method | monte_carlo |
+| seed | 42 |
+| worker_start_method | — |
+| workers | 1 |
+
+: Recorded simulation run configuration. Source: Run manifest run_config. {#tbl-run-config}
+
+
+## Appendix C — Model node inventory
+
+| Node | Type | Distribution / expression / operation | Inputs | Description |
+| --- | --- | --- | --- | --- |
+| base_bid | input | — | — | Reference project bid |
+| param_competitors | input | — | — | Triangular multipliers for competitor bids |
+| my_bid | input | — | — | Miller's bid |
+| num_competitors | distribution | binomial | — | Number of competing bids |
+| project_cost | distribution | triangular | — | Cost to complete the project |
+| bid_cost | distribution | triangular | — | Cost to prepare the bid |
+| competing_bids | operation | competing_bids | param_competitors=param_competitors, num_competitors=num_competitors, base_bid=base_bid | Competing bids (ragged per simulation) |
+| win_contract | operation | beats_competing_bids | competing_bids=competing_bids, my_bid=my_bid | Whether Miller wins the contract |
+| profit | output | win_contract * (my_bid - project_cost) - bid_cost | win_contract=win_contract, my_bid=my_bid, project_cost=project_cost, bid_cost=bid_cost | Profit for Miller's bid |
+
+: Model node inventory. Source: Model definition and SimulationResult node metadata. {#tbl-node-inventory}
+
+
+## Appendix D — Contact and report information
+
+| Field | Value |
+| --- | --- |
+| Footer | Generated with scikit-risk. |
+
+: Branding contact and footer information. Source: Report branding configuration. {#tbl-contact}

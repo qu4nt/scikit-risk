@@ -12,6 +12,18 @@
       "profit"
     ],
     "sensitivity_warnings": [],
+    "stoplight": {
+      "labels": [
+        "Green",
+        "Yellow",
+        "Red"
+      ],
+      "tail": "upper",
+      "thresholds": [
+        -500.0,
+        1000.0
+      ]
+    },
     "summary": {
       "confidence_level": 0.95,
       "convergence_tolerance": 0.1,
@@ -41,6 +53,39 @@
     ],
     "file": "references.bib",
     "format": "bibtex"
+  },
+  "branding": {
+    "classification": null,
+    "colors": {
+      "accent": "#05071e",
+      "background": "#ffffff",
+      "foreground": "#05071e",
+      "link": "#ef3332",
+      "muted": "#6c757d",
+      "primary": "#ef3332",
+      "secondary": "#fe9506"
+    },
+    "contact": {},
+    "footer": "Generated with scikit-risk.",
+    "logo": "logo.png",
+    "logo_alt": "scikit-risk logo",
+    "logo_width": "18%",
+    "name": "scikit-risk",
+    "typography": {
+      "base": {
+        "family": "Source Sans Pro",
+        "line-height": 1.45,
+        "size": "11pt"
+      },
+      "headings": {
+        "color": "#05071e",
+        "family": "Source Sans Pro",
+        "weight": 800
+      },
+      "monospace": {
+        "family": "DejaVu Sans Mono"
+      }
+    }
   },
   "figures": [
     {
@@ -74,6 +119,49 @@
     "version": "0.1.0"
   },
   "kind": "skrisk.report-bundle",
+  "layout": {
+    "audience": "consulting",
+    "available_sections": [
+      "cover",
+      "executive_summary",
+      "scope_methodology",
+      "assumptions",
+      "data_provenance",
+      "distributions",
+      "correlations",
+      "convergence",
+      "summary",
+      "risk_metrics",
+      "sensitivity",
+      "scenarios",
+      "figures",
+      "provenance",
+      "appendices",
+      "bibliography"
+    ],
+    "outputs": [
+      "profit"
+    ],
+    "preset": "consulting",
+    "sections": [
+      "cover",
+      "executive_summary",
+      "scope_methodology",
+      "assumptions",
+      "data_provenance",
+      "distributions",
+      "correlations",
+      "convergence",
+      "summary",
+      "risk_metrics",
+      "sensitivity",
+      "scenarios",
+      "figures",
+      "provenance",
+      "appendices",
+      "bibliography"
+    ]
+  },
   "metadata": {
     "assumptions": [
       "The number of competing bids is Binomial(4, 0.5).",
@@ -111,10 +199,14 @@
     "client": null,
     "date": null,
     "description": "Reference Miller contract-bidding simulation with a random number of competing triangular bids and a row-wise win/loss calculation.",
+    "executive_summary": null,
     "keywords": [],
     "language": "en",
     "limitations": [],
+    "methodology": null,
+    "objective": null,
     "organization": null,
+    "prepared_for": null,
     "raw": {
       "assumptions": [
         "The number of competing bids is Binomial(4, 0.5).",
@@ -133,6 +225,7 @@
       "name": "miller-bidding",
       "title": "Miller Contract Bidding Model"
     },
+    "scope": null,
     "subtitle": "",
     "title": "Miller Contract Bidding Model",
     "version": null
@@ -200,7 +293,7 @@
       "format": "skrisk-environment-v1",
       "lockfile": {
         "algorithm": "sha256",
-        "hash": "d1d68ba1489b8efee89b20c88c250efb2ff83a85268651185527a7ccc42c1fa6",
+        "hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2",
         "path": "uv.lock",
         "present": true
       },
@@ -234,7 +327,7 @@
         ]
       },
       "python_version": "3.15.3",
-      "uv_lock_hash": "d1d68ba1489b8efee89b20c88c250efb2ff83a85268651185527a7ccc42c1fa6"
+      "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
     },
     "input_data": {
       "algorithm": "sha256",
@@ -268,12 +361,12 @@
         ],
         "name": "-"
       },
-      "created_at": "2026-12-24T01:33:11.105761Z",
+      "created_at": "2026-12-24T03:54:49.222451Z",
       "environment": {
         "format": "skrisk-environment-v1",
         "lockfile": {
           "algorithm": "sha256",
-          "hash": "d1d68ba1489b8efee89b20c88c250efb2ff83a85268651185527a7ccc42c1fa6",
+          "hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2",
           "path": "uv.lock",
           "present": true
         },
@@ -307,7 +400,7 @@
           ]
         },
         "python_version": "3.15.3",
-        "uv_lock_hash": "d1d68ba1489b8efee89b20c88c250efb2ff83a85268651185527a7ccc42c1fa6"
+        "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
       },
       "input_data": {
         "algorithm": "sha256",
@@ -487,15 +580,15 @@
       },
       "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e",
       "timestamps": {
-        "completed_at": "2026-12-24T01:33:11.105761Z",
-        "duration_seconds": 0.081257,
-        "manifest_created_at": "2026-12-24T01:33:11.105761Z",
-        "started_at": "2026-12-24T01:33:11.024504Z"
+        "completed_at": "2026-12-24T03:54:49.222451Z",
+        "duration_seconds": 0.08108,
+        "manifest_created_at": "2026-12-24T03:54:49.222451Z",
+        "started_at": "2026-12-24T03:54:49.141371Z"
       },
-      "uv_lock_hash": "d1d68ba1489b8efee89b20c88c250efb2ff83a85268651185527a7ccc42c1fa6"
+      "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
     },
     "manifest_file": "manifest.json",
-    "manifest_sha256": "7745724fa215d144434dfc599e67879b04b044c41ed875d3252a38004fc2d61b",
+    "manifest_sha256": "fda4ac9565a3ea710dd0879ebcf8b480c5010e310ea3483b3584449bc3565b6d",
     "manifest_version": 1,
     "model": {
       "format_version": 1,
@@ -528,10 +621,10 @@
       "overall": "50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77"
     },
     "timestamps": {
-      "completed_at": "2026-12-24T01:33:11.105761Z",
-      "duration_seconds": 0.081257,
-      "manifest_created_at": "2026-12-24T01:33:11.105761Z",
-      "started_at": "2026-12-24T01:33:11.024504Z"
+      "completed_at": "2026-12-24T03:54:49.222451Z",
+      "duration_seconds": 0.08108,
+      "manifest_created_at": "2026-12-24T03:54:49.222451Z",
+      "started_at": "2026-12-24T03:54:49.141371Z"
     }
   },
   "run": {
@@ -609,6 +702,23 @@
     "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e"
   },
   "tables": {
+    "convergence": [
+      {
+        "batch_size": 44,
+        "ci_half_width": 49.238388093818685,
+        "converged": true,
+        "effective_sample_size": 2000.0,
+        "mean_std_error": 24.431467846458855,
+        "method": "batch_means",
+        "n_batches": 45,
+        "node": "profit",
+        "node_type": "output",
+        "relative_ci_half_width": 0.038428516926539036,
+        "tolerance": 0.1,
+        "valid_count": 2000,
+        "warnings": []
+      }
+    ],
     "correlations": {
       "diagnostics": {},
       "groups": []
@@ -1046,6 +1156,59 @@
         "valid_count": 2000,
         "variance_contribution": 0.0005258274602358665,
         "warnings": []
+      }
+    ],
+    "stoplight": [
+      {
+        "band": "Green",
+        "count": 1158,
+        "description": "Profit for Miller's bid",
+        "label": "profit",
+        "lower": null,
+        "lower_threshold": null,
+        "node": "profit",
+        "node_type": "output",
+        "percentage": 57.9,
+        "probability": 0.579,
+        "tail": "upper",
+        "unit": null,
+        "upper": -500.0,
+        "upper_threshold": -500.0,
+        "valid_count": 2000
+      },
+      {
+        "band": "Yellow",
+        "count": 839,
+        "description": "Profit for Miller's bid",
+        "label": "profit",
+        "lower": -500.0,
+        "lower_threshold": -500.0,
+        "node": "profit",
+        "node_type": "output",
+        "percentage": 41.949999999999996,
+        "probability": 0.4195,
+        "tail": "upper",
+        "unit": null,
+        "upper": 1000.0,
+        "upper_threshold": 1000.0,
+        "valid_count": 2000
+      },
+      {
+        "band": "Red",
+        "count": 3,
+        "description": "Profit for Miller's bid",
+        "label": "profit",
+        "lower": 1000.0,
+        "lower_threshold": 1000.0,
+        "node": "profit",
+        "node_type": "output",
+        "percentage": 0.15,
+        "probability": 0.0015,
+        "tail": "upper",
+        "unit": null,
+        "upper": null,
+        "upper_threshold": null,
+        "valid_count": 2000
       }
     ],
     "summary": [

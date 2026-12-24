@@ -1,0 +1,22 @@
+# Data provenance
+
+## Model input hashes
+
+| Input / distribution | SHA-256 hash |
+| --- | --- |
+| base_bid | 39e5b4830d4d9c14db7368a95b65d5463ea3d09520373723430c03a5a453b5df |
+| bid_cost | 9f5820958b04da36187ca633956746ba77b9c728919221b0ab31458ddb645f3a |
+| my_bid | 751965f4d8a6e3fe5fa61c1df1cf71bfb2699dc391ae5dd9e94df1b93a35bf12 |
+| num_competitors | 2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884 |
+| param_competitors | 8a88142f76a101b808464d15bc612722a8ea14860ad3a8b84ac0e5350f89f039 |
+| project_cost | f7d899ce8e76a53007b5cfdbfdedf7b30132fbd7a3f149738b0a44c21a1bc9fc |
+
+: Deterministic input and distribution hashes. Source: Run manifest input_data.hashes. {#tbl-input-hashes}
+
+
+## External input files
+
+*No external input-data files were recorded in the manifest.*
+
+
+*Source: RunManifest input_data provenance.*

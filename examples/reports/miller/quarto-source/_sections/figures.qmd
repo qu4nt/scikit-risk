@@ -1,5 +1,3 @@
 # Figures
 
-![Simulated distribution of 'profit' from 2000 observations.](figures/profit_histogram.png){#fig-profit_histogram fig-alt="Simulated distribution of 'profit' from 2000 observations." width=90%}
-
-![Sensitivity tornado chart for 'profit'.](figures/profit_tornado.png){#fig-profit_tornado fig-alt="Sensitivity tornado chart for 'profit'." width=90%}
+![Simulated distribution of 'profit' from 2000 observations. Source: SimulationResult values.](figures/profit_histogram.png){#fig-profit_histogram fig-alt="Simulated distribution of 'profit' from 2000 observations." width=90%}

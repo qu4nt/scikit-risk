@@ -1,0 +1,17 @@
+# Executive summary
+
+Reference Miller contract-bidding simulation with a random number of competing triangular bids and a row-wise win/loss calculation.
+
+| Output | Mean | Mean CI lower | Mean CI upper | Median | P05 | P95 | VaR (95%) | CVaR (95%) | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| profit | -1151.5088 | -1200.7472 | -1102.2705 | -814.43017 | -3639.3024 | 525.56763 | 525.56763 | 738.57223 | true |
+
+: Executive summary of output results. Source: SimulationResult summary, risk metrics and run manifest. {#tbl-executive-summary}
+
+## Key findings
+
+- **profit**: mean -1151.5088 (CI -1200.7472 to -1102.2705), median -814.43017, P05–P95 range -3639.3024 to 525.56763.
+- **profit tail risk**: VaR at 95% is 525.56763 and CVaR is 738.57223.
+- **Convergence**: 1 of 1 output(s) satisfied the configured convergence tolerance.
+- **Leading sensitivity driver**: project_cost has Spearman correlation -0.9123693 with profit.
+- **Scenario comparison**: 3 precomputed scenario(s) included (base, costlier_project, high_bid).

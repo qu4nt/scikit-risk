@@ -8,7 +8,7 @@
 | param_competitors | left=0.9, mode=1.3, right=1.8 | Triangular multipliers for competitor bids |
 | my_bid | 10500 | Miller's bid |
 
-: Deterministic model inputs. {#tbl-inputs}
+: Deterministic model inputs. Source: Model metadata and SimulationResult node metadata. {#tbl-inputs}
 
 
 ## Distributions
@@ -19,4 +19,4 @@
 | project_cost | triangular | left=9000, mode=10000, right=15000 | lower=—, upper=— | Cost to complete the project |
 | bid_cost | triangular | left=300, mode=350, right=500 | lower=—, upper=— | Cost to prepare the bid |
 
-: Stochastic model distributions. {#tbl-distributions}
+: Stochastic model distributions. Source: Model definition and SimulationResult node metadata. {#tbl-distributions}

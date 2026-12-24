@@ -32,6 +32,8 @@ uv add scikit-risk
 # Optional feature sets:
 uv add "scikit-risk[plot]"      # plotting with seaborn
 uv add "scikit-risk[report]"    # Markdown reports with SnakeMD
+uv add "scikit-risk[excel]"     # XLSX reading with openpyxl
+uv add "scikit-risk[parquet]"   # Parquet result export with pyarrow
 uv add "scikit-risk[jupyter]"   # JupyterLab
 ```
 
@@ -137,7 +139,10 @@ uv run skrisk replay out/model/manifest.json
 ```
 
 See the [CLI guide](https://qu4nt.github.io/scikit-risk/guides/cli/) for
-commands, exit codes, Rich progress and JSON automation output.
+commands, exit codes, Rich progress and JSON automation output. For loading
+validated CSV/XLSX inputs with manifest-compatible hashes and exporting tidy
+CSV/Parquet results, see the
+[data import and result export guide](https://qu4nt.github.io/scikit-risk/guides/data-import-export/).
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:

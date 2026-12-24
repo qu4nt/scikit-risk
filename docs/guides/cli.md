@@ -183,7 +183,8 @@ DataFrame views.
 
 ### `skrisk fit`
 
-Fit and rank candidate distributions from a CSV/TSV or JSON sample file:
+Fit and rank candidate distributions from a CSV/TSV, XLSX (with the optional
+`excel` extra: `uv sync --extra excel`) or JSON sample file:
 
 ```bash
 # Fit the API default candidate set to a named CSV column

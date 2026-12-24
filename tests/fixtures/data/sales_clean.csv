@@ -1,0 +1,5 @@
+region,demand,price,promo_flag,order_date
+North,120.5,25.0,true,2026-01-02
+South,95.0,25.0,false,2026-01-03
+East,105.25,24.5,true,2026-01-04
+West,110.0,24.0,false,2026-01-05

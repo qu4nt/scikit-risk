@@ -1360,6 +1360,7 @@ class Model:
         distribution_samples: Mapping[str, Any] | None = None,
         workers: int | None = None,
         manifest_path: str | os.PathLike[str] | None = None,
+        input_data: Any = None,
     ) -> SimulationResult:
         """Validate and simulate the model in topological order.
 
@@ -1396,6 +1397,11 @@ class Model:
         manifest_path : path, optional
             If supplied, write the run's JSON reproducibility manifest to this
             explicit path after execution.
+        input_data : LoadedData, sequence or mapping, optional
+            External input-data provenance recorded in the run manifest under
+            ``input_data.files`` (and optional explicit ``hashes`` for
+            mappings). Use :func:`skrisk.data.load_data` results to include
+            validated CSV/XLSX file/column hashes.
 
         Returns
         -------
@@ -1425,6 +1431,13 @@ class Model:
             distribution_samples=distribution_samples,
             workers=self.workers if workers is None else workers,
         ).run()
+        if input_data is not None:
+            from .data import merge_manifest_input_data
+
+            result.provenance["input_data"] = merge_manifest_input_data(
+                result.provenance.get("input_data"),
+                input_data,
+            )
         if manifest_path is not None:
             result.write_manifest(manifest_path)
         return result

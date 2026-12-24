@@ -35,6 +35,10 @@ consulting workflows.
 - [Guides: portable model files and JSON Schema](guides/model-files.md) —
   versioned YAML model format, generated JSON Schema, safe loading, reference
   model files and migration hooks.
+- [Guides: data import and result export](guides/data-import-export.md) —
+  CSV/XLSX loading with validation, column mapping, missing-value policies,
+  manifest-compatible data hashes, and tidy CSV/Parquet result bundle
+  exports.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
   correlation matrices, Gaussian copula and Iman-Conover sampling, and
   achieved-correlation diagnostics.

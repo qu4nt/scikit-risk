@@ -254,7 +254,8 @@ def test_quarto_source_drift_normalizes_environment_sections(tmp_path):
         "- Platform: Darwin\n"
         "| Package | Version |\n"
         "| --- | --- |\n"
-        "| numpy | 2.4.0 |\n",
+        "| numpy | 2.4.0 |\n"
+        "| optional-extra-package | 1.0.0 |\n",
         encoding="utf-8",
     )
     assert generator._quarto_source_drift(committed, generated) == []

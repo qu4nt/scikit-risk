@@ -564,7 +564,8 @@ def _normalize_quarto_source_text(relative: str, text: str) -> str:
                     and stripped.endswith("|")
                     and len(cells) == 2
                 ):
-                    lines.append(f"| {cells[0]} | <environment-dependent> |\n")
+                    # Optional extras installed in a contributor environment can
+                    # add or remove package rows; ignore the entire snapshot body.
                     continue
                 in_package_table = False
             lines.append(line)

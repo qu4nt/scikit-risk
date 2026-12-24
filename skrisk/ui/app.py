@@ -21,6 +21,7 @@ from ..services import (
     ResultSummary,
     RunArtifacts,
 )
+from .workspace import build_model_workspace, render_validation_panel
 
 __all__ = ["NAV_ITEMS", "UIState", "build_ui"]
 
@@ -63,6 +64,12 @@ class UIState:
     last_summary: ResultSummary | None = None
     last_export: Any | None = None
     notifications: list[str] = field(default_factory=list)
+    editor_snapshot: dict[str, str] | None = None
+    editor_values: dict[str, str] | None = None
+    editor_dirty: bool = False
+    persisted_path: Path | None = None
+    last_validation: Any | None = None
+    last_validation_source: str | None = None
     root_page: Callable[[], None] | None = field(
         default=None,
         repr=False,
@@ -182,6 +189,33 @@ def build_ui(
                 icon="arrow_forward",
                 on_click=lambda: ui.navigate.to(target),
             ).props("flat")
+
+    def _confirm_unsaved(
+        action: Callable[[], None],
+        *,
+        message: str = (
+            "You have unsaved model metadata changes. Discard them and continue?"
+        ),
+    ) -> None:
+        if not state.editor_dirty:
+            action()
+            return
+        with ui.dialog() as dialog, ui.card().classes("skrisk-card"):
+            ui.label("Unsaved changes").classes("text-lg font-semibold")
+            ui.label(message).classes("text-sm text-slate-600")
+
+            def discard() -> None:
+                dialog.close()
+                action()
+
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button("Cancel", on_click=dialog.close).props("flat").mark(
+                    "confirm-cancel"
+                )
+                ui.button("Discard changes", on_click=discard).props(
+                    "color=negative"
+                ).mark("confirm-discard")
+        dialog.open()
 
     def _render_model_details(container: Any, document: ModelDocument) -> None:
         container.clear()
@@ -446,54 +480,14 @@ def build_ui(
             )
 
     def model_page() -> None:
-        _page_heading(
-            "Model workspace",
-            "Open and validate a portable YAML model without running a simulation.",
+        build_model_workspace(
+            state,
+            page_heading=_page_heading,
+            stat_card=_stat_card,
+            notify_error=_notify_error,
+            notify_success=_notify_success,
+            confirm_unsaved=_confirm_unsaved,
         )
-        model_input = (
-            ui.input("Model path", value="examples/models/miller.yaml")
-            .props("outlined dense")
-            .classes("w-full max-w-2xl")
-            .mark("model-path")
-        )
-        result_area = ui.column().classes("w-full gap-3 mt-2").mark("model-result")
-        with ui.row().classes("gap-2"):
-
-            def open_handler() -> None:
-                try:
-                    document = state.service.open_model(str(model_input.value))
-                    state.open_document = document
-                    _notify_success(state, f"Opened {document.path.name}")
-                    _render_model_details(result_area, document)
-                except Exception as exc:  # noqa: BLE001 - UI boundary notification
-                    _notify_error(state, exc)
-
-            def validate_handler() -> None:
-                try:
-                    report = state.service.validate_model(str(model_input.value))
-                    _notify_success(
-                        state,
-                        "Model is valid"
-                        if report.is_valid
-                        else "Model validation failed",
-                    )
-                    _render_validation_report(result_area, report)
-                except Exception as exc:  # noqa: BLE001 - UI boundary notification
-                    _notify_error(state, exc)
-
-            ui.button("Open model", icon="folder_open", on_click=open_handler).mark(
-                "open-model"
-            )
-            ui.button("Validate", icon="fact_check", on_click=validate_handler).props(
-                "outline"
-            ).mark("validate-model")
-        if state.open_document is not None:
-            _render_model_details(result_area, state.open_document)
-        else:
-            with result_area:
-                ui.label(
-                    "Enter a model path relative to the workspace and click Open model."
-                ).classes("text-sm text-slate-500")
 
     def run_page() -> None:
         _page_heading(
@@ -524,9 +518,38 @@ def build_ui(
                     .props("outlined dense")
                     .mark("run-nsim")
                 )
+            run_validation_area = (
+                ui.column().classes("w-full gap-1 mt-2").mark("run-validation")
+            )
             result_area = ui.column().classes("w-full gap-3 mt-2").mark("run-result")
 
             def run_handler() -> None:
+                candidate = str(model_input.value or "").strip()
+                try:
+                    report = state.service.validate_model(candidate)
+                except Exception as exc:  # noqa: BLE001 - UI boundary notification
+                    render_validation_panel(
+                        run_validation_area,
+                        None,
+                        source=candidate,
+                        error_message=str(exc),
+                    )
+                    _notify_error(state, exc)
+                    return
+                state.last_validation = report
+                state.last_validation_source = candidate
+                render_validation_panel(
+                    run_validation_area,
+                    report,
+                    source=candidate,
+                )
+                if not report.is_valid:
+                    message = (
+                        "Cannot run an invalid model. Fix the validation errors first."
+                    )
+                    state.record_notification(message)
+                    ui.notify(message, type="negative", multi_line=True)
+                    return
                 try:
                     artifacts = state.service.run_model(
                         str(model_input.value),
@@ -675,7 +698,7 @@ def build_ui(
                 button = ui.button(
                     label,
                     icon=icon,
-                    on_click=lambda target=path: ui.navigate.to(target),
+                    on_click=lambda target=path: navigate_with_guard(target),
                 ).props("flat align=left no-caps")
                 button.mark("nav-" + (path.strip("/") or "home"))
                 nav_buttons[path] = button
@@ -692,6 +715,34 @@ def build_ui(
                 "server binds to 127.0.0.1 by default"
             )
         router = ui.context.client.sub_pages_router
+
+        def navigate_with_guard(target_path: str) -> None:
+            current_path = router.current_path.split("?", 1)[0] or "/"
+            if target_path == current_path:
+                return
+            if state.editor_dirty and current_path == "/model":
+
+                def discard_and_leave() -> None:
+                    if state.persisted_path is not None:
+                        state.editor_values = dict(state.editor_snapshot or {})
+                    else:
+                        state.open_document = None
+                        state.editor_values = None
+                        state.editor_snapshot = None
+                        state.persisted_path = None
+                        state.last_validation = None
+                    state.editor_dirty = False
+                    ui.navigate.to(target_path)
+
+                _confirm_unsaved(
+                    discard_and_leave,
+                    message=(
+                        "You have unsaved model changes. Discard them and leave "
+                        "the workspace?"
+                    ),
+                )
+                return
+            ui.navigate.to(target_path)
 
         def update_active(path: str) -> None:
             normalized = path.split("?", 1)[0] or "/"

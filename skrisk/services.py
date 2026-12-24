@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import dataclasses
 import inspect
+import io
 import json
 import math
 import numbers
 import os
 import re
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,7 +28,7 @@ import yaml
 
 from .data import load_data
 from .distributions import DISTRIBUTION_REGISTRY, Normal
-from .exceptions import InvalidParameterError
+from .exceptions import InvalidParameterError, ModelSchemaError
 from .export import samples_dataframe
 from .fit import DEFAULT_CANDIDATES, FitResults, fit_distributions
 from .model import Model
@@ -48,7 +50,15 @@ from .reproducibility import (
 from .results import SimulationResult
 from .sampling import normalize_sampler
 from .scenarios import ScenarioComparison, run_scenarios
-from .schema import dump_model, load_model, validate_model_file
+from .schema import (
+    dump_model,
+    dumps_model,
+    load_model,
+    loads_model,
+    model_to_dict,
+    validate_model_dict,
+    validate_model_file,
+)
 from .sensitivity import sensitivity_analysis, tornado_data
 from .sobol import sobol_indices
 from .validation import ValidationReport
@@ -58,14 +68,28 @@ __all__ = [
     "ApplicationService",
     "FitArtifacts",
     "ModelDocument",
+    "ModelTemplate",
+    "ModelWorkspaceEntry",
     "ResultSummary",
     "RunArtifacts",
     "ScenarioArtifacts",
     "SensitivityArtifacts",
+    "create_model_document",
     "distribution_catalog",
+    "duplicate_model_document",
+    "export_model_yaml",
+    "import_model_document",
     "initialize_model_file",
+    "list_model_templates",
+    "list_workspace_models",
+    "metadata_editor_fields",
     "open_model_file",
+    "render_model_yaml",
     "resolve_safe_path",
+    "save_model_document",
+    "update_model_metadata",
+    "validate_model_object",
+    "validate_model_yaml",
     "run_export",
     "run_fit",
     "run_model_file",
@@ -136,6 +160,88 @@ class ModelDocument:
                 "valid": self.validation.is_valid,
                 "errors": [str(issue) for issue in self.validation.errors],
                 "warnings": [str(issue) for issue in self.validation.warnings],
+            }
+        )
+
+
+@dataclass(frozen=True)
+class ModelWorkspaceEntry:
+    """A readable YAML model file discovered in a workspace directory.
+
+    Attributes
+    ----------
+    relative_path : str
+        POSIX path relative to the workspace root.
+    path : pathlib.Path
+        Resolved file path inside the workspace.
+    name : str
+        File name.
+    title : str or None
+        Model metadata title/name when the file loads successfully.
+    valid : bool
+        Whether the file loads and passes model/schema validation.
+    modified_at : float
+        File modification timestamp (seconds since epoch).
+    size_bytes : int
+        File size in bytes.
+    """
+
+    relative_path: str
+    path: Path
+    name: str
+    title: str | None
+    valid: bool
+    modified_at: float
+    size_bytes: int
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-safe workspace entry summary."""
+        return _strict_json_value(
+            {
+                "relative_path": self.relative_path,
+                "path": str(self.path),
+                "name": self.name,
+                "title": self.title,
+                "valid": self.valid,
+                "modified_at": self.modified_at,
+                "size_bytes": self.size_bytes,
+            }
+        )
+
+
+@dataclass(frozen=True)
+class ModelTemplate:
+    """A model template that can be loaded into an unsaved editor draft.
+
+    Attributes
+    ----------
+    key : str
+        Stable template identifier used by :func:`create_model_document`.
+    title : str
+        Human-readable template title.
+    description : str
+        Template description shown in the UI.
+    source : str
+        Source label/path (``built-in`` for the starter model).
+    default_filename : str
+        Suggested workspace-relative YAML filename.
+    """
+
+    key: str
+    title: str
+    description: str
+    source: str
+    default_filename: str
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-safe template summary."""
+        return _strict_json_value(
+            {
+                "key": self.key,
+                "title": self.title,
+                "description": self.description,
+                "source": self.source,
+                "default_filename": self.default_filename,
             }
         )
 
@@ -570,6 +676,37 @@ def _parse_factors_text(factors: str | Sequence[str] | None) -> list[str] | None
     return selected or None
 
 
+def _starter_model(
+    *,
+    name: str = "example-model",
+    title: str = "Example scikit-risk model",
+) -> Model:
+    model = Model(
+        seed=42,
+        nsim=1_000,
+        metadata={
+            "name": name,
+            "title": title,
+            "description": "Starter model created by skrisk init.",
+            "assumptions": [
+                "Replace the example input, distribution and output with your model."
+            ],
+        },
+    )
+    model.add_input("unit_price", 25.0, "Price per unit")
+    model.add_distribution(
+        "demand",
+        Normal(mu=1_000.0, sigma=100.0, lower=0.0),
+        description="Units demanded per period (truncated below zero)",
+    )
+    model.add_output_formula(
+        "revenue",
+        "unit_price * demand",
+        description="Revenue = unit_price * demand",
+    )
+    return model
+
+
 def initialize_model_file(
     path: str | Path = DEFAULT_MODEL_FILENAME,
     *,
@@ -610,29 +747,7 @@ def initialize_model_file(
             raise FileExistsError(
                 f"Refusing to overwrite existing model file {target}; pass --force."
             )
-    model = Model(
-        seed=42,
-        nsim=1_000,
-        metadata={
-            "name": name,
-            "title": title,
-            "description": "Starter model created by skrisk init.",
-            "assumptions": [
-                "Replace the example input, distribution and output with your model."
-            ],
-        },
-    )
-    model.add_input("unit_price", 25.0, "Price per unit")
-    model.add_distribution(
-        "demand",
-        Normal(mu=1_000.0, sigma=100.0, lower=0.0),
-        description="Units demanded per period (truncated below zero)",
-    )
-    model.add_output_formula(
-        "revenue",
-        "unit_price * demand",
-        description="Revenue = unit_price * demand",
-    )
+    model = _starter_model(name=name, title=title)
     dump_model(model, target)
     return target
 
@@ -708,6 +823,493 @@ def open_model_file(
         outputs=tuple(model.output_names),
         size_bytes=resolved.stat().st_size,
     )
+
+
+def _metadata_string_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [line.strip() for line in value.splitlines() if line.strip()]
+    if isinstance(value, Mapping):
+        raise InvalidParameterError("metadata list fields must be text or a sequence.")
+    if isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
+        items = [str(item).strip() for item in value if item is not None]
+        return [item for item in items if item]
+    text = str(value).strip()
+    return [text] if text else []
+
+
+def metadata_editor_fields(metadata: Mapping[str, Any]) -> dict[str, str]:
+    """Return editor-friendly text values for editable model metadata.
+
+    Parameters
+    ----------
+    metadata : mapping
+        Model metadata mapping loaded from a model or document.
+
+    Returns
+    -------
+    dict of str to str
+        Values for ``title``, ``description``, ``authors``, ``assumptions``
+        and ``citations``. List fields are newline-separated.
+    """
+    authors_value = metadata.get("authors", metadata.get("author"))
+    return {
+        "title": str(metadata.get("title") or ""),
+        "description": str(metadata.get("description") or ""),
+        "authors": "\n".join(_metadata_string_list(authors_value)),
+        "assumptions": "\n".join(_metadata_string_list(metadata.get("assumptions"))),
+        "citations": "\n".join(_metadata_string_list(metadata.get("citations"))),
+    }
+
+
+def update_model_metadata(
+    model: Model,
+    *,
+    title: str | None = None,
+    description: str | None = None,
+    authors: str | Sequence[str] | None = None,
+    assumptions: str | Sequence[str] | None = None,
+    citations: str | Sequence[str] | None = None,
+) -> Model:
+    """Return a cloned model with edited metadata while preserving all else.
+
+    Only the supplied fields are updated (``None`` preserves the existing
+    field). Text fields set to an empty string are removed; list fields set to
+    an empty string/sequence remove the corresponding metadata key. Other
+    metadata keys, nodes, correlations, scenarios and report settings are
+    preserved without loss.
+
+    Parameters
+    ----------
+    model : Model
+        Model to clone and edit.
+    title, description : str, optional
+        Replacement text metadata values.
+    authors, assumptions, citations : str or sequence of str, optional
+        Replacement list metadata. Strings are split into non-empty lines;
+        sequences are normalized into lists of non-empty strings.
+
+    Returns
+    -------
+    Model
+        Edited clone; the original model is unchanged.
+    """
+    if not isinstance(model, Model):
+        raise InvalidParameterError("update_model_metadata expects a Model instance.")
+    cloned = model.clone()
+    metadata = dict(cloned.metadata)
+    if title is not None:
+        value = str(title).strip()
+        if value:
+            metadata["title"] = value
+        else:
+            metadata.pop("title", None)
+    if description is not None:
+        value = str(description).strip()
+        if value:
+            metadata["description"] = value
+        else:
+            metadata.pop("description", None)
+    if authors is not None:
+        items = _metadata_string_list(authors)
+        metadata.pop("author", None)
+        if items:
+            metadata["authors"] = items
+        else:
+            metadata.pop("authors", None)
+    if assumptions is not None:
+        items = _metadata_string_list(assumptions)
+        if items:
+            metadata["assumptions"] = items
+        else:
+            metadata.pop("assumptions", None)
+    if citations is not None:
+        items = _metadata_string_list(citations)
+        if items:
+            metadata["citations"] = items
+        else:
+            metadata.pop("citations", None)
+    cloned.metadata = metadata
+    return cloned
+
+
+def validate_model_object(model: Model) -> ValidationReport:
+    """Validate an in-memory model graph and portable schema representation."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("validate_model_object expects a Model instance.")
+    report = model.validate()
+    if report.has_errors:
+        return report
+    try:
+        data = model_to_dict(model)
+    except ModelSchemaError as exc:
+        if exc.report is not None:
+            return exc.report
+        raise
+    return validate_model_dict(data)
+
+
+def render_model_yaml(model: Model) -> str:
+    """Serialize an in-memory model to deterministic YAML after validation."""
+    report = validate_model_object(model)
+    if not report.is_valid:
+        report.raise_for_errors()
+    return dumps_model(model)
+
+
+def validate_model_yaml(data: str | bytes) -> ValidationReport:
+    """Validate YAML model text/bytes without writing any file."""
+    if not isinstance(data, (str, bytes, bytearray)):
+        raise InvalidParameterError("Model YAML input must be text or bytes.")
+    raw = bytes(data) if isinstance(data, bytearray) else data
+    size = len(raw.encode("utf-8") if isinstance(raw, str) else raw)
+    if size > 10 * 1024 * 1024:
+        report = ValidationReport()
+        report.add_error(
+            "schema_validation",
+            f"Model YAML input exceeds the maximum allowed size of {10 * 1024 * 1024} bytes.",
+            path="$",
+        )
+        return report
+    stream: io.StringIO | io.BytesIO
+    stream = io.StringIO(raw) if isinstance(raw, str) else io.BytesIO(raw)
+    return validate_model_file(stream)
+
+
+def _document_from_model(
+    model: Model,
+    path: Path,
+    *,
+    validation: ValidationReport | None = None,
+    size_bytes: int | None = None,
+) -> ModelDocument:
+    report = validation if validation is not None else validate_model_object(model)
+    if size_bytes is None:
+        size_bytes = path.stat().st_size if path.is_file() else 0
+    return ModelDocument(
+        path=path,
+        model=model,
+        validation=report,
+        metadata=_strict_json_value(dict(model.metadata)),
+        model_hash=model.model_hash,
+        format_version=model.format_version,
+        schema_version=model.schema_version,
+        nodes=tuple(model.node_names),
+        outputs=tuple(model.output_names),
+        size_bytes=size_bytes,
+    )
+
+
+def _reference_models_dir() -> Path:
+    return Path(__file__).resolve().parents[1] / "examples" / "models"
+
+
+def list_model_templates() -> tuple[ModelTemplate, ...]:
+    """Return built-in starter and available reference model templates."""
+    templates: list[ModelTemplate] = [
+        ModelTemplate(
+            key="starter",
+            title="Starter model",
+            description=(
+                "Minimal valid model with a unit price input, truncated normal "
+                "demand and revenue output."
+            ),
+            source="built-in",
+            default_filename="new-model.yaml",
+        )
+    ]
+    repo_root = Path(__file__).resolve().parents[1]
+    models_dir = _reference_models_dir()
+    if models_dir.is_dir():
+        for path in sorted(models_dir.iterdir(), key=lambda item: item.name):
+            if not path.is_file() or path.suffix.lower() not in _MODEL_SUFFIXES:
+                continue
+            try:
+                model = load_model(path)
+            except Exception:
+                continue
+            metadata = model.metadata
+            title = str(metadata.get("title") or metadata.get("name") or path.stem)
+            description = str(metadata.get("description") or "")
+            try:
+                source = path.relative_to(repo_root).as_posix()
+            except ValueError:
+                source = path.as_posix()
+            templates.append(
+                ModelTemplate(
+                    key=path.stem,
+                    title=title,
+                    description=description,
+                    source=source,
+                    default_filename=path.name,
+                )
+            )
+    return tuple(templates)
+
+
+def create_model_document(
+    template: str = "starter",
+    *,
+    path: str | Path | None = None,
+    workspace_root: str | Path | None = None,
+    name: str | None = None,
+    title: str | None = None,
+) -> ModelDocument:
+    """Create an unsaved in-memory model document from a known template.
+
+    No file is written; the caller must invoke :func:`save_model_document` for
+    an explicit save. The returned document's ``path`` is the proposed target
+    path inside the workspace.
+    """
+    template_key = str(template or "starter").strip().lower()
+    aliases = {"blank": "starter", "default": "starter", "new": "starter"}
+    template_key = aliases.get(template_key, template_key)
+    catalog = {item.key: item for item in list_model_templates()}
+    selected = catalog.get(template_key)
+    if selected is None:
+        raise InvalidParameterError(
+            f"Unknown model template {template!r}; available templates: "
+            + ", ".join(catalog)
+        )
+    if selected.key == "starter":
+        model = _starter_model(
+            name=name or "new-model",
+            title=title or "Example scikit-risk model",
+        )
+    else:
+        repo_root = Path(__file__).resolve().parents[1]
+        source_path = repo_root / selected.source
+        model = load_model(source_path)
+    target_value = path if path is not None else selected.default_filename
+    target = resolve_safe_path(
+        target_value,
+        workspace_root=workspace_root,
+        allowed_suffixes=_MODEL_SUFFIXES,
+    )
+    return _document_from_model(model, target)
+
+
+def import_model_document(
+    data: str | bytes | bytearray,
+    filename: str,
+    *,
+    workspace_root: str | Path | None = None,
+    target_path: str | Path | None = None,
+) -> ModelDocument:
+    """Validate and load uploaded YAML model content without writing files."""
+    raw_name = Path(str(filename or "uploaded.yaml")).name
+    if not raw_name or raw_name in {".", ".."}:
+        raise InvalidParameterError("Uploaded model requires a valid YAML filename.")
+    if any(ord(character) < 32 for character in raw_name):
+        raise InvalidParameterError(
+            "Uploaded model filename contains control characters."
+        )
+    if Path(raw_name).suffix.lower() not in _MODEL_SUFFIXES:
+        raise InvalidParameterError(
+            "Uploaded model must have a .yaml or .yml filename."
+        )
+    if not isinstance(data, (str, bytes, bytearray)):
+        raise InvalidParameterError("Uploaded model content must be text or bytes.")
+    raw_bytes = (
+        bytes(data)
+        if isinstance(data, (bytes, bytearray))
+        else str(data).encode("utf-8")
+    )
+    if len(raw_bytes) > 10 * 1024 * 1024:
+        raise InvalidParameterError(
+            "Uploaded model exceeds the maximum allowed size of 10 MiB."
+        )
+    report = validate_model_yaml(raw_bytes)
+    if not report.is_valid:
+        report.raise_for_errors()
+    text = raw_bytes.decode("utf-8")
+    model = loads_model(text)
+    target = resolve_safe_path(
+        target_path if target_path is not None else raw_name,
+        workspace_root=workspace_root,
+        allowed_suffixes=_MODEL_SUFFIXES,
+    )
+    return _document_from_model(
+        model,
+        target,
+        validation=report,
+        size_bytes=len(raw_bytes),
+    )
+
+
+def _extract_model(model_or_document: Model | ModelDocument, *, action: str) -> Model:
+    if isinstance(model_or_document, ModelDocument):
+        return model_or_document.model
+    if isinstance(model_or_document, Model):
+        return model_or_document
+    raise InvalidParameterError(f"{action} expects a Model or ModelDocument.")
+
+
+def save_model_document(
+    model_or_document: Model | ModelDocument,
+    path: str | Path,
+    *,
+    workspace_root: str | Path | None = None,
+    overwrite: bool = False,
+) -> ModelDocument:
+    """Validate and atomically save a model to an explicit workspace path.
+
+    This is the only workspace model function that writes a model file. It
+    refuses existing targets unless ``overwrite=True`` and writes via a
+    temporary file in the target directory followed by an atomic replace so a
+    failed save cannot leave a partial model.
+    """
+    model = _extract_model(model_or_document, action="save_model_document")
+    target = resolve_safe_path(
+        path,
+        workspace_root=workspace_root,
+        allowed_suffixes=_MODEL_SUFFIXES,
+    )
+    if target.exists():
+        if target.is_dir():
+            raise IsADirectoryError(f"Model target path is a directory: {target}")
+        if not overwrite:
+            raise FileExistsError(
+                f"Refusing to overwrite existing model file {target}; "
+                "enable overwrite explicitly."
+            )
+    report = validate_model_object(model)
+    if not report.is_valid:
+        exception = report.to_exception()
+        assert exception is not None
+        raise exception
+    text = dumps_model(model)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    handle, temp_name = tempfile.mkstemp(
+        prefix=".skrisk-model-",
+        suffix=".tmp",
+        dir=target.parent,
+    )
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
+        os.replace(temp_path, target)
+    except Exception:
+        temp_path.unlink(missing_ok=True)
+        raise
+    return open_model_file(target)
+
+
+def duplicate_model_document(
+    model_or_document: Model | ModelDocument,
+    target_path: str | Path,
+    *,
+    workspace_root: str | Path | None = None,
+    overwrite: bool = False,
+) -> ModelDocument:
+    """Duplicate a model to a different explicit workspace path."""
+    target = resolve_safe_path(
+        target_path,
+        workspace_root=workspace_root,
+        allowed_suffixes=_MODEL_SUFFIXES,
+    )
+    if isinstance(model_or_document, ModelDocument):
+        if model_or_document.path.resolve() == target.resolve():
+            raise InvalidParameterError(
+                "Duplicate target path must differ from the current model path."
+            )
+    return save_model_document(
+        model_or_document,
+        target,
+        workspace_root=workspace_root,
+        overwrite=overwrite,
+    )
+
+
+def export_model_yaml(model_or_document: Model | ModelDocument) -> str:
+    """Serialize the current model to YAML text for an explicit download."""
+    model = _extract_model(model_or_document, action="export_model_yaml")
+    return render_model_yaml(model)
+
+
+def list_workspace_models(
+    workspace_root: str | Path,
+    *,
+    limit: int = 20,
+) -> tuple[ModelWorkspaceEntry, ...]:
+    """List recent YAML model files confined to a workspace directory."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        raise InvalidParameterError("limit must be a positive integer.")
+    root = Path(workspace_root).expanduser()
+    if not root.exists():
+        raise FileNotFoundError(f"Workspace root not found: {root}")
+    if not root.is_dir():
+        raise NotADirectoryError(f"Workspace root is not a directory: {root}")
+    root_resolved = root.resolve()
+    ignored_dirs = {
+        ".git",
+        ".venv",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        "__pycache__",
+        "build",
+        "dist",
+        "node_modules",
+        "out",
+        "site",
+    }
+    candidates: list[tuple[float, Path, int]] = []
+    for current, dirnames, filenames in os.walk(root_resolved):
+        dirnames[:] = [
+            name
+            for name in dirnames
+            if name not in ignored_dirs and not name.startswith(".")
+        ]
+        current_path = Path(current)
+        for filename in filenames:
+            candidate = current_path / filename
+            if candidate.suffix.lower() not in _MODEL_SUFFIXES:
+                continue
+            try:
+                resolved = candidate.resolve()
+                if not resolved.is_relative_to(root_resolved) or not resolved.is_file():
+                    continue
+                stat = resolved.stat()
+            except OSError:
+                continue
+            candidates.append((stat.st_mtime, resolved, stat.st_size))
+    candidates.sort(key=lambda item: (-item[0], str(item[1])))
+    entries: list[ModelWorkspaceEntry] = []
+    for modified_at, candidate, size_bytes in candidates[:limit]:
+        valid = False
+        title: str | None = None
+        try:
+            if size_bytes <= 10 * 1024 * 1024:
+                report = validate_model_file(candidate)
+                if report.is_valid:
+                    model = load_model(candidate)
+                    valid = True
+                    title = (
+                        str(
+                            model.metadata.get("title")
+                            or model.metadata.get("name")
+                            or ""
+                        ).strip()
+                        or None
+                    )
+        except Exception:
+            valid = False
+            title = None
+        entries.append(
+            ModelWorkspaceEntry(
+                relative_path=candidate.relative_to(root_resolved).as_posix(),
+                path=candidate,
+                name=candidate.name,
+                title=title,
+                valid=valid,
+                modified_at=modified_at,
+                size_bytes=size_bytes,
+            )
+        )
+    return tuple(entries)
 
 
 def distribution_catalog() -> list[dict[str, Any]]:
@@ -2123,6 +2725,110 @@ class ApplicationService:
             allowed_suffixes=_MODEL_SUFFIXES,
         )
         return validate_model_path(resolved)
+
+    def list_workspace_models(
+        self, *, limit: int = 20
+    ) -> tuple[ModelWorkspaceEntry, ...]:
+        """List recent YAML models in the service workspace."""
+        return list_workspace_models(self.workspace_root, limit=limit)
+
+    def list_model_templates(self) -> tuple[ModelTemplate, ...]:
+        """Return available starter and reference model templates."""
+        return list_model_templates()
+
+    def create_model(
+        self,
+        template: str = "starter",
+        *,
+        path: str | Path | None = None,
+        name: str | None = None,
+        title: str | None = None,
+    ) -> ModelDocument:
+        """Create an unsaved in-memory model draft from a known template."""
+        return create_model_document(
+            template,
+            path=path,
+            workspace_root=self.workspace_root,
+            name=name,
+            title=title,
+        )
+
+    def validate_model_object(self, model: Model) -> ValidationReport:
+        """Validate an in-memory edited model graph and schema."""
+        return validate_model_object(model)
+
+    def validate_model_text(self, data: str | bytes) -> ValidationReport:
+        """Validate uploaded YAML model content without writing files."""
+        return validate_model_yaml(data)
+
+    def update_model_metadata(
+        self,
+        model: Model,
+        *,
+        title: str | None = None,
+        description: str | None = None,
+        authors: str | Sequence[str] | None = None,
+        assumptions: str | Sequence[str] | None = None,
+        citations: str | Sequence[str] | None = None,
+    ) -> Model:
+        """Return a cloned model with edited metadata fields."""
+        return update_model_metadata(
+            model,
+            title=title,
+            description=description,
+            authors=authors,
+            assumptions=assumptions,
+            citations=citations,
+        )
+
+    def import_model_upload(
+        self,
+        data: str | bytes | bytearray,
+        filename: str,
+        *,
+        target_path: str | Path | None = None,
+    ) -> ModelDocument:
+        """Validate and load an uploaded YAML model without saving it."""
+        return import_model_document(
+            data,
+            filename,
+            workspace_root=self.workspace_root,
+            target_path=target_path,
+        )
+
+    def save_model(
+        self,
+        model_or_document: Model | ModelDocument,
+        path: str | Path,
+        *,
+        overwrite: bool = False,
+    ) -> ModelDocument:
+        """Explicitly save a model to a workspace path."""
+        return save_model_document(
+            model_or_document,
+            path,
+            workspace_root=self.workspace_root,
+            overwrite=overwrite,
+        )
+
+    def duplicate_model(
+        self,
+        model_or_document: Model | ModelDocument,
+        target_path: str | Path,
+        *,
+        overwrite: bool = False,
+    ) -> ModelDocument:
+        """Explicitly duplicate a model to a different workspace path."""
+        return duplicate_model_document(
+            model_or_document,
+            target_path,
+            workspace_root=self.workspace_root,
+            overwrite=overwrite,
+        )
+
+    def export_model_yaml(self, model_or_document: Model | ModelDocument) -> str:
+        """Serialize a model to YAML text for an explicit browser download."""
+        return export_model_yaml(model_or_document)
 
     def run_model(
         self,

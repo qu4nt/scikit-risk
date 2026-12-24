@@ -6,13 +6,25 @@ from pathlib import Path
 import pytest
 from skrisk import Model, Normal, dump_model
 from skrisk.exceptions import InvalidParameterError, SkriskError
+from skrisk.schema import load_model, loads_model
 from skrisk.services import (
     ApplicationService,
     ModelDocument,
     ResultSummary,
+    create_model_document,
+    duplicate_model_document,
+    export_model_yaml,
+    import_model_document,
+    list_model_templates,
+    list_workspace_models,
+    metadata_editor_fields,
     open_model_file,
     resolve_safe_path,
+    save_model_document,
     summarize_result,
+    update_model_metadata,
+    validate_model_object,
+    validate_model_yaml,
 )
 from skrisk.ui import (
     DEFAULT_UI_HOST,
@@ -253,3 +265,199 @@ def test_ui_launch_defaults_use_loopback_and_validate_port(monkeypatch):
     with pytest.raises(UiBindingError, match="Refusing to bind"):
         launch_ui(host="0.0.0.0")
     assert "host" in inspect.signature(launch_ui).parameters
+
+
+def test_workspace_templates_create_list_edit_save_duplicate_and_export(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    service = ApplicationService(workspace)
+
+    templates = service.list_model_templates()
+    template_keys = {item.key for item in templates}
+    assert "starter" in template_keys
+    assert "miller" in template_keys
+    assert list_model_templates() == templates
+
+    starter = service.create_model("starter", path="drafts/new-model.yaml")
+    assert starter.path == (workspace / "drafts" / "new-model.yaml").resolve()
+    assert not starter.path.exists()
+    assert starter.validation.is_valid
+    assert starter.outputs == ("revenue",)
+    assert starter.metadata["name"] == "new-model"
+
+    miller = create_model_document("miller", workspace_root=workspace)
+    assert miller.path.name == "miller.yaml"
+    assert not miller.path.exists()
+    assert "profit" in miller.outputs
+    assert miller.validation.is_valid
+
+    original_metadata = dict(miller.model.metadata)
+    original_metadata["organization"] = "Example Org"
+    miller.model.metadata = original_metadata
+    edited = service.update_model_metadata(
+        miller.model,
+        title="Edited Miller Model",
+        description="Edited workspace description.",
+        authors="Alice Example\nBob Example",
+        assumptions=["First assumption", "Second assumption"],
+        citations="Citation One\nCitation Two",
+    )
+    assert edited is not miller.model
+    assert miller.model.metadata["title"] == "Miller Contract Bidding Model"
+    assert edited.metadata["title"] == "Edited Miller Model"
+    assert edited.metadata["description"] == "Edited workspace description."
+    assert edited.metadata["authors"] == ["Alice Example", "Bob Example"]
+    assert edited.metadata["assumptions"] == [
+        "First assumption",
+        "Second assumption",
+    ]
+    assert edited.metadata["citations"] == ["Citation One", "Citation Two"]
+    assert edited.metadata["organization"] == "Example Org"
+    assert edited.node_names == miller.model.node_names
+    assert edited.output_names == ("profit",)
+    assert edited.seed == miller.model.seed
+    assert edited.nsim == miller.model.nsim
+    assert metadata_editor_fields(edited.metadata) == {
+        "title": "Edited Miller Model",
+        "description": "Edited workspace description.",
+        "authors": "Alice Example\nBob Example",
+        "assumptions": "First assumption\nSecond assumption",
+        "citations": "Citation One\nCitation Two",
+    }
+    assert validate_model_object(edited).is_valid
+
+    cleared = update_model_metadata(
+        edited,
+        title="",
+        description="",
+        authors="",
+        assumptions="",
+        citations="",
+    )
+    assert "title" not in cleared.metadata
+    assert "description" not in cleared.metadata
+    assert "authors" not in cleared.metadata
+    assert "assumptions" not in cleared.metadata
+    assert "citations" not in cleared.metadata
+    assert cleared.metadata["organization"] == "Example Org"
+
+    saved = service.save_model(edited, "saved/edited-miller.yaml")
+    assert saved.path == (workspace / "saved" / "edited-miller.yaml").resolve()
+    assert saved.path.is_file()
+    assert saved.model_hash == edited.model_hash
+    reloaded = load_model(saved.path)
+    assert reloaded.metadata["title"] == "Edited Miller Model"
+    assert reloaded.metadata["authors"] == ["Alice Example", "Bob Example"]
+    assert reloaded.node_names == edited.node_names
+    assert reloaded.output_names == ("profit",)
+    assert reloaded.seed == edited.seed
+    assert reloaded.nsim == edited.nsim
+
+    with pytest.raises(FileExistsError, match="overwrite"):
+        service.save_model(edited, "saved/edited-miller.yaml")
+    overwritten = service.save_model(
+        update_model_metadata(edited, title="Overwritten"),
+        "saved/edited-miller.yaml",
+        overwrite=True,
+    )
+    assert overwritten.metadata["title"] == "Overwritten"
+
+    duplicate = service.duplicate_model(
+        overwritten.model,
+        "saved/edited-miller-copy.yaml",
+    )
+    assert duplicate.path.is_file()
+    assert duplicate.metadata["title"] == "Overwritten"
+    with pytest.raises(InvalidParameterError, match="must differ"):
+        duplicate_model_document(
+            duplicate,
+            duplicate.path,
+            workspace_root=workspace,
+        )
+
+    yaml_text = export_model_yaml(edited)
+    assert "title: Edited Miller Model" in yaml_text
+    assert "format_version: 1" in yaml_text
+    assert loads_model(yaml_text).model_hash == edited.model_hash
+
+    entries = list_workspace_models(workspace, limit=10)
+    relative_paths = [entry.relative_path for entry in entries]
+    assert "saved/edited-miller.yaml" in relative_paths
+    assert "saved/edited-miller-copy.yaml" in relative_paths
+    assert all(entry.path.is_relative_to(workspace.resolve()) for entry in entries)
+    saved_entry = next(
+        entry for entry in entries if entry.relative_path == "saved/edited-miller.yaml"
+    )
+    assert saved_entry.valid is True
+    assert saved_entry.title == "Overwritten"
+
+
+def test_upload_import_validation_and_explicit_save_behavior(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    service = ApplicationService(workspace)
+    model_text = (
+        Path(__file__).resolve().parents[2] / "examples" / "models" / "miller.yaml"
+    ).read_text(encoding="utf-8")
+
+    uploaded = service.import_model_upload(
+        model_text.encode("utf-8"),
+        "../../miller-upload.yaml",
+    )
+    assert uploaded.path == (workspace / "miller-upload.yaml").resolve()
+    assert not uploaded.path.exists()
+    assert uploaded.validation.is_valid
+    assert uploaded.metadata["title"] == "Miller Contract Bidding Model"
+    assert uploaded.outputs == ("profit",)
+
+    import_model_document(model_text, "nested/upload.yaml", workspace_root=workspace)
+    assert not (workspace / "nested").exists()
+
+    with pytest.raises(InvalidParameterError, match=".yaml or .yml"):
+        import_model_document(
+            "format_version: 1\n", "model.txt", workspace_root=workspace
+        )
+    with pytest.raises(InvalidParameterError, match="10 MiB"):
+        import_model_document(
+            "x" * (11 * 1024 * 1024), "big.yaml", workspace_root=workspace
+        )
+
+    invalid_text = (
+        "format_version: 1\n"
+        "distributions:\n"
+        "  cost:\n"
+        "    type: normal\n"
+        "    parameters:\n"
+        "      mu: 0\n"
+        "      sigma: -1\n"
+        "outputs:\n"
+        "  profit:\n"
+        "    expression: cost * 2\n"
+    )
+    report = service.validate_model_text(invalid_text)
+    assert report.is_valid is False
+    issue_codes = {issue.code for issue in report.errors}
+    assert "invalid_parameter" in issue_codes or "schema_validation" in issue_codes
+    assert any(issue.node == "cost" for issue in report.errors) or any(
+        issue.path and "cost" in issue.path for issue in report.errors
+    )
+    with pytest.raises(SkriskError) as exc_info:
+        service.import_model_upload(invalid_text, "invalid.yaml")
+    assert getattr(exc_info.value, "report", None) is not None or getattr(
+        exc_info.value, "issues", ()
+    )
+
+    syntax_report = validate_model_yaml("format_version: 1\noutputs: [unclosed\n")
+    assert syntax_report.is_valid is False
+    assert any(
+        issue.code in {"yaml_syntax", "schema_validation"}
+        for issue in syntax_report.errors
+    )
+
+    uploaded.path.write_text("placeholder", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="overwrite"):
+        save_model_document(uploaded, "miller-upload.yaml", workspace_root=workspace)
+    uploaded.path.unlink()
+    with pytest.raises(SkriskError):
+        service.save_model(loads_model(invalid_text), "invalid-saved.yaml")
+    assert not (workspace / "invalid-saved.yaml").exists()

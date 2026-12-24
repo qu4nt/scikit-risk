@@ -247,6 +247,17 @@ def test_ui_architecture_adr_and_workbench_docs():
     assert "skrisk ui" in cli
     assert "--allow-remote" in cli
     assert "tests/ui" in contributing
+    for expected in (
+        "Metadata editor",
+        "Reference templates",
+        "Import from upload",
+        "Unsaved changes",
+        "Duplicate model",
+        "Export YAML",
+        "validation panel",
+        "Invalid YAML",
+    ):
+        assert expected in workbench or expected in contributing, expected
     ci_workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(
         encoding="utf-8"
     )

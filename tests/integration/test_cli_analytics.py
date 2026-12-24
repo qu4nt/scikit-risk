@@ -445,6 +445,38 @@ def test_cli_fit_data_inputs_and_error_paths(tmp_path):
     assert missing_argument.exit_code == EXIT_USAGE
 
 
+def test_cli_fit_reads_xlsx_fixture_when_extra_installed(tmp_path):
+    pytest.importorskip("openpyxl")
+    fixture = (
+        (repo_root := Path(__file__).resolve().parents[1])
+        / "fixtures"
+        / "data"
+        / "sales_multi_sheet.xlsx"
+    )
+    assert repo_root.name == "tests"
+    result = _runner().invoke(
+        app,
+        [
+            "fit",
+            str(fixture),
+            "--column",
+            "demand",
+            "--candidates",
+            "normal",
+            "--n-mc-samples",
+            "0",
+            "--json",
+        ],
+    )
+    assert result.exit_code == EXIT_OK, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "ok"
+    assert payload["data_path"] == str(fixture)
+    assert payload["column"] == "demand"
+    assert payload["n_observations"] == 4
+    assert payload["best"]["distribution"] == "normal"
+
+
 def test_cli_scenarios_success_exports_manifest_and_human_output(tmp_path):
     model_path = tmp_path / "model.yaml"
     _write_sensitivity_model(model_path)

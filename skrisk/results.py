@@ -4,12 +4,18 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from copy import deepcopy
+from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from .exceptions import InvalidParameterError
+
+if TYPE_CHECKING:
+    import pandas as pd
+
+    from .export import ExportArtifacts
 
 __all__ = ["SimulationResult"]
 
@@ -250,6 +256,80 @@ class SimulationResult:
         from .reproducibility import write_run_manifest
 
         return write_run_manifest(self, path, indent=indent)
+
+    def to_dataframe(self, nodes: Any = None) -> pd.DataFrame:
+        """Return per-node samples as a typed DataFrame."""
+        from .export import samples_dataframe
+
+        return samples_dataframe(self, nodes=nodes)
+
+    def export_samples(
+        self,
+        path: str | Path,
+        *,
+        nodes: Any = None,
+        format: str | None = None,
+    ) -> Path:
+        """Write per-node samples to an explicit CSV or Parquet file."""
+        from .export import write_samples
+
+        return write_samples(self, path, nodes=nodes, format=format)
+
+    def export_summary(
+        self,
+        path: str | Path,
+        *,
+        nodes: Any = None,
+        format: str | None = None,
+        **kwargs: Any,
+    ) -> Path:
+        """Write summary statistics to an explicit CSV or Parquet file."""
+        from .export import write_summary
+
+        return write_summary(self, path, nodes=nodes, format=format, **kwargs)
+
+    def export_risk_metrics(
+        self,
+        path: str | Path,
+        *,
+        nodes: Any = None,
+        format: str | None = None,
+        **kwargs: Any,
+    ) -> Path:
+        """Write VaR/CVaR/stoplight-compatible risk metrics to CSV or Parquet."""
+        from .export import write_risk_metrics
+
+        return write_risk_metrics(self, path, nodes=nodes, format=format, **kwargs)
+
+    def export_results(
+        self,
+        output_dir: str | Path,
+        **kwargs: Any,
+    ) -> ExportArtifacts:
+        """Export samples, summary, metadata and optional artifacts to a directory."""
+        from .export import export_results
+
+        return export_results(self, output_dir, **kwargs)
+
+    def export_csv(
+        self,
+        output_dir: str | Path,
+        **kwargs: Any,
+    ) -> ExportArtifacts:
+        """Export result artifacts as CSV files into an explicit directory."""
+        from .export import export_csv
+
+        return export_csv(self, output_dir, **kwargs)
+
+    def export_parquet(
+        self,
+        output_dir: str | Path,
+        **kwargs: Any,
+    ) -> ExportArtifacts:
+        """Export result artifacts as Parquet files into an explicit directory."""
+        from .export import export_parquet
+
+        return export_parquet(self, output_dir, **kwargs)
 
     def summary(
         self,

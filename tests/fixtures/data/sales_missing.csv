@@ -1,0 +1,5 @@
+region,demand,price,promo_flag
+North,120.5,25.0,true
+South,,25.0,false
+East,105.25,,true
+West,110.0,24.0,false

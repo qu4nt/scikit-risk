@@ -54,6 +54,10 @@ dependencies = [
 plot = ["seaborn"]
 report = ["SnakeMD", "seaborn"]
 jupyter = ["jupyterlab"]
+excel = ["openpyxl>=3.1"]
+xlsx = ["openpyxl>=3.1"]
+parquet = ["pyarrow>=14.0"]
+arrow = ["pyarrow>=14.0"]
 ui = []
 
 [project.scripts]

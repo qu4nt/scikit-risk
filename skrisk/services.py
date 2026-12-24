@@ -19,12 +19,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 import yaml
 
+from .data import load_data
 from .distributions import DISTRIBUTION_REGISTRY, Normal
 from .exceptions import InvalidParameterError
+from .export import samples_dataframe
 from .fit import DEFAULT_CANDIDATES, FitResults, fit_distributions
 from .model import Model
 from .reproducibility import (
@@ -429,43 +430,12 @@ def distribution_catalog() -> list[dict[str, Any]]:
     return catalog
 
 
-def _sample_cell(value: Any) -> Any:
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, np.ndarray):
-        return json.dumps(
-            _strict_json_value(value.tolist()),
-            sort_keys=True,
-            ensure_ascii=False,
-        )
-    if isinstance(value, (Mapping, list, tuple)):
-        return json.dumps(
-            _strict_json_value(value),
-            sort_keys=True,
-            ensure_ascii=False,
-        )
-    return value
-
-
 def _sample_frame(result: SimulationResult) -> pd.DataFrame:
     nsim = int(result.nsim or 0)
     if nsim <= 0:
         return pd.DataFrame()
     names = list(result.output_names) or list(result.keys())
-    columns: dict[str, Any] = {}
-    for name in names:
-        value = result[name]
-        if isinstance(value, np.ndarray):
-            if value.ndim == 1 and value.shape[0] == nsim:
-                if value.dtype == object:
-                    columns[name] = [_sample_cell(item) for item in value]
-                else:
-                    columns[name] = value
-            else:
-                columns[name] = [_sample_cell(value)] * nsim
-        else:
-            columns[name] = [_sample_cell(value)] * nsim
-    return pd.DataFrame(columns)
+    return samples_dataframe(result, nodes=names)
 
 
 def run_model_file(
@@ -854,26 +824,16 @@ def _read_fit_data(
             )
         resolved_column = column
     else:
-        read_header: int | None = 0 if header is not False else None
-        try:
-            frame = pd.read_csv(source, sep=delimiter, header=read_header)
-        except Exception as exc:
-            raise InvalidParameterError(
-                f"Cannot read data file {source}: {exc}"
-            ) from exc
-        if header is None and frame.shape[1] == 1:
-            first_label = str(frame.columns[0])
-            try:
-                float(first_label)
-            except ValueError:
-                pass
-            else:
-                try:
-                    frame = pd.read_csv(source, sep=delimiter, header=None)
-                except Exception as exc:
-                    raise InvalidParameterError(
-                        f"Cannot read data file {source}: {exc}"
-                    ) from exc
+        loaded = load_data(
+            source,
+            header=header,
+            delimiter=(
+                None
+                if source.suffix.lower() == ".tsv" and delimiter == ","
+                else delimiter
+            ),
+        )
+        frame = loaded.data
         resolved_column = None
     if column is not None:
         if column in frame.columns:
@@ -980,14 +940,16 @@ def run_fit(
 ) -> FitArtifacts:
     """Fit candidate distributions to numeric sample data from a file.
 
-    Supports CSV/TSV and JSON data files with a single numeric series or an
-    explicit column selection. Uses :func:`skrisk.fit.fit_distributions` for
-    ranking, goodness-of-fit and serialization.
+    Supports CSV/TSV, XLSX (with the optional ``excel``/``openpyxl`` extra) and
+    JSON data files with a single numeric series or an explicit column
+    selection. CSV/XLSX files are read through :func:`skrisk.data.load_data`.
+    Uses :func:`skrisk.fit.fit_distributions` for ranking, goodness-of-fit and
+    serialization.
 
     Parameters
     ----------
     data_path : path-like
-        CSV/TSV or JSON data file.
+        CSV/TSV, XLSX or JSON data file.
     column : str, optional
         Column to fit when the file has multiple columns.
     candidates : sequence of str or comma-separated str, optional
@@ -1001,8 +963,8 @@ def run_fit(
     fixed_parameters : mapping, optional
         Fixed parameters forwarded to the fitting API.
     header : bool, optional
-        Whether a CSV file contains a header row. ``None`` auto-detects a
-        single headerless numeric column.
+        Whether a CSV/XLSX file contains a header row. ``None`` auto-detects a
+        single headerless numeric CSV column.
     delimiter : str, default ","
         CSV delimiter.
     output_dir : path-like, optional

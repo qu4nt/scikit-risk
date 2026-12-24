@@ -44,6 +44,9 @@ def test_cli_help_lists_documented_core_commands():
         "list-distributions",
         "schema",
         "replay",
+        "sensitivity",
+        "fit",
+        "scenarios",
     ):
         assert command in output
     assert "Exit codes" in output

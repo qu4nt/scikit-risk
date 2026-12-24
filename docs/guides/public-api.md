@@ -54,8 +54,8 @@ service functions) and `skrisk.utils` (legacy helpers). Compatibility modules
 `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration
 re-exports) remain available as stable aliases. CLI usage is available through
 `python -m skrisk` / the `skrisk` console script (`init`, `validate`, `run`,
-`list-distributions`, `schema` and `replay` commands); see the
-[CLI guide](cli.md).
+`list-distributions`, `sensitivity`, `fit`, `scenarios`, `schema` and `replay`
+commands); see the [CLI guide](cli.md).
 
 ### Convenience helpers
 

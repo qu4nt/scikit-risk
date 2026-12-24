@@ -129,6 +129,9 @@ uv run skrisk init model.yaml
 uv run skrisk validate model.yaml
 uv run skrisk run model.yaml --output out/model --seed 42 --nsim 2000
 uv run skrisk list-distributions --json
+uv run skrisk sensitivity model.yaml --method sobol --nsim 256 --output out/sobol
+uv run skrisk fit historical.csv --column value --output out/fit
+uv run skrisk scenarios model.yaml --output out/scenarios
 uv run skrisk schema --output build/model-v1.schema.json
 uv run skrisk replay out/model/manifest.json
 ```

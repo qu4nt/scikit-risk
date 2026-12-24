@@ -17,8 +17,9 @@ consulting workflows.
   surface, typing/docstring guarantees, convenience helpers and the
   semantic-versioning/deprecation policy.
 - [Command-line interface](guides/cli.md) — `skrisk` commands (`init`,
-  `validate`, `run`, `list-distributions`, `schema`, `replay`), Rich progress,
-  stable exit codes, JSON automation mode and shared service layer.
+  `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`,
+  `schema`, `replay`), Rich progress/tables, stable exit codes, JSON/CSV
+  automation, shared service layer and consulting/academic workflows.
 - [Migrating from RiskProject](guides/migrating-from-riskproject.md) — legacy
   compatibility shim, behavior differences/removals and a complete Miller
   bidding before/after walkthrough.

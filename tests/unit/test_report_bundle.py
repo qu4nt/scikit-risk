@@ -7,8 +7,10 @@ import pytest
 from skrisk import Model, Normal
 from skrisk.exceptions import InvalidParameterError, SerializationError
 from skrisk.reporting import (
+    REPORT_AUDIENCE_PRESETS,
     REPORT_BUNDLE_KIND,
     REPORT_BUNDLE_VERSION,
+    REPORT_SECTION_IDS,
     ReportBundle,
     build_report_bundle,
     copy_report_template,
@@ -398,6 +400,7 @@ def test_report_template_copy_and_preflight_validation(tmp_path):
     expected = {
         "_quarto.yml",
         "brand.yml",
+        "logo.png",
         "styles.css",
         "report.qmd",
         "references.bib",
@@ -411,6 +414,10 @@ def test_report_template_copy_and_preflight_validation(tmp_path):
     assert "typst:" in quarto_yml
     assert "pdf:" in quarto_yml
     assert "docx:" in quarto_yml
+    assert "%%SKRISK_SECTIONS_START%%" in qmd
+    brand_yaml = (template_dir / "brand.yml").read_text(encoding="utf-8")
+    assert "report:" in brand_yaml
+    assert "logo.png" in brand_yaml
     with pytest.raises(FileExistsError, match="not empty"):
         copy_report_template(template_dir)
     copy_report_template(template_dir, overwrite=True)
@@ -573,4 +580,155 @@ def test_run_report_service_input_validation(tmp_path):
             output_dir=tmp_path / "out",
             bundle_path=tmp_path / "report.json",
             seed=1,
+        )
+
+
+def test_report_layout_audience_outputs_stoplight_and_branding():
+    model = _model()
+    result = model.run()
+    consulting = build_report_bundle(
+        model,
+        result,
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    assert consulting.data["layout"]["audience"] == "consulting"
+    assert consulting.data["layout"]["preset"] == "consulting"
+    assert consulting.data["layout"]["sections"] == list(REPORT_SECTION_IDS)
+    assert consulting.data["layout"]["outputs"] == ["profit"]
+    assert consulting.data["branding"]["name"] == "Qu4nt"
+    assert consulting.data["branding"]["contact"]["organization"] == "Qu4nt"
+    assert consulting.data["tables"]["convergence"][0]["node"] == "profit"
+    assert consulting.data["tables"]["stoplight"] == []
+
+    technical = build_report_bundle(
+        model,
+        result,
+        audience="technical",
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    assert technical.data["layout"]["audience"] == "technical"
+    assert technical.data["layout"]["preset"] == "technical"
+    assert technical.data["layout"]["sections"] == list(
+        REPORT_AUDIENCE_PRESETS["technical"]
+    )
+    assert "executive_summary" not in technical.data["layout"]["sections"]
+
+    custom = build_report_bundle(
+        model,
+        result,
+        sections=["cover", "summary", "risk-metrics"],
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    assert custom.data["layout"]["sections"] == [
+        "cover",
+        "summary",
+        "risk_metrics",
+    ]
+    assert custom.data["layout"]["preset"] is None
+    all_sections = build_report_bundle(
+        model,
+        result,
+        sections="all",
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    assert all_sections.data["layout"]["sections"] == list(REPORT_SECTION_IDS)
+
+    with pytest.raises(InvalidParameterError, match="Unknown report audience"):
+        build_report_bundle(
+            model,
+            result,
+            audience="bogus",
+            include_sensitivity=False,
+            include_figures=False,
+        )
+    with pytest.raises(InvalidParameterError, match="Unknown report section"):
+        build_report_bundle(
+            model,
+            result,
+            sections="bogus",
+            include_sensitivity=False,
+            include_figures=False,
+        )
+    with pytest.raises(InvalidParameterError, match="At least one report section"):
+        build_report_bundle(
+            model,
+            result,
+            sections=[],
+            include_sensitivity=False,
+            include_figures=False,
+        )
+
+    stoplight = build_report_bundle(
+        model,
+        result,
+        stoplight_thresholds=(0.0, 1000.0),
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    labels = stoplight.data["tables"]["stoplight"]
+    assert len(labels) == 3
+    assert [item["band"] for item in labels] == ["Green", "Yellow", "Red"]
+    assert sum(item["probability"] for item in labels) == pytest.approx(1.0)
+    assert stoplight.data["analysis"]["stoplight"]["thresholds"] == [0.0, 1000.0]
+
+    branded_model = _model()
+    branded_model.report_settings = {
+        "branding": {
+            "contact": {"email": "reports@example.com", "phone": "+1 555 0100"},
+            "footer": "Confidential — Qu4nt",
+            "colors": {"primary": "#123456"},
+            "classification": "Confidential",
+        }
+    }
+    branded_result = branded_model.run()
+    branded = build_report_bundle(
+        branded_model,
+        branded_result,
+        branding={
+            "logo": "assets/company-logo.png",
+            "logo_alt": "Qu4nt Advisory",
+            "typography": {"base": {"size": "12pt"}},
+        },
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    branding = branded.data["branding"]
+    assert branding["name"] == "Qu4nt"
+    assert branding["logo"] == "assets/company-logo.png"
+    assert branding["logo_alt"] == "Qu4nt Advisory"
+    assert branding["contact"]["email"] == "reports@example.com"
+    assert branding["contact"]["phone"] == "+1 555 0100"
+    assert branding["footer"] == "Confidential — Qu4nt"
+    assert branding["classification"] == "Confidential"
+    assert branding["colors"]["primary"] == "#123456"
+    assert branding["typography"] == {"base": {"size": "12pt"}}
+    assert ReportBundle.from_json(branded.to_json()).data["branding"] == branding
+
+    multi = Model(seed=3, nsim=20)
+    multi.add_distribution("x", Normal(mu=0.0, sigma=1.0))
+    multi.add_output_formula("a", "x")
+    multi.add_output_formula("b", "x * 2")
+    multi_result = multi.run()
+    selected = build_report_bundle(
+        multi,
+        multi_result,
+        outputs=["b"],
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    assert selected.data["layout"]["outputs"] == ["b"]
+    assert [row["node"] for row in selected.data["tables"]["summary"]] == ["b"]
+    assert [row["node"] for row in selected.data["tables"]["risk_metrics"]] == ["b"]
+    assert [row["node"] for row in selected.data["tables"]["convergence"]] == ["b"]
+    with pytest.raises(InvalidParameterError, match="Unknown report output"):
+        build_report_bundle(
+            multi,
+            multi_result,
+            outputs=["missing"],
+            include_sensitivity=False,
+            include_figures=False,
         )

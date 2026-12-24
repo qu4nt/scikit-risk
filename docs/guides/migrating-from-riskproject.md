@@ -28,7 +28,7 @@ Removal is targeted for **v1.0.0 or later** per
 | Validation | `validate_inputs()` / `validate_goals()` edge checks | `model.validate()` reports cycles, missing dependencies, invalid parameters, correlation matrices, and collects node/path issues |
 | Statistics | `generate_stats` / `print_stats` on node dictionaries | `result.summary()`, node summaries/DataFrames, risk metrics, sensitivity, Sobol, calibration |
 | Plotting | `generate_histogram` / `generate_piechart` write incrementally named PNGs | `result.histogram()` / `result.pie()` or `skrisk.visualization` functions with explicit `save_path`, themes and chart specs; legacy methods still warn |
-| Reporting | `generate_report` (SnakeMD legacy reporter) | Legacy reporter remains deprecated for compatibility; use `SimulationResult` tables/charts with the reporting workflow (roadmap P4) |
+| Reporting | `generate_report` (SnakeMD legacy reporter) | Legacy reporter remains deprecated for compatibility; use the versioned report bundle and Quarto reporting API (`skrisk.reporting` / `render_report`) with precomputed results |
 | Provenance | None | Canonical model hash, provenance metadata, versioned run manifests, result checksums and replay verification |
 | Results | Mutable node attributes, shared RNG state | `SimulationResult` arrays, metadata, run config, provenance, replay verification |
 

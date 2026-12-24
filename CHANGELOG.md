@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Versioned report data contract and packaged Quarto project template
+  (P4-01): `skrisk.reporting` (`ReportBundle`, `ReportArtifacts`,
+  `build_report_bundle`, `write_report_bundle`, `load_report_bundle`,
+  `render_report`, `render_report_bundle`, `copy_report_template`,
+  `find_quarto`, `quarto_version`) with contract version `1`, normalized
+  metadata/assumptions/bibliography, inputs/distributions/correlations/model
+  tables, exact summary/risk/sensitivity/scenario records, deterministic figure
+  descriptors and run-manifest provenance/checksums; explicit-directory bundle
+  writing with figures/manifest/bibliography; headless Quarto rendering staged
+  in temporary directories with `--no-execute`, missing-CLI guidance, custom
+  template/branding support, inherited `report` extra for legacy SnakeMD only,
+  CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
 - v2 `Model` API with topological single-pass evaluation, cycle/dependency

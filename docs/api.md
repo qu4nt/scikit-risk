@@ -26,6 +26,10 @@ API is covered by the [RiskProject migration guide](guides/migrating-from-riskpr
 
 ::: skrisk.export
 
+## Reports and Quarto rendering
+
+::: skrisk.reporting
+
 ## CLI and shared service layer
 
 ::: skrisk.cli.main

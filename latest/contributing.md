@@ -34,7 +34,7 @@ uv run zensical build --strict
 | **How-to guides** | Goal-oriented recipes: fitting, reports, reproducibility and RiskProject migration, plus detailed subsystem guides. | `docs/how-to/`, `docs/guides/` |
 | **Theory and methods** | Formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence. | `docs/theory/` |
 | **API Reference** | Source-docstring reference rendered with `mkdocstrings`. | `docs/api.md` |
-| **Examples** | Runnable reference models and a downloadable pre-rendered Quarto report. | `docs/examples.md` |
+| **Examples** | Runnable reference models, published pre-rendered Quarto reports, previews and source bundles. | `docs/examples.md`, `docs/es/ejemplos.md` |
 | **Architecture** | ADRs and design decisions. | `docs/adr/` |
 | **Español** | Explicit Spanish navigation; English remains the primary documentation language. | `docs/es/` |
 
@@ -49,7 +49,29 @@ Do not add automatic translation plugins or unsupported MkDocs plugins. Keep Mar
 - **LLM-readable text** (`[project.plugins.llmstxt]`), producing `site/llms.txt` and `site/llms-full.txt` from the documented sections;
 - **MathJax / Arithmatex** for the LaTeX formulas on the theory pages, with a local loader at `docs/javascripts/mathjax.js`.
 
-The downloadable Miller report at `docs/assets/reports/miller-report.html` is a committed rendered artifact. If you refresh it, regenerate the report explicitly with `skrisk report` (Quarto must be installed) and copy the HTML; never invoke Quarto from `zensical build`.
+## Reference report artifacts
+
+The example gallery publishes pre-rendered reference reports under `docs/assets/reports/` (Miller HTML/PDF, camera warranty PDF, retirement PDF, selling-condos PDF and March Madness PDF), together with preview images, source clones under `examples/reports/<slug>/`, Quarto source bundles under `examples/reports/<slug>/quarto-source/`, report data contracts/manifests and per-report `reference-metadata.json` checksums/citations. The documentation build consumes only these committed artifacts and never executes Quarto or simulation code.
+
+Regenerate them from the repository root with:
+
+```
+# All reference reports + docs downloads + previews + catalog
+uv run python scripts/generate_reference_reports.py --write
+
+# Selected report(s) only
+uv run python scripts/generate_reference_reports.py --write --only miller,camera-warranty
+
+# CI drift check (regenerates in a temporary directory; no repo writes)
+uv run python scripts/generate_reference_reports.py --check
+
+# List reports/slugs
+uv run python scripts/generate_reference_reports.py --list
+```
+
+The script fixes seed, `nsim` and the reference timestamps (`2026-12-23T00:00:00Z`), renders all configured formats, copies docs downloads/previews, writes `examples/reports/index.json`, and records SHA-256 checksums in `reference-metadata.json`. `--check` compares deterministic report content (metadata, model hash, result checksum, tables, layout, figures, bibliography) and normalized Quarto source sections (ignoring environment-specific platform/package metadata), and verifies committed artifact/docs-asset/preview checksums, bundled source copies, catalog entries and Quarto source presence; `--check --strict-bytes` additionally requires byte-identical rendered files in a pinned environment. CI runs `--check` in the Quarto/Typst report job so stale artifacts cannot silently drift.
+
+Requirements: Quarto ≥ 1.6 and Typst for PDF rendering. Refreshing preview images uses `pdftoppm` from Poppler when available and otherwise falls back to the first report figure. `--check` does not require Poppler. The English and Spanish gallery pages (`docs/examples.md` and `docs/es/ejemplos.md`) link to the same committed downloads, previews, source bundles and citations.
 
 ## Versioned deployment
 

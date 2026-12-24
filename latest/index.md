@@ -14,7 +14,7 @@
 - [How-to guides](<https://qu4nt.github.io/scikit-risk/dev/how-to/index.html>) — task recipes for fitting distributions, rendering reports, building reproducibility packages and migrating from `RiskProject`.
 - [Theory and methods](<https://qu4nt.github.io/scikit-risk/dev/theory/index.html>) — formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence diagnostics.
 - [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) — complete Python API rendered from source docstrings with `mkdocstrings`.
-- [Examples gallery](<https://qu4nt.github.io/scikit-risk/dev/examples.html>) — runnable reference models and the downloadable rendered Quarto reference report.
+- [Examples gallery](<https://qu4nt.github.io/scikit-risk/dev/examples.html>) — runnable reference models with published Quarto HTML/PDF reference reports, previews, source bundles, citations and interpretation notes.
 - [Contributing to the documentation](<https://qu4nt.github.io/scikit-risk/dev/contributing.html>) — local `uv run zensical serve` workflow, Diátaxis structure, offline/LLM search and versioned Pages deployment.
 
 ## Core documentation

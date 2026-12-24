@@ -2038,6 +2038,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference-report-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reference report artifacts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#versioned-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2078,6 +2089,8 @@
       
         
           
+        
+      
         
       
         
@@ -2139,6 +2152,33 @@
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
               
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./es/ejemplos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ejemplos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
                 
               
                 
@@ -2357,6 +2397,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference-report-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reference report artifacts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#versioned-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2459,8 +2510,8 @@ browser automatically, or bind another address with <code>--dev-addr</code>:</p>
 </tr>
 <tr>
 <td><strong>Examples</strong></td>
-<td>Runnable reference models and a downloadable pre-rendered Quarto report.</td>
-<td><code>docs/examples.md</code></td>
+<td>Runnable reference models, published pre-rendered Quarto reports, previews and source bundles.</td>
+<td><code>docs/examples.md</code>, <code>docs/es/ejemplos.md</code></td>
 </tr>
 <tr>
 <td><strong>Architecture</strong></td>
@@ -2490,11 +2541,44 @@ Markdown portable and add new pages to <code>nav</code> in <code>zensical.toml</
 <li><strong>MathJax / Arithmatex</strong> for the LaTeX formulas on the theory pages, with a
   local loader at <code>docs/javascripts/mathjax.js</code>.</li>
 </ul>
-<p>The downloadable Miller report at
-<code>docs/assets/reports/miller-report.html</code> is a committed rendered artifact. If
-you refresh it, regenerate the report explicitly with <code>skrisk report</code> (Quarto
-must be installed) and copy the HTML; never invoke Quarto from
-<code>zensical build</code>.</p>
+<h2 id="reference-report-artifacts">Reference report artifacts<a class="headerlink" href="#reference-report-artifacts" title="Permanent link">&para;</a></h2>
+<p>The example gallery publishes pre-rendered reference reports under
+<code>docs/assets/reports/</code> (Miller HTML/PDF, camera warranty PDF, retirement PDF,
+selling-condos PDF and March Madness PDF), together with preview images,
+source clones under <code>examples/reports/&lt;slug&gt;/</code>, Quarto source bundles under
+<code>examples/reports/&lt;slug&gt;/quarto-source/</code>, report data contracts/manifests and
+per-report <code>reference-metadata.json</code> checksums/citations. The documentation
+build consumes only these committed artifacts and never executes Quarto or
+simulation code.</p>
+<p>Regenerate them from the repository root with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># All reference reports + docs downloads + previews + catalog</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/generate_reference_reports.py<span class="w"> </span>--write
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Selected report(s) only</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/generate_reference_reports.py<span class="w"> </span>--write<span class="w"> </span>--only<span class="w"> </span>miller,camera-warranty
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># CI drift check (regenerates in a temporary directory; no repo writes)</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/generate_reference_reports.py<span class="w"> </span>--check
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># List reports/slugs</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/generate_reference_reports.py<span class="w"> </span>--list
+</code></pre></div>
+<p>The script fixes seed, <code>nsim</code> and the reference timestamps
+(<code>2026-12-23T00:00:00Z</code>), renders all configured formats, copies docs
+downloads/previews, writes <code>examples/reports/index.json</code>, and records SHA-256
+checksums in <code>reference-metadata.json</code>. <code>--check</code> compares deterministic report
+content (metadata, model hash, result checksum, tables, layout, figures,
+bibliography) and normalized Quarto source sections (ignoring
+environment-specific platform/package metadata), and verifies committed
+artifact/docs-asset/preview checksums, bundled source copies, catalog entries
+and Quarto source presence; <code>--check --strict-bytes</code> additionally requires
+byte-identical rendered files in a pinned environment. CI runs <code>--check</code> in the
+Quarto/Typst report job so stale artifacts cannot silently drift.</p>
+<p>Requirements: Quarto ≥ 1.6 and Typst for PDF rendering. Refreshing preview
+images uses <code>pdftoppm</code> from Poppler when available and otherwise falls back to
+the first report figure. <code>--check</code> does not require Poppler. The English and
+Spanish gallery pages (<code>docs/examples.md</code> and <code>docs/es/ejemplos.md</code>) link to
+the same committed downloads, previews, source bundles and citations.</p>
 <h2 id="versioned-deployment">Versioned deployment<a class="headerlink" href="#versioned-deployment" title="Permanent link">&para;</a></h2>
 <p><code>.github/workflows/docs.yml</code> builds the site and deploys the generated artifact
 through the official GitHub Pages actions (<code>configure-pages</code>,
@@ -2517,27 +2601,27 @@ in the <code>docs-versions</code> branch using the Zensical-compatible <code>mik
    <strong>Settings → Environments → github-pages → Deployment branches and tags →
    add tag rule <code>v*</code></strong> (or use the API):</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>gh<span class="w"> </span>api<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>repos/qu4nt/scikit-risk/environments/github-pages/deployment-branch-policies<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">name</span><span class="o">=</span><span class="s1">'v*'</span><span class="w"> </span>-f<span class="w"> </span><span class="nv">type</span><span class="o">=</span>tag
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>gh<span class="w"> </span>api<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>repos/qu4nt/scikit-risk/environments/github-pages/deployment-branch-policies<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">name</span><span class="o">=</span><span class="s1">'v*'</span><span class="w"> </span>-f<span class="w"> </span><span class="nv">type</span><span class="o">=</span>tag
 </code></pre></div>
 <ol>
 <li>Trigger the workflow from <code>main</code> or push a <code>v*</code> tag:</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>docs.yml<span class="w"> </span>--ref<span class="w"> </span>main
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>gh<span class="w"> </span>run<span class="w"> </span>list<span class="w"> </span>--workflow<span class="o">=</span>docs.yml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>docs.yml<span class="w"> </span>--ref<span class="w"> </span>main
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>gh<span class="w"> </span>run<span class="w"> </span>list<span class="w"> </span>--workflow<span class="o">=</span>docs.yml
 </code></pre></div>
 <p>The version selector lists <code>latest</code>/<code>dev</code>, <code>stable</code> and released version
 directories. Pages are served under <code>/latest/</code> (main development), <code>/stable/</code>
 (release alias) and <code>/vX.Y.Z/</code>; the site root redirects to the configured
 default through <code>versions.json</code>. To reproduce a release build locally with the
 mike fork installed, set <code>MIKE_DOCS_VERSION</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">MIKE_DOCS_VERSION</span><span class="o">=</span>dev<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">MIKE_DOCS_VERSION</span><span class="o">=</span>dev<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
 </code></pre></div>
 <h2 id="documentation-checks-in-ci">Documentation checks in CI<a class="headerlink" href="#documentation-checks-in-ci" title="Permanent link">&para;</a></h2>
 <p>The <code>docs</code> job in <code>.github/workflows/ci.yml</code> runs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>docs
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>docs
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>uv<span class="w"> </span>run<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
 </code></pre></div>
 <p>The deployment workflow repeats the strict build before uploading <code>site/</code>.
 Broken internal links, invalid plugin configuration, missing nav files and

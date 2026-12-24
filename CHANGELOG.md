@@ -151,6 +151,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   variations; expanded metadata validation for `author`, `created` and
   `updated` provenance fields; and round-trip, hash-stability and
   missing-operation tests for Python-defined and YAML models.
+- Stable public Python API and `RiskProject` compatibility shim (P3-04):
+  documented top-level import surface with sorted `skrisk.__all__`,
+  `skrisk.__version__`, PEP 561 `py.typed` marker, annotated public callables
+  and NumPy-style docstrings; explicit typed DataFrame accessors replacing
+  dynamic `__getattr__` forwarding on result wrappers; removal of the
+  `skrisk.analytics` dynamic sensitivity re-export; `DeprecationWarning` with
+  replacement/removal-target/migration-guide pointers for `RiskProject` and its
+  deprecated plotting/reporting methods; `RiskProject.to_model()` structural
+  adapter; public API/versioning and Miller before/after migration guides; and
+  API surface/signature/deprecation tests aligned with ADR-0004.
 - Versioned JSON run manifests and deterministic replay verification
   (`skrisk.reproducibility`): provenance recorded on every `SimulationResult`
   (canonical or runtime model hash and schema version, seed/`nsim`, sampler

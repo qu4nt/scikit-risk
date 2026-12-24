@@ -4,16 +4,21 @@
 
 Accepted — 2026-12-19.
 
-Open questions / maintainer confirmations:
+Open questions / maintainer confirmations (resolved in P3-04):
 
-- Confirm the exact release for removing the legacy `RiskProject` shim
-  (proposed: no earlier than `v1.0.0`, finalized in the 1.0 readiness review).
-- Confirm the compatibility window for older model format versions (proposed:
-  load current and at least the previous format with migrations, remove after
-  the documented support window).
-- Confirm naming/public export conventions for the v2 API (top-level exports,
-  `__all__`, typing/annotation guarantees).
-- Confirm the supported Python version window (tied to ADR-0005/ADR-0006).
+- Confirmed: remove the legacy `RiskProject` shim no earlier than `v1.0.0`,
+  finalized in the 1.0 readiness review. It emits `DeprecationWarning` with
+  replacement and migration-guide pointer on construction and deprecated
+  legacy methods.
+- Confirmed: load the current model format and at least the previous format
+  with explicit migrations; remove support only after the documented window.
+- Confirmed: public names are re-exported from top-level `skrisk` and listed
+  in a sorted, unique `__all__`; public callables carry PEP 484/604 annotations
+  and NumPy-style docstrings; `py.typed` is shipped. Implementation-only
+  modules/leading-underscore names are private and dynamic `__getattr__`
+  export/proxy APIs are not part of the public contract.
+- Confirmed: supported Python window is 3.11–3.15, matching package metadata
+  and CI (ADR-0005/ADR-0006).
 
 ## Context
 

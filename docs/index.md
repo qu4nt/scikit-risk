@@ -13,6 +13,12 @@ consulting workflows.
 ## Documentation
 
 - [API Reference](api.md) — Python API rendered from source docstrings.
+- [Public API and versioning](guides/public-api.md) — stable top-level import
+  surface, typing/docstring guarantees, convenience helpers and the
+  semantic-versioning/deprecation policy.
+- [Migrating from RiskProject](guides/migrating-from-riskproject.md) — legacy
+  compatibility shim, behavior differences/removals and a complete Miller
+  bidding before/after walkthrough.
 - [Examples gallery](examples.md) — runnable reference models, including the
   textbook **Investing for Retirement** example (§16.6),
   **Selling Condos at Blackstone Development** (§16.9) and
@@ -91,8 +97,10 @@ print(f"Expected profit: {profit.mean():,.2f}")
 print(f"Probability of profit: {(profit > 0).mean():.1%}")
 ```
 
-The legacy `RiskProject` graph API remains available as a pre-alpha
-compatibility shim; new models and examples use the declarative `Model` API.
+The legacy `RiskProject` graph API remains available as a deprecated
+compatibility shim until no earlier than `v1.0.0`; every construction emits a
+`DeprecationWarning`. New models and examples use the declarative `Model` API;
+see the [RiskProject migration guide](guides/migrating-from-riskproject.md).
 See the runnable reference examples in the [examples gallery](examples.md),
 including
 [Miller bidding](https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py),

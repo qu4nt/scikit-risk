@@ -107,7 +107,8 @@ one over valid observations.
 Labels and units can be supplied via mappings or fall back to model metadata
 (`metadata["units"]`, node metadata `unit`/`units`). Both `RiskMetricsResult`
 and `StoplightResult` provide `.to_dataframe()`, `.to_dict()`,
-`.to_json()`, `.to_records()` and DataFrame attribute proxying (`.loc`, etc.);
+`.to_json()`, `.to_records()` and explicit DataFrame accessors (`.loc`,
+`.iloc`, `.columns`, `.index`, `.shape`, `.dtypes`, `.head()`, `.tail()`);
 all payloads are JSON-serializable and deterministic for fixed simulation
 results.
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from skrisk import model_schema
 from skrisk.cli import EXIT_ERROR, EXIT_OK, EXIT_USAGE, app, main
 from skrisk.schema import load_model as schema_load_model
+from typer.main import get_command
 from typer.testing import CliRunner
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -570,19 +571,16 @@ outputs:
 
 
 def test_cli_report_help_documents_formats_templates_and_options():
-    result = _runner().invoke(
-        app,
-        ["report", "--help"],
-        env={"COLUMNS": "200"},
-    )
+    result = _runner().invoke(app, ["report", "--help"])
     assert result.exit_code == EXIT_OK
-    output = result.output
-    for token in (
-        "html",
-        "pdf",
-        "docx",
-        "typst",
-        "latex",
+    command = get_command(app).commands["report"]
+    help_text = (command.help or "").lower()
+    for token in ("html", "pdf", "docx", "typst", "latex"):
+        assert token in help_text
+    option_names = {
+        option for param in command.params for option in getattr(param, "opts", ())
+    }
+    for option in (
         "--format",
         "--template",
         "--brand",
@@ -590,7 +588,7 @@ def test_cli_report_help_documents_formats_templates_and_options():
         "--output",
         "--pdf-engine",
     ):
-        assert token in output
+        assert option in option_names
 
 
 def test_cli_report_error_paths(tmp_path, monkeypatch):

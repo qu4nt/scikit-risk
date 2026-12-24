@@ -1,0 +1,30 @@
+---
+title: "Miller Contract Bidding Model"
+subtitle: ""
+author:
+  - "S. Christian Albright"
+  - "Wayne L. Winston"
+  - "Christopher J. Zappe"
+date: ""
+format:
+  html:
+    embed-resources: true
+---
+
+{{< include _sections/overview.qmd >}}
+
+{{< include _sections/distributions.qmd >}}
+
+{{< include _sections/correlations.qmd >}}
+
+{{< include _sections/summary.qmd >}}
+
+{{< include _sections/risk_metrics.qmd >}}
+
+{{< include _sections/sensitivity.qmd >}}
+
+{{< include _sections/scenarios.qmd >}}
+
+{{< include _sections/figures.qmd >}}
+
+{{< include _sections/provenance.qmd >}}

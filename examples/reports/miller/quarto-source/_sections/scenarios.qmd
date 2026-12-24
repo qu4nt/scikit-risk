@@ -1,0 +1,9 @@
+# Scenario comparison
+
+| Scenario | Output | Weight | Normalized weight | Mean | Std. dev. | P05 | P95 | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | profit | 1 | 0.33333333 | -1153.163 | 1296.1347 | -3707.8417 | 511.18428 | true |
+| high_bid | profit | 1 | 0.33333333 | -289.99291 | 1159.2464 | -2612.7533 | 1454.5408 | true |
+| costlier_project | profit | 1 | 0.33333333 | -1718.6821 | 1197.2613 | -3722.5309 | 114.38613 | true |
+
+: Precomputed scenario comparison summary. {#tbl-scenarios}

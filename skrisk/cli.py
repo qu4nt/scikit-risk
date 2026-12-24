@@ -46,6 +46,7 @@ from .services import (
     SensitivityArtifacts,
     distribution_catalog,
     initialize_model_file,
+    run_export,
     run_fit,
     run_model_file,
     run_report,
@@ -895,6 +896,383 @@ def report_command(
     console.print(table)
     for format_name, path in sorted(artifacts.rendered.items()):
         console.print(f"Wrote {format_name.upper()}: {path}", markup=False)
+
+
+_EXPORT_ARCHIVE_ALIASES = {
+    "zip": "zip",
+    "tar": "tar",
+    "tar.gz": "tar.gz",
+    "tar_gz": "tar.gz",
+    "targz": "tar.gz",
+    "tgz": "tar.gz",
+    "gztar": "tar.gz",
+}
+
+
+def _resolve_export_formats(
+    formats_text: str | None,
+    archive_format: str | None,
+    report_formats_text: str | None,
+    *,
+    json_output: bool,
+) -> tuple[str | None, str]:
+    archive_token: str | None = None
+    report_tokens: list[str] = []
+    if formats_text is not None:
+        for raw_token in formats_text.split(","):
+            token = raw_token.strip().lower().lstrip(".")
+            if not token:
+                continue
+            archive_candidate = _EXPORT_ARCHIVE_ALIASES.get(token)
+            if archive_candidate is not None:
+                if archive_token is not None and archive_token != archive_candidate:
+                    _fail(
+                        "Multiple archive formats were specified in --format.",
+                        json_output=json_output,
+                        exit_code=EXIT_ERROR,
+                    )
+                archive_token = archive_candidate
+            else:
+                report_tokens.append(token)
+    explicit_archive: str | None = None
+    if archive_format is not None:
+        explicit_archive = _EXPORT_ARCHIVE_ALIASES.get(archive_format.strip().lower())
+        if explicit_archive is None:
+            _fail(
+                f"Unsupported archive format {archive_format!r}; choose zip, "
+                "tar or tar.gz.",
+                json_output=json_output,
+                exit_code=EXIT_ERROR,
+            )
+    if archive_token is not None:
+        if explicit_archive is not None and explicit_archive != archive_token:
+            _fail(
+                "The archive format in --format conflicts with --archive-format.",
+                json_output=json_output,
+                exit_code=EXIT_ERROR,
+            )
+        if explicit_archive is None:
+            explicit_archive = archive_token
+    if report_tokens and report_formats_text is not None:
+        _fail(
+            "Specify report formats with either --format/--formats or "
+            "--report-formats, not both.",
+            json_output=json_output,
+            exit_code=EXIT_ERROR,
+        )
+    if report_formats_text is not None:
+        report_text = report_formats_text
+    elif report_tokens:
+        report_text = ",".join(report_tokens)
+    else:
+        report_text = "html"
+    return explicit_archive, report_text
+
+
+@app.command("export")
+def export_command(
+    model: Path | None = typer.Argument(
+        None,
+        help="YAML model file to run and package (or pass --model).",
+    ),
+    model_option: Path | None = typer.Option(
+        None,
+        "--model",
+        help="YAML model file (alternative to positional MODEL).",
+    ),
+    output: Path | None = typer.Option(
+        None,
+        "--output",
+        "--output-dir",
+        "-o",
+        help=(
+            "Explicit reproducibility archive path (.zip, .tar, .tar.gz) or an "
+            "existing directory where the archive is created."
+        ),
+    ),
+    formats_text: str = typer.Option(
+        "html",
+        "--format",
+        "--formats",
+        help=(
+            "Report formats (html, pdf, docx, all, comma-separated) and/or an "
+            "archive format token (zip, tar, tar.gz). Default: html report "
+            "with archive format inferred from OUTPUT suffix (zip fallback)."
+        ),
+    ),
+    archive_format: str | None = typer.Option(
+        None,
+        "--archive-format",
+        "--bundle-format",
+        help="Archive format: zip, tar or tar.gz (inferred from OUTPUT suffix).",
+    ),
+    report_formats_text: str | None = typer.Option(
+        None,
+        "--report-format",
+        "--report-formats",
+        help="Explicit report format(s) to render: html, pdf, docx or all.",
+    ),
+    template_dir: Path | None = typer.Option(
+        None,
+        "--template",
+        "--template-dir",
+        help="Custom Quarto template directory (copy via copy_report_template).",
+    ),
+    brand_file: Path | None = typer.Option(
+        None,
+        "--brand",
+        "--brand-file",
+        help="Custom Quarto brand YAML file copied as brand.yml in staging.",
+    ),
+    pdf_engine: str = typer.Option(
+        "typst",
+        "--pdf-engine",
+        help="PDF engine for --format pdf: typst (default), latex, xelatex, lualatex, tectonic or pdflatex.",
+    ),
+    seed_text: str | None = typer.Option(
+        None,
+        "--seed",
+        help="Seed override for the packaged simulation (integer or string).",
+    ),
+    nsim: int | None = typer.Option(
+        None,
+        "--nsim",
+        min=1,
+        help="Simulation count override for the packaged run.",
+    ),
+    sampler: str | None = typer.Option(
+        None,
+        "--sampler",
+        "--sampling",
+        help="Sampling strategy override for the packaged run.",
+    ),
+    chunk_size: int | None = typer.Option(
+        None,
+        "--chunk-size",
+        min=1,
+        help="Observations per simulation chunk for the packaged run.",
+    ),
+    workers: int | None = typer.Option(
+        None,
+        "--workers",
+        min=1,
+        help="Worker processes for independent chunks for the packaged run.",
+    ),
+    audience: str | None = typer.Option(
+        None,
+        "--audience",
+        help="Report preset: consulting (default) or technical.",
+    ),
+    sections: str | None = typer.Option(
+        None,
+        "--sections",
+        help="Comma-separated report sections (or all), overriding --audience.",
+    ),
+    outputs: str | None = typer.Option(
+        None,
+        "--outputs",
+        help="Comma-separated output node names to include in report/results.",
+    ),
+    stoplight_thresholds_text: str | None = typer.Option(
+        None,
+        "--stoplight-thresholds",
+        help="Comma-separated stoplight thresholds for risk bands.",
+    ),
+    stoplight_tail: str | None = typer.Option(
+        None,
+        "--stoplight-tail",
+        help="Stoplight tail: upper or lower (defaults to risk tail).",
+    ),
+    include_report: bool = typer.Option(
+        True,
+        "--report/--no-report",
+        help="Render the Quarto report and include its source in the package.",
+    ),
+    include_sensitivity: bool = typer.Option(
+        True,
+        "--sensitivity/--no-sensitivity",
+        help="Include local sensitivity tables derived from the precomputed result.",
+    ),
+    include_figures: bool = typer.Option(
+        True,
+        "--figures/--no-figures",
+        help="Include histogram/tornado figures in the report bundle.",
+    ),
+    include_samples: bool = typer.Option(
+        True,
+        "--samples/--no-samples",
+        help="Include results/samples.csv (disable for very large runs).",
+    ),
+    include_input_files: bool = typer.Option(
+        True,
+        "--input-files/--no-input-files",
+        help="Copy permitted external input files; hashes are always included.",
+    ),
+    max_input_file_bytes: int = typer.Option(
+        50 * 1024 * 1024,
+        "--max-input-file-bytes",
+        min=0,
+        help="Maximum input-file size to copy (bytes); larger files are skipped with a warning.",
+    ),
+    input_files: list[Path] | None = typer.Option(
+        None,
+        "--input-file",
+        help="Additional external input data file to copy into data/files/.",
+    ),
+    lockfile: Path | None = typer.Option(
+        None,
+        "--lockfile",
+        help="Explicit uv.lock file to copy and use for uv export --frozen.",
+    ),
+    overwrite: bool = typer.Option(
+        False,
+        "--overwrite/--no-overwrite",
+        help="Replace an existing archive only when explicitly enabled.",
+    ),
+    quarto: Path | None = typer.Option(
+        None,
+        "--quarto",
+        help="Explicit Quarto CLI executable path (external binary, not a uv package).",
+    ),
+    timeout: float = typer.Option(
+        300.0,
+        "--timeout",
+        min=0.1,
+        help="Timeout in seconds for each Quarto render invocation.",
+    ),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Emit a machine-readable JSON result.",
+    ),
+) -> None:
+    """Export a self-contained academic reproducibility package archive.
+
+    One command simulates MODEL once, renders the report (default HTML), and
+    creates a deterministic path-safe ``.zip``/``.tar``/``.tar.gz`` archive
+    containing model YAML, run manifest, environment snapshot and
+    ``uv export --frozen`` pins/lockfile, input-data hashes and permitted
+    copies, result tables/samples, Quarto source and rendered report, README
+    with exact ``uv``/``skrisk`` reproduction commands and expected outputs,
+    citation metadata and SHA-256 checksums.
+
+    Existing archives are protected unless ``--overwrite`` is passed. Set
+    ``--no-report`` for a fast package without Quarto, ``--no-samples`` for
+    large runs, ``--input-files/--no-input-files`` and
+    ``--max-input-file-bytes`` to control input-data copies, and
+    ``--archive-format`` or a ``--format`` token (zip/tar/tar.gz) to select
+    the archive format. For example::
+
+        skrisk export examples/models/miller.yaml --output miller.zip \
+          --seed 42 --nsim 2000 --format html,pdf
+    """
+    model_path = _resolve_model_argument(
+        model,
+        model_option,
+        json_output=json_output,
+    )
+    if output is None:
+        _fail(
+            "An explicit --output archive path is required.",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    effective_archive_format, report_formats_text = _resolve_export_formats(
+        formats_text,
+        archive_format,
+        report_formats_text,
+        json_output=json_output,
+    )
+    stoplight_thresholds: list[float] | None = None
+    if stoplight_thresholds_text is not None:
+        try:
+            stoplight_thresholds = [
+                float(item.strip())
+                for item in stoplight_thresholds_text.split(",")
+                if item.strip()
+            ]
+            if not stoplight_thresholds:
+                raise ValueError("at least one threshold is required")
+        except ValueError as exc:
+            _fail(
+                f"--stoplight-thresholds must be comma-separated numbers: {exc}",
+                json_output=json_output,
+                exit_code=EXIT_ERROR,
+            )
+    try:
+        with _status_context("Building reproducibility package...", not json_output):
+            artifacts = run_export(
+                model_path,
+                output_path=output,
+                seed=_parse_seed(seed_text),
+                nsim=nsim,
+                sampler=sampler,
+                chunk_size=chunk_size,
+                workers=workers,
+                template_dir=template_dir,
+                brand_file=brand_file,
+                pdf_engine=pdf_engine,
+                include_sensitivity=include_sensitivity,
+                include_figures=include_figures,
+                include_report=include_report,
+                report_formats=report_formats_text,
+                archive_format=effective_archive_format,
+                include_samples=include_samples,
+                include_input_files=include_input_files,
+                max_input_file_bytes=max_input_file_bytes,
+                input_data_files=tuple(input_files) if input_files else None,
+                lockfile_path=lockfile,
+                overwrite=overwrite,
+                quarto=quarto,
+                timeout=timeout,
+                audience=audience,
+                sections=sections,
+                outputs=outputs,
+                stoplight_thresholds=stoplight_thresholds,
+                stoplight_tail=stoplight_tail,
+            )
+    except ModelSchemaError as exc:
+        _fail(
+            str(exc),
+            json_output=json_output,
+            exit_code=EXIT_ERROR,
+            issues=exc.issues,
+        )
+    except Exception as exc:
+        if isinstance(exc, typer.Exit):
+            raise
+        _fail(str(exc), json_output=json_output, exit_code=EXIT_ERROR)
+    payload = {
+        "status": "ok",
+        "model": str(model_path),
+        **artifacts.to_dict(),
+    }
+    if json_output:
+        _write_json(payload)
+        return
+    console = _console()
+    table = Table(title="Reproducibility package", show_header=False)
+    table.add_column("Field", style="cyan")
+    table.add_column("Value", overflow="fold")
+    table.add_row("Model", str(model_path))
+    table.add_row("Archive", str(artifacts.archive_path))
+    table.add_row("Format", artifacts.archive_format)
+    table.add_row("Files", str(len(artifacts.files)))
+    manifest = artifacts.package_manifest
+    run_section = manifest.get("run") if isinstance(manifest, Mapping) else {}
+    if isinstance(run_section, Mapping):
+        table.add_row("Model hash", str((manifest.get("model") or {}).get("hash")))
+        table.add_row("Result checksum", str(run_section.get("result_checksum")))
+    table.add_row("Package manifest", "package-manifest.json")
+    table.add_row("Checksums", "checksums.sha256")
+    if artifacts.warnings:
+        table.add_row("Warnings", str(len(artifacts.warnings)))
+    console.print(table)
+    for warning in artifacts.warnings:
+        console.print(f"Warning: {warning}", style="yellow", markup=False)
+    console.print(
+        f"Wrote reproducibility package: {artifacts.archive_path}", markup=False
+    )
 
 
 def _render_sensitivity_table(artifacts: SensitivityArtifacts) -> Table:

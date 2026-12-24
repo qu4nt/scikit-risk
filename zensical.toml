@@ -82,6 +82,7 @@ nav = [
   { "Contributing" = "contributing.md" },
   { "Español" = [
     { "Inicio" = "es/index.md" },
+    { "Ejemplos" = "es/ejemplos.md" },
     { "Instalación" = "es/instalacion.md" },
     { "Cómo contribuir" = "es/contribuir.md" },
     { "Cómo funciona" = "es/funcionamiento.md" },

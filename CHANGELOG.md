@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Published reference Quarto reports and example gallery artifacts (P4-06):
+  deterministic `scripts/generate_reference_reports.py` regenerates and checks
+  Miller (HTML/PDF), camera warranty (PDF), retirement planning (PDF), selling
+  condos (PDF) and March Madness (PDF) reference reports with fixed seed,
+  `nsim`, timestamps, result checksums, manifests, citation metadata,
+  `reference-metadata.json` hashes, source copies, complete `quarto-source/`
+  bundles, preview images, `examples/reports/index.json` and downloadable
+  `docs/assets/reports/` copies; English and Spanish gallery pages include
+  previews, interpretation notes, source links, licensing/citation statements
+  and regeneration instructions; CI report job runs `--check` to detect artifact
+  drift, with unit/integration coverage for registry/artifacts/links/drift and
+  deterministic regeneration.
 - Expanded Zensical documentation (P4-05): Diátaxis tutorials for the first
   model, distributions, correlations, sensitivity, scenarios and CLI/output;
   how-to guides for fitting, reports, reproducibility and RiskProject

@@ -19,6 +19,7 @@ uv run skrisk scenarios model.yaml --output results/scenarios
 uv run skrisk report examples/models/miller.yaml --output results/report --format html,pdf,docx
 uv run skrisk export examples/models/miller.yaml --output dist/miller-reproducibility.zip --seed 42 --nsim 2000
 uv run skrisk replay results/run/manifest.json
+uv run skrisk ui   # after: uv sync --extra ui
 ```
 
 The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`, `export`)
@@ -363,6 +364,33 @@ contains `status`, `model`/`bundle` input, `layout`, `branding`,
 `output_dir`, `rendered` format → path map, `report_json`, `manifest_path`,
 `bibliography_path`, `figures`, optional `project_dir`, `quarto_version`,
 `command`, `commands` and `executable`.
+
+### `skrisk ui`
+
+Launch the optional local-first NiceGUI application shell. Install the UI
+dependencies first:
+
+```bash
+uv sync --extra ui
+uv run skrisk ui
+```
+
+The server binds to `127.0.0.1` (port `8080`) by default and opens the default
+browser tab. Options: `--host HOST`; `--port PORT` (1–65535); `--allow-remote`
+(explicit opt-in required for non-loopback hosts such as `0.0.0.0`, with a
+warning because the local app has no authentication); `--workspace DIR`
+(paths entered in the UI are confined to this directory; default current
+working directory); `--show/--no-show`; and `--reload/--no-reload`.
+Non-loopback binding without `--allow-remote` exits with a usage error. Missing
+NiceGUI returns exit code `1` with guidance to run `uv sync --extra ui`.
+
+The shell provides Home, Model (open/validate), Run, Results and Export pages.
+All model/simulation/summary/export operations delegate to the shared
+application service layer in `skrisk.services` and unsafe paths (traversal,
+URLs, control characters, paths escaping the workspace or symlinks, unexpected
+suffixes, oversized models) are rejected with error notifications. See
+[Launch the local UI workbench](../how-to/ui.md) and
+[ADR 0007](../adr/0007-ui-architecture.md).
 
 ### `skrisk export`
 

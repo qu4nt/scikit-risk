@@ -52,7 +52,9 @@ these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`,
 `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`,
 `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`,
 `skrisk.data`, `skrisk.export`, `skrisk.reporting`, `skrisk.benchmarks`,
-`skrisk.base`, `skrisk.services` (shared CLI/Python service functions) and
+`skrisk.base`, `skrisk.services` (shared CLI/Python service functions,
+including `ApplicationService`, `open_model_file`, `resolve_safe_path` and
+`summarize_result`), optional `skrisk.ui` (NiceGUI presentation layer) and
 `skrisk.utils`
 (legacy helpers). Compatibility modules
 `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration

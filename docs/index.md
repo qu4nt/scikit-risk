@@ -15,13 +15,16 @@ consulting workflows.
 - [Tutorials](tutorials/index.md) — guided, runnable lessons for your first
   model, distributions, correlations, sensitivity, scenarios and the CLI.
 - [How-to guides](how-to/index.md) — task recipes for fitting distributions,
-  rendering reports, building reproducibility packages and migrating from
-  `RiskProject`.
+  rendering reports, launching the local UI workbench, building reproducibility
+  packages and migrating from `RiskProject`.
 - [Theory and methods](theory/index.md) — formulas, assumptions, limitations
   and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and
   convergence diagnostics.
 - [API Reference](api.md) — complete Python API rendered from source
   docstrings with `mkdocstrings`.
+- [Local UI workbench](how-to/ui.md) — optional local-first NiceGUI shell
+  (`uv sync --extra ui`, `uv run skrisk ui`) with localhost-only binding,
+  workspace-confined paths and a UI-independent service layer.
 - [Examples gallery](examples.md) — runnable reference models with published
   Quarto HTML/PDF reference reports, an academic manuscript example, previews,
   source bundles, citations and interpretation notes.
@@ -36,8 +39,8 @@ consulting workflows.
   semantic-versioning/deprecation policy.
 - [Command-line interface](guides/cli.md) — `skrisk` commands (`init`,
   `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`,
-  `report`, `export`, `schema`, `replay`), Rich progress/tables, stable exit
-  codes, JSON/CSV automation, shared service layer and consulting/academic
+  `report`, `export`, `schema`, `replay`, `ui`), Rich progress/tables, stable
+  exit codes, JSON/CSV automation, shared service layer and consulting/academic
   workflows.
 - [Migrating from RiskProject](guides/migrating-from-riskproject.md) — legacy
   compatibility shim, behavior differences/removals and a complete Miller
@@ -94,7 +97,8 @@ consulting workflows.
   process-based chunk workers, deterministic streams, progress/cancellation,
   BLAS thread limits, platform behavior and performance/memory benchmarks.
 - [Architecture decisions](adr/README.md) — ADRs covering architecture, RNG,
-  model format, API policy, documentation/reporting and development tooling.
+  model format, API policy, documentation/reporting, development tooling and
+  the local-first NiceGUI UI architecture.
 - [Español](es/index.md) — documentación para usuarios en español.
 - [Contributing](https://github.com/qu4nt/scikit-risk/blob/main/CONTRIBUTING.md)
   — development workflow, tests, linting and documentation commands.

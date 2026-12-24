@@ -21,6 +21,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Academic reproducibility package export (P4-04): `skrisk export` and
+  `export_reproducibility_package`/`build_reproducibility_package` create
+  deterministic path-safe zip/tar/tar.gz archives containing canonical model
+  YAML, run manifest, environment snapshot with `uv export --frozen`
+  requirements/lockfile copies, input-data hashes and permitted/hash-verified
+  copies (skipping secret-looking, unsafe, missing or oversized files with
+  warnings), summary/risk/sample/result tables, Quarto source and rendered
+  report, `README.md` with exact `uv`/`skrisk` replay/simulation/report commands
+  and expected outputs, `CITATION.cff`/`CITATION.bib`/`citations.json`, and
+  checksummed `package-manifest.json`/`checksums.sha256`; adds `verify_reproducibility_package`,
+  `extract_reproducibility_package` with ZIP-slip/path-traversal/link guards,
+  explicit `--overwrite/--no-overwrite` (default protected), `--no-report`,
+  `--no-samples`, `--no-input-files`, `--max-input-file-bytes`, deterministic
+  archive metadata from the manifest timestamp, CLI/bundle/package tests, and
+  academic appendix/consulting handover documentation.
 - Consulting-grade report content and branding templates (P4-03):
   reusable Quarto sections for cover, executive summary, scope/methodology,
   assumptions/limitations, data provenance, distributions, correlations,

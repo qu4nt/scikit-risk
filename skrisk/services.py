@@ -37,7 +37,9 @@ from .reporting import (
     render_report_bundle,
 )
 from .reproducibility import (
+    ReproducibilityPackageArtifacts,
     _strict_json_value,
+    export_reproducibility_package,
     write_run_manifest,
 )
 from .results import SimulationResult
@@ -56,6 +58,7 @@ __all__ = [
     "SensitivityArtifacts",
     "distribution_catalog",
     "initialize_model_file",
+    "run_export",
     "run_fit",
     "run_model_file",
     "run_report",
@@ -786,6 +789,150 @@ def run_report(
         keep_source=keep_source,
         include_sensitivity=include_sensitivity,
         include_figures=include_figures,
+        audience=audience,
+        sections=sections,
+        outputs=outputs,
+        branding=branding,
+        stoplight_thresholds=stoplight_thresholds,
+        stoplight_tail=stoplight_tail,
+        stoplight_labels=stoplight_labels,
+    )
+
+
+def run_export(
+    model_path: str | Path,
+    *,
+    output_path: str | Path | None = None,
+    output_dir: str | Path | None = None,
+    seed: Any = None,
+    nsim: int | None = None,
+    sampler: str | None = None,
+    chunk_size: int | None = None,
+    workers: int | None = None,
+    template_dir: str | Path | None = None,
+    brand_file: str | Path | Mapping[str, Any] | None = None,
+    pdf_engine: str | None = None,
+    include_sensitivity: bool = True,
+    include_figures: bool = True,
+    include_report: bool = True,
+    report_formats: Sequence[str] | str | None = None,
+    archive_format: str | None = None,
+    include_samples: bool = True,
+    include_input_files: bool = True,
+    max_input_file_bytes: int | None = 50 * 1024 * 1024,
+    input_data_files: Mapping[str, str | Path] | Sequence[str | Path] | None = None,
+    lockfile_path: str | Path | None = None,
+    overwrite: bool = False,
+    quarto: str | Path | None = None,
+    timeout: float = 300.0,
+    audience: str | None = None,
+    sections: Sequence[str] | str | None = None,
+    outputs: str | Sequence[str] | None = None,
+    branding: Mapping[str, Any] | None = None,
+    stoplight_thresholds: Sequence[float] | float | None = None,
+    stoplight_tail: str | None = None,
+    stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
+    progress: ProgressCallback | None = None,
+) -> ReproducibilityPackageArtifacts:
+    """Run a model once and export an academic reproducibility package.
+
+    The model is simulated explicitly by this service and then passed with the
+    precomputed result to
+    :func:`skrisk.reproducibility.export_reproducibility_package`. The archive
+    contains model YAML, run manifest, environment snapshot/requirements,
+    input-data provenance, result tables/samples, Quarto source and report,
+    README and citation metadata.
+
+    Parameters
+    ----------
+    model_path : str or pathlib.Path
+        YAML model file to load and simulate once.
+    output_path : str or pathlib.Path, optional
+        Explicit archive file path (``.zip``, ``.tar`` or ``.tar.gz``) or an
+        existing directory.
+    output_dir : str or pathlib.Path, optional
+        Alias for ``output_path``; directory targets receive the generated
+        ``<model-slug>-reproducibility.<ext>`` archive.
+    seed, nsim, sampler, chunk_size, workers : optional
+        Simulation overrides for this run.
+    template_dir, brand_file, pdf_engine, include_sensitivity,
+    include_figures, include_report, report_formats, quarto, timeout, audience,
+    sections, outputs, branding, stoplight_thresholds, stoplight_tail,
+    stoplight_labels
+        Forwarded to report rendering and package export.
+    archive_format : {"zip", "tar", "tar.gz"}, optional
+        Explicit archive format; inferred from ``output_path`` when omitted.
+    include_samples : bool, default True
+        Include ``results/samples.csv``.
+    include_input_files : bool, default True
+        Copy permitted external input files recorded in the run manifest.
+    max_input_file_bytes : int or None, default 50 MiB
+        Skip larger input files while retaining their hashes/warnings.
+    input_data_files : mapping or sequence, optional
+        Explicit external input files to copy in addition to manifest paths.
+    lockfile_path : str or pathlib.Path, optional
+        Explicit ``uv.lock`` to copy/use for ``uv export --frozen``.
+    overwrite : bool, default False
+        Replace an existing archive only when explicitly true.
+    progress : callable, optional
+        Optional simulation progress callback.
+
+    Returns
+    -------
+    ReproducibilityPackageArtifacts
+        Archive path, format, files, checksums, package manifest and warnings.
+    """
+    if output_path is not None and output_dir is not None:
+        raise InvalidParameterError(
+            "Specify either output_path or output_dir, not both."
+        )
+    if output_path is None and output_dir is None:
+        raise InvalidParameterError(
+            "An explicit output_path or output_dir is required."
+        )
+    source = _normalize_model_path(model_path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Model file not found: {source}")
+    if sampler is not None:
+        normalize_sampler(sampler)
+    if nsim is not None and (isinstance(nsim, bool) or int(nsim) <= 0):
+        raise ValueError("nsim must be a positive integer.")
+    if chunk_size is not None and (
+        isinstance(chunk_size, bool) or int(chunk_size) <= 0
+    ):
+        raise ValueError("chunk_size must be a positive integer.")
+    if workers is not None and (isinstance(workers, bool) or int(workers) <= 0):
+        raise ValueError("workers must be a positive integer.")
+    model = load_model(source)
+    result = model.run(
+        seed=seed,
+        nsim=nsim,
+        sampling=sampler,
+        chunk_size=chunk_size,
+        workers=workers,
+        progress=progress,
+    )
+    return export_reproducibility_package(
+        model,
+        result,
+        output_path,
+        output_dir=output_dir,
+        template_dir=template_dir,
+        brand_file=brand_file,
+        pdf_engine=pdf_engine,
+        quarto=quarto,
+        timeout=timeout,
+        include_sensitivity=include_sensitivity,
+        include_figures=include_figures,
+        include_report=include_report,
+        report_formats=report_formats,
+        archive_format=archive_format,
+        include_samples=include_samples,
+        include_input_files=include_input_files,
+        max_input_file_bytes=max_input_file_bytes,
+        input_data_files=input_data_files,
+        lockfile_path=lockfile_path,
+        overwrite=overwrite,
         audience=audience,
         sections=sections,
         outputs=outputs,

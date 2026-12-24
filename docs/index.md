@@ -39,6 +39,12 @@ consulting workflows.
   CSV/XLSX loading with validation, column mapping, missing-value policies,
   manifest-compatible data hashes, and tidy CSV/Parquet result bundle
   exports.
+- [Guides: reproducibility packages](guides/reproducibility.md) —
+  deterministic run manifests, replay verification and one-command academic
+  reproducibility archives (`skrisk export`) with model YAML, environment/uv
+  lock export, input data hashes/copies, result tables, Quarto source/report,
+  citation metadata, README reproduction commands and checksummed package
+  manifests.
 - [Guides: report bundles and Quarto reports](guides/reporting.md) —
   versioned report data contract from models/results/manifests, packaged
   Quarto templates, consulting/technical section presets, executive-ready

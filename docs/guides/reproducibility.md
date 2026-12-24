@@ -248,6 +248,130 @@ or a structured verification report to stdout with `--json`.
   each entry under `runs` (the CLI explains this if given the aggregate file
   directly).
 
+## Exporting an academic reproducibility package
+
+The `skrisk export` command and `export_reproducibility_package` API produce a
+self-contained, path-safe `.zip`, `.tar` or `.tar.gz` archive in one step. The
+command simulates the model once, renders the report and packages the model,
+manifest, environment, data, results, report source and citation metadata:
+
+```bash
+uv run skrisk export examples/models/miller.yaml \
+  --output dist/miller-reproducibility.zip \
+  --seed 42 --nsim 2000 --format html,pdf
+```
+
+Existing archives are protected by default; pass `--overwrite` explicitly to
+replace one. `--no-report` skips Quarto rendering, `--no-samples` excludes
+`results/samples.csv` for large runs, `--no-input-files` or
+`--max-input-file-bytes` control external input copies, and
+`--archive-format zip|tar|tar.gz` (or a `--format` token) selects the archive
+container.
+
+The programmatic API takes an already computed result and never runs a
+simulation implicitly:
+
+```python
+from skrisk import (
+    export_reproducibility_package,
+    extract_reproducibility_package,
+    verify_reproducibility_package,
+)
+
+artifacts = export_reproducibility_package(
+    model,
+    result,
+    "dist/miller-reproducibility.zip",
+    report_formats=("html", "pdf"),
+    include_samples=True,
+    max_input_file_bytes=50 * 1024 * 1024,
+)
+print(artifacts.archive_path, artifacts.checksums["package-manifest.json"])
+
+verification = verify_reproducibility_package(artifacts.archive_path)
+assert verification["valid"]
+extract_reproducibility_package(artifacts.archive_path, "dist/extracted")
+```
+
+### Package layout
+
+All archive paths are relative POSIX paths with no absolute paths, `..`
+traversal, backslashes, symlinks or duplicate members. Extraction validates
+every member and its checksums before writing; unsafe or corrupt archives are
+rejected.
+
+| Path | Contents |
+| --- | --- |
+| `README.md` | Package identity, layout, exact `uv`/`skrisk` reproduction commands, expected outputs, environment/input/citation summaries and handover notes. |
+| `package-manifest.json` | Versioned package metadata (`kind: skrisk.reproducibility-package`, `format_version: 1`), model/result provenance, archive format/source epoch, warnings and SHA-256 checksums/sizes for every content file. |
+| `checksums.sha256` | Standard SHA-256 checksum file covering every member except itself (including `package-manifest.json`), compatible with `sha256sum -c`. |
+| `model/model.yaml` | Canonical portable model YAML used for replay. |
+| `manifest/run-manifest.json` | Run manifest with model path `../model/model.yaml`, seed/sampling, environment, input hashes and result checksums. |
+| `environment/environment.json` | Run environment snapshot (Python, platform, packages, lockfile hash) plus `uv export --frozen` metadata and copy status. |
+| `environment/requirements.txt` | Pinned clean-environment requirements derived from the frozen lock export (or a deterministic manifest-package fallback) with the scikit-risk version pinned. |
+| `environment/uv-export.txt` | Raw `uv export --frozen --no-hashes --no-emit-project` output when available. |
+| `uv.lock`, `environment/uv.lock` | Matching lockfile copy at the package root and under `environment/` so strict replay discovers the recorded lock hash. |
+| `data/input-data.json` | Manifest input-data hashes plus per-file copy decisions (included, missing, unsafe path, secret-looking, oversized, hash-mismatched or copy-disabled). |
+| `data/files/...` | Copies of permitted external input data files whose raw SHA-256 matches the manifest `file_hash`. |
+| `results/summary.csv`, `results/risk_metrics.csv`, `results/samples.csv` | Tidy result tables; samples are optional and can be omitted. |
+| `results/metadata.json`, `results/results.json` | Deterministic result metadata, checksums and JSON summary/risk records. |
+| `results` / `report/report.html`, `report/report.pdf`, `report/report.docx` | Rendered report files for each selected format. |
+| `report/report.json`, `report/manifest.json`, `report/references.bib`, `report/figures/` | Versioned report contract, matching manifest copy, bibliography and materialized figures. |
+| `report/quarto-source/` | Complete Quarto source project (branding, sections, bibliography, scripts/styles, figures and rendered source). |
+| `CITATION.cff`, `CITATION.bib`, `citations.json` | Citation File Format metadata, BibTeX model/software citations and structured citation metadata with recommended citation and model/result hashes. |
+
+### Replay from an extracted package
+
+Extract the archive and follow `README.md`; the generated commands are
+intentionally exact and include expected outputs:
+
+```bash
+unzip miller-reproducibility.zip -d miller-reproducibility
+cd miller-reproducibility
+
+uv venv .venv-repro
+uv pip install --python .venv-repro/bin/python -r environment/requirements.txt
+
+# Strict deterministic replay (model path resolves from the manifest)
+.venv-repro/bin/skrisk replay manifest/run-manifest.json --strict-environment
+# Expected: Replay verified: result checksum matches <result_checksum>.
+
+# Exact simulation reproducer
+uv run skrisk run model/model.yaml --output reproduced/run \
+  --seed 42 --nsim 2000 --sampler monte_carlo
+```
+
+The package's `manifest/run-manifest.json` records
+`"model": {"path": "../model/model.yaml"}`, so replay resolves the included
+model; `--model model/model.yaml` is also documented as an explicit
+alternative. `skrisk replay ... --json` reports `"verified": true` with
+`result_checksum_actual` and `model_hash_matches`. The package root includes
+the lockfile matching the recorded hash so strict environment verification
+can succeed in the recreated environment.
+
+### Safety, secrets and determinism
+
+- **Path safety:** input file names are sanitized to safe archive members;
+  manifest paths outside relative roots are skipped; archive verification and
+  extraction reject traversal (`..`), absolute paths, backslashes, duplicate
+  names, symlinks and link entries (ZIP-slip guard).
+- **Secrets:** environment variables are never included. Secret-looking file
+  names (`.env`, `.pem`, `.key`, `credentials`, tokens/passwords/secrets, etc.)
+  are not copied and are listed with `reason: potential_secret`; derived
+  metadata/citations are sanitized. Model YAML is packaged verbatim because it
+  is the replay artifact—never place secrets in model metadata, seeds or file
+  names.
+- **Large files:** input copies larger than `max_input_file_bytes` (default
+  50 MiB) are skipped with a warning while hashes remain recorded; use
+  `include_samples=False` / `--no-samples` for very large result sets.
+- **Overwrites:** archive paths are written atomically and existing packages
+  raise `FileExistsError` unless `overwrite=True`/`--overwrite` is explicit.
+- **Deterministic metadata:** JSON keys, file order, README/citations and
+  ZIP/TAR/gzip timestamps use the manifest timestamp (fixed epoch); exporting
+  the same precomputed result twice produces identical archive bytes for fixed
+  report artifacts. `package-manifest.json` and `checksums.sha256` cross-check
+  every contained file.
+
 ## Academic replication package checklist
 
 A minimal reproducible package can be archived with:
@@ -263,6 +387,11 @@ A minimal reproducible package can be archived with:
    (`skrisk replay ... --strict-environment`);
 6. result tables/figures regenerated from the verified replay, with the
    `result_checksum` cited in the manuscript or audit memo.
+
+For a one-command archive of all of the above with checksums, citations,
+Quarto source and rendered reports, use `skrisk export` / `export_reproducibility_package`
+and retain the resulting archive plus its `package-manifest.json` and
+`checksums.sha256` in the journal supplement or engagement archive.
 
 ## Consulting audit trail checklist
 

@@ -2,6 +2,8 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
+import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from html.parser import HTMLParser
@@ -18,6 +20,10 @@ from skrisk.reporting import (
     copy_report_template,
     render_report,
     render_report_bundle,
+)
+from skrisk.reproducibility import (
+    extract_reproducibility_package,
+    verify_reproducibility_package,
 )
 from skrisk.scenarios import run_scenarios
 from skrisk.sensitivity import sensitivity_analysis
@@ -823,3 +829,108 @@ def test_miller_reference_model_renders_complete_consulting_report(tmp_path):
     assert all("Source:" in caption for caption in captions)
     assert artifacts.project_dir is not None
     assert (artifacts.project_dir / "logo.png").is_file()
+
+
+def test_cli_export_miller_reproducibility_package_with_report(tmp_path):
+    _require_quarto()
+    repo_root = Path(__file__).resolve().parents[2]
+    report_formats = ("html", "pdf") if shutil.which("typst") is not None else ("html",)
+    output_path = tmp_path / "miller-reproducibility.zip"
+    runner = CliRunner()
+    result = runner.invoke(
+        app,
+        [
+            "export",
+            str(repo_root / "examples" / "models" / "miller.yaml"),
+            "--output",
+            str(output_path),
+            "--seed",
+            "42",
+            "--nsim",
+            "80",
+            "--format",
+            ",".join(report_formats),
+            "--json",
+        ],
+    )
+    assert result.exit_code == EXIT_OK, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "ok"
+    assert payload["archive"] == str(output_path)
+    assert payload["archive_format"] == "zip"
+    assert "report/report.html" in payload["files"]
+    assert "report/quarto-source/report.qmd" in payload["files"]
+    if "pdf" in report_formats:
+        assert "report/report.pdf" in payload["files"]
+    verification = verify_reproducibility_package(output_path)
+    assert verification["valid"] is True
+    assert verification["errors"] == []
+
+    with zipfile.ZipFile(output_path) as archive:
+        members = set(archive.namelist())
+        for expected in (
+            "README.md",
+            "CITATION.cff",
+            "CITATION.bib",
+            "citations.json",
+            "package-manifest.json",
+            "checksums.sha256",
+            "model/model.yaml",
+            "manifest/run-manifest.json",
+            "environment/environment.json",
+            "environment/requirements.txt",
+            "environment/uv.lock",
+            "data/input-data.json",
+            "results/summary.csv",
+            "results/samples.csv",
+            "results/risk_metrics.csv",
+            "report/report.html",
+            "report/report.json",
+            "report/manifest.json",
+            "report/references.bib",
+            "report/quarto-source/report.qmd",
+            "report/quarto-source/_quarto.yml",
+        ):
+            assert expected in members
+        package_manifest = json.loads(archive.read("package-manifest.json"))
+        run_manifest = json.loads(archive.read("manifest/run-manifest.json"))
+        readme = archive.read("README.md").decode("utf-8")
+        report_html = archive.read("report/report.html").decode("utf-8")
+    assert package_manifest["run"]["seed"] == 42
+    assert package_manifest["run"]["nsim"] == 80
+    assert package_manifest["report"]["rendered"] is True
+    assert package_manifest["report"]["rendered_formats"] == list(report_formats)
+    result_checksum = run_manifest["result_checksum"]
+    assert result_checksum == package_manifest["run"]["result_checksum"]
+    assert result_checksum in readme
+    assert (
+        "uv run skrisk replay manifest/run-manifest.json --strict-environment" in readme
+    )
+    assert "--model model/model.yaml" in readme
+    assert "Miller Contract Bidding Model" in readme
+    assert "Miller Contract Bidding Model" in report_html
+    assert "Executive summary" in report_html
+
+    extracted = tmp_path / "miller-extracted"
+    extract_reproducibility_package(output_path, extracted)
+    replay = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "skrisk",
+            "replay",
+            "manifest/run-manifest.json",
+            "--strict-environment",
+            "--json",
+        ],
+        cwd=extracted,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert replay.returncode == 0, replay.stderr
+    replay_payload = json.loads(replay.stdout)
+    assert replay_payload["verified"] is True
+    assert replay_payload["result_checksum_actual"] == result_checksum
+    assert replay_payload["result_checksum_expected"] == result_checksum
+    assert replay_payload["environment_matches"] is True

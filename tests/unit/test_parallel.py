@@ -32,6 +32,10 @@ def _ragged_best(bids):
     return float(bids.min()) if bids.size else 0.0
 
 
+def _flag_above(x, t):
+    return x > t
+
+
 def _parallel_model(seed=17, nsim=300):
     model = Model(seed=seed, nsim=nsim, metadata={"name": "parallel-test"})
     model.add_input("threshold", 0.0)
@@ -49,7 +53,7 @@ def _parallel_model(seed=17, nsim=300):
         ("bids",),
         rowwise=True,
     )
-    model.add_operation("flag", lambda x, t: x > t, ("continuous", "threshold"))
+    model.add_operation("flag", _flag_above, ("continuous", "threshold"))
     model.add_output_formula("score", "continuous + count + best + 2 * flag")
     return model
 

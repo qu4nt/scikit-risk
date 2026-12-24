@@ -1,9 +1,10 @@
 """Shared service layer for CLI commands and Python workflows.
 
 The command-line interface delegates model scaffolding, validation, execution,
-artifact writing and registry listing to these functions. Services perform
-filesystem and simulation work and never print; presentation, Rich progress
-and exit-code handling belong to :mod:`skrisk.cli`.
+artifact writing, registry listing, sensitivity analysis, distribution fitting
+and scenario comparison to these functions. Services perform filesystem and
+simulation/analysis work and never print; presentation, Rich progress and
+exit-code handling belong to :mod:`skrisk.cli`.
 """
 
 from __future__ import annotations
@@ -11,15 +12,20 @@ from __future__ import annotations
 import dataclasses
 import inspect
 import json
-from collections.abc import Callable, Mapping
+import math
+import numbers
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+import yaml
 
 from .distributions import DISTRIBUTION_REGISTRY, Normal
+from .exceptions import InvalidParameterError
+from .fit import DEFAULT_CANDIDATES, FitResults, fit_distributions
 from .model import Model
 from .reproducibility import (
     _strict_json_value,
@@ -27,15 +33,24 @@ from .reproducibility import (
 )
 from .results import SimulationResult
 from .sampling import normalize_sampler
+from .scenarios import ScenarioComparison, run_scenarios
 from .schema import dump_model, load_model, validate_model_file
+from .sensitivity import sensitivity_analysis, tornado_data
+from .sobol import sobol_indices
 from .validation import ValidationReport
 
 __all__ = [
     "DEFAULT_MODEL_FILENAME",
+    "FitArtifacts",
     "RunArtifacts",
+    "ScenarioArtifacts",
+    "SensitivityArtifacts",
     "distribution_catalog",
     "initialize_model_file",
+    "run_fit",
     "run_model_file",
+    "run_scenario_comparison",
+    "run_sensitivity_analysis",
     "validate_model_path",
 ]
 
@@ -83,13 +98,200 @@ class RunArtifacts:
     model_path: Path
 
 
+@dataclass(frozen=True)
+class SensitivityArtifacts:
+    """Structured analytics output produced by :func:`run_sensitivity_analysis`.
+
+    Attributes
+    ----------
+    method : str
+        Analysis method (``"local"``, ``"sobol"`` or ``"tornado"``).
+    output_node : str
+        Analyzed output node name.
+    payload : dict
+        JSON-safe structured result payload.
+    result : Any
+        Library result object (``SensitivityResult``, ``SobolResult`` or
+        ``TornadoResult``).
+    table : pandas.DataFrame
+        Tabular result written to CSV when requested.
+    output_dir : pathlib.Path or None
+        Explicit artifact directory, when supplied.
+    json_path : pathlib.Path or None
+        Written JSON artifact path, when applicable.
+    csv_path : pathlib.Path or None
+        Written CSV artifact path, when applicable.
+    """
+
+    method: str
+    output_node: str
+    payload: dict[str, Any]
+    result: Any
+    table: pd.DataFrame
+    output_dir: Path | None = None
+    json_path: Path | None = None
+    csv_path: Path | None = None
+
+
+@dataclass(frozen=True)
+class FitArtifacts:
+    """Structured fitting output produced by :func:`run_fit`.
+
+    Attributes
+    ----------
+    data_path : pathlib.Path
+        Input sample data file.
+    column : str or None
+        Selected data column, when applicable.
+    n_observations : int
+        Number of observations fitted.
+    results : skrisk.fit.FitResults
+        Ranked fitting results.
+    payload : dict
+        JSON-safe structured result payload.
+    table : pandas.DataFrame
+        Tabular fit comparison written to CSV when requested.
+    output_dir : pathlib.Path or None
+        Explicit artifact directory, when supplied.
+    json_path : pathlib.Path or None
+        Written JSON artifact path, when applicable.
+    csv_path : pathlib.Path or None
+        Written CSV artifact path, when applicable.
+    """
+
+    data_path: Path
+    column: str | None
+    n_observations: int
+    results: FitResults
+    payload: dict[str, Any]
+    table: pd.DataFrame
+    output_dir: Path | None = None
+    json_path: Path | None = None
+    csv_path: Path | None = None
+
+
+@dataclass(frozen=True)
+class ScenarioArtifacts:
+    """Structured scenario output produced by :func:`run_scenario_comparison`.
+
+    Attributes
+    ----------
+    comparison : skrisk.scenarios.ScenarioComparison
+        Executed scenario comparison object.
+    summary_frame : pandas.DataFrame
+        Side-by-side summary table for scenario outputs.
+    payload : dict
+        JSON-safe structured result payload.
+    model_path : pathlib.Path
+        Source model path.
+    output_dir : pathlib.Path or None
+        Explicit artifact directory, when supplied.
+    json_path : pathlib.Path or None
+        Written JSON artifact path, when applicable.
+    csv_path : pathlib.Path or None
+        Written summary CSV path, when applicable.
+    manifest_path : pathlib.Path or None
+        Written scenario manifest path, when applicable.
+    """
+
+    comparison: ScenarioComparison
+    summary_frame: pd.DataFrame
+    payload: dict[str, Any]
+    model_path: Path
+    output_dir: Path | None = None
+    json_path: Path | None = None
+    csv_path: Path | None = None
+    manifest_path: Path | None = None
+
+
 def _normalize_model_path(path: str | Path) -> Path:
-    resolved = Path(path).expanduser()
-    if not resolved.exists():
-        # Keep the caller-provided path for validation error messages while
-        # still allowing the schema loader to report missing files.
-        return resolved
-    return resolved
+    return Path(path).expanduser()
+
+
+def _optional_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _prepare_output_paths(
+    output_dir: str | Path | None,
+    csv_path: str | Path | None,
+    *,
+    default_json: str,
+    default_csv: str,
+) -> tuple[Path | None, Path | None, Path | None]:
+    directory: Path | None = None
+    json_target: Path | None = None
+    if output_dir is not None:
+        directory = Path(output_dir).expanduser()
+        if directory.exists() and not directory.is_dir():
+            raise NotADirectoryError(f"Output path is not a directory: {directory}")
+        directory.mkdir(parents=True, exist_ok=True)
+        json_target = directory / default_json
+    csv_target = (
+        Path(csv_path).expanduser()
+        if csv_path is not None
+        else (directory / default_csv if directory is not None else None)
+    )
+    if csv_target is not None:
+        if csv_target.exists() and csv_target.is_dir():
+            raise IsADirectoryError(f"CSV output path is a directory: {csv_target}")
+        csv_target.parent.mkdir(parents=True, exist_ok=True)
+    return directory, json_target, csv_target
+
+
+def _write_json_file(path: Path, payload: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            _strict_json_value(payload),
+            indent=2,
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def _write_csv_frame(path: Path, frame: pd.DataFrame) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(path, index=False)
+
+
+def _resolve_output_node(model: Model, output_node: str | None) -> str:
+    if output_node is not None:
+        if output_node not in model.node_names:
+            available = ", ".join(model.output_names) or "(none)"
+            raise InvalidParameterError(
+                f"Unknown output node {output_node!r}; available outputs: {available}."
+            )
+        return output_node
+    outputs = model.output_names
+    if len(outputs) == 1:
+        return outputs[0]
+    if not outputs:
+        raise InvalidParameterError(
+            "Model has no output nodes; add an output or specify --output-node."
+        )
+    raise InvalidParameterError(
+        "Model has multiple outputs; specify --output-node with one of: "
+        + ", ".join(outputs)
+    )
+
+
+def _parse_factors_text(factors: str | Sequence[str] | None) -> list[str] | None:
+    if factors is None:
+        return None
+    if isinstance(factors, str):
+        raw = [item.strip() for item in factors.split(",")]
+    else:
+        raw = [str(item).strip() for item in factors]
+    selected = [item for item in raw if item]
+    return selected or None
 
 
 def initialize_model_file(
@@ -406,4 +608,655 @@ def run_model_file(
         result=result,
         summary_frame=summary_frame,
         model_path=source,
+    )
+
+
+def _model_summary(model: Model, source: Path) -> dict[str, Any]:
+    return {
+        "path": str(source),
+        "hash": model.model_hash,
+        "format_version": model.format_version,
+    }
+
+
+def run_sensitivity_analysis(
+    model_path: str | Path,
+    *,
+    output_node: str | None = None,
+    method: str = "local",
+    seed: Any = None,
+    nsim: int | None = None,
+    sampler: str | None = None,
+    factors: Sequence[str] | str | None = None,
+    include_intermediate: bool = False,
+    output_dir: str | Path | None = None,
+    csv_path: str | Path | None = None,
+    progress: ProgressCallback | None = None,
+) -> SensitivityArtifacts:
+    """Run local, tornado or global Sobol sensitivity analysis for a model file.
+
+    Parameters
+    ----------
+    model_path : path-like
+        YAML model file to load and simulate/analyze.
+    output_node : str, optional
+        Node to analyze. Defaults to the model's single output; required when
+        the model has multiple outputs.
+    method : {"local", "tornado", "sobol"}, default "local"
+        Local regression/correlation sensitivity, quantile tornado data or
+        global Saltelli/Jansen Sobol indices.
+    seed : Any, optional
+        Seed override for simulation/Sobol design.
+    nsim : int, optional
+        Simulation count. Local/tornado use the model ``nsim`` when omitted;
+        Sobol uses 1024 when omitted.
+    sampler : str, optional
+        Sampling strategy override. Sobol defaults to ``"sobol"``; local and
+        tornado default to the model sampler.
+    factors : sequence of str or comma-separated str, optional
+        Explicit factor node names.
+    include_intermediate : bool, default False
+        Include intermediate formula/operation ancestors as factors for local
+        or tornado analysis.
+    output_dir : path-like, optional
+        Write ``sensitivity.json`` and ``sensitivity.csv`` here.
+    csv_path : path-like, optional
+        Explicit CSV output path (overrides the default CSV path).
+    progress : callable, optional
+        Progress callback forwarded to ``Model.run`` for local/tornado methods.
+
+    Returns
+    -------
+    SensitivityArtifacts
+        Structured JSON-safe payload, library result, table and written paths.
+    """
+    source = _normalize_model_path(model_path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Model file not found: {source}")
+    normalized_method = str(method).strip().lower()
+    aliases = {
+        "local": "local",
+        "sensitivity": "local",
+        "sobol": "sobol",
+        "global": "sobol",
+        "tornado": "tornado",
+    }
+    if normalized_method not in aliases:
+        raise InvalidParameterError(
+            f"Unknown sensitivity method {method!r}; choose from local, tornado or sobol."
+        )
+    normalized_method = aliases[normalized_method]
+    model = load_model(source)
+    resolved_output = _resolve_output_node(model, output_node)
+    factor_list = _parse_factors_text(factors)
+    if nsim is not None and (isinstance(nsim, bool) or int(nsim) <= 0):
+        raise ValueError("nsim must be a positive integer.")
+    if sampler is not None:
+        normalize_sampler(sampler)
+
+    output_directory, json_target, csv_target = _prepare_output_paths(
+        output_dir,
+        csv_path,
+        default_json="sensitivity.json",
+        default_csv="sensitivity.csv",
+    )
+    model_info = _model_summary(model, source)
+    if normalized_method == "sobol":
+        effective_nsim = 1024 if nsim is None else int(nsim)
+        effective_sampler = "sobol" if sampler is None else sampler
+        result = sobol_indices(
+            model,
+            resolved_output,
+            factors=factor_list,
+            nsim=effective_nsim,
+            seed=seed,
+            sampling=effective_sampler,
+        )
+        table = result.to_dataframe()
+        payload = _strict_json_value(
+            {
+                "status": "ok",
+                "method": "sobol",
+                "model": model_info,
+                "model_path": str(source),
+                "model_hash": model.model_hash,
+                "output": result.output,
+                "factors": list(result.factors),
+                "nsim": result.nsim,
+                "n_evaluations": result.n_evaluations,
+                "seed": result.seed,
+                "sampling_method": result.sampling_method,
+                "scramble": result.scramble,
+                "mean": _optional_float(result.mean),
+                "variance": _optional_float(result.variance),
+                "results": result.to_dict(),
+                "records": result.to_records(),
+                "convergence": [item.to_dict() for item in result.convergence],
+                "config": result.config,
+                "warnings": list(result.warnings),
+                "manifest": result.to_manifest(),
+            }
+        )
+    else:
+        simulation = model.run(
+            seed=seed,
+            nsim=nsim,
+            sampling=sampler,
+            progress=progress,
+        )
+        if normalized_method == "tornado":
+            result = tornado_data(
+                simulation,
+                resolved_output,
+                factors=factor_list,
+                include_intermediate=include_intermediate,
+            )
+            table = result.to_dataframe()
+            payload = _strict_json_value(
+                {
+                    "status": "ok",
+                    "method": "tornado",
+                    "model": model_info,
+                    "model_path": str(source),
+                    "model_hash": model.model_hash,
+                    "output": result.output,
+                    "factors": list(result.factors),
+                    "seed": simulation.seed,
+                    "nsim": simulation.nsim,
+                    "sampling_method": simulation.sampling_method,
+                    "results": result.to_dict(),
+                    "records": result.to_records(),
+                    "config": result.config,
+                    "warnings": list(result.warnings),
+                }
+            )
+        else:
+            result = sensitivity_analysis(
+                simulation,
+                resolved_output,
+                factors=factor_list,
+                include_intermediate=include_intermediate,
+            )
+            table = result.to_dataframe()
+            payload = _strict_json_value(
+                {
+                    "status": "ok",
+                    "method": "local",
+                    "model": model_info,
+                    "model_path": str(source),
+                    "model_hash": model.model_hash,
+                    "output": result.output,
+                    "factors": list(result.factors),
+                    "ranking": list(result.ranking()),
+                    "r_squared": _optional_float(result.r_squared),
+                    "seed": simulation.seed,
+                    "nsim": simulation.nsim,
+                    "sampling_method": simulation.sampling_method,
+                    "result_checksum": simulation.result_checksum,
+                    "results": result.to_dict(),
+                    "records": result.to_records(),
+                    "config": result.config,
+                    "metadata": result.metadata,
+                    "warnings": list(result.warnings),
+                }
+            )
+
+    files: dict[str, str] = {}
+    if json_target is not None:
+        files["json"] = str(json_target)
+    if csv_target is not None:
+        files["csv"] = str(csv_target)
+    if files:
+        payload["files"] = files
+    if json_target is not None:
+        _write_json_file(json_target, payload)
+    if csv_target is not None:
+        _write_csv_frame(csv_target, table)
+    return SensitivityArtifacts(
+        method=normalized_method,
+        output_node=resolved_output,
+        payload=payload,
+        result=result,
+        table=table,
+        output_dir=output_directory,
+        json_path=json_target,
+        csv_path=csv_target,
+    )
+
+
+def _read_fit_data(
+    data_path: str | Path,
+    *,
+    column: str | None = None,
+    header: bool | None = None,
+    delimiter: str = ",",
+) -> tuple[list[Any], str | None]:
+    source = Path(data_path).expanduser()
+    if not source.is_file():
+        raise FileNotFoundError(f"Data file not found: {source}")
+    if source.suffix.lower() == ".json":
+        try:
+            raw = json.loads(source.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise InvalidParameterError(
+                f"Cannot read JSON data file {source}: {exc}"
+            ) from exc
+        if isinstance(raw, Mapping):
+            frame = pd.DataFrame({str(key): value for key, value in raw.items()})
+        elif isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
+            if raw and all(isinstance(item, Mapping) for item in raw):
+                frame = pd.DataFrame(raw)
+            else:
+                frame = pd.DataFrame({column or "value": list(raw)})
+        else:
+            raise InvalidParameterError(
+                "JSON data must be a list of numbers/objects or a mapping of columns."
+            )
+        resolved_column = column
+    else:
+        read_header: int | None = 0 if header is not False else None
+        try:
+            frame = pd.read_csv(source, sep=delimiter, header=read_header)
+        except Exception as exc:
+            raise InvalidParameterError(
+                f"Cannot read data file {source}: {exc}"
+            ) from exc
+        if header is None and frame.shape[1] == 1:
+            first_label = str(frame.columns[0])
+            try:
+                float(first_label)
+            except ValueError:
+                pass
+            else:
+                try:
+                    frame = pd.read_csv(source, sep=delimiter, header=None)
+                except Exception as exc:
+                    raise InvalidParameterError(
+                        f"Cannot read data file {source}: {exc}"
+                    ) from exc
+        resolved_column = None
+    if column is not None:
+        if column in frame.columns:
+            series = frame[column]
+            resolved_column = str(column)
+        elif (
+            isinstance(frame.columns[0], numbers.Integral)
+            if len(frame.columns)
+            else False
+        ) and str(column).isdigit():
+            index = int(column)
+            if index not in frame.columns:
+                raise InvalidParameterError(
+                    f"Column {column!r} not found; available columns: "
+                    + ", ".join(str(item) for item in frame.columns)
+                )
+            series = frame[index]
+            resolved_column = str(index)
+        else:
+            raise InvalidParameterError(
+                f"Column {column!r} not found; available columns: "
+                + ", ".join(str(item) for item in frame.columns)
+            )
+    elif frame.shape[1] == 1:
+        series = frame.iloc[:, 0]
+        resolved_column = (
+            str(series.name) if series.name is not None else resolved_column
+        )
+    elif "value" in frame.columns:
+        series = frame["value"]
+        resolved_column = "value"
+    else:
+        raise InvalidParameterError(
+            "Data file has multiple columns; specify --column with one of: "
+            + ", ".join(str(item) for item in frame.columns)
+        )
+    values = series.tolist()
+    if not values:
+        raise InvalidParameterError("Sample data contain no observations.")
+    return values, resolved_column
+
+
+def _fit_table(results: FitResults) -> pd.DataFrame:
+    rows: list[dict[str, Any]] = []
+    for item in results:
+        data = item.to_dict()
+        goodness = data.get("goodness_of_fit") or {}
+        ks = goodness.get("ks") or {}
+        ad = goodness.get("anderson_darling") or {}
+        chi = goodness.get("chi_square") or {}
+        row: dict[str, Any] = {
+            "distribution": data["distribution"],
+            "method": data["method"],
+            "n_observations": data["n_observations"],
+            "log_likelihood": data["log_likelihood"],
+            "aic": data["aic"],
+            "bic": data["bic"],
+            "ks_statistic": ks.get("statistic"),
+            "ks_pvalue": ks.get("pvalue"),
+            "anderson_darling_statistic": ad.get("statistic"),
+            "anderson_darling_pvalue": ad.get("pvalue"),
+            "chi_square_statistic": chi.get("statistic"),
+            "chi_square_pvalue": chi.get("pvalue"),
+            "parameters": json.dumps(data.get("parameters") or {}, sort_keys=True),
+            "standard_errors": json.dumps(
+                data.get("standard_errors") or {}, sort_keys=True
+            ),
+            "warnings": "; ".join(data.get("warnings") or []),
+        }
+        rows.append(row)
+    columns = [
+        "distribution",
+        "method",
+        "n_observations",
+        "log_likelihood",
+        "aic",
+        "bic",
+        "ks_statistic",
+        "ks_pvalue",
+        "anderson_darling_statistic",
+        "anderson_darling_pvalue",
+        "chi_square_statistic",
+        "chi_square_pvalue",
+        "parameters",
+        "standard_errors",
+        "warnings",
+    ]
+    return pd.DataFrame(rows, columns=columns)
+
+
+def run_fit(
+    data_path: str | Path,
+    *,
+    column: str | None = None,
+    candidates: Sequence[str] | str | None = None,
+    method: str = "mle",
+    seed: int | None = None,
+    n_mc_samples: int = 199,
+    fixed_parameters: Mapping[str, Any] | None = None,
+    header: bool | None = None,
+    delimiter: str = ",",
+    output_dir: str | Path | None = None,
+    csv_path: str | Path | None = None,
+) -> FitArtifacts:
+    """Fit candidate distributions to numeric sample data from a file.
+
+    Supports CSV/TSV and JSON data files with a single numeric series or an
+    explicit column selection. Uses :func:`skrisk.fit.fit_distributions` for
+    ranking, goodness-of-fit and serialization.
+
+    Parameters
+    ----------
+    data_path : path-like
+        CSV/TSV or JSON data file.
+    column : str, optional
+        Column to fit when the file has multiple columns.
+    candidates : sequence of str or comma-separated str, optional
+        Candidate distribution names. Defaults to the fitting API default set.
+    method : {"mle", "moments"}, default "mle"
+        Estimation method.
+    seed : int, optional
+        Seed for deterministic Anderson-Darling Monte Carlo p-values.
+    n_mc_samples : int, default 199
+        Monte Carlo sample count for Anderson-Darling p-values.
+    fixed_parameters : mapping, optional
+        Fixed parameters forwarded to the fitting API.
+    header : bool, optional
+        Whether a CSV file contains a header row. ``None`` auto-detects a
+        single headerless numeric column.
+    delimiter : str, default ","
+        CSV delimiter.
+    output_dir : path-like, optional
+        Write ``fit.json`` and ``fit.csv`` here.
+    csv_path : path-like, optional
+        Explicit CSV output path.
+
+    Returns
+    -------
+    FitArtifacts
+        Ranked results, JSON-safe payload, CSV table and written paths.
+    """
+    source = Path(data_path).expanduser()
+    values, resolved_column = _read_fit_data(
+        source,
+        column=column,
+        header=header,
+        delimiter=delimiter,
+    )
+    if candidates is None:
+        candidate_list: list[str] | None = None
+    elif isinstance(candidates, str):
+        candidate_list = [
+            item.strip() for item in candidates.split(",") if item.strip()
+        ] or None
+    else:
+        candidate_list = [str(item) for item in candidates]
+    parsed_fixed = dict(fixed_parameters) if fixed_parameters is not None else None
+    results = fit_distributions(
+        values,
+        candidate_list,
+        method=method,
+        fixed_parameters=parsed_fixed,
+        n_mc_samples=n_mc_samples,
+        seed=seed,
+    )
+    table = _fit_table(results)
+    output_directory, json_target, csv_target = _prepare_output_paths(
+        output_dir,
+        csv_path,
+        default_json="fit.json",
+        default_csv="fit.csv",
+    )
+    best = results.best
+    payload = _strict_json_value(
+        {
+            "status": "ok",
+            "data_path": str(source),
+            "column": resolved_column,
+            "n_observations": len(values),
+            "method": method,
+            "candidates": candidate_list or list(DEFAULT_CANDIDATES),
+            "seed": seed,
+            "n_mc_samples": n_mc_samples,
+            "fixed_parameters": parsed_fixed,
+            "best": best.to_dict() if best is not None else None,
+            "results": [item.to_dict() for item in results],
+            "warnings": list(results.warnings),
+        }
+    )
+    files: dict[str, str] = {}
+    if json_target is not None:
+        files["json"] = str(json_target)
+    if csv_target is not None:
+        files["csv"] = str(csv_target)
+    if files:
+        payload["files"] = files
+    if json_target is not None:
+        _write_json_file(json_target, payload)
+    if csv_target is not None:
+        _write_csv_frame(csv_target, table)
+    return FitArtifacts(
+        data_path=source,
+        column=resolved_column,
+        n_observations=len(values),
+        results=results,
+        payload=payload,
+        table=table,
+        output_dir=output_directory,
+        json_path=json_target,
+        csv_path=csv_target,
+    )
+
+
+def _load_scenarios_file(path: str | Path) -> Any:
+    source = Path(path).expanduser()
+    if not source.is_file():
+        raise FileNotFoundError(f"Scenarios file not found: {source}")
+    text = source.read_text(encoding="utf-8")
+    try:
+        if source.suffix.lower() == ".json":
+            return json.loads(text)
+        return yaml.safe_load(text)
+    except Exception as exc:
+        raise InvalidParameterError(
+            f"Cannot parse scenarios file {source}: {exc}"
+        ) from exc
+
+
+def run_scenario_comparison(
+    model_path: str | Path,
+    *,
+    scenarios: Any = None,
+    scenarios_path: str | Path | None = None,
+    seed: Any = None,
+    nsim: int | None = None,
+    sampler: str | None = None,
+    chunk_size: int | None = None,
+    workers: int | None = None,
+    output_dir: str | Path | None = None,
+    manifest_path: str | Path | None = None,
+    csv_path: str | Path | None = None,
+) -> ScenarioArtifacts:
+    """Run named scenarios from a model file and export comparison tables.
+
+    Scenarios come from ``scenarios``, ``scenarios_path`` (JSON/YAML) or the
+    model's declared ``scenarios`` section. The comparison shares
+    :func:`skrisk.scenarios.run_scenarios` with the Python API and can write
+    ``scenarios.json``, ``scenarios.csv`` and a verifiable scenario manifest
+    (``manifest.json`` by default).
+
+    Parameters
+    ----------
+    model_path : path-like
+        YAML model file to load.
+    scenarios : mapping or sequence, optional
+        Explicit scenario definitions (same forms accepted by
+        :func:`skrisk.scenarios.run_scenarios`).
+    scenarios_path : path-like, optional
+        JSON or YAML file containing scenario definitions.
+    seed, nsim, sampler, chunk_size, workers : optional
+        Simulation overrides shared with :func:`run_scenarios`.
+    output_dir : path-like, optional
+        Directory for default JSON/CSV/manifest artifacts.
+    manifest_path : path-like, optional
+        Explicit scenario manifest path.
+    csv_path : path-like, optional
+        Explicit summary CSV path.
+
+    Returns
+    -------
+    ScenarioArtifacts
+        Comparison object, summary table, JSON-safe payload and written paths.
+    """
+    source = _normalize_model_path(model_path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Model file not found: {source}")
+    model = load_model(source)
+    if scenarios is None and scenarios_path is not None:
+        scenarios = _load_scenarios_file(scenarios_path)
+    if scenarios is None:
+        if not model.declared_scenarios:
+            raise InvalidParameterError(
+                "Model has no declared scenarios; add a 'scenarios' section to "
+                "the model file or pass --scenarios PATH."
+            )
+        scenarios = model.declared_scenarios
+    if sampler is not None:
+        normalize_sampler(sampler)
+    if nsim is not None and (isinstance(nsim, bool) or int(nsim) <= 0):
+        raise ValueError("nsim must be a positive integer.")
+    if chunk_size is not None and (
+        isinstance(chunk_size, bool) or int(chunk_size) <= 0
+    ):
+        raise ValueError("chunk_size must be a positive integer.")
+    if workers is not None and (isinstance(workers, bool) or int(workers) <= 0):
+        raise ValueError("workers must be a positive integer.")
+
+    output_directory, json_target, csv_target = _prepare_output_paths(
+        output_dir,
+        csv_path,
+        default_json="scenarios.json",
+        default_csv="scenarios.csv",
+    )
+    if manifest_path is not None:
+        manifest_target: Path | None = Path(manifest_path).expanduser()
+    elif output_directory is not None:
+        manifest_target = output_directory / "manifest.json"
+    else:
+        manifest_target = None
+    if (
+        manifest_target is not None
+        and manifest_target.exists()
+        and manifest_target.is_dir()
+    ):
+        raise IsADirectoryError(f"Manifest path is a directory: {manifest_target}")
+
+    comparison = run_scenarios(
+        model,
+        scenarios,
+        seed=seed,
+        nsim=nsim,
+        sampling=sampler,
+        chunk_size=chunk_size,
+        workers=workers,
+    )
+    summary_frame = comparison.summary_table()
+    manifest_data = comparison.to_manifest(
+        base_directory=manifest_target.parent if manifest_target is not None else None
+    )
+    runs_payload: dict[str, Any] = {}
+    for name, run in comparison.runs.items():
+        run_payload = run.to_dict()
+        run_payload["result_checksum"] = run.result.result_checksum
+        run_payload["model_hash"] = run.result.model_hash
+        run_payload["manifest"] = run.run_manifest(
+            base_directory=manifest_target.parent
+            if manifest_target is not None
+            else None
+        )
+        runs_payload[name] = run_payload
+    payload = _strict_json_value(
+        {
+            "status": "ok",
+            "model_path": str(source),
+            "model_hash": model.model_hash,
+            "model": manifest_data.get("model"),
+            "scenario_names": list(comparison.scenario_names),
+            "scenarios": {
+                name: scenario.to_dict()
+                for name, scenario in comparison.scenarios.items()
+            },
+            "weights": comparison.weights,
+            "normalized_weights": comparison.normalized_weights,
+            "outputs": list(comparison.output_names),
+            "config": comparison.config,
+            "warnings": list(comparison.warnings),
+            "summary": comparison.to_records(),
+            "runs": runs_payload,
+            "result_checksum": manifest_data.get("result_checksum"),
+        }
+    )
+    files: dict[str, str] = {}
+    if json_target is not None:
+        files["json"] = str(json_target)
+    if csv_target is not None:
+        files["csv"] = str(csv_target)
+    if manifest_target is not None:
+        files["manifest"] = str(manifest_target)
+    if files:
+        payload["files"] = files
+    if manifest_target is not None:
+        write_run_manifest(manifest_data, manifest_target)
+    if json_target is not None:
+        _write_json_file(json_target, payload)
+    if csv_target is not None:
+        _write_csv_frame(csv_target, summary_frame)
+    return ScenarioArtifacts(
+        comparison=comparison,
+        summary_frame=summary_frame,
+        payload=payload,
+        model_path=source,
+        output_dir=output_directory,
+        json_path=json_target,
+        csv_path=csv_target,
+        manifest_path=manifest_target,
     )

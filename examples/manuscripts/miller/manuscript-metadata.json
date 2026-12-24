@@ -1,0 +1,23 @@
+{
+  "citations": [
+    "albright2010",
+    "scikitrisk2026"
+  ],
+  "executable": false,
+  "format_version": 1,
+  "formats": [
+    "html",
+    "pdf",
+    "docx"
+  ],
+  "kind": "skrisk.academic-manuscript",
+  "license": "BSD-3-Clause",
+  "model_hash": "39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3",
+  "nsim": 2000,
+  "result_checksum": "50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77",
+  "scenario_nsim": 1000,
+  "seed": 42,
+  "source": "examples/models/miller.yaml",
+  "template": "academic",
+  "title": "Contract Bidding under Uncertainty: A Reproducible Monte Carlo Manuscript"
+}

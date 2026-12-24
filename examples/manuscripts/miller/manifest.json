@@ -1,0 +1,245 @@
+{
+  "arguments": [],
+  "chunking": {
+    "chunk_count": 1,
+    "chunk_size": 2000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "command": {
+    "arguments": [],
+    "argv": [
+      "generate_miller_manuscript.py"
+    ],
+    "name": "generate_miller_manuscript.py"
+  },
+  "created_at": "2026-12-23T00:00:00.000000Z",
+  "environment": {
+    "format": "skrisk-environment-v1",
+    "lockfile": {
+      "algorithm": "sha256",
+      "hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93",
+      "path": "uv.lock",
+      "present": true
+    },
+    "packages": {
+      "PyYAML": "6.0.5",
+      "jsonschema": "4.26.0",
+      "matplotlib": "3.11.2",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-risk": "0.1.0",
+      "scipy": "1.18.1"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "platform": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+      "release": "7.3.8-1-cachyos",
+      "system": "Linux",
+      "version": "#1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 16:10:49 +0000"
+    },
+    "platform_string": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+    "python": {
+      "executable_name": "python",
+      "full_version": "3.15.3",
+      "implementation": "CPython",
+      "version": "3.15.3",
+      "version_info": [
+        3,
+        15,
+        3
+      ]
+    },
+    "python_version": "3.15.3",
+    "uv_lock_hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93"
+  },
+  "input_data": {
+    "algorithm": "sha256",
+    "files": {},
+    "hashes": {
+      "base_bid": "39e5b4830d4d9c14db7368a95b65d5463ea3d09520373723430c03a5a453b5df",
+      "bid_cost": "9f5820958b04da36187ca633956746ba77b9c728919221b0ab31458ddb645f3a",
+      "my_bid": "751965f4d8a6e3fe5fa61c1df1cf71bfb2699dc391ae5dd9e94df1b93a35bf12",
+      "num_competitors": "2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884",
+      "param_competitors": "8a88142f76a101b808464d15bc612722a8ea14860ad3a8b84ac0e5350f89f039",
+      "project_cost": "f7d899ce8e76a53007b5cfdbfdedf7b30132fbd7a3f149738b0a44c21a1bc9fc"
+    }
+  },
+  "input_data_hashes": {
+    "base_bid": "39e5b4830d4d9c14db7368a95b65d5463ea3d09520373723430c03a5a453b5df",
+    "bid_cost": "9f5820958b04da36187ca633956746ba77b9c728919221b0ab31458ddb645f3a",
+    "my_bid": "751965f4d8a6e3fe5fa61c1df1cf71bfb2699dc391ae5dd9e94df1b93a35bf12",
+    "num_competitors": "2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884",
+    "param_competitors": "8a88142f76a101b808464d15bc612722a8ea14860ad3a8b84ac0e5350f89f039",
+    "project_cost": "f7d899ce8e76a53007b5cfdbfdedf7b30132fbd7a3f149738b0a44c21a1bc9fc"
+  },
+  "input_hashes": {
+    "base_bid": "39e5b4830d4d9c14db7368a95b65d5463ea3d09520373723430c03a5a453b5df",
+    "bid_cost": "9f5820958b04da36187ca633956746ba77b9c728919221b0ab31458ddb645f3a",
+    "my_bid": "751965f4d8a6e3fe5fa61c1df1cf71bfb2699dc391ae5dd9e94df1b93a35bf12",
+    "num_competitors": "2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884",
+    "param_competitors": "8a88142f76a101b808464d15bc612722a8ea14860ad3a8b84ac0e5350f89f039",
+    "project_cost": "f7d899ce8e76a53007b5cfdbfdedf7b30132fbd7a3f149738b0a44c21a1bc9fc"
+  },
+  "kind": "skrisk.run-manifest",
+  "manifest_version": 1,
+  "metadata": {
+    "assumptions": [
+      "The number of competing bids is Binomial(4, 0.5).",
+      "Each competitor bid is a triangular multiple of the reference bid.",
+      "Project cost and bid-preparation cost are independent triangular draws."
+    ],
+    "authors": [
+      "S. Christian Albright",
+      "Wayne L. Winston",
+      "Christopher J. Zappe"
+    ],
+    "citations": [
+      "Albright, Winston & Zappe (2010), Data Analysis and Decision Making with Microsoft Excel, 4th ed., Miller bidding example."
+    ],
+    "description": "Reference Miller contract-bidding simulation with a random number of competing triangular bids and a row-wise win/loss calculation.",
+    "name": "miller-bidding",
+    "title": "Miller Contract Bidding Model"
+  },
+  "model": {
+    "format_version": 1,
+    "hash": "39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3",
+    "hash_algorithm": "sha256",
+    "hash_kind": "canonical",
+    "path": "examples/models/miller.yaml",
+    "portable": true,
+    "schema_version": 1
+  },
+  "model_format_version": 1,
+  "model_hash": "39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3",
+  "nsim": 2000,
+  "outputs": [
+    "profit"
+  ],
+  "packages": {
+    "PyYAML": "6.0.5",
+    "jsonschema": "4.26.0",
+    "matplotlib": "3.11.2",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-risk": "0.1.0",
+    "scipy": "1.18.1"
+  },
+  "python_version": "3.15.3",
+  "result": {
+    "checksums": {
+      "algorithm": "sha256",
+      "format": "skrisk-result-v1",
+      "nodes": {
+        "base_bid": "7e6eaefd7c1e4bbf56bb2eed506fab5db28cd4678313283bed92745fb3ca0fb4",
+        "bid_cost": "dbb417ffb9ce5206bcc1ee80f98ae5570f7c13790717c534779ba1d1e6b06799",
+        "competing_bids": "b5a39c82f76ec1c05f0937ed18f94619752fda5b061e68d778d75fb9a53496ac",
+        "my_bid": "f859a5c673f1ff5fb71d2f8db4e49394553adff84c8ff102d0d6c709dad50ba6",
+        "num_competitors": "d936bfe44e7dc0015a439910f39ba96d6564fdde2cdb5ddd7286d94c4f2099fb",
+        "param_competitors": "66d1e72c53e37e9ac68c94ff4a33749547214536b05c20995853a169fea44666",
+        "profit": "7c7255571c5d0f3249f4aa76a128660022ddc63fb7f621c7394ca2cb92dc8ee2",
+        "project_cost": "41cb5fc897be15f3daec8b7bc5d2ad3da87b295cfb6f179b3f4ce076447e939f",
+        "win_contract": "f80b0322f4d024cb51b83f84fcb67e5a9b80782e19347b6c7ea73d2d89bf4430"
+      },
+      "outputs": {
+        "profit": "7c7255571c5d0f3249f4aa76a128660022ddc63fb7f621c7394ca2cb92dc8ee2"
+      },
+      "overall": "50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77"
+    },
+    "metadata": {
+      "assumptions": [
+        "The number of competing bids is Binomial(4, 0.5).",
+        "Each competitor bid is a triangular multiple of the reference bid.",
+        "Project cost and bid-preparation cost are independent triangular draws."
+      ],
+      "authors": [
+        "S. Christian Albright",
+        "Wayne L. Winston",
+        "Christopher J. Zappe"
+      ],
+      "citations": [
+        "Albright, Winston & Zappe (2010), Data Analysis and Decision Making with Microsoft Excel, 4th ed., Miller bidding example."
+      ],
+      "description": "Reference Miller contract-bidding simulation with a random number of competing triangular bids and a row-wise win/loss calculation.",
+      "name": "miller-bidding",
+      "title": "Miller Contract Bidding Model"
+    },
+    "nodes": [
+      "base_bid",
+      "param_competitors",
+      "my_bid",
+      "num_competitors",
+      "project_cost",
+      "bid_cost",
+      "competing_bids",
+      "win_contract",
+      "profit"
+    ],
+    "outputs": [
+      "profit"
+    ]
+  },
+  "result_checksum": "50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77",
+  "result_checksums": {
+    "algorithm": "sha256",
+    "format": "skrisk-result-v1",
+    "nodes": {
+      "base_bid": "7e6eaefd7c1e4bbf56bb2eed506fab5db28cd4678313283bed92745fb3ca0fb4",
+      "bid_cost": "dbb417ffb9ce5206bcc1ee80f98ae5570f7c13790717c534779ba1d1e6b06799",
+      "competing_bids": "b5a39c82f76ec1c05f0937ed18f94619752fda5b061e68d778d75fb9a53496ac",
+      "my_bid": "f859a5c673f1ff5fb71d2f8db4e49394553adff84c8ff102d0d6c709dad50ba6",
+      "num_competitors": "d936bfe44e7dc0015a439910f39ba96d6564fdde2cdb5ddd7286d94c4f2099fb",
+      "param_competitors": "66d1e72c53e37e9ac68c94ff4a33749547214536b05c20995853a169fea44666",
+      "profit": "7c7255571c5d0f3249f4aa76a128660022ddc63fb7f621c7394ca2cb92dc8ee2",
+      "project_cost": "41cb5fc897be15f3daec8b7bc5d2ad3da87b295cfb6f179b3f4ce076447e939f",
+      "win_contract": "f80b0322f4d024cb51b83f84fcb67e5a9b80782e19347b6c7ea73d2d89bf4430"
+    },
+    "outputs": {
+      "profit": "7c7255571c5d0f3249f4aa76a128660022ddc63fb7f621c7394ca2cb92dc8ee2"
+    },
+    "overall": "50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77"
+  },
+  "rng_scheme_version": "1",
+  "run_config": {
+    "chunk_count": 1,
+    "chunk_size": 2000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "nsim": 2000,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "rng_scheme_version": "1",
+    "sampling": {
+      "method": "monte_carlo"
+    },
+    "sampling_method": "monte_carlo",
+    "seed": 42,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "sampler": "monte_carlo",
+  "sampling": {
+    "method": "monte_carlo"
+  },
+  "sampling_method": "monte_carlo",
+  "schema_version": 1,
+  "seed": 42,
+  "seed_encoding": {
+    "type": "int",
+    "value": 42
+  },
+  "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e",
+  "timestamps": {
+    "completed_at": "2026-12-23T00:00:00.000000Z",
+    "duration_seconds": 0.0,
+    "manifest_created_at": "2026-12-23T00:00:00.000000Z",
+    "started_at": "2026-12-23T00:00:00.000000Z"
+  },
+  "uv_lock_hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93"
+}

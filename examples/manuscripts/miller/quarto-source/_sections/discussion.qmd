@@ -1,0 +1,15 @@
+# Discussion
+
+For profit, the simulated mean is -1151.5088 (mean interval -1200.7472 to -1102.2705) and the median is -814.43017. The 5th-to-95th percentile range spans -3639.3024 to 525.56763.
+
+The upper-tail risk view for profit highlights the asymmetry between central outcomes and adverse extremes reported in @tbl-academic-risk.
+
+Sensitivity analysis identifies project_cost as the leading driver of profit (Spearman correlation -0.9123693; @tbl-academic-sensitivity).
+
+Scenario comparisons illustrate how alternative assumptions shift the output distribution (base, costlier_project, high_bid; @tbl-academic-scenarios).
+
+## Limitations
+
+- Competing bids, project cost and bid-preparation cost are idealized triangular and binomial inputs rather than empirical distributions.
+- The model is a static single-period bid decision and does not model contract renegotiation or dynamic information.
+- Scenario comparisons reframe inputs and are not a full Bayesian decision analysis.

@@ -1,0 +1,60 @@
+# Appendices
+
+## Appendix A — Provenance and reproducibility
+
+| Field | Value |
+| --- | --- |
+| Model hash | 39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3 |
+| Hash kind | canonical |
+| Model format version | 1 |
+| Seed | 42 |
+| Seed fingerprint | 6d4630f3b8607bb0ede258ac198b512e |
+| Simulations (nsim) | 2000 |
+| Sampling method | monte_carlo |
+| RNG scheme version | 1 |
+| Result checksum | 50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77 |
+| Manifest file | manifest.json |
+| Manifest SHA-256 | 8a80648d32b063af4623cd08b91a234fda5ea96494ac3ced673510dc547a154d |
+
+: Complete provenance and deterministic checksums. Source: Model provenance, RunManifest and result checksums. {#tbl-academic-appendix-provenance}
+
+
+## Appendix B — Execution environment
+
+- Python: CPython 3.15.3
+- Platform: Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44
+
+| Package | Version |
+| --- | --- |
+| PyYAML | 6.0.5 |
+| jsonschema | 4.26.0 |
+| matplotlib | 3.11.2 |
+| networkx | 3.7 |
+| numpy | 2.5.5 |
+| pandas | 3.1.2 |
+| scikit-risk | 0.1.0 |
+| scipy | 1.18.1 |
+
+: Recorded Python package versions. Source: Run manifest environment snapshot. {#tbl-academic-environment}
+
+
+## Appendix C — Model node inventory
+
+| Node | Type | Distribution / expression / operation | Inputs | Description |
+| --- | --- | --- | --- | --- |
+| base_bid | input | — | — | Reference project bid |
+| param_competitors | input | — | — | Triangular multipliers for competitor bids |
+| my_bid | input | — | — | Miller's bid |
+| num_competitors | distribution | binomial | — | Number of competing bids |
+| project_cost | distribution | triangular | — | Cost to complete the project |
+| bid_cost | distribution | triangular | — | Cost to prepare the bid |
+| competing_bids | operation | competing_bids | param_competitors=param_competitors, num_competitors=num_competitors, base_bid=base_bid | Competing bids (ragged per simulation) |
+| win_contract | operation | beats_competing_bids | competing_bids=competing_bids, my_bid=my_bid | Whether Miller wins the contract |
+| profit | output | win_contract * (my_bid - project_cost) - bid_cost | win_contract=win_contract, my_bid=my_bid, project_cost=project_cost, bid_cost=bid_cost | Profit for Miller's bid |
+
+: Model node inventory. Source: Model definition and SimulationResult node metadata. {#tbl-academic-nodes}
+
+
+## Appendix D — Computational reproducibility
+
+This manuscript was rendered from precomputed result artifacts; no model code was executed during rendering. Executable mode is opt-in: render with `executable=True` (CLI `skrisk report --execute` with an academic manuscript) after installing the optional execute dependencies with `uv sync --extra execute` to replay and verify the model through a Jupyter kernel in the project uv environment.

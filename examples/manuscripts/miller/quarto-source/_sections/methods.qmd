@@ -1,0 +1,78 @@
+# Methods
+
+We use Monte Carlo simulation with a fixed random seed to draw competing bids, project cost and bid-preparation cost independently. We summarize the profit distribution, compute Value at Risk (VaR) and Conditional Value at Risk (CVaR), rank local sensitivity drivers and compare declared scenarios.
+
+## Model specification
+
+| Input | Value | Description |
+| --- | --- | --- |
+| base_bid | 10000 | Reference project bid |
+| param_competitors | left=0.9, mode=1.3, right=1.8 | Triangular multipliers for competitor bids |
+| my_bid | 10500 | Miller's bid |
+
+: Deterministic model inputs. Source: Model metadata and SimulationResult node metadata. {#tbl-academic-inputs}
+
+
+| Node | Distribution | Parameters | Truncation | Description |
+| --- | --- | --- | --- | --- |
+| num_competitors | binomial | n=4, p=0.5 | lower=—, upper=— | Number of competing bids |
+| project_cost | triangular | left=9000, mode=10000, right=15000 | lower=—, upper=— | Cost to complete the project |
+| bid_cost | triangular | left=300, mode=350, right=500 | lower=—, upper=— | Cost to prepare the bid |
+
+: Stochastic model distributions. Source: Model definition and SimulationResult node metadata. {#tbl-academic-distributions}
+
+
+## Assumptions and limitations
+
+- The number of competing bids is Binomial(4, 0.5).
+- Each competitor bid is a triangular multiple of the reference bid.
+- Project cost and bid-preparation cost are independent triangular draws.
+
+Limitations:
+
+- Competing bids, project cost and bid-preparation cost are idealized triangular and binomial inputs rather than empirical distributions.
+- The model is a static single-period bid decision and does not model contract renegotiation or dynamic information.
+- Scenario comparisons reframe inputs and are not a full Bayesian decision analysis.
+
+## Simulation design and provenance
+
+The analysis draws 2000 simulated observations with monte_carlo sampling (seed 42, RNG scheme version 1). Risk metrics use the upper tail at 90%, 95% confidence.
+
+| Field | Value |
+| --- | --- |
+| Model hash | 39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3 |
+| Hash kind | canonical |
+| Model format version | 1 |
+| Seed | 42 |
+| Seed fingerprint | 6d4630f3b8607bb0ede258ac198b512e |
+| Simulations (nsim) | 2000 |
+| Sampling method | monte_carlo |
+| RNG scheme version | 1 |
+| Result checksum | 50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77 |
+| Manifest version | 1 |
+| Manifest SHA-256 | 8a80648d32b063af4623cd08b91a234fda5ea96494ac3ced673510dc547a154d |
+
+: Model provenance and run identity for this manuscript. Source: Model provenance, RunManifest and result checksums. {#tbl-academic-methods-provenance}
+
+
+## Convergence diagnostics
+
+| Output | Method | Valid N | Batches | ESS | Relative CI half-width | Tolerance | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| profit | batch_means | 2000 | 45 | 2000 | 0.038428517 | 0.1 | true |
+
+: Convergence diagnostics for reported outputs. Source: SimulationResult summary convergence diagnostics. {#tbl-academic-convergence}
+
+
+## Data provenance
+
+| Input / distribution | SHA-256 hash |
+| --- | --- |
+| base_bid | 39e5b4830d4d9c14db7368a95b65d5463ea3d09520373723430c03a5a453b5df |
+| bid_cost | 9f5820958b04da36187ca633956746ba77b9c728919221b0ab31458ddb645f3a |
+| my_bid | 751965f4d8a6e3fe5fa61c1df1cf71bfb2699dc391ae5dd9e94df1b93a35bf12 |
+| num_competitors | 2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884 |
+| param_competitors | 8a88142f76a101b808464d15bc612722a8ea14860ad3a8b84ac0e5350f89f039 |
+| project_cost | f7d899ce8e76a53007b5cfdbfdedf7b30132fbd7a3f149738b0a44c21a1bc9fc |
+
+: Deterministic input and distribution hashes. Source: Run manifest input_data.hashes. {#tbl-academic-input-hashes}

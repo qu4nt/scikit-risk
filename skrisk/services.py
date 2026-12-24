@@ -30,6 +30,7 @@ from .fit import DEFAULT_CANDIDATES, FitResults, fit_distributions
 from .model import Model
 from .reporting import (
     ReportArtifacts,
+    _normalize_layout,
     _preflight_report_render,
     load_report_bundle,
     render_report,
@@ -609,6 +610,13 @@ def run_report(
     overwrite: bool = True,
     quarto: str | Path | None = None,
     timeout: float = 300.0,
+    audience: str | None = None,
+    sections: Sequence[str] | str | None = None,
+    outputs: str | Sequence[str] | None = None,
+    branding: Mapping[str, Any] | None = None,
+    stoplight_thresholds: Sequence[float] | float | None = None,
+    stoplight_tail: str | None = None,
+    stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
 ) -> ReportArtifacts:
     """Run a model (or load a bundle) and render a Quarto report.
 
@@ -650,6 +658,23 @@ def run_report(
         Explicit Quarto executable path.
     timeout : float, default 300.0
         Timeout in seconds for each Quarto render invocation.
+    audience : {"consulting", "technical"}, optional
+        Default section preset for the report. Defaults to consulting.
+    sections : str or sequence of str, optional
+        Explicit section selection (names or comma-separated string)
+        overriding the audience preset.
+    outputs : str or sequence of str, optional
+        Model output nodes to include in summary, risk, stoplight,
+        sensitivity and figure sections.
+    branding : mapping, optional
+        Branding overrides merged with model metadata/report settings
+        (name, logo, colors, typography, contact, footer, classification).
+    stoplight_thresholds : float or sequence of float, optional
+        Strictly increasing stoplight cut points for the report.
+    stoplight_tail : {"upper", "lower"}, optional
+        Stoplight tail; defaults to the report risk tail.
+    stoplight_labels : sequence of str or mapping, optional
+        Stoplight band labels or node display labels.
 
     Returns
     -------
@@ -672,6 +697,21 @@ def run_report(
             raise InvalidParameterError(
                 "Simulation options cannot be combined with bundle_path."
             )
+        if any(
+            item is not None
+            for item in (
+                outputs,
+                branding,
+                stoplight_thresholds,
+                stoplight_tail,
+                stoplight_labels,
+            )
+        ):
+            raise InvalidParameterError(
+                "Output selection, branding overrides and stoplight options "
+                "cannot be combined with bundle_path."
+            )
+        _normalize_layout(audience, sections)
         bundle_source = Path(bundle_path).expanduser()
         bundle = load_report_bundle(bundle_source)
     else:
@@ -689,6 +729,7 @@ def run_report(
             raise ValueError("chunk_size must be a positive integer.")
         if workers is not None and (isinstance(workers, bool) or int(workers) <= 0):
             raise ValueError("workers must be a positive integer.")
+        _normalize_layout(audience, sections)
         model = load_model(model_source)
     (
         output_path,
@@ -720,6 +761,8 @@ def run_report(
             timeout=timeout,
             overwrite=overwrite,
             keep_source=keep_source,
+            audience=audience,
+            sections=sections,
         )
     assert model is not None
     result = model.run(
@@ -743,6 +786,13 @@ def run_report(
         keep_source=keep_source,
         include_sensitivity=include_sensitivity,
         include_figures=include_figures,
+        audience=audience,
+        sections=sections,
+        outputs=outputs,
+        branding=branding,
+        stoplight_thresholds=stoplight_thresholds,
+        stoplight_tail=stoplight_tail,
+        stoplight_labels=stoplight_labels,
     )
 
 

@@ -167,9 +167,11 @@ from .operations import (
 )
 from .reporting import (
     MIN_QUARTO_VERSION,
+    REPORT_AUDIENCE_PRESETS,
     REPORT_BUNDLE_FILENAME,
     REPORT_BUNDLE_KIND,
     REPORT_BUNDLE_VERSION,
+    REPORT_SECTION_IDS,
     SUPPORTED_REPORT_FORMATS,
     ReportArtifacts,
     ReportBundle,
@@ -376,9 +378,11 @@ __all__ = [
     "Poisson",
     "ProgressEvent",
     "QuantileUncertainty",
+    "REPORT_AUDIENCE_PRESETS",
     "REPORT_BUNDLE_FILENAME",
     "REPORT_BUNDLE_KIND",
     "REPORT_BUNDLE_VERSION",
+    "REPORT_SECTION_IDS",
     "RESULT_CHECKSUM_ALGORITHM",
     "RESULT_CHECKSUM_FORMAT",
     "RNG_SCHEME_VERSION",

@@ -6,11 +6,22 @@ author:
 date: "%%SKRISK_DATE%%"
 ---
 
-{{< include _sections/overview.qmd >}}
+%%SKRISK_SECTIONS_START%%
+{{< include _sections/cover.qmd >}}
+
+{{< include _sections/executive_summary.qmd >}}
+
+{{< include _sections/scope_methodology.qmd >}}
+
+{{< include _sections/assumptions.qmd >}}
+
+{{< include _sections/data_provenance.qmd >}}
 
 {{< include _sections/distributions.qmd >}}
 
 {{< include _sections/correlations.qmd >}}
+
+{{< include _sections/convergence.qmd >}}
 
 {{< include _sections/summary.qmd >}}
 
@@ -24,4 +35,7 @@ date: "%%SKRISK_DATE%%"
 
 {{< include _sections/provenance.qmd >}}
 
+{{< include _sections/appendices.qmd >}}
+
 {{< include _sections/bibliography.qmd >}}
+%%SKRISK_SECTIONS_END%%

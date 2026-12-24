@@ -699,6 +699,37 @@ def report_command(
         min=1,
         help="Worker processes for independent chunks when running MODEL.",
     ),
+    audience: str | None = typer.Option(
+        None,
+        "--audience",
+        help="Report preset: consulting (default) or technical.",
+    ),
+    sections: str | None = typer.Option(
+        None,
+        "--sections",
+        help=(
+            "Comma-separated report sections (or all), overriding --audience: "
+            "cover, executive_summary, scope_methodology, assumptions, "
+            "data_provenance, distributions, correlations, convergence, "
+            "summary, risk_metrics, sensitivity, scenarios, figures, "
+            "provenance, appendices, bibliography."
+        ),
+    ),
+    outputs: str | None = typer.Option(
+        None,
+        "--outputs",
+        help="Comma-separated output node names to include when running MODEL.",
+    ),
+    stoplight_thresholds_text: str | None = typer.Option(
+        None,
+        "--stoplight-thresholds",
+        help="Comma-separated stoplight thresholds for risk bands when running MODEL.",
+    ),
+    stoplight_tail: str | None = typer.Option(
+        None,
+        "--stoplight-tail",
+        help="Stoplight tail: upper or lower (defaults to risk tail).",
+    ),
     include_sensitivity: bool = typer.Option(
         True,
         "--sensitivity/--no-sensitivity",
@@ -745,6 +776,15 @@ def report_command(
     selected with ``--template`` and ``--brand``; generated files are written
     only inside the explicit ``--output`` directory.
 
+    Select consulting (default, includes an executive summary) or technical
+    audience presets with ``--audience``, or override sections explicitly with
+    ``--sections`` (for example ``cover,summary,risk_metrics`` or ``all``).
+    ``--outputs`` selects output nodes when running MODEL;
+    ``--stoplight-thresholds`` adds Green/Yellow/Red risk probability bands.
+    Branding (logo, colors, typography, contact, footer) can be customized with
+    ``--brand FILE`` and/or a custom template lookup directory via
+    ``--template DIR`` without editing Python code.
+
     Pass a model (MODEL or ``--model``) to simulate once and render, or pass an
     existing ``--bundle report.json`` to render precomputed artifacts without
     re-running a simulation. Quarto must be installed separately and available
@@ -770,6 +810,22 @@ def report_command(
             json_output=json_output,
             exit_code=EXIT_USAGE,
         )
+    stoplight_thresholds: list[float] | None = None
+    if stoplight_thresholds_text is not None:
+        try:
+            stoplight_thresholds = [
+                float(item.strip())
+                for item in stoplight_thresholds_text.split(",")
+                if item.strip()
+            ]
+            if not stoplight_thresholds:
+                raise ValueError("at least one threshold is required")
+        except ValueError as exc:
+            _fail(
+                f"--stoplight-thresholds must be comma-separated numbers: {exc}",
+                json_output=json_output,
+                exit_code=EXIT_ERROR,
+            )
     try:
         with _status_context("Rendering Quarto report...", not json_output):
             artifacts = run_report(
@@ -791,6 +847,11 @@ def report_command(
                 overwrite=overwrite,
                 quarto=quarto,
                 timeout=timeout,
+                audience=audience,
+                sections=sections,
+                outputs=outputs,
+                stoplight_thresholds=stoplight_thresholds,
+                stoplight_tail=stoplight_tail,
             )
     except ModelSchemaError as exc:
         _fail(
@@ -803,10 +864,13 @@ def report_command(
         if isinstance(exc, typer.Exit):
             raise
         _fail(str(exc), json_output=json_output, exit_code=EXIT_ERROR)
+    report_contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
     payload = {
         "status": "ok",
         "model": str(model_path) if model_path is not None else None,
         "bundle": str(bundle_path) if bundle_path is not None else None,
+        "layout": report_contract.get("layout"),
+        "branding": report_contract.get("branding"),
         **artifacts.to_dict(),
     }
     if json_output:

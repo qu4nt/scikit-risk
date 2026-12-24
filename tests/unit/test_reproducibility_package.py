@@ -445,11 +445,11 @@ def test_cli_export_package_json_overwrite_formats_and_errors(tmp_path):
     assert payload["package_manifest"]["run"]["seed"] == 17
     assert payload["package_manifest"]["run"]["nsim"] == 40
     assert verify_reproducibility_package(archive_path)["valid"] is True
-    manifest_text = tarfile.open(archive_path, "r:gz").extractfile(
-        "manifest/run-manifest.json"
-    )
-    assert manifest_text is not None
-    manifest = json.loads(manifest_text.read().decode("utf-8"))
+    with tarfile.open(archive_path, "r:gz") as archive:
+        manifest_member = archive.extractfile("manifest/run-manifest.json")
+        assert manifest_member is not None
+        manifest_text = manifest_member.read()
+    manifest = json.loads(manifest_text.decode("utf-8"))
     assert manifest["seed"] == 17
     assert manifest["nsim"] == 40
 

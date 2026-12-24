@@ -1,0 +1,73 @@
+# scikit-risk
+
+> Monte Carlo probabilistic modeling and risk analysis in Python.
+
+scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, reporting and reproducible research workflows in Python.
+
+## Tutorials
+
+- [CLI and output](<https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.md>)
+- [Correlated inputs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/correlations.md>)
+- [Distributions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/distributions.md>)
+- [Your first model](<https://qu4nt.github.io/scikit-risk/dev/tutorials/first-model.md>)
+- [Tutorial index](<https://qu4nt.github.io/scikit-risk/dev/tutorials/index.md>)
+- [Scenarios and sweeps](<https://qu4nt.github.io/scikit-risk/dev/tutorials/scenarios.md>)
+- [Sensitivity analysis](<https://qu4nt.github.io/scikit-risk/dev/tutorials/sensitivity.md>)
+
+## How-to guides
+
+- [Fit distributions](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.md>)
+- [How-to index](<https://qu4nt.github.io/scikit-risk/dev/how-to/index.md>)
+- [Migrate from RiskProject](<https://qu4nt.github.io/scikit-risk/dev/how-to/migrating-from-riskproject.md>)
+- [Render reports](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.md>)
+- [Build reproducibility packages](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.md>)
+
+## Theory and methods
+
+- [Convergence diagnostics](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.md>)
+- [Correlations and copulas](<https://qu4nt.github.io/scikit-risk/dev/theory/copulas-correlation.md>)
+- [Theory index](<https://qu4nt.github.io/scikit-risk/dev/theory/index.md>)
+- [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.md>)
+- [References](<https://qu4nt.github.io/scikit-risk/dev/theory/references.md>)
+- [Deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.md>)
+- [Global Sobol sensitivity](<https://qu4nt.github.io/scikit-risk/dev/theory/sobol.md>)
+- [VaR and CVaR](<https://qu4nt.github.io/scikit-risk/dev/theory/var-cvar.md>)
+
+## Detailed guides
+
+- [Calibration and backtesting](<https://qu4nt.github.io/scikit-risk/dev/guides/calibration.md>)
+- [Command-line interface](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.md>)
+- [Correlated inputs (details)](<https://qu4nt.github.io/scikit-risk/dev/guides/correlated-inputs.md>)
+- [Data import and result export](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.md>)
+- [March Madness (textbook §16.11)](<https://qu4nt.github.io/scikit-risk/dev/guides/march-madness.md>)
+- [RiskProject migration walkthrough](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.md>)
+- [Portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.md>)
+- [Parallel and chunked execution](<https://qu4nt.github.io/scikit-risk/dev/guides/parallel-execution.md>)
+- [Public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.md>)
+- [Report bundle and Quarto details](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.md>)
+- [Run manifest and replay details](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.md>)
+- [Investing for Retirement (textbook §16.6)](<https://qu4nt.github.io/scikit-risk/dev/guides/retirement-planning.md>)
+- [Risk metrics (details)](<https://qu4nt.github.io/scikit-risk/dev/guides/risk-metrics.md>)
+- [Row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.md>)
+- [Sampling and global Sobol (details)](<https://qu4nt.github.io/scikit-risk/dev/guides/sampling-and-global-sensitivity.md>)
+- [Scenarios and sweeps (details)](<https://qu4nt.github.io/scikit-risk/dev/guides/scenarios.md>)
+- [Selling Condos at Blackstone Development (textbook §16.9)](<https://qu4nt.github.io/scikit-risk/dev/guides/selling-condos.md>)
+- [Sensitivity analysis (details)](<https://qu4nt.github.io/scikit-risk/dev/guides/sensitivity-analysis.md>)
+- [Summary and convergence (details)](<https://qu4nt.github.io/scikit-risk/dev/guides/summary-statistics.md>)
+- [Visualization](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.md>)
+
+## Examples
+
+- [Gallery and downloads](<https://qu4nt.github.io/scikit-risk/dev/examples.md>)
+
+## API reference
+
+- [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.md>)
+
+## Contributing
+
+- [Contributing](<https://qu4nt.github.io/scikit-risk/dev/contributing.md>)
+
+## Home
+
+- [Home](<https://qu4nt.github.io/scikit-risk/dev/index.md>)

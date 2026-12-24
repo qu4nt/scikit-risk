@@ -1,0 +1,95 @@
+# Contributing to the documentation
+
+The documentation site is built with **Zensical** and published with GitHub Pages. Quarto is reserved for generated reports; the Zensical build never executes Quarto or simulation code.
+
+## Local workflow
+
+Install the locked docs dependency group and start a live preview from the repository root:
+
+```
+uv sync --locked --group docs
+uv run zensical serve
+```
+
+Zensical prints the local URL (normally `http://127.0.0.1:8000/`); the site is served with the configured `site_url` base path. Use `--open` to open the browser automatically, or bind another address with `--dev-addr`:
+
+```
+uv run zensical serve --open
+uv run zensical serve --dev-addr 127.0.0.1:8100
+```
+
+Run the same strict build used by CI before opening a pull request:
+
+```
+uv run zensical build --strict
+```
+
+`--strict` turns warnings into errors. The generated HTML is written to `site/` (configured by `site_dir` in `zensical.toml`) and is ignored by git.
+
+## Documentation organization (Diátaxis)
+
+| Section | Purpose | Location |
+| --- | --- | --- |
+| **Tutorials** | Guided lessons for new users: first model, distributions, correlations, sensitivity, scenarios and CLI. | `docs/tutorials/` |
+| **How-to guides** | Goal-oriented recipes: fitting, reports, reproducibility and RiskProject migration, plus detailed subsystem guides. | `docs/how-to/`, `docs/guides/` |
+| **Theory and methods** | Formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence. | `docs/theory/` |
+| **API Reference** | Source-docstring reference rendered with `mkdocstrings`. | `docs/api.md` |
+| **Examples** | Runnable reference models and a downloadable pre-rendered Quarto report. | `docs/examples.md` |
+| **Architecture** | ADRs and design decisions. | `docs/adr/` |
+| **Español** | Explicit Spanish navigation; English remains the primary documentation language. | `docs/es/` |
+
+Do not add automatic translation plugins or unsupported MkDocs plugins. Keep Markdown portable and add new pages to `nav` in `zensical.toml` explicitly.
+
+## Search, offline use and `llms.txt`
+
+`zensical.toml` enables:
+
+- **Site search** (`[project.plugins.search]`), including highlighted results;
+- **Offline search** (`[project.plugins.offline]`), so downloading/building the `site/` directory allows search to work from `file://` without a server. Instant navigation is disabled because browsers restrict `fetch` from local files; external online links and CDN math rendering still require network access;
+- **LLM-readable text** (`[project.plugins.llmstxt]`), producing `site/llms.txt` and `site/llms-full.txt` from the documented sections;
+- **MathJax / Arithmatex** for the LaTeX formulas on the theory pages, with a local loader at `docs/javascripts/mathjax.js`.
+
+The downloadable Miller report at `docs/assets/reports/miller-report.html` is a committed rendered artifact. If you refresh it, regenerate the report explicitly with `skrisk report` (Quarto must be installed) and copy the HTML; never invoke Quarto from `zensical build`.
+
+## Versioned deployment
+
+`.github/workflows/docs.yml` builds the site and deploys the generated artifact through the official GitHub Pages actions (`configure-pages`, `upload-pages-artifact`, `deploy-pages`). The workflow keeps a versioned store in the `docs-versions` branch using the Zensical-compatible `mike` fork:
+
+- pushes to `main` build version `dev` with the `latest` alias and update the root redirect;
+- release tags matching `v*` build a version directory (`vX.Y.Z` without the leading `v`) with the `stable` alias;
+- all versions, aliases, `versions.json` and the version selector menu are published as one Pages artifact, so the site stays on the repository's GitHub Actions Pages source.
+
+One-time repository setup for release deployments:
+
+1. Ensure **Settings → Pages → Build and deployment → Source** is **GitHub Actions**.
+2. Allow release tags to enter the protected `github-pages` environment: **Settings → Environments → github-pages → Deployment branches and tags → add tag rule `v*`** (or use the API):
+
+```
+gh api -X POST \
+  repos/qu4nt/scikit-risk/environments/github-pages/deployment-branch-policies \
+  -f name='v*' -f type=tag
+```
+
+1. Trigger the workflow from `main` or push a `v*` tag:
+
+```
+gh workflow run docs.yml --ref main
+gh run list --workflow=docs.yml
+```
+
+The version selector lists `latest`/`dev`, `stable` and released version directories. Pages are served under `/latest/` (main development), `/stable/` (release alias) and `/vX.Y.Z/`; the site root redirects to the configured default through `versions.json`. To reproduce a release build locally with the mike fork installed, set `MIKE_DOCS_VERSION`:
+
+```
+MIKE_DOCS_VERSION=dev uv run zensical build --strict
+```
+
+## Documentation checks in CI
+
+The `docs` job in `.github/workflows/ci.yml` runs:
+
+```
+uv sync --locked --group docs
+uv run zensical build --strict
+```
+
+The deployment workflow repeats the strict build before uploading `site/`. Broken internal links, invalid plugin configuration, missing nav files and warnings fail the build.

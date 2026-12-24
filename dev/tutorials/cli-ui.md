@@ -1,0 +1,100 @@
+# CLI and output
+
+scikit-risk provides a `skrisk` command-line interface with Rich tables and progress in a terminal and strict JSON output for scripts and CI. In this tutorial you will initialize a model, validate and run it, produce analytics, render a report and export a reproducibility package.
+
+## Install and inspect commands
+
+```
+uv add scikit-risk
+uv run skrisk --help
+uv run skrisk --version
+```
+
+The main commands are `init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
+
+## 1\. Create and validate a model
+
+```
+uv run skrisk init out/pricing/model.yaml --name pricing \
+  --title "Pricing model"
+uv run skrisk validate out/pricing/model.yaml
+```
+
+`validate` uses the same safe YAML loader and JSON Schema as `load_model` and reports issues with node names and schema paths.
+
+## 2\. Run with explicit output
+
+```
+uv run skrisk run examples/models/miller.yaml \
+  --output out/miller --seed 42 --nsim 2000
+```
+
+The run writes only inside the explicit output directory:
+
+| File | Contents |
+| --- | --- |
+| `manifest.json` | Versioned run manifest with model hash, environment, input hashes, sampling settings and result checksums. |
+| `results.json` | JSON-safe metadata, outputs and checksums. |
+| `summary.csv` | Summary statistics table. |
+| `samples.csv` | Per-observation samples for every result node. |
+
+Use `--chunk-size` for chunked evaluation, `--workers` for process parallelism on independent chunks, and `--json` for machine-readable metadata.
+
+## 3\. Run analytics and reports
+
+```
+uv run skrisk sensitivity examples/models/miller.yaml \
+  --method local --output out/sensitivity --seed 42 --nsim 2000
+
+uv run skrisk scenarios examples/models/miller.yaml \
+  --output out/scenarios --seed 42 --nsim 1000
+
+uv run skrisk report examples/models/miller.yaml \
+  --output out/report --format html --seed 42 --nsim 2000 \
+  --audience consulting
+
+uv run skrisk export examples/models/miller.yaml \
+  --output out/miller-reproducibility.zip --seed 42 --nsim 2000 \
+  --format html
+```
+
+Reports require the external Quarto CLI (and Typst for PDF); scikit-risk checks for missing tools and returns actionable errors instead of silently falling back. `--format all` renders HTML, PDF and DOCX from one staged project. See the [reporting how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>).
+
+## 4\. Verify reproducibility
+
+```
+uv run skrisk replay out/miller/manifest.json --strict-environment
+uv run skrisk replay out/miller/manifest.json --json
+```
+
+`replay` re-executes the recorded seed, simulation count, sampler and chunking settings, then compares model hash and per-node/result checksums. See the [reproducibility how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.html>).
+
+## 5\. Use the same workflows from Python
+
+The CLI delegates to `skrisk.services`, so scripts can call the same services without printing Rich output:
+
+```
+from skrisk.services import run_model_file, run_report, run_sensitivity_analysis
+
+run = run_model_file(
+    "examples/models/miller.yaml",
+    output_dir="out/miller",
+    seed=42,
+    nsim=2000,
+)
+print(run.manifest["result_checksum"])
+
+sensitivity = run_sensitivity_analysis(
+    "examples/models/miller.yaml",
+    output_node="profit",
+    seed=42,
+    nsim=2000,
+)
+print(sensitivity.table)
+```
+
+`skrisk` exits `0` on success, `1` on model/validation/run/I/O errors and `2` for command-line usage errors. With `--json`, errors are emitted as structured objects containing `status`, `error` and optional issue details.
+
+## Graphical/interactive output
+
+The current user interface is the CLI plus Python and notebook APIs. Rich tables and progress cover interactive terminal use, and the visualization API produces headless Matplotlib figures with explicit output paths; there is no separate web or desktop GUI in this release. See [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) and the full [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).

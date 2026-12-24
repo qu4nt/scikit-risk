@@ -1,0 +1,3349 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Monte Carlo probabilistic modeling and risk analysis in Python.">
+      
+      
+        <meta name="author" content="qu4nt">
+      
+      
+        <link rel="canonical" href="https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html">
+      
+      
+      
+        <link rel="describedby" href="../llms.txt">
+        
+          <link rel="alternate" type="text/markdown" href="./reproducibility.md">
+        
+      
+      
+        <link rel="prev" href="./reporting.html">
+      
+      
+        <link rel="next" href="./model-files.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Run manifest and replay details - scikit-risk</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+        <script src="https://unpkg.com/iframe-worker/shim" type="text/javascript"></script>
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="scikit-risk" class="md-header__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            scikit-risk
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Run manifest and replay details
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="scikit-risk" class="md-nav__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    scikit-risk
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../tutorials/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/first-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/cli-ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI and output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../how-to/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How-to guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/fitting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fit distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build reproducibility packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate from RiskProject
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RiskProject migration walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report bundle and Quarto details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="reproducibility.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#emitting-a-manifest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Emitting a manifest
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manifest-format-version-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Manifest format version 1
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Manifest format version 1">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-identity-and-schema-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model identity and schema version
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#result-checksums" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Result checksums
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paths-secrets-and-timestamps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Paths, secrets and timestamps
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#replay-and-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Replay and verification
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Replay and verification">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cli-replay" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CLI replay
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#environment-differences-and-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Environment differences and limits
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exporting-an-academic-reproducibility-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exporting an academic reproducibility package
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exporting an academic reproducibility package">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#package-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Package layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#replay-from-an-extracted-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Replay from an extracted package
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#safety-secrets-and-determinism" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Safety, secrets and determinism
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#academic-replication-package-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Academic replication package checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consulting-audit-trail-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Consulting audit trail checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./model-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./data-import-export.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data import and result export
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./correlated-inputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./sensitivity-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./sampling-and-global-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sampling and global Sobol (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./risk-metrics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Risk metrics (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./summary-statistics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Summary and convergence (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Calibration and backtesting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./rowwise-operations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./parallel-execution.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel and chunked execution
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./public-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Public API and versioning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../theory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Theory and methods
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Theory and methods
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/monte-carlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo simulation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/rng-streams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deterministic RNG streams
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/copulas-correlation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlations and copulas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/var-cvar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VaR and CVaR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/sobol.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Global Sobol sensitivity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/convergence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Convergence diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  References
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gallery and downloads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./retirement-planning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Investing for Retirement (textbook §16.6)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./selling-condos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Selling Condos at Blackstone Development (textbook §16.9)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./march-madness.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  March Madness (textbook §16.11)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../adr/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0001-core-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0001 Core architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0002-deterministic-rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0002 Deterministic RNG
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0003-model-format-and-expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0003 Model format and expressions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0004-api-and-deprecation-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0004 API and deprecation policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0005-docs-and-reporting-toolchain.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0005 Docs and reporting toolchain
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0006-development-tooling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../es/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Español
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Español
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../es/instalacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instalación
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../es/contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo contribuir
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../es/funcionamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo funciona
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../es/montecarlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/qu4nt/scikit-risk" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#emitting-a-manifest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Emitting a manifest
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manifest-format-version-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Manifest format version 1
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Manifest format version 1">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-identity-and-schema-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model identity and schema version
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#result-checksums" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Result checksums
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paths-secrets-and-timestamps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Paths, secrets and timestamps
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#replay-and-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Replay and verification
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Replay and verification">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cli-replay" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CLI replay
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#environment-differences-and-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Environment differences and limits
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exporting-an-academic-reproducibility-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exporting an academic reproducibility package
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exporting an academic reproducibility package">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#package-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Package layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#replay-from-an-extracted-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Replay from an extracted package
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#safety-secrets-and-determinism" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Safety, secrets and determinism
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#academic-replication-package-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Academic replication package checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consulting-audit-trail-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Consulting audit trail checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../index.html" class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../how-to/index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    How-to guides
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="run-manifests-and-deterministic-replay">Run manifests and deterministic replay<a class="headerlink" href="#run-manifests-and-deterministic-replay" title="Permanent link">&para;</a></h1>
+<p>Every scikit-risk simulation records <strong>provenance</strong> on its
+<code>SimulationResult</code> and can emit a versioned JSON <strong>run manifest</strong> alongside
+its outputs. The manifest captures what model, inputs, random stream settings,
+software environment and command produced a result, plus deterministic
+checksums for every node value. It is designed for academic replication
+packages, consulting audit trails and regression testing.</p>
+<h2 id="emitting-a-manifest">Emitting a manifest<a class="headerlink" href="#emitting-a-manifest" title="Permanent link">&para;</a></h2>
+<p>The CLI can run a model file and write the manifest plus result artifacts to
+an explicit output directory:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--output<span class="w"> </span>results/miller-run<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/miller-run/manifest.json<span class="w"> </span>--strict-environment
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span><span class="p">,</span> <span class="n">replay_manifest</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="s2">"examples/models/miller.yaml"</span><span class="p">)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">2_000</span><span class="p">,</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">chunk_size</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">workers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">manifest_path</span><span class="o">=</span><span class="s2">"results/miller-run.json"</span><span class="p">,</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="p">)</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># The same manifest is also available without writing a file:</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="n">manifest</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">run_manifest</span><span class="p">()</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nb">print</span><span class="p">(</span><span class="n">manifest</span><span class="p">[</span><span class="s2">"model_hash"</span><span class="p">])</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">manifest</span><span class="p">[</span><span class="s2">"result_checksum"</span><span class="p">])</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">provenance</span><span class="p">[</span><span class="s2">"environment"</span><span class="p">][</span><span class="s2">"packages"</span><span class="p">])</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="c1"># Explicit persistence/JSON helpers:</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="n">result</span><span class="o">.</span><span class="n">write_manifest</span><span class="p">(</span><span class="s2">"results/copy.json"</span><span class="p">)</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="n">json_text</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">manifest_json</span><span class="p">()</span>
+</code></pre></div>
+<p><code>Model.run(..., manifest_path=...)</code> writes the manifest after execution.
+<code>result.write_manifest(path)</code> creates parent directories and writes strict
+UTF-8 JSON (no <code>NaN</code>/<code>Infinity</code> tokens). Relative model paths are rebased
+relative to the manifest file directory when written with <code>write_manifest</code>.</p>
+<p><code>ScenarioComparison</code> and each <code>ScenarioRun</code> also expose manifests:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">comparison</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run_declared_scenarios</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">nsim</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">comparison</span><span class="o">.</span><span class="n">write_manifest</span><span class="p">(</span><span class="s2">"results/scenarios.json"</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">comparison</span><span class="o">.</span><span class="n">runs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">run</span><span class="o">.</span><span class="n">write_manifest</span><span class="p">(</span><span class="sa">f</span><span class="s2">"results/scenario-</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.json"</span><span class="p">)</span>
+</code></pre></div>
+<p>The comparison manifest contains the base model identity, weights and a
+complete run manifest for every scenario under <code>runs</code>; replay individual
+scenario entries with <code>replay_manifest(comparison_manifest["runs"][name])</code>
+or <code>model.replay(comparison_manifest["runs"][name])</code> (the recorded scenario
+overrides are applied automatically when replaying with the base model).</p>
+<h2 id="manifest-format-version-1">Manifest format version 1<a class="headerlink" href="#manifest-format-version-1" title="Permanent link">&para;</a></h2>
+<p>Manifests are JSON objects with <code>manifest_version: 1</code>. Each individual run
+has <code>kind: "skrisk.run-manifest"</code>; scenario comparison manifests use
+<code>kind: "skrisk.scenario-manifest"</code>. The format is intentionally explicit and
+contains both structured sections and the historical top-level keys used by
+earlier <code>result.run_manifest()</code> callers:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest_version</code></td>
+<td>Manifest schema version (<code>1</code>).</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>skrisk.run-manifest</code> or <code>skrisk.scenario-manifest</code>.</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>timestamps</code></td>
+<td>ISO-8601 UTC timestamps: <code>started_at</code>, <code>completed_at</code>, <code>duration_seconds</code>, <code>manifest_created_at</code>.</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td><code>hash</code>, <code>hash_algorithm</code> (<code>sha256</code>), <code>hash_kind</code> (<code>canonical</code> or <code>runtime</code>), <code>schema_version</code>/<code>format_version</code>, <code>portable</code>, and <code>path</code> (relative when practical).</td>
+</tr>
+<tr>
+<td><code>model_hash</code>, <code>model_format_version</code>, <code>schema_version</code></td>
+<td>Convenience mirrors of <code>model.hash</code> and the model format schema version (<code>model.schema_version</code>).</td>
+</tr>
+<tr>
+<td><code>seed</code>, <code>seed_encoding</code>, <code>seed_fingerprint</code></td>
+<td>Original seed (bytes encoded as hex, NumPy <code>SeedSequence</code> as an object), typed <code>seed_encoding</code> used to reconstruct bytes/<code>SeedSequence</code> seeds exactly on replay, and its stable RNG fingerprint.</td>
+</tr>
+<tr>
+<td><code>nsim</code>, <code>rng_scheme_version</code></td>
+<td>Simulation size and deterministic RNG stream scheme version.</td>
+</tr>
+<tr>
+<td><code>sampling_method</code>, <code>sampler</code>, <code>sampling</code></td>
+<td>Canonical sampling method and its JSON configuration (for example Sobol <code>scramble</code> or LHS stratification).</td>
+</tr>
+<tr>
+<td><code>chunking</code></td>
+<td><code>chunk_size</code>, <code>requested_chunk_size</code>, <code>chunk_count</code>, <code>memory_limit_bytes</code>, requested/effective <code>workers</code>, <code>parallel_execution</code>, <code>worker_start_method</code> and optional <code>parallel_fallback</code>.</td>
+</tr>
+<tr>
+<td><code>run_config</code></td>
+<td>Complete engine run configuration (kept for backwards compatibility).</td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>Exported environment snapshot: <code>format</code>, <code>python</code>, <code>platform</code>, <code>packages</code> (core dependency versions plus installed optional extras), <code>lockfile</code> (<code>uv.lock</code> path, algorithm, SHA-256 digest, <code>present</code>) and convenience mirrors <code>python_version</code>, <code>platform_string</code>, <code>uv_lock_hash</code>.</td>
+</tr>
+<tr>
+<td><code>uv_lock_hash</code></td>
+<td>Convenience mirror of <code>environment.lockfile.hash</code>.</td>
+</tr>
+<tr>
+<td><code>python_version</code>, <code>packages</code></td>
+<td>Convenience mirrors of <code>environment.python.version</code> and <code>environment.packages</code>.</td>
+</tr>
+<tr>
+<td><code>input_data</code></td>
+<td>Input-data provenance: <code>algorithm</code>, flat <code>hashes</code> map of input node values and distribution specifications to SHA-256 digests, <code>files</code> map of external data-file entries (path, format, <code>data_hash</code>/<code>hash</code>, <code>file_hash</code>, columns, column mapping, column hashes, missing-value summary, warnings) recorded from <code>skrisk.data.load_data</code> via <code>Model.run(input_data=...)</code>, and optional <code>explicit_samples</code> checksums/summaries.</td>
+</tr>
+<tr>
+<td><code>input_data_hashes</code>, <code>input_hashes</code></td>
+<td>Convenience mirrors of <code>input_data.hashes</code>.</td>
+</tr>
+<tr>
+<td><code>command</code></td>
+<td><code>name</code>, <code>arguments</code> and <code>argv</code> captured from process invocation with secrets redacted and paths made relative where practical.</td>
+</tr>
+<tr>
+<td><code>arguments</code></td>
+<td>Convenience mirror of <code>command.arguments</code>.</td>
+</tr>
+<tr>
+<td><code>result</code></td>
+<td><code>outputs</code>, <code>nodes</code>, sanitized <code>metadata</code> and <code>checksums</code> (<code>algorithm</code>, <code>format</code>, <code>overall</code>, per-node <code>nodes</code>, and output subset <code>outputs</code>).</td>
+</tr>
+<tr>
+<td><code>result_checksum</code>, <code>result_checksums</code></td>
+<td>Convenience mirrors of <code>result.checksums.overall</code> and <code>result.checksums</code>.</td>
+</tr>
+<tr>
+<td><code>outputs</code>, <code>metadata</code>, <code>correlation_diagnostics</code></td>
+<td>Result metadata and diagnostics compatible with earlier manifests.</td>
+</tr>
+<tr>
+<td><code>scenario</code></td>
+<td>Present for scenario runs; records the applied scenario specification.</td>
+</tr>
+<tr>
+<td>Comparison fields</td>
+<td>Scenario manifests add <code>model</code>/<code>model_hash</code>, <code>environment</code>, aggregate <code>timestamps</code>, <code>scenario_names</code>, <code>scenarios</code>, <code>weights</code>, <code>normalized_weights</code>, <code>config</code>, <code>warnings</code>, <code>runs</code> and an aggregate checksum under <code>result.checksums</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="model-identity-and-schema-version">Model identity and schema version<a class="headerlink" href="#model-identity-and-schema-version" title="Permanent link">&para;</a></h3>
+<p>For portable models (Python-defined models using registered operations and
+distributions, or YAML-loaded models), <code>model.hash</code> is exactly
+<code>model.model_hash</code> / <code>model_hash(model)</code>: SHA-256 over compact key-sorted
+canonical JSON of the complete versioned portable model, including
+<code>format_version</code>, metadata, settings, inputs, distributions, formulas,
+operations, outputs, correlations, scenarios and report settings.
+<code>model.schema_version</code> records the model format version (currently <code>1</code>).</p>
+<p>Models containing unregistered Python callables cannot be represented in the
+portable YAML schema. They still receive a deterministic <strong>runtime
+fingerprint</strong> over node types, parameters, metadata and callable code objects,
+marked with <code>hash_kind: "runtime"</code> and <code>portable: false</code>. Such models can be
+replayed in Python by passing the same model object; portable models can be
+replayed from a model file or manifest alone.</p>
+<h3 id="result-checksums">Result checksums<a class="headerlink" href="#result-checksums" title="Permanent link">&para;</a></h3>
+<p>Result checksums use format <code>skrisk-result-v1</code> and SHA-256. Each node gets a
+deterministic digest over its value representation: arrays include dtype kind
+and item size, shape, and contiguous little-endian bytes for numeric/boolean
+data (object arrays are encoded recursively element by element); scalars are
+type-tagged (for example distinguishing booleans, integers, float bit patterns
+and strings). The overall checksum hashes every sorted node name together with
+its digest, so reordering result mapping keys, changing chunk size or changing
+worker count does not change checksums.</p>
+<p>Because chunks are evaluated independently from absolute observation indices,
+results and checksums are identical for sequential, chunked and parallel runs
+with the same model, seed, sampling method and <code>nsim</code>. <code>chunk_size</code> and worker
+settings are still recorded so an audit can see exactly how a run was
+executed, and replay uses the recorded chunking/worker configuration.</p>
+<h3 id="paths-secrets-and-timestamps">Paths, secrets and timestamps<a class="headerlink" href="#paths-secrets-and-timestamps" title="Permanent link">&para;</a></h3>
+<p>Manifests are safe to include in shared replication packages:</p>
+<ul>
+<li>Environment variables are <strong>never</strong> exported. The environment snapshot
+  records only Python/platform details, package versions and the lockfile
+  digest.</li>
+<li>Command arguments for secret-bearing flags such as <code>--token</code>,
+  <code>--password</code>, <code>--api-key</code> and <code>--authorization</code> are replaced with
+  <code>[REDACTED]</code>; inline credentials in URLs and key/value strings are also
+  redacted.</li>
+<li>Freeform model metadata and scenario data are sanitized for secret-looking
+  keys (<code>password</code>, <code>secret</code>, <code>token</code>, <code>api_key</code>, <code>access_key</code>,
+  <code>private_key</code>, <code>credential</code>, <code>authorization</code>, and similar variants).</li>
+<li>Paths under the working directory (or within two parent hops when rebasing
+  to a manifest directory) are recorded as relative paths; paths elsewhere are
+  reduced to their file name. The model file itself is never embedded in the
+  manifest, and no result observations are included—only digests and shapes.</li>
+<li>The manifest records no secrets by construction, but do not use a secret
+  string as the model seed or metadata: the seed is part of the reproducibility
+  contract.</li>
+</ul>
+<h2 id="replay-and-verification">Replay and verification<a class="headerlink" href="#replay-and-verification" title="Permanent link">&para;</a></h2>
+<p>Replaying a manifest re-executes the recorded run settings and checks:</p>
+<ol>
+<li>the current model hash equals <code>manifest.model.hash</code> (unless verification is
+   disabled);</li>
+<li>every node exists with the same value checksum, including outputs;</li>
+<li>the overall <code>result_checksum</code> matches;</li>
+<li>the current environment matches the recorded snapshot (reported as
+   warnings by default, or as failures with strict verification).</li>
+</ol>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReplayMismatchError</span><span class="p">,</span> <span class="n">replay_manifest</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># Resolve the model path recorded in the manifest (relative to manifest dir,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># then the current working directory), or pass model=/model_path= explicitly.</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">replayed</span> <span class="o">=</span> <span class="n">replay_manifest</span><span class="p">(</span><span class="s2">"results/miller-run.json"</span><span class="p">)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">assert</span> <span class="n">replayed</span><span class="o">.</span><span class="n">replay_verification</span><span class="o">.</span><span class="n">verified</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c1"># Using an already loaded model:</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="s2">"examples/models/miller.yaml"</span><span class="p">)</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">replayed</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">replay</span><span class="p">(</span><span class="s2">"results/miller-run.json"</span><span class="p">)</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="k">assert</span> <span class="n">replayed</span><span class="o">.</span><span class="n">replay_verification</span><span class="o">.</span><span class="n">verified</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="c1"># Strict environment verification fails on package/Python/platform/lockfile</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="c1"># differences instead of warning.</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="n">replayed</span> <span class="o">=</span> <span class="n">replay_manifest</span><span class="p">(</span><span class="s2">"results/miller-run.json"</span><span class="p">,</span> <span class="n">strict_environment</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="c1"># Compare an existing result without running again:</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">verify_result_against_manifest</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="n">verification</span> <span class="o">=</span> <span class="n">verify_result_against_manifest</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="k">assert</span> <span class="n">verification</span><span class="o">.</span><span class="n">verified</span>
+</code></pre></div>
+<p><code>replay_manifest(..., verify=False)</code> or <code>model.replay(..., verify=False)</code>
+re-executes without checksum enforcement and leaves <code>replay_verification</code> as
+<code>None</code>. Verified results expose the structured <code>ReplayVerification</code> on
+<code>result.replay_verification</code> (and return it from direct verification calls).
+Its JSON-friendly report includes:</p>
+<ul>
+<li><code>verified</code>, <code>model_hash_matches</code>, <code>result_checksum_matches</code>,
+  <code>environment_matches</code> and <code>strict_environment</code>;</li>
+<li>expected/actual model hashes and overall checksums;</li>
+<li>expected/actual node lists, <code>missing_nodes</code>, <code>unexpected_nodes</code>,
+  <code>mismatched_nodes</code>, and per-node expected/actual checksums;</li>
+<li>structured <code>mismatches</code> (for example <code>model_hash</code>, <code>result_checksum</code>,
+  <code>node_checksum</code>, <code>manifest_checksum_conflict</code>, <code>missing_model_hash</code>,
+  <code>missing_result_checksums</code>, <code>environment</code>) and <code>warnings</code>;</li>
+<li><code>replayed_at</code> and <code>replay_duration_seconds</code>.</li>
+</ul>
+<p>When replay fails, <code>ReplayMismatchError</code> is raised with a readable message, the
+full <code>verification</code> object and <code>diagnostics</code> (<code>verification.to_dict()</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">replay_manifest</span><span class="p">(</span><span class="s2">"results/miller-run.json"</span><span class="p">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">except</span> <span class="n">ReplayMismatchError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="k">for</span> <span class="n">mismatch</span> <span class="ow">in</span> <span class="n">exc</span><span class="o">.</span><span class="n">verification</span><span class="o">.</span><span class="n">mismatches</span><span class="p">:</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">mismatch</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">mismatch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"node"</span><span class="p">),</span> <span class="n">mismatch</span><span class="p">[</span><span class="s2">"message"</span><span class="p">])</span>
+</code></pre></div>
+<h3 id="cli-replay">CLI replay<a class="headerlink" href="#cli-replay" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/miller-run.json
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/miller-run.json<span class="w"> </span>--model<span class="w"> </span>examples/models/miller.yaml
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/miller-run.json<span class="w"> </span>--strict-environment
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/miller-run.json<span class="w"> </span>--json
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/miller-run.json<span class="w"> </span>--no-verify
+</code></pre></div>
+<p>The command exits <code>0</code> when verification succeeds (or verification is disabled)
+and <code>1</code> on mismatch or invalid manifest/model, printing diagnostics to stderr
+or a structured verification report to stdout with <code>--json</code>.</p>
+<h3 id="environment-differences-and-limits">Environment differences and limits<a class="headerlink" href="#environment-differences-and-limits" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Environment differences are <strong>warnings</strong> by default because bit-identical
+  results can be reproduced across some package/platform changes. Use
+  <code>--strict-environment</code> or <code>strict_environment=True</code> for a strict audit gate.</li>
+<li><code>uv.lock</code> digests are recorded when a nearby lockfile is found; the exported
+  environment snapshot (Python, platform, package versions and lockfile digest)
+  is always present, as required for academic packages and consulting audits.</li>
+<li>Runs using explicit <code>distribution_samples</code> record sample checksums and
+  result checksums, but cannot be replayed by random sampling; replay raises
+  <code>InvalidParameterError</code> with a clear message.</li>
+<li>Runtime-fingerprint models (unregistered Python callables) require the same
+  Python model object or registered callables to replay.</li>
+<li>Cross-platform or accelerated-BLAS bitwise differences may surface as node
+  checksum mismatches; this is intentional verification behavior. Pin the
+  environment with <code>uv.lock</code>, Python version and package versions, or use the
+  environment snapshot to reproduce the original platform.</li>
+<li>Scenario comparison manifests contain per-scenario run manifests. Replay
+  each entry under <code>runs</code> (the CLI explains this if given the aggregate file
+  directly).</li>
+</ul>
+<h2 id="exporting-an-academic-reproducibility-package">Exporting an academic reproducibility package<a class="headerlink" href="#exporting-an-academic-reproducibility-package" title="Permanent link">&para;</a></h2>
+<p>The <code>skrisk export</code> command and <code>export_reproducibility_package</code> API produce a
+self-contained, path-safe <code>.zip</code>, <code>.tar</code> or <code>.tar.gz</code> archive in one step. The
+command simulates the model once, renders the report and packages the model,
+manifest, environment, data, results, report source and citation metadata:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>--output<span class="w"> </span>dist/miller-reproducibility.zip<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span>--format<span class="w"> </span>html,pdf
+</code></pre></div>
+<p>Existing archives are protected by default; pass <code>--overwrite</code> explicitly to
+replace one. <code>--no-report</code> skips Quarto rendering, <code>--no-samples</code> excludes
+<code>results/samples.csv</code> for large runs, <code>--no-input-files</code> or
+<code>--max-input-file-bytes</code> control external input copies, and
+<code>--archive-format zip|tar|tar.gz</code> (or a <code>--format</code> token) selects the archive
+container.</p>
+<p>The programmatic API takes an already computed result and never runs a
+simulation implicitly:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">export_reproducibility_package</span><span class="p">,</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">extract_reproducibility_package</span><span class="p">,</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">verify_reproducibility_package</span><span class="p">,</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">)</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">export_reproducibility_package</span><span class="p">(</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="n">model</span><span class="p">,</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="s2">"dist/miller-reproducibility.zip"</span><span class="p">,</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="n">report_formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"html"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">),</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>    <span class="n">include_samples</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>    <span class="n">max_input_file_bytes</span><span class="o">=</span><span class="mi">50</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="p">)</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">artifacts</span><span class="o">.</span><span class="n">archive_path</span><span class="p">,</span> <span class="n">artifacts</span><span class="o">.</span><span class="n">checksums</span><span class="p">[</span><span class="s2">"package-manifest.json"</span><span class="p">])</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="n">verification</span> <span class="o">=</span> <span class="n">verify_reproducibility_package</span><span class="p">(</span><span class="n">artifacts</span><span class="o">.</span><span class="n">archive_path</span><span class="p">)</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="k">assert</span> <span class="n">verification</span><span class="p">[</span><span class="s2">"valid"</span><span class="p">]</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="n">extract_reproducibility_package</span><span class="p">(</span><span class="n">artifacts</span><span class="o">.</span><span class="n">archive_path</span><span class="p">,</span> <span class="s2">"dist/extracted"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="package-layout">Package layout<a class="headerlink" href="#package-layout" title="Permanent link">&para;</a></h3>
+<p>All archive paths are relative POSIX paths with no absolute paths, <code>..</code>
+traversal, backslashes, symlinks or duplicate members. Extraction validates
+every member and its checksums before writing; unsafe or corrupt archives are
+rejected.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>README.md</code></td>
+<td>Package identity, layout, exact <code>uv</code>/<code>skrisk</code> reproduction commands, expected outputs, environment/input/citation summaries and handover notes.</td>
+</tr>
+<tr>
+<td><code>package-manifest.json</code></td>
+<td>Versioned package metadata (<code>kind: skrisk.reproducibility-package</code>, <code>format_version: 1</code>), model/result provenance, archive format/source epoch, warnings and SHA-256 checksums/sizes for every content file.</td>
+</tr>
+<tr>
+<td><code>checksums.sha256</code></td>
+<td>Standard SHA-256 checksum file covering every member except itself (including <code>package-manifest.json</code>), compatible with <code>sha256sum -c</code>.</td>
+</tr>
+<tr>
+<td><code>model/model.yaml</code></td>
+<td>Canonical portable model YAML used for replay.</td>
+</tr>
+<tr>
+<td><code>manifest/run-manifest.json</code></td>
+<td>Run manifest with model path <code>../model/model.yaml</code>, seed/sampling, environment, input hashes and result checksums.</td>
+</tr>
+<tr>
+<td><code>environment/environment.json</code></td>
+<td>Run environment snapshot (Python, platform, packages, lockfile hash) plus <code>uv export --frozen</code> metadata and copy status.</td>
+</tr>
+<tr>
+<td><code>environment/requirements.txt</code></td>
+<td>Pinned clean-environment requirements derived from the frozen lock export (or a deterministic manifest-package fallback) with the scikit-risk version pinned.</td>
+</tr>
+<tr>
+<td><code>environment/uv-export.txt</code></td>
+<td>Raw <code>uv export --frozen --no-hashes --no-emit-project</code> output when available.</td>
+</tr>
+<tr>
+<td><code>uv.lock</code>, <code>environment/uv.lock</code></td>
+<td>Matching lockfile copy at the package root and under <code>environment/</code> so strict replay discovers the recorded lock hash.</td>
+</tr>
+<tr>
+<td><code>data/input-data.json</code></td>
+<td>Manifest input-data hashes plus per-file copy decisions (included, missing, unsafe path, secret-looking, oversized, hash-mismatched or copy-disabled).</td>
+</tr>
+<tr>
+<td><code>data/files/...</code></td>
+<td>Copies of permitted external input data files whose raw SHA-256 matches the manifest <code>file_hash</code>.</td>
+</tr>
+<tr>
+<td><code>results/summary.csv</code>, <code>results/risk_metrics.csv</code>, <code>results/samples.csv</code></td>
+<td>Tidy result tables; samples are optional and can be omitted.</td>
+</tr>
+<tr>
+<td><code>results/metadata.json</code>, <code>results/results.json</code></td>
+<td>Deterministic result metadata, checksums and JSON summary/risk records.</td>
+</tr>
+<tr>
+<td><code>results</code> / <code>report/report.html</code>, <code>report/report.pdf</code>, <code>report/report.docx</code></td>
+<td>Rendered report files for each selected format.</td>
+</tr>
+<tr>
+<td><code>report/report.json</code>, <code>report/manifest.json</code>, <code>report/references.bib</code>, <code>report/figures/</code></td>
+<td>Versioned report contract, matching manifest copy, bibliography and materialized figures.</td>
+</tr>
+<tr>
+<td><code>report/quarto-source/</code></td>
+<td>Complete Quarto source project (branding, sections, bibliography, scripts/styles, figures and rendered source).</td>
+</tr>
+<tr>
+<td><code>CITATION.cff</code>, <code>CITATION.bib</code>, <code>citations.json</code></td>
+<td>Citation File Format metadata, BibTeX model/software citations and structured citation metadata with recommended citation and model/result hashes.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="replay-from-an-extracted-package">Replay from an extracted package<a class="headerlink" href="#replay-from-an-extracted-package" title="Permanent link">&para;</a></h3>
+<p>Extract the archive and follow <code>README.md</code>; the generated commands are
+intentionally exact and include expected outputs:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>unzip<span class="w"> </span>miller-reproducibility.zip<span class="w"> </span>-d<span class="w"> </span>miller-reproducibility
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nb">cd</span><span class="w"> </span>miller-reproducibility
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>uv<span class="w"> </span>venv<span class="w"> </span>.venv-repro
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span>.venv-repro/bin/python<span class="w"> </span>-r<span class="w"> </span>environment/requirements.txt
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># Strict deterministic replay (model path resolves from the manifest)</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>.venv-repro/bin/skrisk<span class="w"> </span>replay<span class="w"> </span>manifest/run-manifest.json<span class="w"> </span>--strict-environment
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="c1"># Expected: Replay verified: result checksum matches &lt;result_checksum&gt;.</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1"># Exact simulation reproducer</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>model/model.yaml<span class="w"> </span>--output<span class="w"> </span>reproduced/run<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span>--sampler<span class="w"> </span>monte_carlo
+</code></pre></div>
+<p>The package's <code>manifest/run-manifest.json</code> records
+<code>"model": {"path": "../model/model.yaml"}</code>, so replay resolves the included
+model; <code>--model model/model.yaml</code> is also documented as an explicit
+alternative. <code>skrisk replay ... --json</code> reports <code>"verified": true</code> with
+<code>result_checksum_actual</code> and <code>model_hash_matches</code>. The package root includes
+the lockfile matching the recorded hash so strict environment verification
+can succeed in the recreated environment.</p>
+<h3 id="safety-secrets-and-determinism">Safety, secrets and determinism<a class="headerlink" href="#safety-secrets-and-determinism" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Path safety:</strong> input file names are sanitized to safe archive members;
+  manifest paths outside relative roots are skipped; archive verification and
+  extraction reject traversal (<code>..</code>), absolute paths, backslashes, duplicate
+  names, symlinks and link entries (ZIP-slip guard).</li>
+<li><strong>Secrets:</strong> environment variables are never included. Secret-looking file
+  names (<code>.env</code>, <code>.pem</code>, <code>.key</code>, <code>credentials</code>, tokens/passwords/secrets, etc.)
+  are not copied and are listed with <code>reason: potential_secret</code>; derived
+  metadata/citations are sanitized. Model YAML is packaged verbatim because it
+  is the replay artifact—never place secrets in model metadata, seeds or file
+  names.</li>
+<li><strong>Large files:</strong> input copies larger than <code>max_input_file_bytes</code> (default
+  50 MiB) are skipped with a warning while hashes remain recorded; use
+  <code>include_samples=False</code> / <code>--no-samples</code> for very large result sets.</li>
+<li><strong>Overwrites:</strong> archive paths are written atomically and existing packages
+  raise <code>FileExistsError</code> unless <code>overwrite=True</code>/<code>--overwrite</code> is explicit.</li>
+<li><strong>Deterministic metadata:</strong> JSON keys, file order, README/citations and
+  ZIP/TAR/gzip timestamps use the manifest timestamp (fixed epoch); exporting
+  the same precomputed result twice produces identical archive bytes for fixed
+  report artifacts. <code>package-manifest.json</code> and <code>checksums.sha256</code> cross-check
+  every contained file.</li>
+</ul>
+<h2 id="academic-replication-package-checklist">Academic replication package checklist<a class="headerlink" href="#academic-replication-package-checklist" title="Permanent link">&para;</a></h2>
+<p>A minimal reproducible package can be archived with:</p>
+<ol>
+<li>the portable model YAML file (<code>dump_model</code> / <code>load_model</code>);</li>
+<li>the run manifest JSON (<code>result.write_manifest</code>) and, for studies, the
+   scenario comparison manifest;</li>
+<li>input data files whose hashes match <code>input_data.hashes</code> (or
+   <code>input_data.files</code> hashes when data loaders record file-level hashes);</li>
+<li>the environment snapshot from the manifest plus the pinned <code>uv.lock</code> and
+   Python version;</li>
+<li>exact commands/arguments and the verification command
+   (<code>skrisk replay ... --strict-environment</code>);</li>
+<li>result tables/figures regenerated from the verified replay, with the
+   <code>result_checksum</code> cited in the manuscript or audit memo.</li>
+</ol>
+<p>For a one-command archive of all of the above with checksums, citations,
+Quarto source and rendered reports, use <code>skrisk export</code> / <code>export_reproducibility_package</code>
+and retain the resulting archive plus its <code>package-manifest.json</code> and
+<code>checksums.sha256</code> in the journal supplement or engagement archive.</p>
+<h2 id="consulting-audit-trail-checklist">Consulting audit trail checklist<a class="headerlink" href="#consulting-audit-trail-checklist" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Store the manifest next to every deliverable/result set; retain the base
+  model YAML and any scenario manifest.</li>
+<li>Record the model <code>model_hash</code>, <code>model_format_version</code>, <code>result_checksum</code>,
+  <code>rng_scheme_version</code>, seed, sampling strategy, <code>nsim</code>, package versions and
+  <code>uv.lock</code> digest in the engagement file.</li>
+<li>Verify archived manifests before reusing results; mismatches identify the
+  exact model or node that changed.</li>
+<li>Keep manifests free of secrets: review model metadata and scenario inputs
+  before accepting them into an audit package; use <code>--model</code>/<code>--strict-environment</code>
+  on replay in a pinned environment.</li>
+<li>Treat manifest format versions as a public compatibility contract; future
+  changes increment <code>manifest_version</code> and provide migration guidance.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./reporting.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Report bundle and Quarto details">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Report bundle and Quarto details
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="./model-files.html" class="md-footer__link md-footer__link--next" aria-label="Next: Portable model files and JSON Schema">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Portable model files and JSON Schema
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2026 qu4nt
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

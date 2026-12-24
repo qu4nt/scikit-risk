@@ -111,12 +111,13 @@ jobs:
           typst --version
 
       - name: Install locked dependencies
-        run: uv sync --locked
+        run: uv sync --locked --extra execute
 
       - name: Run Quarto report smoke tests
         env:
           SKRISK_REQUIRE_QUARTO: "1"
           SKRISK_REQUIRE_TYPST: "1"
+          SKRISK_REQUIRE_EXECUTE: "1"
         run: uv run pytest tests/integration/test_quarto_report.py -q
 
       - name: Check reference report artifacts

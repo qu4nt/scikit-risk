@@ -1,0 +1,18 @@
+# Sensitivity and tornado
+
+## Sensitivity measures
+
+| Factor | Output | Role | Spearman | Pearson | SRC | Variance contribution | Conditional swing | R² |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| historical_years | final_cash_today | input | -0.050439425 | 0.020068128 | 0.012494931 | 0.00025074987 | 89610.291 | 0.12845954 |
+| historical_t_bills | final_cash_today | input | -0.15253277 | -0.11178146 | -0.014276659 | 0.0015958658 | -30817.411 | 0.12845954 |
+| historical_t_bonds | final_cash_today | input | 0.014832162 | -0.03186398 | -0.04873307 | 0.0015528296 | -58844.07 | 0.12845954 |
+| historical_stocks | final_cash_today | input | -0.1890204 | -0.23621168 | -0.30622914 | 0.072334901 | -95108.479 | 0.12845954 |
+| historical_inflation | final_cash_today | input | -0.17771342 | -0.19062329 | -0.27659365 | 0.052725191 | 11808.709 | 0.12845954 |
+
+: Local sensitivity measures for model factors. Source: SensitivityResult derived from SimulationResult samples. {#tbl-sensitivity}
+
+
+## Tornado charts
+
+![Sensitivity tornado chart for 'final_cash_today'. Source: SensitivityResult from SimulationResult values.](figures/final_cash_today_tornado.png){#fig-final_cash_today_tornado fig-alt="Sensitivity tornado chart for 'final_cash_today'." width=90%}

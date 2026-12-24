@@ -1,0 +1,263 @@
+{
+  "arguments": [],
+  "chunking": {
+    "chunk_count": 1,
+    "chunk_size": 5000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "command": {
+    "arguments": [],
+    "argv": [
+      "generate_reference_reports.py"
+    ],
+    "name": "generate_reference_reports.py"
+  },
+  "created_at": "2026-12-23T00:00:00.000000Z",
+  "environment": {
+    "format": "skrisk-environment-v1",
+    "lockfile": {
+      "algorithm": "sha256",
+      "hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2",
+      "path": "uv.lock",
+      "present": true
+    },
+    "packages": {
+      "PyYAML": "6.0.5",
+      "jsonschema": "4.26.0",
+      "matplotlib": "3.11.2",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-risk": "0.1.0",
+      "scipy": "1.18.1"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "platform": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+      "release": "7.3.8-1-cachyos",
+      "system": "Linux",
+      "version": "#1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 16:10:49 +0000"
+    },
+    "platform_string": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+    "python": {
+      "executable_name": "python",
+      "full_version": "3.15.3",
+      "implementation": "CPython",
+      "version": "3.15.3",
+      "version_info": [
+        3,
+        15,
+        3
+      ]
+    },
+    "python_version": "3.15.3",
+    "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+  },
+  "input_data": {
+    "algorithm": "sha256",
+    "files": {},
+    "hashes": {
+      "spread_sd": "f1e42019aecc858ffbcca7fddec511b761b474916fde37b1a6ff321a9b459330",
+      "team_count": "a68b412c4282555f15546cf6e1fc42893b7e07f271557ceb021821098dd66c1b",
+      "team_names": "fcbe7997a1fdea50d9d8bf951c73428a8dc7a832c639d56f41055f0817c80a3d",
+      "team_ratings": "a1894a742aa7c1ba781140e5b69ca86e6eae659ff50b8c85e30a33318b1990bb"
+    }
+  },
+  "input_data_hashes": {
+    "spread_sd": "f1e42019aecc858ffbcca7fddec511b761b474916fde37b1a6ff321a9b459330",
+    "team_count": "a68b412c4282555f15546cf6e1fc42893b7e07f271557ceb021821098dd66c1b",
+    "team_names": "fcbe7997a1fdea50d9d8bf951c73428a8dc7a832c639d56f41055f0817c80a3d",
+    "team_ratings": "a1894a742aa7c1ba781140e5b69ca86e6eae659ff50b8c85e30a33318b1990bb"
+  },
+  "input_hashes": {
+    "spread_sd": "f1e42019aecc858ffbcca7fddec511b761b474916fde37b1a6ff321a9b459330",
+    "team_count": "a68b412c4282555f15546cf6e1fc42893b7e07f271557ceb021821098dd66c1b",
+    "team_names": "fcbe7997a1fdea50d9d8bf951c73428a8dc7a832c639d56f41055f0817c80a3d",
+    "team_ratings": "a1894a742aa7c1ba781140e5b69ca86e6eae659ff50b8c85e30a33318b1990bb"
+  },
+  "kind": "skrisk.run-manifest",
+  "manifest_version": 1,
+  "metadata": {
+    "description": "March Madness (Albright, Winston & Zappe, 4th ed., Example 16.11): 64-team NCAA tournament simulation with Normal point spreads and champion/finalist/semifinalist tallies",
+    "name": "march-madness-2009"
+  },
+  "model": {
+    "format_version": 1,
+    "hash": "77cf206abaa90d9d90e2b95ad9a8c58522cc37324dec1f353572435a0b3e4584",
+    "hash_algorithm": "sha256",
+    "hash_kind": "runtime",
+    "path": "examples/march_madness.py",
+    "portable": false,
+    "schema_version": 1
+  },
+  "model_format_version": 1,
+  "model_hash": "77cf206abaa90d9d90e2b95ad9a8c58522cc37324dec1f353572435a0b3e4584",
+  "nsim": 5000,
+  "outputs": [
+    "champion_index",
+    "finalist_1_index",
+    "finalist_2_index",
+    "semifinalist_1_index",
+    "semifinalist_2_index",
+    "semifinalist_3_index",
+    "semifinalist_4_index",
+    "champion_rating_advantage"
+  ],
+  "packages": {
+    "PyYAML": "6.0.5",
+    "jsonschema": "4.26.0",
+    "matplotlib": "3.11.2",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-risk": "0.1.0",
+    "scipy": "1.18.1"
+  },
+  "python_version": "3.15.3",
+  "result": {
+    "checksums": {
+      "algorithm": "sha256",
+      "format": "skrisk-result-v1",
+      "nodes": {
+        "champion_index": "54291a7aa108361607ea9f6ae1ac52251914ea7f576cabe0fa86dabba0788a3a",
+        "champion_rating": "77f2d1849aa2d3d0bc6e2bc3d0de4b1857d6e7effa66aba79464739ffe1ad832",
+        "champion_rating_advantage": "18793104a96007c5739fc1fd02643b694658473b313123e8034e332a23e6310e",
+        "field_average_rating": "0433635db766690ca26b07305966e661541563489edc73cc2a7036b8db21af6e",
+        "finalist_1_index": "4b7f3ec2538ff941e3347e364c18d191d97e73523a32ce270e68060da2b3edf1",
+        "finalist_2_index": "8c5cc7b72d4ebc9d0eb799be79f0175e1374536834bc37e04f8221f9cb584100",
+        "semifinalist_1_index": "28cf45c5c664ca48f1277ec352e1da83f6689f3c84d12259e57259239b1f3e14",
+        "semifinalist_2_index": "3ef7a44f49cf44182b0e2ff148509bb62c9fce67b82c260c33dd913d524b806a",
+        "semifinalist_3_index": "d06c540d515a57f85327444357506296bf964f3cf7721d0263378f1f3c064459",
+        "semifinalist_4_index": "30e59176bebc121e5b364bcf95faaf19a6613fb99a406d0715108f185cdf0d65",
+        "spread_sd": "7d94fb26395ae3b109e6c2c5b91e03cb1c476138c0e2d84152bf769c981842ab",
+        "team_count": "0a8c173a4450e265a2492d7d3143120ca4033aa32c934fbd892517573d58cd6a",
+        "team_names": "d52925e92c50ab279cde7ba32d895e2cdba8b822bb37ae8ab9a6720c8eaeae9f",
+        "team_ratings": "6cc4281f7818c60971d45e41b47c3001698e210f58a36e96c39c28bb7203c8cc",
+        "tournament_games": "f081b37b4d43aa60c6c585832b9e3e21b8cbecda1ce04f62150177176c08b587",
+        "tournament_path": "add72545ec38b583283dd4c0811e6ebe4eb6e2a708462438ee2e2a0fb7120462",
+        "uniform_champion_probability": "794aeb361f9d1f00aede32b1235e97754367759439773e9b79ba64810f0d78e5"
+      },
+      "outputs": {
+        "champion_index": "54291a7aa108361607ea9f6ae1ac52251914ea7f576cabe0fa86dabba0788a3a",
+        "champion_rating_advantage": "18793104a96007c5739fc1fd02643b694658473b313123e8034e332a23e6310e",
+        "finalist_1_index": "4b7f3ec2538ff941e3347e364c18d191d97e73523a32ce270e68060da2b3edf1",
+        "finalist_2_index": "8c5cc7b72d4ebc9d0eb799be79f0175e1374536834bc37e04f8221f9cb584100",
+        "semifinalist_1_index": "28cf45c5c664ca48f1277ec352e1da83f6689f3c84d12259e57259239b1f3e14",
+        "semifinalist_2_index": "3ef7a44f49cf44182b0e2ff148509bb62c9fce67b82c260c33dd913d524b806a",
+        "semifinalist_3_index": "d06c540d515a57f85327444357506296bf964f3cf7721d0263378f1f3c064459",
+        "semifinalist_4_index": "30e59176bebc121e5b364bcf95faaf19a6613fb99a406d0715108f185cdf0d65"
+      },
+      "overall": "b2b9a8687c2a3a401f55b5b0a5f04c2b2ddee87eca594017ced5d130a27b45ed"
+    },
+    "metadata": {
+      "description": "March Madness (Albright, Winston & Zappe, 4th ed., Example 16.11): 64-team NCAA tournament simulation with Normal point spreads and champion/finalist/semifinalist tallies",
+      "name": "march-madness-2009"
+    },
+    "nodes": [
+      "team_names",
+      "team_ratings",
+      "team_count",
+      "spread_sd",
+      "tournament_games",
+      "uniform_champion_probability",
+      "field_average_rating",
+      "tournament_path",
+      "champion_index",
+      "finalist_1_index",
+      "finalist_2_index",
+      "semifinalist_1_index",
+      "semifinalist_2_index",
+      "semifinalist_3_index",
+      "semifinalist_4_index",
+      "champion_rating",
+      "champion_rating_advantage"
+    ],
+    "outputs": [
+      "champion_index",
+      "finalist_1_index",
+      "finalist_2_index",
+      "semifinalist_1_index",
+      "semifinalist_2_index",
+      "semifinalist_3_index",
+      "semifinalist_4_index",
+      "champion_rating_advantage"
+    ]
+  },
+  "result_checksum": "b2b9a8687c2a3a401f55b5b0a5f04c2b2ddee87eca594017ced5d130a27b45ed",
+  "result_checksums": {
+    "algorithm": "sha256",
+    "format": "skrisk-result-v1",
+    "nodes": {
+      "champion_index": "54291a7aa108361607ea9f6ae1ac52251914ea7f576cabe0fa86dabba0788a3a",
+      "champion_rating": "77f2d1849aa2d3d0bc6e2bc3d0de4b1857d6e7effa66aba79464739ffe1ad832",
+      "champion_rating_advantage": "18793104a96007c5739fc1fd02643b694658473b313123e8034e332a23e6310e",
+      "field_average_rating": "0433635db766690ca26b07305966e661541563489edc73cc2a7036b8db21af6e",
+      "finalist_1_index": "4b7f3ec2538ff941e3347e364c18d191d97e73523a32ce270e68060da2b3edf1",
+      "finalist_2_index": "8c5cc7b72d4ebc9d0eb799be79f0175e1374536834bc37e04f8221f9cb584100",
+      "semifinalist_1_index": "28cf45c5c664ca48f1277ec352e1da83f6689f3c84d12259e57259239b1f3e14",
+      "semifinalist_2_index": "3ef7a44f49cf44182b0e2ff148509bb62c9fce67b82c260c33dd913d524b806a",
+      "semifinalist_3_index": "d06c540d515a57f85327444357506296bf964f3cf7721d0263378f1f3c064459",
+      "semifinalist_4_index": "30e59176bebc121e5b364bcf95faaf19a6613fb99a406d0715108f185cdf0d65",
+      "spread_sd": "7d94fb26395ae3b109e6c2c5b91e03cb1c476138c0e2d84152bf769c981842ab",
+      "team_count": "0a8c173a4450e265a2492d7d3143120ca4033aa32c934fbd892517573d58cd6a",
+      "team_names": "d52925e92c50ab279cde7ba32d895e2cdba8b822bb37ae8ab9a6720c8eaeae9f",
+      "team_ratings": "6cc4281f7818c60971d45e41b47c3001698e210f58a36e96c39c28bb7203c8cc",
+      "tournament_games": "f081b37b4d43aa60c6c585832b9e3e21b8cbecda1ce04f62150177176c08b587",
+      "tournament_path": "add72545ec38b583283dd4c0811e6ebe4eb6e2a708462438ee2e2a0fb7120462",
+      "uniform_champion_probability": "794aeb361f9d1f00aede32b1235e97754367759439773e9b79ba64810f0d78e5"
+    },
+    "outputs": {
+      "champion_index": "54291a7aa108361607ea9f6ae1ac52251914ea7f576cabe0fa86dabba0788a3a",
+      "champion_rating_advantage": "18793104a96007c5739fc1fd02643b694658473b313123e8034e332a23e6310e",
+      "finalist_1_index": "4b7f3ec2538ff941e3347e364c18d191d97e73523a32ce270e68060da2b3edf1",
+      "finalist_2_index": "8c5cc7b72d4ebc9d0eb799be79f0175e1374536834bc37e04f8221f9cb584100",
+      "semifinalist_1_index": "28cf45c5c664ca48f1277ec352e1da83f6689f3c84d12259e57259239b1f3e14",
+      "semifinalist_2_index": "3ef7a44f49cf44182b0e2ff148509bb62c9fce67b82c260c33dd913d524b806a",
+      "semifinalist_3_index": "d06c540d515a57f85327444357506296bf964f3cf7721d0263378f1f3c064459",
+      "semifinalist_4_index": "30e59176bebc121e5b364bcf95faaf19a6613fb99a406d0715108f185cdf0d65"
+    },
+    "overall": "b2b9a8687c2a3a401f55b5b0a5f04c2b2ddee87eca594017ced5d130a27b45ed"
+  },
+  "rng_scheme_version": "1",
+  "run_config": {
+    "chunk_count": 1,
+    "chunk_size": 5000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "nsim": 5000,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "rng_scheme_version": "1",
+    "sampling": {
+      "method": "monte_carlo"
+    },
+    "sampling_method": "monte_carlo",
+    "seed": 42,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "sampler": "monte_carlo",
+  "sampling": {
+    "method": "monte_carlo"
+  },
+  "sampling_method": "monte_carlo",
+  "schema_version": 1,
+  "seed": 42,
+  "seed_encoding": {
+    "type": "int",
+    "value": 42
+  },
+  "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e",
+  "timestamps": {
+    "completed_at": "2026-12-23T00:00:00.000000Z",
+    "duration_seconds": 0.0,
+    "manifest_created_at": "2026-12-23T00:00:00.000000Z",
+    "started_at": "2026-12-23T00:00:00.000000Z"
+  },
+  "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+}

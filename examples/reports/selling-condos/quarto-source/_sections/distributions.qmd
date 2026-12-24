@@ -1,0 +1,22 @@
+# Model specification
+
+## Inputs
+
+| Node | Value | Description |
+| --- | --- | --- |
+| condos_to_sell | 120 | Number of condos available to sell |
+| condo_price | 300000 | Price per condo |
+| commission_rate | 0.1 | Commission rate per condo sale |
+| monthly_marketing_maintenance_cost | 800 | Monthly marketing and maintenance cost per unsold condo |
+| bonus_if_half_sold_year1 | 200000 | Bonus at end of year 1 if at least half are sold |
+| extra_bonus_if_all_sold_year2 | 500000 | Extra bonus at end of year 2 if all condos are sold |
+| monthly_discount_rate | 0.008 | Monthly discount rate for cash flows |
+| mean_monthly_demand | 5 | Mean monthly Poisson demand for condos |
+| horizon_months | 40 | Number of months simulated |
+
+: Deterministic model inputs. Source: Model metadata and SimulationResult node metadata. {#tbl-inputs}
+
+
+## Distributions
+
+*No stochastic distributions were declared.*

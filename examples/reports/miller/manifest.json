@@ -13,11 +13,11 @@
   "command": {
     "arguments": [],
     "argv": [
-      "-"
+      "generate_reference_reports.py"
     ],
-    "name": "-"
+    "name": "generate_reference_reports.py"
   },
-  "created_at": "2026-12-24T03:54:49.222451Z",
+  "created_at": "2026-12-23T00:00:00.000000Z",
   "environment": {
     "format": "skrisk-environment-v1",
     "lockfile": {
@@ -236,10 +236,10 @@
   },
   "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e",
   "timestamps": {
-    "completed_at": "2026-12-24T03:54:49.222451Z",
-    "duration_seconds": 0.08108,
-    "manifest_created_at": "2026-12-24T03:54:49.222451Z",
-    "started_at": "2026-12-24T03:54:49.141371Z"
+    "completed_at": "2026-12-23T00:00:00.000000Z",
+    "duration_seconds": 0.0,
+    "manifest_created_at": "2026-12-23T00:00:00.000000Z",
+    "started_at": "2026-12-23T00:00:00.000000Z"
   },
   "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
 }

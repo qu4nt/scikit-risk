@@ -1,0 +1,73 @@
+# Appendices
+
+## Appendix A — Execution environment
+
+- Python: CPython 3.15.3
+- Platform: Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44
+
+| Package | Version |
+| --- | --- |
+| PyYAML | 6.0.5 |
+| jsonschema | 4.26.0 |
+| matplotlib | 3.11.2 |
+| networkx | 3.7 |
+| numpy | 2.5.5 |
+| pandas | 3.1.2 |
+| scikit-risk | 0.1.0 |
+| scipy | 1.18.1 |
+
+: Recorded Python package versions. Source: Run manifest environment snapshot. {#tbl-environment-packages}
+
+
+## Appendix B — Simulation configuration
+
+| Setting | Value |
+| --- | --- |
+| chunk_count | 1 |
+| chunk_size | 5000 |
+| effective_workers | 1 |
+| memory_limit_bytes | — |
+| nsim | 5000 |
+| parallel_execution | false |
+| requested_chunk_size | — |
+| rng_scheme_version | 1 |
+| sampling | method=monte_carlo |
+| sampling_method | monte_carlo |
+| seed | 42 |
+| worker_start_method | — |
+| workers | 1 |
+
+: Recorded simulation run configuration. Source: Run manifest run_config. {#tbl-run-config}
+
+
+## Appendix C — Model node inventory
+
+| Node | Type | Distribution / expression / operation | Inputs | Description |
+| --- | --- | --- | --- | --- |
+| historical_years | input | — | — | Historical scenario years (1946-2007) |
+| historical_t_bills | input | — | — | Historical annual T-bill returns |
+| historical_t_bonds | input | — | — | Historical annual T-bond returns |
+| historical_stocks | input | — | — | Historical annual stock returns |
+| historical_inflation | input | — | — | Historical annual inflation rates |
+| damping_factor | input | — | — | Damping factor for historical scenario probabilities |
+| planning_horizon | input | — | — | Number of future years to simulate |
+| annual_investment | input | — | — | Yearly beginning-of-year investment |
+| weight_t_bills | input | — | — | Portfolio weight in T-bills |
+| weight_t_bonds | input | — | — | Portfolio weight in T-bonds |
+| weight_stocks | input | — | — | Portfolio weight in stocks |
+| scenario_years | operation | — | damping_factor=damping_factor, planning_horizon=planning_horizon, historical_years=historical_years | Historical scenario year drawn independently for each future year |
+| nominal_cash | operation | — | scenario_years=scenario_years, historical_years=historical_years, historical_t_bills=historical_t_bills, historical_t_bonds=historical_t_bonds, historical_stocks=historical_stocks, annual_investment=annual_investment, weight_t_bills=weight_t_bills, weight_t_bonds=weight_t_bonds, weight_stocks=weight_stocks | Ending nominal balance after the planning horizon |
+| final_deflator | operation | — | scenario_years=scenario_years, historical_years=historical_years, historical_inflation=historical_inflation | Cumulative inflation deflator for the planning horizon |
+| total_contributions | operation | annual_investment * planning_horizon | annual_investment=annual_investment, planning_horizon=planning_horizon | Total nominal contributions over the planning horizon |
+| final_cash_today | output | nominal_cash * final_deflator | nominal_cash=nominal_cash, final_deflator=final_deflator | Final cash expressed in today's dollars |
+
+: Model node inventory. Source: Model definition and SimulationResult node metadata. {#tbl-node-inventory}
+
+
+## Appendix D — Contact and report information
+
+| Field | Value |
+| --- | --- |
+| Footer | Generated with scikit-risk. |
+
+: Branding contact and footer information. Source: Report branding configuration. {#tbl-contact}

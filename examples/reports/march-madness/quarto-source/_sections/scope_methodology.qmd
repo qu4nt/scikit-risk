@@ -1,0 +1,20 @@
+# Scope and methodology
+
+This report covers the scope and simulated results of March Madness (Textbook §16.11), focusing on champion_index, finalist_1_index, finalist_2_index, semifinalist_1_index, semifinalist_2_index, semifinalist_3_index, semifinalist_4_index, champion_rating_advantage. March Madness (Albright, Winston & Zappe, 4th ed., Example 16.11): 64-team NCAA tournament simulation with Normal point spreads and champion/finalist/semifinalist tallies.
+
+## Methodology
+
+The analysis uses 5000 simulated observations generated with monte_carlo sampling (seed 42, RNG scheme version 1). Risk metrics are evaluated on the upper tail at 90%, 95% confidence.
+
+| Setting | Value |
+| --- | --- |
+| Model hash | 77cf206abaa90d9d90e2b95ad9a8c58522cc37324dec1f353572435a0b3e4584 |
+| Simulations (nsim) | 5000 |
+| Seed | 42 |
+| Sampling method | monte_carlo |
+| RNG scheme version | 1 |
+| Correlation groups | 0 |
+| Risk tail | upper |
+| Risk confidence levels | 90%, 95% |
+
+: Simulation and analysis configuration. Source: Run manifest, report configuration and model definition. {#tbl-methodology}

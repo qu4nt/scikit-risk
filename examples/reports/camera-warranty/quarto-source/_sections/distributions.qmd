@@ -1,0 +1,21 @@
+# Model specification
+
+## Inputs
+
+| Node | Value | Description |
+| --- | --- | --- |
+| warranty_period | 3 | Warranty coverage period in years |
+| discount_rate | 0.08 | Annual discount rate |
+| cost_for_customer | 399 | Warranty price paid by the customer |
+
+: Deterministic model inputs. Source: Model metadata and SimulationResult node metadata. {#tbl-inputs}
+
+
+## Distributions
+
+| Node | Distribution | Parameters | Truncation | Description |
+| --- | --- | --- | --- | --- |
+| lifetime_of_camera | gamma | shape=3, scale=2 | lower=—, upper=— | Camera lifetime in years (mean 6 years) |
+| replacement_cost | lognormal | mu=5.1929569, sigma=0.25 | lower=—, upper=— | Replacement cost when a warranty claim occurs |
+
+: Stochastic model distributions. Source: Model definition and SimulationResult node metadata. {#tbl-distributions}

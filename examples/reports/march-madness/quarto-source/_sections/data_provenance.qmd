@@ -1,0 +1,20 @@
+# Data provenance
+
+## Model input hashes
+
+| Input / distribution | SHA-256 hash |
+| --- | --- |
+| spread_sd | f1e42019aecc858ffbcca7fddec511b761b474916fde37b1a6ff321a9b459330 |
+| team_count | a68b412c4282555f15546cf6e1fc42893b7e07f271557ceb021821098dd66c1b |
+| team_names | fcbe7997a1fdea50d9d8bf951c73428a8dc7a832c639d56f41055f0817c80a3d |
+| team_ratings | a1894a742aa7c1ba781140e5b69ca86e6eae659ff50b8c85e30a33318b1990bb |
+
+: Deterministic input and distribution hashes. Source: Run manifest input_data.hashes. {#tbl-input-hashes}
+
+
+## External input files
+
+*No external input-data files were recorded in the manifest.*
+
+
+*Source: RunManifest input_data provenance.*

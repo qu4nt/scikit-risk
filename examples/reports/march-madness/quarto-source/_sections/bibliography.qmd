@@ -1,0 +1,3 @@
+# References
+
+- Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making with Microsoft Excel (4th ed.). South-Western/Cengage Learning. Example 16.11, §16.5.2, p. 1039; Figures 16.40-16.42, pp. 1041-1043.

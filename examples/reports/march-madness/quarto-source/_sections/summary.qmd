@@ -1,0 +1,16 @@
+# Results summary
+
+## Summary statistics
+
+| Node | Kind | N | Mean | Std. dev. | Mean CI lower | Mean CI upper | Median | P05 | P95 | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| champion_index | discrete | 5000 | 28.7372 | 19.917999 | 28.235952 | 29.238448 | 26 | 0 | 62 | true |
+| finalist_1_index | discrete | 5000 | 13.3436 | 9.0677662 | 13.089615 | 13.597585 | 14 | 0 | 30 | true |
+| finalist_2_index | discrete | 5000 | 47.4092 | 10.179866 | 47.049638 | 47.768762 | 48 | 32 | 62 | true |
+| semifinalist_1_index | discrete | 5000 | 6.8198 | 5.9520428 | 6.6611773 | 6.9784227 | 8 | 0 | 14 | true |
+| semifinalist_2_index | discrete | 5000 | 21.535 | 5.3789368 | 21.383172 | 21.686828 | 22 | 16 | 30 | true |
+| semifinalist_3_index | discrete | 5000 | 38.4534 | 5.3329463 | 38.309607 | 38.597193 | 38 | 32 | 46 | true |
+| semifinalist_4_index | discrete | 5000 | 54.9616 | 5.8225515 | 54.768748 | 55.154452 | 56 | 48 | 62 | true |
+| champion_rating_advantage | continuous | 5000 | 7.6463482 | 2.2344822 | 7.6050127 | 7.6876838 | 8.7189062 | 3.4789062 | 9.9989062 | true |
+
+: Monte Carlo summary statistics and convergence status. Source: SimulationResult summary statistics. {#tbl-summary}

@@ -1,0 +1,21 @@
+# Risk metrics and stoplight
+
+## Risk metrics
+
+| Node | Label | Tail | Mean | Std. dev. | var_90 | var_95 | cvar_90 | cvar_95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| champion_index | champion_index | upper | 28.7372 | 19.917999 | 60 | 62 | 61.984 | 62 |
+| finalist_1_index | finalist_1_index | upper | 13.3436 | 9.0677662 | 26 | 30 | 29.154 | 30 |
+| finalist_2_index | finalist_2_index | upper | 47.4092 | 10.179866 | 62 | 62 | 62 | 62 |
+| semifinalist_1_index | semifinalist_1_index | upper | 6.8198 | 5.9520428 | 14 | 14 | 14 | 14 |
+| semifinalist_2_index | semifinalist_2_index | upper | 21.535 | 5.3789368 | 30 | 30 | 30 | 30 |
+| semifinalist_3_index | semifinalist_3_index | upper | 38.4534 | 5.3329463 | 46 | 46 | 46.004 | 46.008 |
+| semifinalist_4_index | semifinalist_4_index | upper | 54.9616 | 5.8225515 | 62 | 62 | 62 | 62 |
+| champion_rating_advantage | champion_rating_advantage | upper | 7.6463482 | 2.2344822 | 9.9989062 | 9.9989062 | 9.9989062 | 9.9989062 |
+
+: Value at Risk (VaR) and Conditional Value at Risk (CVaR). Source: SimulationResult risk metrics. {#tbl-risk-metrics}
+
+
+## Stoplight
+
+*No stoplight thresholds were configured. Provide stoplight_thresholds to include Green/Yellow/Red probability bands.*

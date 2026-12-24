@@ -1,0 +1,73 @@
+{
+  "artifacts": {
+    "figures/profit_histogram.png": "c20a3890e2de22c4d5e574bfffc28cea63ee8bce7456ede34c609302aef05cbd",
+    "figures/profit_tornado.png": "fb1964a56446b736936fbe743c15d442deaf504f4e632cf485b38c0423ac1933",
+    "logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+    "manifest.json": "19bf22d0eee3d16e5ff6ea990dc687aaeaf14480c0e0e5dc817b920bf12691da",
+    "preview.png": "fd6b129f052296f7db98508fdba556544773f35d314cca52b19a4ad357c38b4c",
+    "quarto-source/_quarto.yml": "b7390e151ba469f71c016a829f48fcc93180adc8a1fa423bf26119d21eac9b96",
+    "quarto-source/_sections/appendices.qmd": "e3c2d74f5f3da876ba652a78e604dad18dca539f7c6423b4c7cd6e5df3c4360f",
+    "quarto-source/_sections/assumptions.qmd": "d86214ffb943b8337deaf63ea9aad806fefd9a29c5ccf99ca1915270ad00dad5",
+    "quarto-source/_sections/bibliography.qmd": "9b9577f49f69a0bdbcddfaa30b0949bfebb8a8116c37049d1670c807f4df6e6f",
+    "quarto-source/_sections/convergence.qmd": "482c0437b185c63af62efa849778710d42e29f3f2730fa8cc98f01bb8a168487",
+    "quarto-source/_sections/correlations.qmd": "0ecc00cd4b9a12bcf66162d84d21964ecca990f6cc253fa14ab974173979c1df",
+    "quarto-source/_sections/cover.qmd": "0a2cd69b85b972801f6a051099b15f24c96e0affff1d9f0de48be9df56c9b5f2",
+    "quarto-source/_sections/data_provenance.qmd": "0f8f68cb0d5d43013ec613b9153d46877ba56d5d4e646af3f3d72c5f232e25b9",
+    "quarto-source/_sections/distributions.qmd": "f3cccbc5adbce13a52c0c39964506c4361448b221d6db4f131bedc6994bf2409",
+    "quarto-source/_sections/executive_summary.qmd": "7715bc0822eac3e4bab61929ad7317543e9c36ce8d3526d0fe00e0eb07079f92",
+    "quarto-source/_sections/figures.qmd": "45bfa098e54b279c0f72c6bdbb037c642cd09cb997195d12e77759ab1e64a549",
+    "quarto-source/_sections/overview.qmd": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarto-source/_sections/provenance.qmd": "b379df9dff79c9eaf432466721de8eff7a16d46b985ce736409bba037055694a",
+    "quarto-source/_sections/risk_metrics.qmd": "3397b565524a054e0135d8562dbada4e4aa95c4d0a53204d005d7ae158ae4f1c",
+    "quarto-source/_sections/scenarios.qmd": "b87cdc2b086fb0d95af39c989881e64011cec41417659bceacd4fb2b14c36f24",
+    "quarto-source/_sections/scope_methodology.qmd": "d4ddf8feefb7a32bdcc6dc5f35d8155c0ad74d0476136f901d596389109be0f1",
+    "quarto-source/_sections/sensitivity.qmd": "7ed6dad4088d47df840fa0b384ddbf568d4938bf088176d2fbd1d53008625b0c",
+    "quarto-source/_sections/summary.qmd": "bd432f333a68738716888e8fd5ea77f19b2888ffa27a5bf5cbaad63b531fd6b5",
+    "quarto-source/brand.yml": "8ccaea74204d956a24c0776f8166b3187c50c9e206fda59623511e3fbd266071",
+    "quarto-source/figures/profit_histogram.png": "c20a3890e2de22c4d5e574bfffc28cea63ee8bce7456ede34c609302aef05cbd",
+    "quarto-source/figures/profit_tornado.png": "fb1964a56446b736936fbe743c15d442deaf504f4e632cf485b38c0423ac1933",
+    "quarto-source/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+    "quarto-source/manifest.json": "19bf22d0eee3d16e5ff6ea990dc687aaeaf14480c0e0e5dc817b920bf12691da",
+    "quarto-source/references.bib": "0f41977820a3363ecb62a27dfe828e9a6d95be8d4fa2868c43ed004e3ad3bf1b",
+    "quarto-source/report.json": "5be32c735065e1dc96abda38867cda8a9a023e4637aa04d93e80ada21434e050",
+    "quarto-source/report.qmd": "1866646a6ce8f6b4f3f018435b5b7caa2b739db2351bc672bb247aa36ab52bb8",
+    "quarto-source/styles.css": "ac5c31b17555ff2abf0ba8380a96e0474913252350b3a1521df894a764ed9df0",
+    "references.bib": "0f41977820a3363ecb62a27dfe828e9a6d95be8d4fa2868c43ed004e3ad3bf1b",
+    "report.html": "7c1bd8ae5c5230688f3dd0666085b98f0b51964064115f12c759dc47e283df46",
+    "report.json": "5be32c735065e1dc96abda38867cda8a9a023e4637aa04d93e80ada21434e050",
+    "report.pdf": "32ffbb8ac53143817c709eefe664f65ea671572922a4896600e7e2a15fc46fd9",
+    "source/model.yaml": "c230495adbf8a760735d73c1b6b90bff2800cf7ffe1df26f33e3d55305a80e16"
+  },
+  "citations": [
+    "Albright, Winston & Zappe (2010), Data Analysis and Decision Making with Microsoft Excel, 4th ed., Miller bidding example."
+  ],
+  "description": "Reference Miller contract-bidding simulation with a random number of competing triangular bids and a row-wise win/loss calculation.",
+  "docs_assets": {
+    "docs/assets/reports/miller-report.html": "7c1bd8ae5c5230688f3dd0666085b98f0b51964064115f12c759dc47e283df46",
+    "docs/assets/reports/miller-report.pdf": "32ffbb8ac53143817c709eefe664f65ea671572922a4896600e7e2a15fc46fd9"
+  },
+  "format_version": 1,
+  "formats": [
+    "html",
+    "pdf"
+  ],
+  "kind": "skrisk.reference-report",
+  "license": "BSD-3-Clause",
+  "manifest_version": 1,
+  "model_hash": "39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3",
+  "nsim": 2000,
+  "preview": {
+    "path": "docs/assets/reports/miller-report-preview.png",
+    "scheme": "pdf-first-page",
+    "sha256": "fd6b129f052296f7db98508fdba556544773f35d314cca52b19a4ad357c38b4c"
+  },
+  "reference_timestamp": "2026-12-23T00:00:00.000000Z",
+  "report_kind": "skrisk.report-bundle",
+  "result_checksum": "50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77",
+  "sampling_method": "monte_carlo",
+  "seed": 42,
+  "slug": "miller",
+  "source": "examples/models/miller.yaml",
+  "source_kind": "yaml",
+  "title": "Miller Contract Bidding Model"
+}

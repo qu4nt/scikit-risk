@@ -1,0 +1,10 @@
+# Sensitivity and tornado
+
+## Sensitivity measures
+
+*No sensitivity table was included. Provide a precomputed SensitivityResult or enable include_sensitivity.*
+
+
+## Tornado charts
+
+*No sensitivity tornado chart was generated for the selected outputs.*

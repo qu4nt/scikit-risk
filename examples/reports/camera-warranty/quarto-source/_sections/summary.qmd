@@ -1,0 +1,9 @@
+# Results summary
+
+## Summary statistics
+
+| Node | Kind | N | Mean | Std. dev. | Mean CI lower | Mean CI upper | Median | P05 | P95 | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| npv_of_profit | continuous | 5000 | 369.08755 | 63.971706 | 367.21917 | 370.95592 | 399 | 218.55936 | 399 | true |
+
+: Monte Carlo summary statistics and convergence status. Source: SimulationResult summary statistics. {#tbl-summary}

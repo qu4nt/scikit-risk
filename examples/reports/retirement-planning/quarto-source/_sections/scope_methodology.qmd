@@ -1,0 +1,20 @@
+# Scope and methodology
+
+This report covers the scope and simulated results of Investing for Retirement (Textbook §16.6), focusing on final_cash_today. Investing for Retirement (Albright, Winston & Zappe, 4th ed., Example 16.6): damped historical scenarios and real retirement wealth.
+
+## Methodology
+
+The analysis uses 5000 simulated observations generated with monte_carlo sampling (seed 42, RNG scheme version 1). Risk metrics are evaluated on the lower tail at 90%, 95% confidence.
+
+| Setting | Value |
+| --- | --- |
+| Model hash | ccc1487d70dbd23409f1dc30c6839a45177da1c558b964c402a0f6aaac8f49ca |
+| Simulations (nsim) | 5000 |
+| Seed | 42 |
+| Sampling method | monte_carlo |
+| RNG scheme version | 1 |
+| Correlation groups | 0 |
+| Risk tail | lower |
+| Risk confidence levels | 90%, 95% |
+
+: Simulation and analysis configuration. Source: Run manifest, report configuration and model definition. {#tbl-methodology}

@@ -1,0 +1,16 @@
+# Executive summary
+
+Camera warranty claims with Gamma lifetime and lognormal replacement cost.
+
+| Output | Mean | Mean CI lower | Mean CI upper | Median | P05 | P95 | VaR (95%) | CVaR (95%) | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| npv_of_profit | 369.08755 | 367.21917 | 370.95592 | 399 | 218.55936 | 399 | 218.55936 | 190.09955 | true |
+
+: Executive summary of output results. Source: SimulationResult summary, risk metrics and run manifest. {#tbl-executive-summary}
+
+## Key findings
+
+- **npv_of_profit**: mean 369.08755 (CI 367.21917 to 370.95592), median 399, P05–P95 range 218.55936 to 399.
+- **npv_of_profit tail risk**: VaR at 95% is 218.55936 and CVaR is 190.09955.
+- **Convergence**: 1 of 1 output(s) satisfied the configured convergence tolerance.
+- **Leading sensitivity driver**: lifetime_of_camera has Spearman correlation 0.67751019 with npv_of_profit.

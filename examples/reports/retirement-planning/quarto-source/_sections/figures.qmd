@@ -1,0 +1,3 @@
+# Figures
+
+![Simulated distribution of 'final_cash_today' from 5000 observations. Source: SimulationResult values.](figures/final_cash_today_histogram.png){#fig-final_cash_today_histogram fig-alt="Simulated distribution of 'final_cash_today' from 5000 observations." width=90%}

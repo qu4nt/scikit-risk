@@ -1,0 +1,36 @@
+# Executive summary
+
+March Madness (Albright, Winston & Zappe, 4th ed., Example 16.11): 64-team NCAA tournament simulation with Normal point spreads and champion/finalist/semifinalist tallies.
+
+| Output | Mean | Mean CI lower | Mean CI upper | Median | P05 | P95 | VaR (95%) | CVaR (95%) | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| champion_index | 28.7372 | 28.235952 | 29.238448 | 26 | 0 | 62 | 62 | 62 | true |
+| finalist_1_index | 13.3436 | 13.089615 | 13.597585 | 14 | 0 | 30 | 30 | 30 | true |
+| finalist_2_index | 47.4092 | 47.049638 | 47.768762 | 48 | 32 | 62 | 62 | 62 | true |
+| semifinalist_1_index | 6.8198 | 6.6611773 | 6.9784227 | 8 | 0 | 14 | 14 | 14 | true |
+| semifinalist_2_index | 21.535 | 21.383172 | 21.686828 | 22 | 16 | 30 | 30 | 30 | true |
+| semifinalist_3_index | 38.4534 | 38.309607 | 38.597193 | 38 | 32 | 46 | 46 | 46.008 | true |
+| semifinalist_4_index | 54.9616 | 54.768748 | 55.154452 | 56 | 48 | 62 | 62 | 62 | true |
+| champion_rating_advantage | 7.6463482 | 7.6050127 | 7.6876838 | 8.7189062 | 3.4789062 | 9.9989062 | 9.9989062 | 9.9989062 | true |
+
+: Executive summary of output results. Source: SimulationResult summary, risk metrics and run manifest. {#tbl-executive-summary}
+
+## Key findings
+
+- **champion_index**: mean 28.7372 (CI 28.235952 to 29.238448), median 26, P05–P95 range 0 to 62.
+- **champion_index tail risk**: VaR at 95% is 62 and CVaR is 62.
+- **finalist_1_index**: mean 13.3436 (CI 13.089615 to 13.597585), median 14, P05–P95 range 0 to 30.
+- **finalist_1_index tail risk**: VaR at 95% is 30 and CVaR is 30.
+- **finalist_2_index**: mean 47.4092 (CI 47.049638 to 47.768762), median 48, P05–P95 range 32 to 62.
+- **finalist_2_index tail risk**: VaR at 95% is 62 and CVaR is 62.
+- **semifinalist_1_index**: mean 6.8198 (CI 6.6611773 to 6.9784227), median 8, P05–P95 range 0 to 14.
+- **semifinalist_1_index tail risk**: VaR at 95% is 14 and CVaR is 14.
+- **semifinalist_2_index**: mean 21.535 (CI 21.383172 to 21.686828), median 22, P05–P95 range 16 to 30.
+- **semifinalist_2_index tail risk**: VaR at 95% is 30 and CVaR is 30.
+- **semifinalist_3_index**: mean 38.4534 (CI 38.309607 to 38.597193), median 38, P05–P95 range 32 to 46.
+- **semifinalist_3_index tail risk**: VaR at 95% is 46 and CVaR is 46.008.
+- **semifinalist_4_index**: mean 54.9616 (CI 54.768748 to 55.154452), median 56, P05–P95 range 48 to 62.
+- **semifinalist_4_index tail risk**: VaR at 95% is 62 and CVaR is 62.
+- **champion_rating_advantage**: mean 7.6463482 (CI 7.6050127 to 7.6876838), median 8.7189062, P05–P95 range 3.4789062 to 9.9989062.
+- **champion_rating_advantage tail risk**: VaR at 95% is 9.9989062 and CVaR is 9.9989062.
+- **Convergence**: 8 of 8 output(s) satisfied the configured convergence tolerance.

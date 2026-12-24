@@ -1,0 +1,3 @@
+# Scenario comparison
+
+*No scenario comparison table was included. Pass a precomputed ScenarioComparison from run_scenarios() to populate this section.*

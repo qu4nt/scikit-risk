@@ -1,0 +1,267 @@
+{
+  "arguments": [],
+  "chunking": {
+    "chunk_count": 1,
+    "chunk_size": 5000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "command": {
+    "arguments": [],
+    "argv": [
+      "generate_reference_reports.py"
+    ],
+    "name": "generate_reference_reports.py"
+  },
+  "created_at": "2026-12-23T00:00:00.000000Z",
+  "environment": {
+    "format": "skrisk-environment-v1",
+    "lockfile": {
+      "algorithm": "sha256",
+      "hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2",
+      "path": "uv.lock",
+      "present": true
+    },
+    "packages": {
+      "PyYAML": "6.0.5",
+      "jsonschema": "4.26.0",
+      "matplotlib": "3.11.2",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-risk": "0.1.0",
+      "scipy": "1.18.1"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "platform": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+      "release": "7.3.8-1-cachyos",
+      "system": "Linux",
+      "version": "#1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 16:10:49 +0000"
+    },
+    "platform_string": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+    "python": {
+      "executable_name": "python",
+      "full_version": "3.15.3",
+      "implementation": "CPython",
+      "version": "3.15.3",
+      "version_info": [
+        3,
+        15,
+        3
+      ]
+    },
+    "python_version": "3.15.3",
+    "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+  },
+  "input_data": {
+    "algorithm": "sha256",
+    "files": {},
+    "hashes": {
+      "bonus_if_half_sold_year1": "adaac0ba7cba1042a51f816a67bb540c73757a62fc3c98f19c1775876d06cd37",
+      "commission_rate": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310",
+      "condo_price": "7ee20aa8e97af738ba27ac9e408bee30d48cac9e56d2c472b5d6ddee34010e7e",
+      "condos_to_sell": "2abaca4911e68fa9bfbf3482ee797fd5b9045b841fdff7253557c5fe15de6477",
+      "extra_bonus_if_all_sold_year2": "31169cc3c218ea1fd41d6448d2db756c34114d359390fef922d60118b4cc30dc",
+      "horizon_months": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+      "mean_monthly_demand": "a19a1584344c1f3783bff51524a5a4b86f2cc09356c9dbfb6af9cd236e314362",
+      "monthly_discount_rate": "6e8117e55f1abda149d87d12743e6dac6e0d116d6050a895ba3bf59faa36a5f1",
+      "monthly_marketing_maintenance_cost": "1cc2116f6570d13cd1d3e09892b8afd6dc709b8b1c08f8e4c35eece3ec019299"
+    }
+  },
+  "input_data_hashes": {
+    "bonus_if_half_sold_year1": "adaac0ba7cba1042a51f816a67bb540c73757a62fc3c98f19c1775876d06cd37",
+    "commission_rate": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310",
+    "condo_price": "7ee20aa8e97af738ba27ac9e408bee30d48cac9e56d2c472b5d6ddee34010e7e",
+    "condos_to_sell": "2abaca4911e68fa9bfbf3482ee797fd5b9045b841fdff7253557c5fe15de6477",
+    "extra_bonus_if_all_sold_year2": "31169cc3c218ea1fd41d6448d2db756c34114d359390fef922d60118b4cc30dc",
+    "horizon_months": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+    "mean_monthly_demand": "a19a1584344c1f3783bff51524a5a4b86f2cc09356c9dbfb6af9cd236e314362",
+    "monthly_discount_rate": "6e8117e55f1abda149d87d12743e6dac6e0d116d6050a895ba3bf59faa36a5f1",
+    "monthly_marketing_maintenance_cost": "1cc2116f6570d13cd1d3e09892b8afd6dc709b8b1c08f8e4c35eece3ec019299"
+  },
+  "input_hashes": {
+    "bonus_if_half_sold_year1": "adaac0ba7cba1042a51f816a67bb540c73757a62fc3c98f19c1775876d06cd37",
+    "commission_rate": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310",
+    "condo_price": "7ee20aa8e97af738ba27ac9e408bee30d48cac9e56d2c472b5d6ddee34010e7e",
+    "condos_to_sell": "2abaca4911e68fa9bfbf3482ee797fd5b9045b841fdff7253557c5fe15de6477",
+    "extra_bonus_if_all_sold_year2": "31169cc3c218ea1fd41d6448d2db756c34114d359390fef922d60118b4cc30dc",
+    "horizon_months": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+    "mean_monthly_demand": "a19a1584344c1f3783bff51524a5a4b86f2cc09356c9dbfb6af9cd236e314362",
+    "monthly_discount_rate": "6e8117e55f1abda149d87d12743e6dac6e0d116d6050a895ba3bf59faa36a5f1",
+    "monthly_marketing_maintenance_cost": "1cc2116f6570d13cd1d3e09892b8afd6dc709b8b1c08f8e4c35eece3ec019299"
+  },
+  "kind": "skrisk.run-manifest",
+  "manifest_version": 1,
+  "metadata": {
+    "description": "Selling Condos at Blackstone Development (Albright, Winston & Zappe, 4th ed., Example 16.9): Poisson monthly sales, all-or-nothing bonuses and discounted cash flows",
+    "name": "selling-condos-blackstone"
+  },
+  "model": {
+    "format_version": 1,
+    "hash": "18b0e8893bf2ae1db93906325121167083da2e2cc6b75d9234abdf39c4b261fb",
+    "hash_algorithm": "sha256",
+    "hash_kind": "runtime",
+    "path": "examples/selling_condos.py",
+    "portable": false,
+    "schema_version": 1
+  },
+  "model_format_version": 1,
+  "model_hash": "18b0e8893bf2ae1db93906325121167083da2e2cc6b75d9234abdf39c4b261fb",
+  "nsim": 5000,
+  "outputs": [
+    "months_to_sell_out",
+    "total_bonus",
+    "npv"
+  ],
+  "packages": {
+    "PyYAML": "6.0.5",
+    "jsonschema": "4.26.0",
+    "matplotlib": "3.11.2",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-risk": "0.1.0",
+    "scipy": "1.18.1"
+  },
+  "python_version": "3.15.3",
+  "result": {
+    "checksums": {
+      "algorithm": "sha256",
+      "format": "skrisk-result-v1",
+      "nodes": {
+        "bonus_if_half_sold_year1": "3b2c963e78545c9a47460332f26c47806532f8790370fa4d6e2f2e430f0444ad",
+        "commission_per_sale": "3bd226c50d6f7e596b5b1bcaff4cca1bf606bc018f4d3d43bcb63a430f3bd521",
+        "commission_rate": "9ddc7c57cb8ea4f1e4ef3c01e08a15a4477132997c204c53c2f261727fccf5dc",
+        "condo_path": "4351c5e62e4d35618eb97daf31ca362868b3da7f537c2c7e57009b03749d8caf",
+        "condo_price": "95e447731483c439cf2d7995048f5023da2830fb3f33705eb587d309f400f22b",
+        "condos_to_sell": "500d00413dd390aa55152a925850a2deff07eef0496ba29c8edb98e638bbed20",
+        "extra_bonus_if_all_sold_year2": "ac496ea7a4c2dd6d8e64828dcb9c3c8565da72d0924aa4f5b80737c6c7b1c472",
+        "horizon_months": "358df2ffff7f244d95acdd7586ce6c6f6e634c724f05c6cc399ef840dfe7cbf5",
+        "mean_monthly_demand": "d522e1494487650917caf6d9ce1da205f458df27d7a40cc5b8a1b484b217ca32",
+        "monthly_demands": "d58b1d266ae7e427b65736d153371be78c4b6bc54dbc63a822dbe68f1ab0dafd",
+        "monthly_discount_rate": "04196a58fc81af892ec6ab926add0dbb0280c5989310a427baf049aedebeaf12",
+        "monthly_marketing_maintenance_cost": "f6f9ae702e220d02d438625903b76fd6d7b637ff714f4dbedf6517924f1ff4bc",
+        "months_to_sell_out": "e198178e9204f41ba27586ab07a7917d52c508bd6db484cca48d0cdf6ef58649",
+        "npv": "09c1e965ff94b32f3d107651db4578ec821ff5f0717a84a01a519104a6edbb35",
+        "npv_bonuses": "c9206215ac0711cf9bbf2662f2692a64535eb1fa89637f1157d22349617a8c5a",
+        "npv_operations": "f7d962dc51ae4f71d0d374dc1faedfb906410c0d7b325e41f70c229c4170a601",
+        "total_bonus": "2d1204fb606419b63973585c7ddfbb7dc4320ebd69b59302c0a658b604ac18ac",
+        "year1_bonus": "586e9286ddd7735c7aa519ac36c0c12460f33f92e79f5803730a165533b731f4",
+        "year1_sales_threshold": "98d27075c90adbbe5118eb129671435f18ffa9d8cffa51b8726d2e9ac2d7e53e",
+        "year2_bonus": "df9a1cdfb86b2b91e23d7499894b3c65dd706896adc864e59d53e7e02bdd26c8"
+      },
+      "outputs": {
+        "months_to_sell_out": "e198178e9204f41ba27586ab07a7917d52c508bd6db484cca48d0cdf6ef58649",
+        "npv": "09c1e965ff94b32f3d107651db4578ec821ff5f0717a84a01a519104a6edbb35",
+        "total_bonus": "2d1204fb606419b63973585c7ddfbb7dc4320ebd69b59302c0a658b604ac18ac"
+      },
+      "overall": "8cae21c0bcf56b7e8310a3c767547d5b5552c609104d32253225d0d63c7457d9"
+    },
+    "metadata": {
+      "description": "Selling Condos at Blackstone Development (Albright, Winston & Zappe, 4th ed., Example 16.9): Poisson monthly sales, all-or-nothing bonuses and discounted cash flows",
+      "name": "selling-condos-blackstone"
+    },
+    "nodes": [
+      "condos_to_sell",
+      "condo_price",
+      "commission_rate",
+      "monthly_marketing_maintenance_cost",
+      "bonus_if_half_sold_year1",
+      "extra_bonus_if_all_sold_year2",
+      "monthly_discount_rate",
+      "mean_monthly_demand",
+      "horizon_months",
+      "commission_per_sale",
+      "year1_sales_threshold",
+      "monthly_demands",
+      "condo_path",
+      "months_to_sell_out",
+      "year1_bonus",
+      "year2_bonus",
+      "npv_operations",
+      "npv_bonuses",
+      "total_bonus",
+      "npv"
+    ],
+    "outputs": [
+      "months_to_sell_out",
+      "total_bonus",
+      "npv"
+    ]
+  },
+  "result_checksum": "8cae21c0bcf56b7e8310a3c767547d5b5552c609104d32253225d0d63c7457d9",
+  "result_checksums": {
+    "algorithm": "sha256",
+    "format": "skrisk-result-v1",
+    "nodes": {
+      "bonus_if_half_sold_year1": "3b2c963e78545c9a47460332f26c47806532f8790370fa4d6e2f2e430f0444ad",
+      "commission_per_sale": "3bd226c50d6f7e596b5b1bcaff4cca1bf606bc018f4d3d43bcb63a430f3bd521",
+      "commission_rate": "9ddc7c57cb8ea4f1e4ef3c01e08a15a4477132997c204c53c2f261727fccf5dc",
+      "condo_path": "4351c5e62e4d35618eb97daf31ca362868b3da7f537c2c7e57009b03749d8caf",
+      "condo_price": "95e447731483c439cf2d7995048f5023da2830fb3f33705eb587d309f400f22b",
+      "condos_to_sell": "500d00413dd390aa55152a925850a2deff07eef0496ba29c8edb98e638bbed20",
+      "extra_bonus_if_all_sold_year2": "ac496ea7a4c2dd6d8e64828dcb9c3c8565da72d0924aa4f5b80737c6c7b1c472",
+      "horizon_months": "358df2ffff7f244d95acdd7586ce6c6f6e634c724f05c6cc399ef840dfe7cbf5",
+      "mean_monthly_demand": "d522e1494487650917caf6d9ce1da205f458df27d7a40cc5b8a1b484b217ca32",
+      "monthly_demands": "d58b1d266ae7e427b65736d153371be78c4b6bc54dbc63a822dbe68f1ab0dafd",
+      "monthly_discount_rate": "04196a58fc81af892ec6ab926add0dbb0280c5989310a427baf049aedebeaf12",
+      "monthly_marketing_maintenance_cost": "f6f9ae702e220d02d438625903b76fd6d7b637ff714f4dbedf6517924f1ff4bc",
+      "months_to_sell_out": "e198178e9204f41ba27586ab07a7917d52c508bd6db484cca48d0cdf6ef58649",
+      "npv": "09c1e965ff94b32f3d107651db4578ec821ff5f0717a84a01a519104a6edbb35",
+      "npv_bonuses": "c9206215ac0711cf9bbf2662f2692a64535eb1fa89637f1157d22349617a8c5a",
+      "npv_operations": "f7d962dc51ae4f71d0d374dc1faedfb906410c0d7b325e41f70c229c4170a601",
+      "total_bonus": "2d1204fb606419b63973585c7ddfbb7dc4320ebd69b59302c0a658b604ac18ac",
+      "year1_bonus": "586e9286ddd7735c7aa519ac36c0c12460f33f92e79f5803730a165533b731f4",
+      "year1_sales_threshold": "98d27075c90adbbe5118eb129671435f18ffa9d8cffa51b8726d2e9ac2d7e53e",
+      "year2_bonus": "df9a1cdfb86b2b91e23d7499894b3c65dd706896adc864e59d53e7e02bdd26c8"
+    },
+    "outputs": {
+      "months_to_sell_out": "e198178e9204f41ba27586ab07a7917d52c508bd6db484cca48d0cdf6ef58649",
+      "npv": "09c1e965ff94b32f3d107651db4578ec821ff5f0717a84a01a519104a6edbb35",
+      "total_bonus": "2d1204fb606419b63973585c7ddfbb7dc4320ebd69b59302c0a658b604ac18ac"
+    },
+    "overall": "8cae21c0bcf56b7e8310a3c767547d5b5552c609104d32253225d0d63c7457d9"
+  },
+  "rng_scheme_version": "1",
+  "run_config": {
+    "chunk_count": 1,
+    "chunk_size": 5000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "nsim": 5000,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "rng_scheme_version": "1",
+    "sampling": {
+      "method": "monte_carlo"
+    },
+    "sampling_method": "monte_carlo",
+    "seed": 42,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "sampler": "monte_carlo",
+  "sampling": {
+    "method": "monte_carlo"
+  },
+  "sampling_method": "monte_carlo",
+  "schema_version": 1,
+  "seed": 42,
+  "seed_encoding": {
+    "type": "int",
+    "value": 42
+  },
+  "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e",
+  "timestamps": {
+    "completed_at": "2026-12-23T00:00:00.000000Z",
+    "duration_seconds": 0.0,
+    "manifest_created_at": "2026-12-23T00:00:00.000000Z",
+    "started_at": "2026-12-23T00:00:00.000000Z"
+  },
+  "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+}

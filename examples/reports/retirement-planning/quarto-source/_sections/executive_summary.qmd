@@ -1,0 +1,16 @@
+# Executive summary
+
+Investing for Retirement (Albright, Winston & Zappe, 4th ed., Example 16.6): damped historical scenarios and real retirement wealth.
+
+| Output | Mean | Mean CI lower | Mean CI upper | Median | P05 | P95 | VaR (95%) | CVaR (95%) | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| final_cash_today | 157336.35 | 154381.15 | 160291.55 | 122469.89 | 40011.798 | 385340.85 | 40011.798 | 30849.318 | true |
+
+: Executive summary of output results. Source: SimulationResult summary, risk metrics and run manifest. {#tbl-executive-summary}
+
+## Key findings
+
+- **final_cash_today**: mean 157336.35 (CI 154381.15 to 160291.55), median 122469.89, P05–P95 range 40011.798 to 385340.85.
+- **final_cash_today tail risk**: VaR at 95% is 40011.798 and CVaR is 30849.318.
+- **Convergence**: 1 of 1 output(s) satisfied the configured convergence tolerance.
+- **Leading sensitivity driver**: historical_stocks has Spearman correlation -0.1890204 with final_cash_today.

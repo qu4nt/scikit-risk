@@ -1,0 +1,14 @@
+# Assumptions and limitations
+
+## Assumptions
+
+- Camera lifetime is Gamma(shape=3, scale=2) years.
+- Replacement cost is lognormal with median 180 and sigma=0.25.
+- Failures within the 3-year warranty trigger replacement cost.
+
+## Limitations
+
+*No limitations were specified in the model/report metadata.*
+
+
+*Source: Model and report metadata.*

@@ -1,0 +1,68 @@
+# Appendices
+
+## Appendix A — Execution environment
+
+- Python: CPython 3.15.3
+- Platform: Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44
+
+| Package | Version |
+| --- | --- |
+| PyYAML | 6.0.5 |
+| jsonschema | 4.26.0 |
+| matplotlib | 3.11.2 |
+| networkx | 3.7 |
+| numpy | 2.5.5 |
+| pandas | 3.1.2 |
+| scikit-risk | 0.1.0 |
+| scipy | 1.18.1 |
+
+: Recorded Python package versions. Source: Run manifest environment snapshot. {#tbl-environment-packages}
+
+
+## Appendix B — Simulation configuration
+
+| Setting | Value |
+| --- | --- |
+| chunk_count | 1 |
+| chunk_size | 5000 |
+| effective_workers | 1 |
+| memory_limit_bytes | — |
+| nsim | 5000 |
+| parallel_execution | false |
+| requested_chunk_size | — |
+| rng_scheme_version | 1 |
+| sampling | method=monte_carlo |
+| sampling_method | monte_carlo |
+| seed | 42 |
+| worker_start_method | — |
+| workers | 1 |
+
+: Recorded simulation run configuration. Source: Run manifest run_config. {#tbl-run-config}
+
+
+## Appendix C — Model node inventory
+
+| Node | Type | Distribution / expression / operation | Inputs | Description |
+| --- | --- | --- | --- | --- |
+| warranty_period | input | — | — | Warranty coverage period in years |
+| discount_rate | input | — | — | Annual discount rate |
+| cost_for_customer | input | — | — | Warranty price paid by the customer |
+| lifetime_of_camera | distribution | gamma | — | Camera lifetime in years (mean 6 years) |
+| replacement_cost | distribution | lognormal | — | Replacement cost when a warranty claim occurs |
+| failures_within_warranty | operation | lifetime_of_camera <= warranty_period | lifetime_of_camera=lifetime_of_camera, warranty_period=warranty_period | Whether the camera fails during the warranty period |
+| time_of_failure | operation | lifetime_of_camera if failures_within_warranty else warranty_period | failures_within_warranty=failures_within_warranty, lifetime_of_camera=lifetime_of_camera, warranty_period=warranty_period | Failure time within the warranty period |
+| cost_to_company | operation | replacement_cost if failures_within_warranty else 0 | failures_within_warranty=failures_within_warranty, replacement_cost=replacement_cost | Claim replacement cost incurred by the company |
+| discounted_cost | operation | cost_to_company / (1 + discount_rate) ** time_of_failure | cost_to_company=cost_to_company, discount_rate=discount_rate, time_of_failure=time_of_failure | Present value of the company's warranty cost |
+| npv_of_profit | output | cost_for_customer - discounted_cost | cost_for_customer=cost_for_customer, discounted_cost=discounted_cost | NPV of profit per camera warranty |
+
+: Model node inventory. Source: Model definition and SimulationResult node metadata. {#tbl-node-inventory}
+
+
+## Appendix D — Contact and report information
+
+| Field | Value |
+| --- | --- |
+| Organization | qu4nt |
+| Footer | Generated with scikit-risk. |
+
+: Branding contact and footer information. Source: Report branding configuration. {#tbl-contact}

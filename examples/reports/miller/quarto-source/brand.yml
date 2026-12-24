@@ -1,17 +1,25 @@
+color:
+  background: '#ffffff'
+  foreground: '#05071e'
+  link: '#ef3332'
+  palette:
+    muted: '#6c757d'
+    navy: '#05071e'
+    orange: '#fe9506'
+    red: '#ef3332'
+  primary: '#ef3332'
+  secondary: '#fe9506'
+  tertiary: '#05071e'
 meta:
   name: scikit-risk
-
-color:
-  palette:
-    primary: "#1f4e79"
-    secondary: "#6d904f"
-    muted: "#6c757d"
-  primary: "#1f4e79"
-  secondary: "#6d904f"
-
 typography:
   base:
-    size: 11pt
+    family: Source Sans Pro
     line-height: 1.45
+    size: 11pt
   headings:
-    color: "#1f4e79"
+    color: '#05071e'
+    family: Source Sans Pro
+    weight: 800
+  monospace:
+    family: DejaVu Sans Mono

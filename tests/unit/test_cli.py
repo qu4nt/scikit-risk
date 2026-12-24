@@ -587,6 +587,10 @@ def test_cli_report_help_documents_formats_templates_and_options():
         "--bundle",
         "--output",
         "--pdf-engine",
+        "--audience",
+        "--sections",
+        "--outputs",
+        "--stoplight-thresholds",
     ):
         assert option in option_names
 
@@ -637,6 +641,21 @@ def test_cli_report_error_paths(tmp_path, monkeypatch):
     assert bad_format.exit_code == EXIT_ERROR
     assert "Unsupported report format" in json.loads(bad_format.stdout)["error"]
     assert not output_dir.exists()
+
+    bad_sections = runner.invoke(
+        app,
+        [
+            "report",
+            str(model_path),
+            "--output",
+            str(output_dir),
+            "--sections",
+            "bogus-section",
+            "--json",
+        ],
+    )
+    assert bad_sections.exit_code == EXIT_ERROR
+    assert "Unknown report section" in json.loads(bad_sections.stdout)["error"]
 
     missing_bundle = runner.invoke(
         app,

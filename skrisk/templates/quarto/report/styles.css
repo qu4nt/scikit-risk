@@ -1,6 +1,43 @@
 /* Baseline styling for scikit-risk Quarto reports. Customize in a copied template. */
 .report-meta {
-  color: var(--bs-secondary-color, #6c757d);
+  color: #6c757d;
+}
+
+.report-cover {
+  border-top: 5px solid #ef3332;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 1rem 0 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.report-cover::before {
+  content: "";
+  display: block;
+  height: 4px;
+  width: 38%;
+  background: linear-gradient(90deg, #ef3332, #fe9506);
+  margin-bottom: 1rem;
+}
+
+.report-cover img {
+  max-height: 4.5rem;
+  width: auto;
+}
+
+.report-footer {
+  color: #6c757d;
+  font-size: 0.9em;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 0.5rem;
+  margin-top: 1rem;
+}
+
+h1, h2, h3 {
+  color: #05071e;
+}
+
+a {
+  color: #ef3332;
 }
 
 table {
@@ -9,13 +46,17 @@ table {
 
 caption,
 .table-caption {
-  color: var(--bs-secondary-color, #6c757d);
+  color: #6c757d;
   font-size: 0.9em;
 }
 
 blockquote {
-  border-left: 4px solid var(--bs-primary, #1f4e79);
+  border-left: 4px solid #fe9506;
   padding-left: 1rem;
+}
+
+details {
+  margin: 0.75rem 0;
 }
 
 @media print {

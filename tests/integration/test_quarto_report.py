@@ -4,11 +4,12 @@ import os
 import shutil
 import xml.etree.ElementTree as ET
 import zipfile
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
 from pypdf import PdfReader
-from skrisk import Model, Normal, dump_model
+from skrisk import Model, Normal, dump_model, load_model
 from skrisk.cli import EXIT_OK, app
 from skrisk.reporting import (
     REPORT_BUNDLE_KIND,
@@ -44,6 +45,60 @@ def _available_formats() -> tuple[str, ...]:
             pytrace=False,
         )
     return ("html", "docx")
+
+
+class _ReportHTMLParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.headings: list[str] = []
+        self.captions: list[str] = []
+        self._capture: str | None = None
+        self._buffer: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag in {"h1", "h2", "h3", "h4"}:
+            self._capture = "heading"
+            self._buffer = []
+        elif tag == "figcaption":
+            self._capture = "caption"
+            self._buffer = []
+
+    def handle_data(self, data: str) -> None:
+        if self._capture is not None:
+            self._buffer.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._capture == "heading" and tag in {"h1", "h2", "h3", "h4"}:
+            self.headings.append(" ".join("".join(self._buffer).split()))
+            self._capture = None
+            self._buffer = []
+        elif self._capture == "caption" and tag == "figcaption":
+            self.captions.append(" ".join("".join(self._buffer).split()))
+            self._capture = None
+            self._buffer = []
+
+
+def _html_components(path: Path) -> tuple[list[str], list[str]]:
+    parser = _ReportHTMLParser()
+    parser.feed(path.read_text(encoding="utf-8"))
+    return parser.headings, parser.captions
+
+
+def _assert_report_components(
+    path: Path,
+    *,
+    sections: tuple[str, ...],
+    expect_source: bool = True,
+) -> None:
+    headings, captions = _html_components(path)
+    for section in sections:
+        assert any(section.lower() in heading.lower() for heading in headings), (
+            section,
+            headings,
+        )
+    assert captions
+    if expect_source:
+        assert all("Source:" in caption for caption in captions)
 
 
 def _model() -> Model:
@@ -204,12 +259,33 @@ def _assert_html_report(path, *, expected_formats: tuple[str, ...]) -> None:
         "Scenario comparison",
         "Figures",
         "Provenance and reproducibility",
+        "Appendices",
         "References",
         "Doe",
         "profit",
     ):
         assert text in content
     assert "data:image/png;base64" in content
+    _assert_report_components(
+        path,
+        sections=(
+            "Executive summary",
+            "Scope and methodology",
+            "Assumptions and limitations",
+            "Data provenance",
+            "Model specification",
+            "Correlations",
+            "Convergence diagnostics",
+            "Results summary",
+            "Risk metrics and stoplight",
+            "Sensitivity and tornado",
+            "Scenario comparison",
+            "Figures",
+            "Provenance and reproducibility",
+            "Appendices",
+            "References",
+        ),
+    )
 
 
 def _docx_content(path):
@@ -248,7 +324,13 @@ def test_quarto_report_renders_all_formats_with_expected_content(tmp_path, monke
     model = _model()
     result = model.run()
     output_dir = tmp_path / "all-formats"
-    artifacts = render_report(model, result, output_dir, formats=formats)
+    artifacts = render_report(
+        model,
+        result,
+        output_dir,
+        formats=formats,
+        stoplight_thresholds=(0.0, 500.0),
+    )
 
     assert list(artifacts.rendered) == list(formats)
     assert len(artifacts.commands) == len(formats)
@@ -279,7 +361,9 @@ def test_quarto_report_renders_all_formats_with_expected_content(tmp_path, monke
         "Scenario comparison",
         "Figures",
         "Provenance and reproducibility",
+        "Appendices",
         "References",
+        "Stoplight",
         "Doe",
         "profit",
     ):
@@ -301,7 +385,9 @@ def test_quarto_report_renders_all_formats_with_expected_content(tmp_path, monke
             "Scenario comparison",
             "Figures",
             "Provenance and reproducibility",
+            "Appendices",
             "References",
+            "Stoplight",
             "Doe",
         ):
             assert text in pdf_text
@@ -357,6 +443,10 @@ def test_cli_report_renders_formats_and_bundle_input(tmp_path, monkeypatch):
             "42",
             "--nsim",
             "40",
+            "--audience",
+            "consulting",
+            "--stoplight-thresholds",
+            "0,500",
             "--json",
         ],
     )
@@ -366,6 +456,14 @@ def test_cli_report_renders_formats_and_bundle_input(tmp_path, monkeypatch):
     assert payload["model"] == str(model_path)
     assert payload["bundle"] is None
     assert set(payload["rendered"]) == set(formats)
+    assert payload["layout"]["audience"] == "consulting"
+    assert set(payload["branding"]) >= {
+        "logo",
+        "colors",
+        "typography",
+        "contact",
+        "footer",
+    }
     assert (
         json.loads(Path(payload["report_json"]).read_text(encoding="utf-8"))["kind"]
         == REPORT_BUNDLE_KIND
@@ -386,6 +484,8 @@ def test_cli_report_renders_formats_and_bundle_input(tmp_path, monkeypatch):
             str(second_output),
             "--format",
             "html",
+            "--sections",
+            "cover,summary",
             "--json",
         ],
     )
@@ -395,8 +495,12 @@ def test_cli_report_renders_formats_and_bundle_input(tmp_path, monkeypatch):
     assert bundle_payload["model"] is None
     assert bundle_payload["bundle"] == str(output_dir / "report.json")
     assert set(bundle_payload["rendered"]) == {"html"}
+    assert bundle_payload["layout"]["sections"] == ["cover", "summary"]
     assert (second_output / "report.html").is_file()
     assert (second_output / "report.json").is_file()
+    selected_html = (second_output / "report.html").read_text(encoding="utf-8")
+    assert "Assumptions and limitations" not in selected_html
+    assert "Summary statistics" in selected_html
 
 
 def test_quarto_report_custom_template_and_brand_file(tmp_path):
@@ -409,6 +513,16 @@ def test_quarto_report_custom_template_and_brand_file(tmp_path):
         qmd.read_text(encoding="utf-8") + "\nCustom template marker.\n",
         encoding="utf-8",
     )
+    logo_source = (
+        Path(__file__).resolve().parents[2]
+        / "skrisk"
+        / "templates"
+        / "quarto"
+        / "report"
+        / "logo.png"
+    )
+    custom_logo = tmp_path / "custom-logo.png"
+    shutil.copyfile(logo_source, custom_logo)
     brand = tmp_path / "brand.yml"
     brand.write_text(
         """
@@ -417,10 +531,23 @@ meta:
 color:
   palette:
     primary: "#13579b"
+    secondary: "#fe9506"
   primary: "#13579b"
+  secondary: "#fe9506"
 typography:
   base:
+    family: "Source Sans Pro"
     size: 11pt
+report:
+  logo: custom-logo.png
+  logo_alt: Custom Advisory Logo
+  logo_width: "22%"
+  classification: Confidential
+  contact:
+    organization: Custom Advisory
+    email: reports@example.com
+    website: https://example.com
+  footer: "Confidential — Custom Advisory"
 """.lstrip(),
         encoding="utf-8",
     )
@@ -434,8 +561,265 @@ typography:
         keep_source=True,
     )
     html = artifacts.rendered["html"].read_text(encoding="utf-8")
-    assert "Custom template marker." in html
-    assert "13579b" in html
+    for expected in (
+        "Custom template marker.",
+        "13579b",
+        "Custom Advisory",
+        "reports@example.com",
+        "https://example.com",
+        "Confidential",
+        "Confidential — Custom Advisory",
+    ):
+        assert expected in html
     assert artifacts.project_dir is not None
     staged_brand = (artifacts.project_dir / "brand.yml").read_text(encoding="utf-8")
     assert "#13579b" in staged_brand
+    assert "report:" not in staged_brand
+    assert "Custom Advisory" not in staged_brand
+    assert (artifacts.project_dir / "branding" / "custom-logo.png").is_file()
+    contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    branding = contract["branding"]
+    assert branding["logo"] == "branding/custom-logo.png"
+    assert branding["logo_alt"] == "Custom Advisory Logo"
+    assert branding["colors"]["primary"] == "#13579b"
+    assert branding["contact"]["email"] == "reports@example.com"
+    assert branding["contact"]["website"] == "https://example.com"
+    assert branding["footer"] == "Confidential — Custom Advisory"
+    assert branding["classification"] == "Confidential"
+
+
+def test_quarto_report_template_branding_without_python_edits(tmp_path):
+    _require_quarto()
+    model = _model()
+    result = model.run()
+    template = copy_report_template(tmp_path / "template")
+    logo_source = (
+        Path(__file__).resolve().parents[2]
+        / "skrisk"
+        / "templates"
+        / "quarto"
+        / "report"
+        / "logo.png"
+    )
+    shutil.copyfile(logo_source, template / "agency-logo.png")
+    (template / "brand.yml").write_text(
+        """meta:
+  name: Agency Analytics
+color:
+  palette:
+    primary: "#2468ac"
+  primary: "#2468ac"
+  secondary: "#f2a900"
+typography:
+  base:
+    family: "Source Sans Pro"
+    size: 11pt
+report:
+  logo: agency-logo.png
+  logo_alt: Agency Analytics logo
+  logo_width: "20%"
+  contact:
+    organization: Agency Analytics
+    email: hello@agency.example
+  footer: "Prepared by Agency Analytics."
+""",
+        encoding="utf-8",
+    )
+    (template / "styles.css").write_text(
+        "/* Custom agency stylesheet. */\n"
+        ".report-cover { border-top: 5px solid #2468ac; }\n",
+        encoding="utf-8",
+    )
+    artifacts = render_report(
+        model,
+        result,
+        tmp_path / "template-branded-report",
+        template_dir=template,
+        format="html",
+        keep_source=True,
+    )
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    for expected in (
+        "2468ac",
+        "Agency Analytics",
+        "hello@agency.example",
+        "Prepared by Agency Analytics.",
+    ):
+        assert expected in html
+    assert artifacts.project_dir is not None
+    assert (artifacts.project_dir / "agency-logo.png").is_file()
+    staged_brand = (artifacts.project_dir / "brand.yml").read_text(encoding="utf-8")
+    assert "report:" not in staged_brand
+    assert "hello@agency.example" not in staged_brand
+    assert "Prepared by Agency Analytics." not in staged_brand
+    contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    branding = contract["branding"]
+    assert branding["name"] == "Agency Analytics"
+    assert branding["logo"] == "agency-logo.png"
+    assert branding["logo_alt"] == "Agency Analytics logo"
+    assert branding["colors"]["primary"] == "#2468ac"
+    assert branding["contact"]["email"] == "hello@agency.example"
+    assert branding["footer"] == "Prepared by Agency Analytics."
+
+
+def test_quarto_report_programmatic_branding_overrides_theme(tmp_path):
+    _require_quarto()
+    model = _model()
+    result = model.run()
+    artifacts = render_report(
+        model,
+        result,
+        tmp_path / "api-branded-report",
+        format="html",
+        branding={
+            "colors": {"primary": "#123456", "muted": "#654321"},
+            "typography": {"base": {"family": "Fira Sans", "size": "12pt"}},
+            "contact": {"email": "reports@example.com"},
+            "footer": "Confidential — Qu4nt",
+            "classification": "Confidential",
+        },
+        keep_source=True,
+    )
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    for expected in (
+        "123456",
+        "654321",
+        "Fira",
+        "reports@example.com",
+        "Confidential — Qu4nt",
+    ):
+        assert expected in html
+    assert artifacts.project_dir is not None
+    staged_brand = (artifacts.project_dir / "brand.yml").read_text(encoding="utf-8")
+    assert "#123456" in staged_brand
+    assert "#654321" in staged_brand
+    contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    branding = contract["branding"]
+    assert branding["colors"]["primary"] == "#123456"
+    assert branding["colors"]["muted"] == "#654321"
+    assert branding["typography"]["base"]["family"] == "Fira Sans"
+    assert branding["contact"]["email"] == "reports@example.com"
+    assert branding["contact"]["organization"] == "Qu4nt"
+    assert branding["footer"] == "Confidential — Qu4nt"
+    assert branding["classification"] == "Confidential"
+    assert branding["logo"] == "logo.png"
+
+
+def test_quarto_report_selected_sections_placeholders_and_technical_audience(
+    tmp_path,
+):
+    _require_quarto()
+    model = _model()
+    result = model.run()
+    output_dir = tmp_path / "selected-report"
+    artifacts = render_report(
+        model,
+        result,
+        output_dir,
+        format="html",
+        audience="technical",
+        sections=(
+            "cover",
+            "summary",
+            "risk_metrics",
+            "sensitivity",
+            "scenarios",
+            "figures",
+            "data_provenance",
+        ),
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    headings, _captions = _html_components(artifacts.rendered["html"])
+    assert any("Results summary" in heading for heading in headings)
+    assert any("Risk metrics and stoplight" in heading for heading in headings)
+    assert not any("Executive summary" in heading for heading in headings)
+    assert not any("Correlations" in heading for heading in headings)
+    assert not any("Appendices" in heading for heading in headings)
+    assert "No stoplight thresholds were configured" in html
+    assert "No sensitivity table was included" in html
+    assert "No scenario comparison table was included" in html
+    assert "No distribution figures were generated" in html
+    assert "No external input-data files were recorded" in html
+    contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    assert contract["layout"]["audience"] == "technical"
+    assert contract["layout"]["sections"] == [
+        "cover",
+        "summary",
+        "risk_metrics",
+        "sensitivity",
+        "scenarios",
+        "figures",
+        "data_provenance",
+    ]
+    assert contract["layout"]["preset"] is None
+
+
+def test_miller_reference_model_renders_complete_consulting_report(tmp_path):
+    _require_quarto()
+    repo_root = Path(__file__).resolve().parents[2]
+    model = load_model(repo_root / "examples" / "models" / "miller.yaml")
+    result = model.run(seed=42, nsim=80)
+    scenarios = model.run_declared_scenarios(seed=42, nsim=40)
+    output_dir = tmp_path / "miller-report"
+    artifacts = render_report(
+        model,
+        result,
+        output_dir,
+        format="html",
+        scenarios=scenarios,
+        stoplight_thresholds=(-500.0, 1000.0),
+        keep_source=True,
+    )
+    assert artifacts.rendered["html"].is_file()
+    contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    assert contract["layout"]["audience"] == "consulting"
+    assert "executive_summary" in contract["layout"]["sections"]
+    assert contract["tables"]["summary"][0]["node"] == "profit"
+    assert {record["scenario"] for record in contract["tables"]["scenarios"]} == {
+        "base",
+        "high_bid",
+        "costlier_project",
+    }
+    assert len(contract["tables"]["stoplight"]) == 3
+    assert contract["tables"]["convergence"][0]["node"] == "profit"
+    assert contract["provenance"]["result_checksum"] == result.result_checksum
+
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    headings, captions = _html_components(artifacts.rendered["html"])
+    expected_sections = (
+        "Executive summary",
+        "Scope and methodology",
+        "Assumptions and limitations",
+        "Data provenance",
+        "Model specification",
+        "Correlations",
+        "Convergence diagnostics",
+        "Results summary",
+        "Risk metrics and stoplight",
+        "Sensitivity and tornado",
+        "Scenario comparison",
+        "Figures",
+        "Provenance and reproducibility",
+        "Appendices",
+        "References",
+    )
+    for section in expected_sections:
+        assert any(section.lower() in heading.lower() for heading in headings), (
+            section,
+            headings,
+        )
+    assert "Miller Contract Bidding Model" in html
+    assert "my_bid" in html
+    assert "Binomial(4, 0.5)" in html
+    assert "Stoplight" in html
+    assert "Green" in html and "Yellow" in html and "Red" in html
+    assert "base" in html and "high_bid" in html and "costlier_project" in html
+    assert "Albright" in html
+    assert "Generated with scikit-risk." in html
+    assert "data:image/png;base64" in html
+    assert captions
+    assert all("Source:" in caption for caption in captions)
+    assert artifacts.project_dir is not None
+    assert (artifacts.project_dir / "logo.png").is_file()

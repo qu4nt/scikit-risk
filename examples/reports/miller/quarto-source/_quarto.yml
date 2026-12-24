@@ -5,7 +5,6 @@ project:
 brand: brand.yml
 bibliography: references.bib
 link-citations: true
-nocite: "@*"
 lang: en
 
 execute:
@@ -22,3 +21,19 @@ format:
     fig-cap-location: bottom
     tbl-cap-location: top
     code-overflow: wrap
+  typst:
+    toc: true
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+  pdf:
+    pdf-engine: xelatex
+    toc: true
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+  docx:
+    toc: true
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top

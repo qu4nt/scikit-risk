@@ -1,0 +1,14 @@
+# Assumptions and limitations
+
+## Assumptions
+
+- The number of competing bids is Binomial(4, 0.5).
+- Each competitor bid is a triangular multiple of the reference bid.
+- Project cost and bid-preparation cost are independent triangular draws.
+
+## Limitations
+
+*No limitations were specified in the model/report metadata.*
+
+
+*Source: Model and report metadata.*

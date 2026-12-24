@@ -6,4 +6,4 @@
 | high_bid | profit | 1 | 0.33333333 | -289.99291 | 1159.2464 | -2612.7533 | 1454.5408 | true |
 | costlier_project | profit | 1 | 0.33333333 | -1718.6821 | 1197.2613 | -3722.5309 | 114.38613 | true |
 
-: Precomputed scenario comparison summary. {#tbl-scenarios}
+: Precomputed scenario comparison summary. Source: ScenarioComparison summary records. {#tbl-scenarios}

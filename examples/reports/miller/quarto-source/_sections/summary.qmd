@@ -1,7 +1,9 @@
-# Summary statistics
+# Results summary
+
+## Summary statistics
 
 | Node | Kind | N | Mean | Std. dev. | Mean CI lower | Mean CI upper | Median | P05 | P95 | Converged |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | profit | continuous | 2000 | -1151.5088 | 1281.2982 | -1200.7472 | -1102.2705 | -814.43017 | -3639.3024 | 525.56763 | true |
 
-: Monte Carlo summary statistics and convergence diagnostics. {#tbl-summary}
+: Monte Carlo summary statistics and convergence status. Source: SimulationResult summary statistics. {#tbl-summary}

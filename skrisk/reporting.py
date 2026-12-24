@@ -43,9 +43,11 @@ from .reproducibility import _strict_json_value, load_run_manifest
 
 __all__ = [
     "MIN_QUARTO_VERSION",
+    "REPORT_AUDIENCE_PRESETS",
     "REPORT_BUNDLE_FILENAME",
     "REPORT_BUNDLE_KIND",
     "REPORT_BUNDLE_VERSION",
+    "REPORT_SECTION_IDS",
     "SUPPORTED_REPORT_FORMATS",
     "ReportArtifacts",
     "ReportBundle",
@@ -79,6 +81,108 @@ _REQUIRED_CONTRACT_SECTIONS = (
 )
 SUPPORTED_REPORT_FORMATS = ("html", "pdf", "docx")
 MIN_QUARTO_VERSION = "1.6.0"
+REPORT_SECTION_IDS = (
+    "cover",
+    "executive_summary",
+    "scope_methodology",
+    "assumptions",
+    "data_provenance",
+    "distributions",
+    "correlations",
+    "convergence",
+    "summary",
+    "risk_metrics",
+    "sensitivity",
+    "scenarios",
+    "figures",
+    "provenance",
+    "appendices",
+    "bibliography",
+)
+REPORT_AUDIENCE_PRESETS = {
+    "consulting": REPORT_SECTION_IDS,
+    "technical": tuple(
+        section for section in REPORT_SECTION_IDS if section != "executive_summary"
+    ),
+}
+_SECTION_FILES = {
+    "cover": "cover.qmd",
+    "executive_summary": "executive_summary.qmd",
+    "scope_methodology": "scope_methodology.qmd",
+    "assumptions": "assumptions.qmd",
+    "data_provenance": "data_provenance.qmd",
+    "distributions": "distributions.qmd",
+    "correlations": "correlations.qmd",
+    "convergence": "convergence.qmd",
+    "summary": "summary.qmd",
+    "risk_metrics": "risk_metrics.qmd",
+    "sensitivity": "sensitivity.qmd",
+    "scenarios": "scenarios.qmd",
+    "figures": "figures.qmd",
+    "provenance": "provenance.qmd",
+    "appendices": "appendices.qmd",
+    "bibliography": "bibliography.qmd",
+}
+_SECTION_ALIASES = {
+    "cover": "cover",
+    "title": "cover",
+    "executive_summary": "executive_summary",
+    "executive": "executive_summary",
+    "summary_executive": "executive_summary",
+    "scope_methodology": "scope_methodology",
+    "scope": "scope_methodology",
+    "methodology": "scope_methodology",
+    "assumptions": "assumptions",
+    "limitations": "assumptions",
+    "data_provenance": "data_provenance",
+    "data": "data_provenance",
+    "provenance_data": "data_provenance",
+    "distributions": "distributions",
+    "model_specification": "distributions",
+    "correlations": "correlations",
+    "convergence": "convergence",
+    "summary": "summary",
+    "results": "summary",
+    "results_summary": "summary",
+    "risk_metrics": "risk_metrics",
+    "risk": "risk_metrics",
+    "stoplight": "risk_metrics",
+    "sensitivity": "sensitivity",
+    "tornado": "sensitivity",
+    "scenarios": "scenarios",
+    "figures": "figures",
+    "plots": "figures",
+    "provenance": "provenance",
+    "reproducibility": "provenance",
+    "appendices": "appendices",
+    "appendix": "appendices",
+    "bibliography": "bibliography",
+    "references": "bibliography",
+    "citations": "bibliography",
+}
+_QUARTO_BRAND_KEYS = {"meta", "logo", "color", "typography", "defaults"}
+_DEFAULT_BRANDING: dict[str, Any] = {
+    "name": "scikit-risk",
+    "logo": None,
+    "logo_alt": "scikit-risk logo",
+    "logo_width": "18%",
+    "colors": {
+        "primary": "#ef3332",
+        "secondary": "#fe9506",
+        "accent": "#05071e",
+        "muted": "#6c757d",
+    },
+    "typography": {},
+    "contact": {},
+    "footer": None,
+    "classification": None,
+}
+_PACKAGED_TEMPLATE_REPORT_DEFAULTS: dict[str, Any] = {
+    "logo": "logo.png",
+    "logo_alt": "scikit-risk logo",
+    "logo_width": "18%",
+    "footer": "Generated with scikit-risk.",
+}
 _MIN_QUARTO_VERSION_TUPLE = (1, 6, 0)
 _SUPPORTED_FORMATS = {"html": ".html", "pdf": ".pdf", "docx": ".docx"}
 _PDF_ENGINE_ALIASES = {
@@ -180,6 +284,16 @@ class ReportBundle:
     def provenance(self) -> dict[str, Any]:
         """Model, result, manifest and environment provenance."""
         return copy.deepcopy(dict(self.data.get("provenance") or {}))
+
+    @property
+    def layout(self) -> dict[str, Any]:
+        """Selected audience, preset and ordered report sections."""
+        return copy.deepcopy(dict(self.data.get("layout") or {}))
+
+    @property
+    def branding(self) -> dict[str, Any]:
+        """Branding configuration (logo, colors, typography, contact, footer)."""
+        return copy.deepcopy(dict(self.data.get("branding") or {}))
 
     def to_dict(self) -> dict[str, Any]:
         """Return a deep copy of the JSON-safe contract mapping."""
@@ -384,6 +498,11 @@ def _normalize_metadata(
         merged.get("citations"),
         name="citations",
     )
+    objective = _string_or_none(merged.get("objective") or merged.get("purpose"))
+    scope = _string_or_none(merged.get("scope"))
+    methodology = _string_or_none(merged.get("methodology"))
+    executive_summary = _string_or_none(merged.get("executive_summary"))
+    prepared_for = _string_or_none(merged.get("prepared_for") or client)
     raw = _strict_json_value(merged)
     return {
         "title": title,
@@ -393,15 +512,648 @@ def _normalize_metadata(
         "author_details": author_details,
         "organization": organization,
         "client": client,
+        "prepared_for": prepared_for,
         "date": date,
         "version": report_version,
         "language": language,
         "keywords": keywords,
+        "objective": objective,
+        "scope": scope,
+        "methodology": methodology,
+        "executive_summary": executive_summary,
         "assumptions": normalized_assumptions,
         "limitations": limitations,
         "citations": citations,
         "raw": raw,
     }
+
+
+def _normalize_contact(value: Any) -> dict[str, str]:
+    if value is None:
+        return {}
+    if isinstance(value, str):
+        text = value.strip()
+        return {"contact": text} if text else {}
+    if isinstance(value, Mapping):
+        normalized: dict[str, str] = {}
+        for key, item in value.items():
+            if item is None:
+                continue
+            if isinstance(item, Sequence) and not isinstance(
+                item, (str, bytes, bytearray)
+            ):
+                text = "; ".join(
+                    str(part).strip() for part in item if str(part).strip()
+                )
+            else:
+                text = str(item).strip()
+            if text:
+                normalized[str(key)] = text
+        return normalized
+    if isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
+        items = [str(item).strip() for item in value if str(item).strip()]
+        return {"contact": "; ".join(items)} if items else {}
+    text = str(value).strip()
+    return {"contact": text} if text else {}
+
+
+def _extract_brand_colors(
+    quarto_brand: Mapping[str, Any],
+    report_options: Mapping[str, Any] | None = None,
+) -> dict[str, str]:
+    colors: dict[str, str] = {}
+    if isinstance(report_options, Mapping):
+        report_colors = report_options.get("colors")
+        if isinstance(report_colors, Mapping):
+            for key, value in report_colors.items():
+                if isinstance(value, str) and value.strip():
+                    colors[str(key)] = value.strip()
+    color = quarto_brand.get("color")
+    if isinstance(color, Mapping):
+        palette = color.get("palette")
+        for key in (
+            "primary",
+            "secondary",
+            "accent",
+            "muted",
+            "background",
+            "foreground",
+            "text",
+            "link",
+        ):
+            value = color.get(key)
+            if not isinstance(value, str) and isinstance(palette, Mapping):
+                value = palette.get(key)
+            if isinstance(value, str) and value.strip():
+                colors[key] = value.strip()
+    return colors
+
+
+def _apply_branding_options(
+    target: dict[str, Any],
+    options: Mapping[str, Any] | None,
+    *,
+    skip_none: bool = False,
+) -> None:
+    if not isinstance(options, Mapping):
+        return
+    for key in ("name", "logo", "logo_alt", "logo_width", "footer", "classification"):
+        if key in options:
+            value = options[key]
+            if value is None:
+                if skip_none:
+                    continue
+                if key in {"logo", "footer", "classification"}:
+                    target[key] = None
+                continue
+            text = str(value).strip()
+            if text or key in {"logo", "footer", "classification"}:
+                target[key] = text or None
+    if "contact" in options:
+        normalized_contact = _normalize_contact(options.get("contact"))
+        if normalized_contact:
+            target.setdefault("contact", {})
+            if isinstance(target.get("contact"), Mapping):
+                target["contact"].update(normalized_contact)
+            else:
+                target["contact"] = normalized_contact
+    if "colors" in options and isinstance(options.get("colors"), Mapping):
+        target.setdefault("colors", {})
+        for key, value in options["colors"].items():
+            if isinstance(value, str) and value.strip():
+                target["colors"][str(key)] = value.strip()
+    if "color" in options and isinstance(options.get("color"), Mapping):
+        target.setdefault("colors", {})
+        target["colors"].update(_extract_brand_colors({"color": options["color"]}, {}))
+    if "typography" in options and isinstance(options.get("typography"), Mapping):
+        if options["typography"]:
+            target["typography"] = _strict_json_value(
+                copy.deepcopy(dict(options["typography"]))
+            )
+
+
+def _branding_from_mapping(
+    value: Mapping[str, Any] | None,
+    *,
+    base: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    merged = copy.deepcopy(dict(base if base is not None else _DEFAULT_BRANDING))
+    if value is None:
+        return merged
+    if not isinstance(value, Mapping):
+        raise InvalidParameterError("branding must be a mapping.")
+    _apply_branding_options(merged, value)
+    return merged
+
+
+def _normalize_contract_branding(
+    model: Any,
+    metadata: Mapping[str, Any],
+    branding: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    defaults = copy.deepcopy(_DEFAULT_BRANDING)
+    organization = metadata.get("organization")
+    if organization:
+        defaults["name"] = str(organization)
+        defaults.setdefault("contact", {})["organization"] = str(organization)
+    raw_metadata = (
+        metadata.get("raw") if isinstance(metadata.get("raw"), Mapping) else {}
+    )
+    combined: dict[str, Any] = {}
+    report_settings = getattr(model, "report_settings", None)
+    if isinstance(report_settings, Mapping) and isinstance(
+        report_settings.get("branding"), Mapping
+    ):
+        combined.update(copy.deepcopy(dict(report_settings["branding"])))
+    if isinstance(raw_metadata.get("branding"), Mapping):
+        combined.update(copy.deepcopy(dict(raw_metadata["branding"])))
+    for key in ("contact", "footer", "logo", "classification"):
+        if raw_metadata.get(key) is not None and key not in combined:
+            combined[key] = copy.deepcopy(raw_metadata[key])
+    if branding is not None:
+        if not isinstance(branding, Mapping):
+            raise InvalidParameterError("branding must be a mapping.")
+        combined.update(copy.deepcopy(dict(branding)))
+    merged = _branding_from_mapping(combined, base=defaults)
+    return _strict_json_value(merged)
+
+
+def _normalize_audience(audience: str | None) -> str:
+    if audience is None:
+        return "consulting"
+    if not isinstance(audience, str) or not audience.strip():
+        raise InvalidParameterError("audience must be 'consulting' or 'technical'.")
+    normalized = audience.strip().lower()
+    if normalized not in REPORT_AUDIENCE_PRESETS:
+        raise InvalidParameterError(
+            f"Unknown report audience {audience!r}; choose from consulting or technical."
+        )
+    return normalized
+
+
+def _normalize_sections(
+    sections: Sequence[str] | str | None,
+    *,
+    audience: str = "consulting",
+) -> tuple[str, ...]:
+    if sections is None:
+        return REPORT_AUDIENCE_PRESETS[audience]
+    if isinstance(sections, str):
+        raw_items = [sections]
+    elif isinstance(sections, Sequence) and not isinstance(
+        sections, (bytes, bytearray)
+    ):
+        raw_items = [str(item) for item in sections]
+    else:
+        raise InvalidParameterError(
+            "sections must be a string or sequence of section names."
+        )
+    selected: list[str] = []
+    for item in raw_items:
+        for token in str(item).split(","):
+            normalized = token.strip().lower().replace("-", "_").replace(" ", "_")
+            if not normalized:
+                continue
+            if normalized in {"all", "*"}:
+                for section in REPORT_SECTION_IDS:
+                    if section not in selected:
+                        selected.append(section)
+                continue
+            canonical = _SECTION_ALIASES.get(normalized)
+            if canonical is None:
+                raise InvalidParameterError(
+                    f"Unknown report section {token.strip()!r}; available sections: "
+                    + ", ".join(REPORT_SECTION_IDS)
+                )
+            if canonical not in selected:
+                selected.append(canonical)
+    if not selected:
+        raise InvalidParameterError("At least one report section is required.")
+    return tuple(selected)
+
+
+def _normalize_layout(
+    audience: str | None,
+    sections: Sequence[str] | str | None,
+) -> dict[str, Any]:
+    normalized_audience = _normalize_audience(audience)
+    normalized_sections = _normalize_sections(sections, audience=normalized_audience)
+    return {
+        "audience": normalized_audience,
+        "preset": normalized_audience if sections is None else None,
+        "sections": list(normalized_sections),
+        "available_sections": list(REPORT_SECTION_IDS),
+    }
+
+
+def _resolve_report_outputs(
+    result: Any,
+    outputs: str | Sequence[str] | None,
+) -> tuple[str, ...]:
+    available = tuple(str(name) for name in result.keys())
+    if outputs is None:
+        declared = tuple(
+            str(name) for name in getattr(result, "output_names", ()) or ()
+        )
+        return declared or available
+    if isinstance(outputs, str):
+        raw = [outputs]
+    elif isinstance(outputs, Sequence) and not isinstance(outputs, (bytes, bytearray)):
+        raw = [str(item) for item in outputs if str(item).strip()]
+    else:
+        raise InvalidParameterError(
+            "outputs must be an output node name or sequence of node names."
+        )
+    selected: list[str] = []
+    missing: list[str] = []
+    for item in raw:
+        for token in item.split(","):
+            name = token.strip()
+            if not name:
+                continue
+            if name not in available:
+                missing.append(name)
+            elif name not in selected:
+                selected.append(name)
+    if missing:
+        raise InvalidParameterError(
+            "Unknown report output node(s): "
+            + ", ".join(missing)
+            + "; available nodes: "
+            + ", ".join(available)
+        )
+    if not selected:
+        raise InvalidParameterError("At least one report output is required.")
+    return tuple(selected)
+
+
+def _deep_merge_mapping(
+    base: Mapping[str, Any],
+    override: Mapping[str, Any],
+) -> dict[str, Any]:
+    merged = copy.deepcopy(dict(base))
+    for key, value in override.items():
+        if isinstance(value, Mapping) and isinstance(merged.get(key), Mapping):
+            merged[key] = _deep_merge_mapping(merged[key], value)
+        else:
+            merged[key] = copy.deepcopy(value)
+    return merged
+
+
+def _parse_brand_document(
+    source: str | Path | Mapping[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any], Path | None]:
+    base_dir: Path | None = None
+    if isinstance(source, Mapping):
+        doc = copy.deepcopy(dict(source))
+    else:
+        path = Path(source).expanduser()
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise InvalidParameterError(
+                f"Cannot read report brand file {path}: {exc}"
+            ) from exc
+        try:
+            loaded = yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            raise InvalidParameterError(
+                f"Invalid report brand YAML {path}: {exc}"
+            ) from exc
+        if loaded is None:
+            loaded = {}
+        if not isinstance(loaded, Mapping):
+            raise InvalidParameterError("Report brand file must contain a mapping.")
+        doc = copy.deepcopy(dict(loaded))
+        base_dir = path.parent
+    if isinstance(doc.get("brand"), Mapping):
+        quarto_brand = copy.deepcopy(dict(doc["brand"]))
+        report_raw = doc.get("report")
+        report_options = (
+            copy.deepcopy(dict(report_raw)) if isinstance(report_raw, Mapping) else {}
+        )
+    else:
+        quarto_brand = copy.deepcopy(doc)
+        report_raw = quarto_brand.pop("report", None)
+        report_options = (
+            copy.deepcopy(dict(report_raw)) if isinstance(report_raw, Mapping) else {}
+        )
+    for key in (
+        "contact",
+        "footer",
+        "logo_alt",
+        "logo_width",
+        "classification",
+        "confidentiality",
+        "name",
+    ):
+        if key in quarto_brand:
+            value = quarto_brand.pop(key)
+            if value is not None:
+                report_options.setdefault(key, value)
+    if "confidentiality" in report_options and "classification" not in report_options:
+        report_options["classification"] = report_options["confidentiality"]
+    if "colors" in quarto_brand:
+        value = quarto_brand.pop("colors")
+        if isinstance(value, Mapping) and "color" not in quarto_brand:
+            quarto_brand["color"] = copy.deepcopy(dict(value))
+    if isinstance(quarto_brand.get("logo"), str):
+        report_options.setdefault("logo", quarto_brand.pop("logo"))
+    cleaned = {
+        key: _strict_json_value(copy.deepcopy(value))
+        for key, value in quarto_brand.items()
+        if key in _QUARTO_BRAND_KEYS
+    }
+    return cleaned, _strict_json_value(report_options), base_dir
+
+
+def _copy_staged_logo(
+    value: Any,
+    *,
+    base_dir: Path | None,
+    project_dir: Path,
+    search_dirs: Sequence[Path],
+) -> str:
+    if not isinstance(value, (str, os.PathLike)):
+        raise InvalidParameterError("Report brand logo path must be a string.")
+    raw = os.fspath(value).strip()
+    if not raw:
+        raise InvalidParameterError("Report brand logo path must be non-empty.")
+    if raw.startswith(("http://", "https://", "data:")):
+        return raw
+    candidate = Path(raw).expanduser()
+    candidates: list[Path] = []
+    if candidate.is_absolute():
+        candidates.append(candidate)
+    else:
+        if base_dir is not None:
+            candidates.append(base_dir / candidate)
+        candidates.extend(directory / candidate for directory in search_dirs)
+        candidates.append(project_dir / candidate)
+    found: Path | None = None
+    for option in candidates:
+        if option.is_file():
+            found = option
+            break
+    if found is None:
+        raise FileNotFoundError(f"Report brand logo not found: {raw}")
+    resolved = found.resolve()
+    try:
+        relative = resolved.relative_to(project_dir.resolve())
+        return relative.as_posix()
+    except ValueError:
+        pass
+    target_dir = project_dir / "branding"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / found.name
+    if target.resolve() != resolved:
+        shutil.copyfile(found, target)
+    return target.relative_to(project_dir).as_posix()
+
+
+def _stage_brand_logo_value(
+    value: Any,
+    *,
+    base_dir: Path | None,
+    project_dir: Path,
+    search_dirs: Sequence[Path],
+) -> tuple[Any, str | None]:
+    if isinstance(value, str):
+        if value.startswith(("http://", "https://", "data:")):
+            return value, None
+        staged = _copy_staged_logo(
+            value,
+            base_dir=base_dir,
+            project_dir=project_dir,
+            search_dirs=search_dirs,
+        )
+        return staged, staged
+    if isinstance(value, Mapping):
+        staged_mapping: dict[str, Any] = {}
+        first: str | None = None
+        for key, item in value.items():
+            if isinstance(item, (str, Mapping)):
+                staged_item, staged_first = _stage_brand_logo_value(
+                    item,
+                    base_dir=base_dir,
+                    project_dir=project_dir,
+                    search_dirs=search_dirs,
+                )
+                staged_mapping[str(key)] = staged_item
+                if first is None and staged_first is not None:
+                    first = staged_first
+            else:
+                staged_mapping[str(key)] = copy.deepcopy(item)
+        return staged_mapping, first
+    return copy.deepcopy(value), None
+
+
+def _apply_quarto_brand_colors(
+    quarto_brand: dict[str, Any],
+    colors: Mapping[str, Any] | None,
+) -> None:
+    if not isinstance(colors, Mapping):
+        return
+    color_section = quarto_brand.get("color")
+    if not isinstance(color_section, Mapping):
+        color_section = {}
+    else:
+        color_section = copy.deepcopy(dict(color_section))
+    palette = color_section.get("palette")
+    palette_mapping = (
+        copy.deepcopy(dict(palette)) if isinstance(palette, Mapping) else {}
+    )
+    for key, value in colors.items():
+        if not isinstance(value, str) or not value.strip():
+            continue
+        color = value.strip()
+        name = str(key)
+        if name in {
+            "primary",
+            "secondary",
+            "tertiary",
+            "foreground",
+            "background",
+            "link",
+        }:
+            color_section[name] = color
+            if name in {"primary", "secondary", "tertiary"}:
+                palette_mapping[name] = color
+        else:
+            palette_mapping[name] = color
+    if palette_mapping:
+        color_section["palette"] = palette_mapping
+    quarto_brand["color"] = color_section
+
+
+def _custom_template_report_options(
+    template_report: Mapping[str, Any],
+) -> dict[str, Any]:
+    custom: dict[str, Any] = {}
+    for key, value in template_report.items():
+        if key in {"contact", "colors", "typography"}:
+            if value:
+                custom[key] = copy.deepcopy(value)
+        elif (
+            key not in _PACKAGED_TEMPLATE_REPORT_DEFAULTS
+            or value != _PACKAGED_TEMPLATE_REPORT_DEFAULTS.get(key)
+        ):
+            custom[key] = copy.deepcopy(value)
+    return custom
+
+
+def _prepare_branding(
+    bundle: ReportBundle,
+    brand_source: Path | Mapping[str, Any] | None,
+    project_dir: Path,
+) -> dict[str, Any]:
+    template_brand_path = project_dir / "brand.yml"
+    template_quarto: dict[str, Any] = {}
+    template_report: dict[str, Any] = {}
+    if template_brand_path.is_file():
+        template_quarto, template_report, _ = _parse_brand_document(template_brand_path)
+    user_quarto: dict[str, Any] = {}
+    user_report: dict[str, Any] = {}
+    user_base: Path | None = None
+    if brand_source is not None:
+        user_quarto, user_report, user_base = _parse_brand_document(brand_source)
+    quarto_brand = (
+        _deep_merge_mapping(template_quarto, user_quarto)
+        if brand_source is not None
+        else copy.deepcopy(template_quarto)
+    )
+    effective = copy.deepcopy(_DEFAULT_BRANDING)
+    _apply_branding_options(effective, template_report)
+    bundle_branding = bundle.data.get("branding")
+    if isinstance(bundle_branding, Mapping):
+        _apply_branding_options(effective, bundle_branding, skip_none=True)
+    custom_template_report = _custom_template_report_options(template_report)
+    if custom_template_report:
+        _apply_branding_options(effective, custom_template_report)
+    user_has_logo = "logo" in user_report or "logo" in user_quarto
+    if brand_source is not None:
+        if user_has_logo:
+            effective["logo"] = None
+        _apply_branding_options(effective, user_report)
+    meta = quarto_brand.get("meta")
+    template_meta = template_quarto.get("meta")
+    template_name = (
+        str(template_meta.get("name"))
+        if isinstance(template_meta, Mapping) and template_meta.get("name")
+        else None
+    )
+    user_meta = user_quarto.get("meta")
+    user_name = (
+        str(user_meta.get("name"))
+        if isinstance(user_meta, Mapping) and user_meta.get("name")
+        else None
+    )
+    if isinstance(meta, Mapping) and meta.get("name"):
+        if user_name is not None or (
+            template_name is not None and template_name != "scikit-risk"
+        ):
+            effective["name"] = str(meta["name"])
+    user_explicit_colors = _extract_brand_colors(
+        {"color": user_quarto.get("color")},
+        user_report,
+    )
+    template_report_colors = (
+        custom_template_report.get("colors")
+        if isinstance(custom_template_report.get("colors"), Mapping)
+        else None
+    )
+    if template_report_colors:
+        _apply_quarto_brand_colors(
+            quarto_brand,
+            {
+                key: value
+                for key, value in template_report_colors.items()
+                if key not in user_explicit_colors
+            },
+        )
+    bundle_branding_colors = (
+        bundle_branding.get("colors")
+        if isinstance(bundle_branding, Mapping)
+        and isinstance(bundle_branding.get("colors"), Mapping)
+        else None
+    )
+    if bundle_branding_colors:
+        defaults_colors = _DEFAULT_BRANDING["colors"]
+        _apply_quarto_brand_colors(
+            quarto_brand,
+            {
+                key: value
+                for key, value in bundle_branding_colors.items()
+                if isinstance(value, str)
+                and value != defaults_colors.get(str(key))
+                and str(key) not in user_explicit_colors
+            },
+        )
+    user_report_colors = (
+        user_report.get("colors")
+        if isinstance(user_report.get("colors"), Mapping)
+        else None
+    )
+    if user_report_colors:
+        _apply_quarto_brand_colors(quarto_brand, user_report_colors)
+    template_report_typography = custom_template_report.get("typography")
+    if isinstance(template_report_typography, Mapping):
+        quarto_brand["typography"] = copy.deepcopy(dict(template_report_typography))
+    bundle_typography = (
+        bundle_branding.get("typography")
+        if isinstance(bundle_branding, Mapping)
+        and isinstance(bundle_branding.get("typography"), Mapping)
+        else None
+    )
+    if (
+        bundle_typography
+        and not isinstance(user_quarto.get("typography"), Mapping)
+        and not isinstance(user_report.get("typography"), Mapping)
+    ):
+        quarto_brand["typography"] = copy.deepcopy(dict(bundle_typography))
+    user_report_typography = user_report.get("typography")
+    if isinstance(user_report_typography, Mapping) and user_report_typography:
+        quarto_brand["typography"] = copy.deepcopy(dict(user_report_typography))
+    effective.setdefault("colors", {})
+    if isinstance(effective.get("colors"), Mapping):
+        effective["colors"].update(_extract_brand_colors(quarto_brand))
+    if isinstance(quarto_brand.get("typography"), Mapping):
+        effective["typography"] = copy.deepcopy(dict(quarto_brand["typography"]))
+    search_dirs = (project_dir, Path.cwd())
+    if isinstance(quarto_brand.get("logo"), (str, Mapping)):
+        logo_base = user_base if brand_source is not None else project_dir
+        staged_logo, staged_first = _stage_brand_logo_value(
+            quarto_brand["logo"],
+            base_dir=logo_base,
+            project_dir=project_dir,
+            search_dirs=search_dirs,
+        )
+        quarto_brand["logo"] = staged_logo
+        if effective.get("logo") is None and staged_first is not None:
+            effective["logo"] = staged_first
+    if effective.get("logo") is not None:
+        logo_base = (
+            user_base if brand_source is not None and "logo" in user_report else None
+        )
+        effective["logo"] = _copy_staged_logo(
+            effective["logo"],
+            base_dir=logo_base,
+            project_dir=project_dir,
+            search_dirs=search_dirs,
+        )
+    else:
+        effective["logo"] = None
+    if not isinstance(effective.get("contact"), Mapping):
+        effective["contact"] = _normalize_contact(effective.get("contact"))
+    target_brand = project_dir / "brand.yml"
+    text = yaml.safe_dump(
+        _strict_json_value(quarto_brand),
+        sort_keys=True,
+        allow_unicode=True,
+        default_flow_style=False,
+    )
+    target_brand.write_text(text, encoding="utf-8", newline="\n")
+    return _strict_json_value(effective)
 
 
 def _bib_escape(text: Any) -> str:
@@ -770,6 +1522,7 @@ def _normalize_sensitivity(
     sensitivity: Any | None,
     *,
     include_sensitivity: bool,
+    outputs: Sequence[str] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any], list[str]]:
     records: list[dict[str, Any]] = []
     runtime: dict[str, Any] = {}
@@ -815,9 +1568,12 @@ def _normalize_sensitivity(
     elif include_sensitivity:
         from .sensitivity import sensitivity_analysis
 
-        targets = tuple(getattr(result, "output_names", ()) or ())
-        if not targets:
-            targets = tuple(getattr(result, "keys", lambda: ())())
+        if outputs is not None:
+            targets = tuple(outputs)
+        else:
+            targets = tuple(getattr(result, "output_names", ()) or ())
+            if not targets:
+                targets = tuple(getattr(result, "keys", lambda: ())())
         for output in targets:
             try:
                 item = sensitivity_analysis(result, output)
@@ -867,6 +1623,7 @@ def _build_figures(
     *,
     include_figures: bool,
     figure_format: str,
+    outputs: Sequence[str] | None = None,
 ) -> list[dict[str, Any]]:
     if not include_figures:
         return []
@@ -877,12 +1634,15 @@ def _build_figures(
         for record in summary_records
         if isinstance(record, Mapping)
     }
-    outputs = tuple(getattr(result, "output_names", ()) or ())
-    if not outputs:
-        outputs = tuple(kind_by_node)
+    if outputs is None:
+        selected_outputs = tuple(getattr(result, "output_names", ()) or ())
+        if not selected_outputs:
+            selected_outputs = tuple(kind_by_node)
+    else:
+        selected_outputs = tuple(str(node) for node in outputs)
     figures: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for node in outputs:
+    for node in selected_outputs:
         kind = kind_by_node.get(node, "")
         if kind not in {"continuous", "discrete", "boolean"}:
             continue
@@ -912,7 +1672,10 @@ def _build_figures(
                 }
             )
         )
-    for output in sorted(str(name) for name in sensitivity_runtime):
+    selected_set = set(selected_outputs)
+    for output in sorted(
+        str(name) for name in sensitivity_runtime if str(name) in selected_set
+    ):
         figure_id = re.sub(r"[^A-Za-z0-9_]+", "_", f"{output}_tornado").strip("_")
         while figure_id in seen:
             figure_id += "_"
@@ -939,6 +1702,59 @@ def _build_figures(
     return figures
 
 
+def _convergence_records(
+    summary_records: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for record in summary_records:
+        if not isinstance(record, Mapping):
+            continue
+        convergence = record.get("convergence")
+        if not isinstance(convergence, Mapping):
+            convergence = {
+                key: record.get(key)
+                for key in (
+                    "method",
+                    "valid_count",
+                    "n_batches",
+                    "batch_size",
+                    "mean_std_error",
+                    "ci_half_width",
+                    "relative_ci_half_width",
+                    "effective_sample_size",
+                    "converged",
+                    "convergence_tolerance",
+                    "warnings",
+                )
+            }
+        records.append(
+            _strict_json_value(
+                {
+                    "node": record.get("node"),
+                    "node_type": record.get("node_type"),
+                    "method": convergence.get("method")
+                    or record.get("method")
+                    or "batch_means",
+                    "valid_count": convergence.get("n_valid")
+                    or record.get("valid_count"),
+                    "n_batches": convergence.get("n_batches")
+                    or record.get("n_batches"),
+                    "batch_size": convergence.get("batch_size")
+                    or record.get("batch_size"),
+                    "mean_std_error": convergence.get("mean_std_error"),
+                    "ci_half_width": convergence.get("ci_half_width"),
+                    "relative_ci_half_width": convergence.get("relative_ci_half_width"),
+                    "effective_sample_size": convergence.get("effective_sample_size"),
+                    "converged": convergence.get("converged"),
+                    "tolerance": convergence.get("tolerance")
+                    or record.get("convergence_tolerance"),
+                    "warnings": list(convergence.get("warnings") or []),
+                }
+            )
+        )
+    return records
+
+
 def build_report_bundle(
     model: Any,
     result: Any,
@@ -957,6 +1773,13 @@ def build_report_bundle(
     units: Mapping[str, str] | None = None,
     summary_options: Mapping[str, Any] | None = None,
     figure_format: str = "png",
+    audience: str | None = None,
+    sections: Sequence[str] | str | None = None,
+    outputs: str | Sequence[str] | None = None,
+    branding: Mapping[str, Any] | None = None,
+    stoplight_thresholds: Sequence[float] | float | None = None,
+    stoplight_tail: str | None = None,
+    stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
 ) -> ReportBundle:
     """Build a versioned, JSON-safe report data bundle without running simulations.
 
@@ -1006,6 +1829,27 @@ def build_report_bundle(
         Keyword options forwarded to ``result.summary()``.
     figure_format : {"png", "svg", "pdf"}, default "png"
         Figure file format descriptor extension.
+    audience : {"consulting", "technical"}, optional
+        Section preset used when ``sections`` is not supplied. Defaults to
+        consulting (all sections including the executive summary); technical
+        omits the executive summary.
+    sections : str or sequence of str, optional
+        Explicit ordered section selection overriding ``audience``. Accepts
+        canonical IDs, ``-``/``_`` aliases, comma-separated strings or
+        ``"all"``.
+    outputs : str or sequence of str, optional
+        Output node names to include in summary, risk, stoplight, sensitivity
+        and figure tables. Defaults to all declared outputs.
+    branding : mapping, optional
+        Branding overrides (name, logo, colors, typography, contact, footer,
+        classification) merged with model metadata/report settings.
+    stoplight_thresholds : float or sequence of float, optional
+        Strictly increasing cut points for stoplight probability bands. When
+        omitted the stoplight table is empty and renders a clear placeholder.
+    stoplight_tail : {"upper", "lower"}, optional
+        Tail used for stoplight probabilities; defaults to ``risk_tail``.
+    stoplight_labels : sequence of str or mapping, optional
+        Band labels or output-node display labels for stoplight records.
 
     Returns
     -------
@@ -1024,12 +1868,16 @@ def build_report_bundle(
         )
     if summary_options is not None and not isinstance(summary_options, Mapping):
         raise InvalidParameterError("summary_options must be a mapping.")
+    layout = _normalize_layout(audience, sections)
+    selected_outputs = _resolve_report_outputs(result, outputs)
+    layout["outputs"] = list(selected_outputs)
     merged_metadata = _normalize_metadata(
         model,
         result,
         metadata=metadata,
         assumptions=assumptions,
     )
+    branding_section = _normalize_contract_branding(model, merged_metadata, branding)
     manifest_data = _manifest_from_result_or_input(result, manifest)
     model_provenance = (
         manifest_data.get("model")
@@ -1051,20 +1899,36 @@ def build_report_bundle(
             "outputs": list(getattr(model, "output_names", ()) or ()),
         }
     )
-    summary = result.summary(**dict(summary_options or {}))
+    summary_kwargs = dict(summary_options or {})
+    summary_kwargs.setdefault("nodes", selected_outputs)
+    summary = result.summary(**summary_kwargs)
     summary_records = _strict_json_value(summary.to_records())
     risk = result.risk_metrics(
+        nodes=selected_outputs,
         confidence_levels=confidence_levels,
         tail=risk_tail,
         labels=labels,
         units=units,
     )
     risk_records = _strict_json_value(risk.to_records())
+    stoplight_records: list[dict[str, Any]] = []
+    stoplight_config: dict[str, Any] = {}
+    if stoplight_thresholds is not None:
+        stoplight = result.stoplight(
+            selected_outputs,
+            stoplight_thresholds,
+            tail=stoplight_tail if stoplight_tail is not None else risk_tail,
+            labels=stoplight_labels,
+            units=units,
+        )
+        stoplight_records = _strict_json_value(stoplight.to_records())
+        stoplight_config = copy.deepcopy(stoplight.config)
     sensitivity_records, sensitivity_runtime, sensitivity_warnings = (
         _normalize_sensitivity(
             result,
             sensitivity,
             include_sensitivity=include_sensitivity,
+            outputs=selected_outputs,
         )
     )
     scenario_records = _normalize_scenarios(scenarios)
@@ -1101,7 +1965,9 @@ def build_report_bundle(
                 ),
             },
             "summary": summary_records,
+            "convergence": _convergence_records(summary_records),
             "risk_metrics": risk_records,
+            "stoplight": stoplight_records,
             "sensitivity": sensitivity_records,
             "scenarios": scenario_records,
         }
@@ -1115,6 +1981,7 @@ def build_report_bundle(
         sensitivity_runtime,
         include_figures=include_figures,
         figure_format=figure_format,
+        outputs=selected_outputs,
     )
     manifest_section = _strict_json_value(manifest_data)
     result_checksum = manifest_data.get("result_checksum") or getattr(
@@ -1179,9 +2046,12 @@ def build_report_bundle(
             "figures": figures,
             "bibliography": bibliography_section,
             "provenance": provenance,
+            "layout": layout,
+            "branding": branding_section,
             "analysis": {
                 "summary": copy.deepcopy(summary.config),
                 "risk_metrics": copy.deepcopy(risk.config),
+                "stoplight": copy.deepcopy(stoplight_config),
                 "sensitivity_warnings": list(sensitivity_warnings),
                 "sensitivity_outputs": sorted(sensitivity_runtime),
                 "scenario_count": len(scenario_records),
@@ -1310,25 +2180,6 @@ def _validate_brand_source(
     raise InvalidParameterError(
         "brand_file must be a YAML file path or a brand mapping."
     )
-
-
-def _apply_brand(
-    brand_source: Path | Mapping[str, Any] | None,
-    project_dir: Path,
-) -> None:
-    if brand_source is None:
-        return
-    target = project_dir / "brand.yml"
-    if isinstance(brand_source, Mapping):
-        text = yaml.safe_dump(
-            _strict_json_value(dict(brand_source)),
-            sort_keys=True,
-            allow_unicode=True,
-            default_flow_style=False,
-        )
-        target.write_text(text, encoding="utf-8", newline="\n")
-        return
-    shutil.copyfile(brand_source, target)
 
 
 def _copy_template(template_dir: str | Path | None, destination: Path) -> None:
@@ -1834,12 +2685,27 @@ def _md_cell(value: Any) -> str:
     return text
 
 
+def _source_caption(caption: str | None, source: str | None) -> str | None:
+    if not source:
+        return caption
+    source_text = str(source).strip().rstrip(".")
+    if not source_text:
+        return caption
+    if not caption:
+        return f"Source: {source_text}."
+    caption_text = str(caption).strip().rstrip(".")
+    if "source:" in caption_text.lower():
+        return caption_text + "."
+    return f"{caption_text}. Source: {source_text}."
+
+
 def _markdown_table(
     headers: Sequence[str],
     rows: Sequence[Sequence[Any]],
     *,
     caption: str | None = None,
     label: str | None = None,
+    source: str | None = None,
 ) -> str:
     lines = [
         "| " + " | ".join(_md_cell(header) for header in headers) + " |",
@@ -1850,9 +2716,10 @@ def _markdown_table(
         if len(cells) < len(headers):
             cells.extend([""] * (len(headers) - len(cells)))
         lines.append("| " + " | ".join(cells[: len(headers)]) + " |")
-    if caption:
+    resolved_caption = _source_caption(caption, source)
+    if resolved_caption:
         suffix = f" {{#{label}}}" if label else ""
-        lines.extend(["", f": {caption}{suffix}"])
+        lines.extend(["", f": {resolved_caption}{suffix}"])
     return "\n".join(lines) + "\n"
 
 
@@ -1860,43 +2727,450 @@ def _placeholder(text: str) -> str:
     return f"*{text}*\n"
 
 
-def _format_section_overview(data: Mapping[str, Any]) -> str:
+def _contact_rows(contact: Mapping[str, Any]) -> list[list[Any]]:
+    labels = {
+        "organization": "Organization",
+        "contact": "Contact",
+        "email": "Email",
+        "phone": "Phone",
+        "website": "Website",
+        "address": "Address",
+    }
+    ordered = [key for key in labels if key in contact]
+    ordered.extend(sorted(key for key in contact if key not in labels))
+    rows: list[list[Any]] = []
+    for key in ordered:
+        value = contact.get(key)
+        if value is not None and str(value).strip():
+            rows.append([labels.get(str(key), str(key)), value])
+    return rows
+
+
+def _confidence_suffix(level: Any) -> str:
+    number = float(level)
+    percent = number * 100.0 if number <= 1.0 else number
+    if abs(percent - round(percent)) < 1e-9:
+        return str(int(round(percent)))
+    return f"{percent:g}".replace(".", "_")
+
+
+def _primary_risk_keys(
+    risk_records: Sequence[Mapping[str, Any]],
+    analysis: Mapping[str, Any],
+) -> tuple[str | None, str | None, str | None]:
+    if not risk_records:
+        return None, None, None
+    var_keys = sorted(
+        {
+            str(key)
+            for record in risk_records
+            for key in record
+            if str(key).startswith("var_")
+        }
+    )
+    if not var_keys:
+        return None, None, None
+    risk_config = analysis.get("risk_metrics")
+    levels = (
+        risk_config.get("confidence_levels")
+        if isinstance(risk_config, Mapping)
+        else None
+    )
+    chosen_key: str | None = None
+    chosen_label: str | None = None
+    if isinstance(levels, Sequence) and not isinstance(levels, (str, bytes)):
+        for level in reversed(list(levels)):
+            suffix = _confidence_suffix(level)
+            candidate = f"var_{suffix}"
+            if candidate in var_keys:
+                chosen_key = candidate
+                chosen_label = f"{_confidence_suffix(level)}%"
+                break
+    if chosen_key is None:
+        chosen_key = var_keys[-1]
+        chosen_label = chosen_key.replace("var_", "").replace("_", ".") + "%"
+    cvar_key = "cvar_" + chosen_key[len("var_") :]
+    return chosen_key, cvar_key, chosen_label
+
+
+def _figure_markdown(figure: Mapping[str, Any]) -> str:
+    figure_id = re.sub(
+        r"[^A-Za-z0-9_-]+", "-", str(figure.get("id") or "figure")
+    ).strip("-")
+    caption = str(figure.get("caption") or figure.get("title") or figure_id)
+    caption = _source_caption(caption, figure.get("source")) or figure_id
+    alt_text = str(figure.get("alt_text") or caption).replace('"', '\\"')
+    path = str(figure.get("path") or "")
+    return f'![{caption}]({path}){{#fig-{figure_id} fig-alt="{alt_text}" width=90%}}'
+
+
+def _format_section_cover(data: Mapping[str, Any]) -> str:
     metadata = data.get("metadata") or {}
-    lines = ["# Overview", ""]
-    description = str(metadata.get("description") or "").strip()
-    if description:
-        lines.extend([description, ""])
-    details: list[list[Any]] = []
-    for key, label in (
-        ("organization", "Organization"),
-        ("client", "Client"),
-        ("date", "Date"),
-        ("version", "Version"),
-        ("language", "Language"),
-    ):
-        if metadata.get(key):
-            details.append([label, metadata[key]])
-    if metadata.get("authors"):
-        details.append(["Authors", ", ".join(metadata["authors"])])
-    if metadata.get("keywords"):
-        details.append(["Keywords", ", ".join(metadata["keywords"])])
-    if details:
+    branding = data.get("branding") or {}
+    lines: list[str] = ["::: {.report-cover}", ""]
+    logo = branding.get("logo")
+    if logo:
+        alt = str(branding.get("logo_alt") or "Organization logo")
+        alt = alt.replace('"', "'").replace("\n", " ")
+        width = branding.get("logo_width") or "18%"
+        logo_url = str(logo)
+        if any(char.isspace() for char in logo_url) or any(
+            char in logo_url for char in "()"
+        ):
+            logo_url = f"<{logo_url}>"
+        lines.extend([f'![]({logo_url}){{width={width} fig-alt="{alt}"}}', ""])
+    name = branding.get("name") or metadata.get("organization")
+    if name:
+        lines.extend([f"**{name}**", ""])
+    rows: list[list[Any]] = []
+    prepared_for = metadata.get("prepared_for") or metadata.get("client")
+    if prepared_for:
+        rows.append(["Prepared for", prepared_for])
+    prepared_by = metadata.get("authors") or []
+    if prepared_by:
+        rows.append(["Prepared by", ", ".join(str(item) for item in prepared_by)])
+    if metadata.get("organization"):
+        rows.append(["Organization", metadata["organization"]])
+    if metadata.get("date"):
+        rows.append(["Date", metadata["date"]])
+    if metadata.get("version"):
+        rows.append(["Version", metadata["version"]])
+    if branding.get("classification"):
+        rows.append(["Classification", branding["classification"]])
+    contact = branding.get("contact")
+    if isinstance(contact, Mapping):
+        rows.extend(_contact_rows(contact))
+    if rows:
         lines.append(
-            _markdown_table(["Field", "Value"], details, caption="Report metadata.")
+            _markdown_table(
+                ["Field", "Value"],
+                rows,
+                caption="Report cover information",
+                label="tbl-cover",
+                source="Model metadata and report branding configuration",
+            )
         )
-    lines.append("## Assumptions")
+    footer = branding.get("footer")
+    if footer:
+        lines.extend(["", f"::: {{.report-footer}}\n{footer}\n:::"])
+    if len(lines) <= 2:
+        lines.append(_placeholder("No cover metadata was provided."))
+    lines.extend(["", ":::", ""])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_executive_summary(data: Mapping[str, Any]) -> str:
+    metadata = data.get("metadata") or {}
+    tables = data.get("tables") or {}
+    analysis = data.get("analysis") or {}
+    summary_records = tables.get("summary") or []
+    risk_records = tables.get("risk_metrics") or []
+    sensitivity_records = tables.get("sensitivity") or []
+    scenario_records = tables.get("scenarios") or []
+    lines = ["# Executive summary", ""]
+    intro = metadata.get("executive_summary") or metadata.get("description")
+    if not intro:
+        title = metadata.get("title") or "this model"
+        target = metadata.get("prepared_for") or metadata.get("client")
+        intro = f"This report presents simulated results, risk metrics and sensitivity analysis for {title}."
+        if target:
+            intro += f" It was prepared for {target}."
+    lines.extend([str(intro), ""])
+    if not summary_records:
+        lines.append(
+            _placeholder(
+                "No output summary statistics were available for the executive summary."
+            )
+        )
+        return "\n".join(lines).rstrip() + "\n"
+    risk_by_node = {
+        str(record.get("node")): record
+        for record in risk_records
+        if isinstance(record, Mapping)
+    }
+    var_key, cvar_key, risk_label = _primary_risk_keys(risk_records, analysis)
+    rows: list[list[Any]] = []
+    for record in summary_records:
+        if not isinstance(record, Mapping):
+            continue
+        node = str(record.get("node"))
+        risk = risk_by_node.get(node, {})
+        label = risk.get("label") or node
+        rows.append(
+            [
+                label,
+                record.get("mean"),
+                record.get("mean_ci_lower"),
+                record.get("mean_ci_upper"),
+                record.get("median"),
+                _summary_percentile(record, "p05"),
+                _summary_percentile(record, "p95"),
+                risk.get(var_key) if var_key else None,
+                risk.get(cvar_key) if cvar_key else None,
+                record.get("converged"),
+            ]
+        )
+    headers = [
+        "Output",
+        "Mean",
+        "Mean CI lower",
+        "Mean CI upper",
+        "Median",
+        "P05",
+        "P95",
+    ]
+    if var_key and cvar_key:
+        headers.extend([f"VaR ({risk_label})", f"CVaR ({risk_label})"])
+    else:
+        headers.extend(["VaR", "CVaR"])
+    headers.append("Converged")
+    lines.append(
+        _markdown_table(
+            headers,
+            rows,
+            caption="Executive summary of output results",
+            label="tbl-executive-summary",
+            source="SimulationResult summary, risk metrics and run manifest",
+        )
+    )
+    findings: list[str] = []
+    for record in summary_records:
+        if not isinstance(record, Mapping):
+            continue
+        node = str(record.get("node"))
+        risk = risk_by_node.get(node, {})
+        label = risk.get("label") or node
+        findings.append(
+            f"**{label}**: mean {_md_cell(record.get('mean'))} "
+            f"(CI {_md_cell(record.get('mean_ci_lower'))} to "
+            f"{_md_cell(record.get('mean_ci_upper'))}), median "
+            f"{_md_cell(record.get('median'))}, P05–P95 range "
+            f"{_md_cell(_summary_percentile(record, 'p05'))} to "
+            f"{_md_cell(_summary_percentile(record, 'p95'))}."
+        )
+        if var_key and cvar_key and risk:
+            findings.append(
+                f"**{label} tail risk**: VaR at {risk_label} is "
+                f"{_md_cell(risk.get(var_key))} and CVaR is "
+                f"{_md_cell(risk.get(cvar_key))}."
+            )
+    converged_flags = [
+        bool(record.get("converged"))
+        for record in summary_records
+        if isinstance(record, Mapping) and record.get("converged") is not None
+    ]
+    if converged_flags:
+        findings.append(
+            f"**Convergence**: {sum(converged_flags)} of "
+            f"{len(converged_flags)} output(s) satisfied the configured "
+            "convergence tolerance."
+        )
+    if sensitivity_records:
+        ranked = sorted(
+            (
+                record
+                for record in sensitivity_records
+                if isinstance(record, Mapping) and record.get("spearman") is not None
+            ),
+            key=lambda record: (
+                -abs(float(record.get("spearman") or 0.0)),
+                str(record.get("factor")),
+            ),
+        )
+        if ranked:
+            top = ranked[0]
+            findings.append(
+                f"**Leading sensitivity driver**: {top.get('factor')} has "
+                f"Spearman correlation {_md_cell(top.get('spearman'))} with "
+                f"{top.get('output')}."
+            )
+    if scenario_records:
+        scenario_names = sorted(
+            {
+                str(record.get("scenario"))
+                for record in scenario_records
+                if isinstance(record, Mapping) and record.get("scenario") is not None
+            }
+        )
+        findings.append(
+            f"**Scenario comparison**: {len(scenario_names)} precomputed "
+            f"scenario(s) included ({', '.join(scenario_names)})."
+        )
+    lines.extend(["## Key findings", ""])
+    lines.extend(f"- {finding}" for finding in findings)
     lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_scope_methodology(data: Mapping[str, Any]) -> str:
+    metadata = data.get("metadata") or {}
+    run = data.get("run") or {}
+    tables = data.get("tables") or {}
+    analysis = data.get("analysis") or {}
+    lines = ["# Scope and methodology", ""]
+    objective = metadata.get("objective")
+    scope = metadata.get("scope")
+    if scope or objective:
+        for item in (objective, scope):
+            if item:
+                lines.extend([str(item), ""])
+    else:
+        title = metadata.get("title") or "the model"
+        metadata_raw = (
+            metadata.get("raw") if isinstance(metadata.get("raw"), Mapping) else {}
+        )
+        outputs = run.get("outputs") or []
+        output_text = (
+            ", ".join(str(item) for item in outputs) or "the reported simulation nodes"
+        )
+        scope_text = (
+            f"This report covers the scope and simulated results of {title}, "
+            f"focusing on {output_text}."
+        )
+        if metadata_raw.get("description"):
+            scope_text += f" {metadata_raw['description']}"
+        lines.extend([scope_text, ""])
+    lines.extend(["## Methodology", ""])
+    methodology = metadata.get("methodology")
+    if methodology:
+        lines.extend([str(methodology), ""])
+    nsim = run.get("nsim")
+    seed = run.get("seed")
+    sampling = run.get("sampling_method") or "Monte Carlo"
+    rng = run.get("rng_scheme_version") or "unknown"
+    risk_config = analysis.get("risk_metrics") if isinstance(analysis, Mapping) else {}
+    confidence_levels = (
+        risk_config.get("confidence_levels")
+        if isinstance(risk_config, Mapping)
+        else None
+    )
+    levels_text = (
+        ", ".join(f"{_confidence_suffix(level)}%" for level in confidence_levels)
+        if isinstance(confidence_levels, Sequence)
+        and not isinstance(confidence_levels, (str, bytes))
+        and confidence_levels
+        else "configured"
+    )
+    tail = (
+        str(risk_config.get("tail"))
+        if isinstance(risk_config, Mapping) and risk_config.get("tail")
+        else "upper"
+    )
+    correlations = tables.get("correlations") or {}
+    groups = correlations.get("groups") if isinstance(correlations, Mapping) else []
+    correlation_text = (
+        f" {len(groups)} configured correlation group(s) are included in the simulation."
+        if groups
+        else ""
+    )
+    generated = (
+        f"The analysis uses {nsim if nsim is not None else 'a configured number of'} "
+        f"simulated observations generated with {sampling} sampling (seed {seed}, "
+        f"RNG scheme version {rng}).{correlation_text} Risk metrics are evaluated on "
+        f"the {tail} tail at {levels_text} confidence."
+    )
+    lines.extend([generated, ""])
+    config_rows = [
+        ["Model hash", (data.get("provenance") or {}).get("model_hash")],
+        ["Simulations (nsim)", nsim],
+        ["Seed", seed],
+        ["Sampling method", sampling],
+        ["RNG scheme version", rng],
+        ["Correlation groups", len(groups) if groups else 0],
+        ["Risk tail", tail],
+        ["Risk confidence levels", levels_text],
+    ]
+    lines.append(
+        _markdown_table(
+            ["Setting", "Value"],
+            [row for row in config_rows if row[1] is not None],
+            caption="Simulation and analysis configuration",
+            label="tbl-methodology",
+            source="Run manifest, report configuration and model definition",
+        )
+    )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_assumptions(data: Mapping[str, Any]) -> str:
+    metadata = data.get("metadata") or {}
+    lines = ["# Assumptions and limitations", "", "## Assumptions", ""]
     assumptions = metadata.get("assumptions") or []
     if assumptions:
         lines.extend(f"- {item}" for item in assumptions)
     else:
-        lines.append(_placeholder("No assumptions were provided."))
-    lines.append("")
+        lines.append(
+            _placeholder("No assumptions were provided in the model/report metadata.")
+        )
+    lines.extend(["", "## Limitations", ""])
     limitations = metadata.get("limitations") or []
     if limitations:
-        lines.extend(["## Limitations", ""])
         lines.extend(f"- {item}" for item in limitations)
-        lines.append("")
+    else:
+        lines.append(
+            _placeholder("No limitations were specified in the model/report metadata.")
+        )
+    lines.extend(["", "*Source: Model and report metadata.*", ""])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_data_provenance(data: Mapping[str, Any]) -> str:
+    provenance = data.get("provenance") or {}
+    input_data = provenance.get("input_data")
+    input_data = input_data if isinstance(input_data, Mapping) else {}
+    lines = ["# Data provenance", "", "## Model input hashes", ""]
+    hashes = input_data.get("hashes")
+    if isinstance(hashes, Mapping) and hashes:
+        rows = [[name, hashes.get(name)] for name in sorted(hashes, key=str)]
+        lines.append(
+            _markdown_table(
+                ["Input / distribution", "SHA-256 hash"],
+                rows,
+                caption="Deterministic input and distribution hashes",
+                label="tbl-input-hashes",
+                source="Run manifest input_data.hashes",
+            )
+        )
+    else:
+        lines.append(
+            _placeholder("No model input or distribution hashes were recorded.")
+        )
+    lines.extend(["", "## External input files", ""])
+    files = input_data.get("files")
+    if isinstance(files, Mapping) and files:
+        file_rows = []
+        for path, entry in sorted(files.items(), key=lambda item: str(item[0])):
+            if not isinstance(entry, Mapping):
+                continue
+            file_rows.append(
+                [
+                    path,
+                    entry.get("format"),
+                    entry.get("data_hash") or entry.get("hash"),
+                    entry.get("rows"),
+                ]
+            )
+        if file_rows:
+            lines.append(
+                _markdown_table(
+                    ["File", "Format", "Data hash", "Rows"],
+                    file_rows,
+                    caption="External input files recorded in the run manifest",
+                    label="tbl-input-files",
+                    source="Run manifest input_data.files",
+                )
+            )
+        else:
+            lines.append(
+                _placeholder(
+                    "No external input-data files were recorded in the manifest."
+                )
+            )
+    else:
+        lines.append(
+            _placeholder("No external input-data files were recorded in the manifest.")
+        )
+    lines.extend(["", "*Source: RunManifest input_data provenance.*", ""])
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -1914,8 +3188,9 @@ def _format_section_distributions(data: Mapping[str, Any]) -> str:
             _markdown_table(
                 ["Node", "Value", "Description"],
                 rows,
-                caption="Deterministic model inputs.",
+                caption="Deterministic model inputs",
                 label="tbl-inputs",
+                source="Model metadata and SimulationResult node metadata",
             )
         )
     else:
@@ -1942,8 +3217,9 @@ def _format_section_distributions(data: Mapping[str, Any]) -> str:
                     "Description",
                 ],
                 rows,
-                caption="Stochastic model distributions.",
+                caption="Stochastic model distributions",
                 label="tbl-distributions",
+                source="Model definition and SimulationResult node metadata",
             )
         )
     else:
@@ -1965,9 +3241,7 @@ def _format_section_correlations(data: Mapping[str, Any]) -> str:
         nodes = [str(node) for node in group.get("nodes") or []]
         matrix = group.get("matrix") or []
         headers = ["Node", *nodes]
-        rows = []
-        for node, row in zip(nodes, matrix, strict=False):
-            rows.append([node, *row])
+        rows = [[node, *row] for node, row in zip(nodes, matrix, strict=False)]
         lines.extend(
             [
                 f"## Correlation group {index}",
@@ -1975,14 +3249,17 @@ def _format_section_correlations(data: Mapping[str, Any]) -> str:
                 _markdown_table(
                     headers,
                     rows,
-                    caption="Configured target Spearman correlation matrix.",
+                    caption="Configured target Spearman correlation matrix",
                     label=f"tbl-correlations-{index}",
+                    source="Model correlation configuration",
                 ),
             ]
         )
-    if diagnostics:
+    if isinstance(diagnostics, Mapping):
         diag_rows: list[list[Any]] = []
         for group in diagnostics.get("groups") or []:
+            if not isinstance(group, Mapping):
+                continue
             diag_rows.append(
                 [
                     ", ".join(str(node) for node in group.get("nodes") or []),
@@ -1999,8 +3276,9 @@ def _format_section_correlations(data: Mapping[str, Any]) -> str:
                     _markdown_table(
                         ["Nodes", "Sampler", "Max absolute error"],
                         diag_rows,
-                        caption="Achieved versus target correlation diagnostics.",
+                        caption="Achieved versus target correlation diagnostics",
                         label="tbl-correlation-diagnostics",
+                        source="SimulationResult correlation diagnostics",
                     ),
                 ]
             )
@@ -2014,9 +3292,70 @@ def _summary_percentile(record: Mapping[str, Any], key: str) -> Any:
     return record.get(key)
 
 
+def _format_section_convergence(data: Mapping[str, Any]) -> str:
+    tables = data.get("tables") or {}
+    records = tables.get("convergence")
+    if not isinstance(records, list) or not records:
+        records = _convergence_records(tables.get("summary") or [])
+    lines = ["# Convergence diagnostics", ""]
+    if not records:
+        lines.append(
+            _placeholder(
+                "No convergence diagnostics were included; summary statistics "
+                "were not available for the selected outputs."
+            )
+        )
+        return "\n".join(lines).rstrip() + "\n"
+    rows = [
+        [
+            record.get("node"),
+            record.get("method"),
+            record.get("valid_count"),
+            record.get("n_batches"),
+            record.get("batch_size"),
+            record.get("mean_std_error"),
+            record.get("relative_ci_half_width"),
+            record.get("effective_sample_size"),
+            record.get("tolerance"),
+            record.get("converged"),
+        ]
+        for record in records
+    ]
+    lines.append(
+        _markdown_table(
+            [
+                "Node",
+                "Method",
+                "Valid N",
+                "Batches",
+                "Batch size",
+                "Mean std. error",
+                "Relative CI half-width",
+                "ESS",
+                "Tolerance",
+                "Converged",
+            ],
+            rows,
+            caption="Convergence diagnostics for reported outputs",
+            label="tbl-convergence",
+            source="SimulationResult summary convergence diagnostics",
+        )
+    )
+    warnings: list[str] = []
+    for record in records:
+        for warning in record.get("warnings") or []:
+            if str(warning) not in warnings:
+                warnings.append(str(warning))
+    if warnings:
+        lines.extend(["## Convergence warnings", ""])
+        lines.extend(f"- {warning}" for warning in warnings)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def _format_section_summary(data: Mapping[str, Any]) -> str:
     records = (data.get("tables") or {}).get("summary") or []
-    lines = ["# Summary statistics", ""]
+    lines = ["# Results summary", "", "## Summary statistics", ""]
     if not records:
         lines.append(_placeholder("No summary statistics were included."))
         return "\n".join(lines).rstrip() + "\n"
@@ -2053,8 +3392,9 @@ def _format_section_summary(data: Mapping[str, Any]) -> str:
                 "Converged",
             ],
             rows,
-            caption="Monte Carlo summary statistics and convergence diagnostics.",
+            caption="Monte Carlo summary statistics and convergence status",
             label="tbl-summary",
+            source="SimulationResult summary statistics",
         )
     )
     warnings: list[str] = []
@@ -2063,55 +3403,111 @@ def _format_section_summary(data: Mapping[str, Any]) -> str:
             if warning not in warnings:
                 warnings.append(str(warning))
     if warnings:
-        lines.extend(["## Warnings", ""])
+        lines.extend(["## Summary warnings", ""])
         lines.extend(f"- {warning}" for warning in warnings)
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
 
 def _format_section_risk(data: Mapping[str, Any]) -> str:
-    records = (data.get("tables") or {}).get("risk_metrics") or []
-    lines = ["# Risk metrics", ""]
+    tables = data.get("tables") or {}
+    records = tables.get("risk_metrics") or []
+    lines = ["# Risk metrics and stoplight", "", "## Risk metrics", ""]
     if not records:
         lines.append(_placeholder("No risk metrics were included."))
-        return "\n".join(lines).rstrip() + "\n"
-    var_keys: list[str] = []
-    cvar_keys: list[str] = []
-    for record in records:
-        for key in record:
-            if key.startswith("var_") and key not in var_keys:
-                var_keys.append(key)
-            elif key.startswith("cvar_") and key not in cvar_keys:
-                cvar_keys.append(key)
-    var_keys.sort()
-    cvar_keys.sort()
-    headers = ["Node", "Label", "Tail", "Mean", "Std. dev.", *var_keys, *cvar_keys]
-    rows = [
-        [
-            record.get("node"),
-            record.get("label"),
-            record.get("tail"),
-            record.get("mean"),
-            record.get("std"),
-            *[record.get(key) for key in var_keys],
-            *[record.get(key) for key in cvar_keys],
+    else:
+        var_keys: list[str] = []
+        cvar_keys: list[str] = []
+        for record in records:
+            for key in record:
+                if key.startswith("var_") and key not in var_keys:
+                    var_keys.append(key)
+                elif key.startswith("cvar_") and key not in cvar_keys:
+                    cvar_keys.append(key)
+        var_keys.sort()
+        cvar_keys.sort()
+        headers = [
+            "Node",
+            "Label",
+            "Tail",
+            "Mean",
+            "Std. dev.",
+            *var_keys,
+            *cvar_keys,
         ]
-        for record in records
-    ]
-    lines.append(
-        _markdown_table(
-            headers,
-            rows,
-            caption="Value at Risk (VaR) and Conditional Value at Risk (CVaR).",
-            label="tbl-risk-metrics",
+        rows = [
+            [
+                record.get("node"),
+                record.get("label"),
+                record.get("tail"),
+                record.get("mean"),
+                record.get("std"),
+                *[record.get(key) for key in var_keys],
+                *[record.get(key) for key in cvar_keys],
+            ]
+            for record in records
+        ]
+        lines.append(
+            _markdown_table(
+                headers,
+                rows,
+                caption="Value at Risk (VaR) and Conditional Value at Risk (CVaR)",
+                label="tbl-risk-metrics",
+                source="SimulationResult risk metrics",
+            )
         )
-    )
+    lines.extend(["", "## Stoplight", ""])
+    stoplight_records = tables.get("stoplight") or []
+    if stoplight_records:
+        stoplight_rows = [
+            [
+                item.get("node"),
+                item.get("label"),
+                item.get("tail"),
+                item.get("band"),
+                item.get("lower"),
+                item.get("upper"),
+                item.get("probability"),
+                item.get("percentage"),
+                item.get("count"),
+            ]
+            for item in stoplight_records
+            if isinstance(item, Mapping)
+        ]
+        lines.append(
+            _markdown_table(
+                [
+                    "Node",
+                    "Label",
+                    "Tail",
+                    "Band",
+                    "Lower",
+                    "Upper",
+                    "Probability",
+                    "Percentage",
+                    "Count",
+                ],
+                stoplight_rows,
+                caption="Stoplight threshold probability bands",
+                label="tbl-stoplight",
+                source="SimulationResult stoplight threshold table",
+            )
+        )
+    else:
+        lines.append(
+            _placeholder(
+                "No stoplight thresholds were configured. Provide "
+                "stoplight_thresholds to include Green/Yellow/Red probability bands."
+            )
+        )
     return "\n".join(lines).rstrip() + "\n"
 
 
 def _format_section_sensitivity(data: Mapping[str, Any]) -> str:
-    records = (data.get("tables") or {}).get("sensitivity") or []
-    lines = ["# Sensitivity", ""]
+    tables = data.get("tables") or {}
+    records = tables.get("sensitivity") or []
+    figures = data.get("figures") or []
+    lines = ["# Sensitivity and tornado", "", "## Sensitivity measures", ""]
     if not records:
         lines.append(
             _placeholder(
@@ -2119,39 +3515,55 @@ def _format_section_sensitivity(data: Mapping[str, Any]) -> str:
                 "SensitivityResult or enable include_sensitivity."
             )
         )
-        return "\n".join(lines).rstrip() + "\n"
-    rows = [
-        [
-            record.get("factor"),
-            record.get("output"),
-            record.get("role"),
-            record.get("spearman"),
-            record.get("pearson"),
-            record.get("src"),
-            record.get("contribution_to_variance"),
-            record.get("conditional_expectation_swing"),
-            record.get("r_squared"),
-        ]
-        for record in records
-    ]
-    lines.append(
-        _markdown_table(
+    else:
+        rows = [
             [
-                "Factor",
-                "Output",
-                "Role",
-                "Spearman",
-                "Pearson",
-                "SRC",
-                "Variance contribution",
-                "Conditional swing",
-                "R²",
-            ],
-            rows,
-            caption="Local sensitivity measures for model factors.",
-            label="tbl-sensitivity",
+                record.get("factor"),
+                record.get("output"),
+                record.get("role"),
+                record.get("spearman"),
+                record.get("pearson"),
+                record.get("src"),
+                record.get("contribution_to_variance"),
+                record.get("conditional_expectation_swing"),
+                record.get("r_squared"),
+            ]
+            for record in records
+        ]
+        lines.append(
+            _markdown_table(
+                [
+                    "Factor",
+                    "Output",
+                    "Role",
+                    "Spearman",
+                    "Pearson",
+                    "SRC",
+                    "Variance contribution",
+                    "Conditional swing",
+                    "R²",
+                ],
+                rows,
+                caption="Local sensitivity measures for model factors",
+                label="tbl-sensitivity",
+                source="SensitivityResult derived from SimulationResult samples",
+            )
         )
-    )
+    tornado_figures = [
+        figure
+        for figure in figures
+        if isinstance(figure, Mapping) and figure.get("kind") == "tornado"
+    ]
+    lines.extend(["", "## Tornado charts", ""])
+    if tornado_figures:
+        for figure in tornado_figures:
+            lines.extend([_figure_markdown(figure), ""])
+    else:
+        lines.append(
+            _placeholder(
+                "No sensitivity tornado chart was generated for the selected outputs."
+            )
+        )
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -2179,6 +3591,7 @@ def _format_section_scenarios(data: Mapping[str, Any]) -> str:
             record.get("converged"),
         ]
         for record in records
+        if isinstance(record, Mapping)
     ]
     lines.append(
         _markdown_table(
@@ -2194,30 +3607,30 @@ def _format_section_scenarios(data: Mapping[str, Any]) -> str:
                 "Converged",
             ],
             rows,
-            caption="Precomputed scenario comparison summary.",
+            caption="Precomputed scenario comparison summary",
             label="tbl-scenarios",
+            source="ScenarioComparison summary records",
         )
     )
     return "\n".join(lines).rstrip() + "\n"
 
 
 def _format_section_figures(data: Mapping[str, Any]) -> str:
-    figures = data.get("figures") or []
+    figures = [
+        figure
+        for figure in data.get("figures") or []
+        if isinstance(figure, Mapping) and figure.get("kind") != "tornado"
+    ]
     lines = ["# Figures", ""]
     if not figures:
-        lines.append(_placeholder("No figures were requested for this report."))
+        lines.append(
+            _placeholder(
+                "No distribution figures were generated for the selected outputs."
+            )
+        )
         return "\n".join(lines).rstrip() + "\n"
     for figure in figures:
-        figure_id = re.sub(
-            r"[^A-Za-z0-9_-]+", "-", str(figure.get("id") or "figure")
-        ).strip("-")
-        caption = str(figure.get("caption") or figure.get("title") or "")
-        alt_text = str(figure.get("alt_text") or caption).replace('"', '\\"')
-        path = str(figure.get("path") or "")
-        lines.append(
-            f'![{caption}]({path}){{#fig-{figure_id} fig-alt="{alt_text}" width=90%}}'
-        )
-        lines.append("")
+        lines.extend([_figure_markdown(figure), ""])
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -2245,15 +3658,32 @@ def _format_section_provenance(data: Mapping[str, Any]) -> str:
         _markdown_table(
             ["Field", "Value"],
             [[key, value] for key, value in rows if value is not None],
-            caption="Run provenance and deterministic checksums.",
+            caption="Run provenance and deterministic checksums",
             label="tbl-provenance",
+            source="Model provenance, RunManifest and result checksums",
         ),
+        "",
+        "Detailed environment information, run configuration and the model "
+        "node inventory are provided in the appendices. The full run manifest "
+        "is available as "
+        f"[{provenance.get('manifest_file', _REPORT_MANIFEST_FILENAME)}]"
+        f"({provenance.get('manifest_file', _REPORT_MANIFEST_FILENAME)}).",
+        "",
     ]
-    environment = provenance.get("environment") or {}
-    if isinstance(environment, Mapping) and environment:
-        python_info = environment.get("python") or {}
-        platform_info = environment.get("platform") or {}
-        lines.extend(["## Environment", ""])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_appendices(data: Mapping[str, Any]) -> str:
+    provenance = data.get("provenance") or {}
+    run = data.get("run") or {}
+    tables = data.get("tables") or {}
+    branding = data.get("branding") or {}
+    lines = ["# Appendices", "", "## Appendix A — Execution environment", ""]
+    environment = provenance.get("environment")
+    environment = environment if isinstance(environment, Mapping) else {}
+    if environment:
+        python_info = environment.get("python")
+        platform_info = environment.get("platform")
         if isinstance(python_info, Mapping):
             lines.append(
                 f"- Python: {python_info.get('implementation', '')} "
@@ -2265,7 +3695,7 @@ def _format_section_provenance(data: Mapping[str, Any]) -> str:
             )
             if platform_text:
                 lines.append(f"- Platform: {platform_text}")
-        packages = environment.get("packages") or {}
+        packages = environment.get("packages")
         if isinstance(packages, Mapping) and packages:
             package_rows = [
                 [name, version]
@@ -2278,43 +3708,92 @@ def _format_section_provenance(data: Mapping[str, Any]) -> str:
                 _markdown_table(
                     ["Package", "Version"],
                     package_rows,
-                    caption="Recorded Python package versions.",
+                    caption="Recorded Python package versions",
                     label="tbl-environment-packages",
+                    source="Run manifest environment snapshot",
                 )
             )
-    input_data = provenance.get("input_data") or {}
-    input_files = input_data.get("files") if isinstance(input_data, Mapping) else None
-    lines.extend(["## Input data provenance", ""])
-    if isinstance(input_files, Mapping) and input_files:
-        input_rows = []
-        for path, entry in sorted(input_files.items(), key=lambda item: str(item[0])):
-            if not isinstance(entry, Mapping):
+    else:
+        lines.append(
+            _placeholder("No environment snapshot was recorded in the run manifest.")
+        )
+    lines.extend(["", "## Appendix B — Simulation configuration", ""])
+    run_config = run.get("run_config")
+    if isinstance(run_config, Mapping) and run_config:
+        config_rows = [
+            [str(key), run_config.get(key)] for key in sorted(run_config, key=str)
+        ]
+        lines.append(
+            _markdown_table(
+                ["Setting", "Value"],
+                config_rows,
+                caption="Recorded simulation run configuration",
+                label="tbl-run-config",
+                source="Run manifest run_config",
+            )
+        )
+    else:
+        lines.append(_placeholder("No simulation run configuration was recorded."))
+    lines.extend(["", "## Appendix C — Model node inventory", ""])
+    nodes = tables.get("nodes") or []
+    if nodes:
+        node_rows = []
+        for node in nodes:
+            if not isinstance(node, Mapping):
                 continue
-            input_rows.append(
+            logic = (
+                node.get("expression")
+                or node.get("operation")
+                or node.get("distribution")
+            )
+            node_rows.append(
                 [
-                    path,
-                    entry.get("format"),
-                    entry.get("data_hash") or entry.get("hash"),
-                    entry.get("rows"),
+                    node.get("node"),
+                    node.get("node_type"),
+                    logic,
+                    node.get("incoming_nodes"),
+                    node.get("description"),
                 ]
             )
         lines.append(
             _markdown_table(
-                ["File", "Format", "Data hash", "Rows"],
-                input_rows,
-                caption="External input files recorded in the run manifest.",
-                label="tbl-input-files",
+                [
+                    "Node",
+                    "Type",
+                    "Distribution / expression / operation",
+                    "Inputs",
+                    "Description",
+                ],
+                node_rows,
+                caption="Model node inventory",
+                label="tbl-node-inventory",
+                source="Model definition and SimulationResult node metadata",
             )
         )
     else:
-        lines.append(_placeholder("No external input-data files were recorded."))
-    lines.append("")
-    lines.append(
-        "The full run manifest is available as "
-        f"[{provenance.get('manifest_file', _REPORT_MANIFEST_FILENAME)}]"
-        f"({provenance.get('manifest_file', _REPORT_MANIFEST_FILENAME)})."
-    )
-    lines.append("")
+        lines.append(_placeholder("No model nodes were recorded."))
+    contact = branding.get("contact")
+    footer = branding.get("footer")
+    lines.extend(["", "## Appendix D — Contact and report information", ""])
+    info_rows: list[list[Any]] = []
+    if isinstance(contact, Mapping):
+        info_rows.extend(_contact_rows(contact))
+    if footer:
+        info_rows.append(["Footer", footer])
+    if branding.get("classification"):
+        info_rows.append(["Classification", branding["classification"]])
+    if info_rows:
+        lines.append(
+            _markdown_table(
+                ["Field", "Value"],
+                info_rows,
+                caption="Branding contact and footer information",
+                label="tbl-contact",
+                source="Report branding configuration",
+            )
+        )
+    else:
+        lines.append(_placeholder("No contact or footer details were configured."))
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -2350,19 +3829,53 @@ def _format_section_bibliography(data: Mapping[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+_SECTION_FORMATTERS = {
+    "cover": _format_section_cover,
+    "executive_summary": _format_section_executive_summary,
+    "scope_methodology": _format_section_scope_methodology,
+    "assumptions": _format_section_assumptions,
+    "data_provenance": _format_section_data_provenance,
+    "distributions": _format_section_distributions,
+    "correlations": _format_section_correlations,
+    "convergence": _format_section_convergence,
+    "summary": _format_section_summary,
+    "risk_metrics": _format_section_risk,
+    "sensitivity": _format_section_sensitivity,
+    "scenarios": _format_section_scenarios,
+    "figures": _format_section_figures,
+    "provenance": _format_section_provenance,
+    "appendices": _format_section_appendices,
+    "bibliography": _format_section_bibliography,
+}
+
+
+def _selected_sections(data: Mapping[str, Any]) -> tuple[str, ...]:
+    layout = data.get("layout")
+    if isinstance(layout, Mapping):
+        sections = layout.get("sections")
+        if isinstance(sections, Sequence) and not isinstance(
+            sections, (str, bytes, bytearray)
+        ):
+            selected = tuple(
+                str(section)
+                for section in sections
+                if str(section) in _SECTION_FORMATTERS
+            )
+            if selected:
+                return selected
+    return REPORT_SECTION_IDS
+
+
 def _generate_sections(data: Mapping[str, Any]) -> dict[str, str]:
-    return {
-        "overview.qmd": _format_section_overview(data),
-        "distributions.qmd": _format_section_distributions(data),
-        "correlations.qmd": _format_section_correlations(data),
-        "summary.qmd": _format_section_summary(data),
-        "risk_metrics.qmd": _format_section_risk(data),
-        "sensitivity.qmd": _format_section_sensitivity(data),
-        "scenarios.qmd": _format_section_scenarios(data),
-        "figures.qmd": _format_section_figures(data),
-        "provenance.qmd": _format_section_provenance(data),
-        "bibliography.qmd": _format_section_bibliography(data),
-    }
+    selected = set(_selected_sections(data))
+    generated: dict[str, str] = {"overview.qmd": ""}
+    for section_id in REPORT_SECTION_IDS:
+        filename = _SECTION_FILES[section_id]
+        if section_id in selected:
+            generated[filename] = _SECTION_FORMATTERS[section_id](data)
+        else:
+            generated[filename] = ""
+    return generated
 
 
 def _write_sections(data: Mapping[str, Any], project_dir: Path) -> None:
@@ -2393,6 +3906,29 @@ def _process_report_qmd(path: Path, data: Mapping[str, Any]) -> None:
     }
     for token, value in replacements.items():
         text = text.replace(token, value)
+    selected = _selected_sections(data)
+    include_lines = "\n\n".join(
+        f"{{{{< include _sections/{_SECTION_FILES[section_id]} >}}}}"
+        for section_id in selected
+    )
+    start_marker = "%%SKRISK_SECTIONS_START%%"
+    end_marker = "%%SKRISK_SECTIONS_END%%"
+    if start_marker in text and end_marker in text:
+        before, remainder = text.split(start_marker, 1)
+        _old, after = remainder.split(end_marker, 1)
+        text = before + include_lines + after
+    else:
+        filtered_lines: list[str] = []
+        for line in text.splitlines(keepends=True):
+            if "{{< include _sections/" in line:
+                skip = any(
+                    filename in line and section_id not in selected
+                    for section_id, filename in _SECTION_FILES.items()
+                )
+                if skip:
+                    continue
+            filtered_lines.append(line)
+        text = "".join(filtered_lines)
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
@@ -2488,6 +4024,56 @@ def _run_quarto_render(
     return command, completed
 
 
+def _bundle_with_layout(
+    bundle: ReportBundle,
+    *,
+    audience: str | None,
+    sections: Sequence[str] | str | None,
+) -> ReportBundle:
+    current = bundle.data.get("layout")
+    current_layout = current if isinstance(current, Mapping) else {}
+    if audience is None and sections is None:
+        if isinstance(current, Mapping) and isinstance(
+            current.get("sections"), Sequence
+        ):
+            return bundle
+        new_layout = _normalize_layout(None, None)
+        data = copy.deepcopy(bundle.data)
+        data["layout"] = new_layout
+        copied = ReportBundle.from_dict(data)
+        object.__setattr__(copied, "_runtime", bundle._runtime)
+        object.__setattr__(copied, "_source_path", bundle._source_path)
+        return copied
+    effective_audience = (
+        audience
+        if audience is not None
+        else str(current_layout.get("audience") or "consulting")
+    )
+    effective_sections = sections
+    if effective_sections is None and audience is None:
+        effective_sections = current_layout.get("sections")
+    new_layout = _normalize_layout(effective_audience, effective_sections)
+    if isinstance(current_layout.get("outputs"), Sequence) and not isinstance(
+        current_layout.get("outputs"), (str, bytes, bytearray)
+    ):
+        new_layout["outputs"] = list(current_layout["outputs"])
+    data = copy.deepcopy(bundle.data)
+    data["layout"] = new_layout
+    copied = ReportBundle.from_dict(data)
+    object.__setattr__(copied, "_runtime", bundle._runtime)
+    object.__setattr__(copied, "_source_path", bundle._source_path)
+    return copied
+
+
+def _copy_bundle_with_data(
+    bundle: ReportBundle, data: Mapping[str, Any]
+) -> ReportBundle:
+    copied = ReportBundle.from_dict(data)
+    object.__setattr__(copied, "_runtime", bundle._runtime)
+    object.__setattr__(copied, "_source_path", bundle._source_path)
+    return copied
+
+
 def _render_bundle_impl(
     bundle: ReportBundle,
     output_path: Path,
@@ -2511,12 +4097,17 @@ def _render_bundle_impl(
             raise FileNotFoundError(
                 f"Quarto report template is missing report.qmd: {project_dir}"
             )
-        _apply_brand(brand_file, project_dir)
-        _materialize_bundle(bundle, project_dir, result=result)
-        _write_sections(bundle.data, project_dir)
-        _process_report_qmd(report_qmd, bundle.data)
+        effective_branding = _prepare_branding(bundle, brand_file, project_dir)
+        data = copy.deepcopy(bundle.data)
+        data["branding"] = effective_branding
+        if not isinstance(data.get("layout"), Mapping):
+            data["layout"] = _normalize_layout(None, None)
+        working_bundle = _copy_bundle_with_data(bundle, data)
+        _materialize_bundle(working_bundle, project_dir, result=result)
+        _write_sections(working_bundle.data, project_dir)
+        _process_report_qmd(report_qmd, working_bundle.data)
         environment = os.environ.copy()
-        source_epoch = _source_date_epoch(bundle)
+        source_epoch = _source_date_epoch(working_bundle)
         if source_epoch is not None:
             environment["SOURCE_DATE_EPOCH"] = source_epoch
         commands: list[tuple[str, ...]] = []
@@ -2580,7 +4171,7 @@ def _render_bundle_impl(
             )
         figures = tuple(
             output_path / str(figure.get("path"))
-            for figure in bundle.data.get("figures", [])
+            for figure in working_bundle.data.get("figures", [])
             if isinstance(figure, Mapping)
         )
         return ReportArtifacts(
@@ -2611,6 +4202,8 @@ def render_report_bundle(
     overwrite: bool = True,
     keep_source: bool = False,
     result: Any | None = None,
+    audience: str | None = None,
+    sections: Sequence[str] | str | None = None,
 ) -> ReportArtifacts:
     """Render a precomputed report bundle with the external Quarto CLI.
 
@@ -2653,6 +4246,11 @@ def render_report_bundle(
     result : SimulationResult, optional
         Optional result for regenerating figures when rendering a loaded
         bundle without source figure files.
+    audience : {"consulting", "technical"}, optional
+        Override the bundle audience preset for this render.
+    sections : str or sequence of str, optional
+        Explicit ordered section selection overriding the bundle layout for
+        this render.
 
     Returns
     -------
@@ -2680,6 +4278,11 @@ def render_report_bundle(
     )
     report_bundle = (
         bundle if isinstance(bundle, ReportBundle) else ReportBundle.from_dict(bundle)
+    )
+    report_bundle = _bundle_with_layout(
+        report_bundle,
+        audience=audience,
+        sections=sections,
     )
     return _render_bundle_impl(
         report_bundle,
@@ -2724,6 +4327,13 @@ def render_report(
     units: Mapping[str, str] | None = None,
     summary_options: Mapping[str, Any] | None = None,
     figure_format: str = "png",
+    audience: str | None = None,
+    sections: Sequence[str] | str | None = None,
+    outputs: str | Sequence[str] | None = None,
+    branding: Mapping[str, Any] | None = None,
+    stoplight_thresholds: Sequence[float] | float | None = None,
+    stoplight_tail: str | None = None,
+    stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
 ) -> ReportArtifacts:
     """Build and render a Quarto report from a precomputed simulation result.
 
@@ -2766,8 +4376,14 @@ def render_report(
         Copy the staged Quarto source to ``output_dir/quarto-source``.
     metadata, assumptions, bibliography, sensitivity, scenarios,
     include_sensitivity, include_figures, confidence_levels, risk_tail,
-    labels, units, summary_options, figure_format
-        Forwarded to :func:`build_report_bundle`.
+    labels, units, summary_options, figure_format, audience, sections,
+    outputs, branding, stoplight_thresholds, stoplight_tail,
+    stoplight_labels
+        Forwarded to :func:`build_report_bundle`. ``audience`` selects the
+        consulting (default) or technical section preset; ``sections``
+        overrides it with an ordered selection; ``outputs`` restricts tables
+        and figures to chosen nodes; ``branding`` supplies programmatic brand
+        overrides; stoplight thresholds add Green/Yellow/Red probability bands.
 
     Returns
     -------
@@ -2810,6 +4426,13 @@ def render_report(
         units=units,
         summary_options=summary_options,
         figure_format=figure_format,
+        audience=audience,
+        sections=sections,
+        outputs=outputs,
+        branding=branding,
+        stoplight_thresholds=stoplight_thresholds,
+        stoplight_tail=stoplight_tail,
+        stoplight_labels=stoplight_labels,
     )
     return _render_bundle_impl(
         bundle,

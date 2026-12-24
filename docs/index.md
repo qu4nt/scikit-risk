@@ -41,9 +41,10 @@ consulting workflows.
   exports.
 - [Guides: report bundles and Quarto reports](guides/reporting.md) —
   versioned report data contract from models/results/manifests, packaged
-  Quarto templates, headless HTML/PDF/DOCX rendering with Typst or optional
-  LaTeX, custom branding/sections, CLI/bundle rendering and
-  bibliography/provenance documentation.
+  Quarto templates, consulting/technical section presets, executive-ready
+  content with placeholders, logo/colors/typography/contact/footer branding,
+  headless HTML/PDF/DOCX rendering with Typst or optional LaTeX,
+  CLI/bundle rendering and bibliography/provenance documentation.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
   correlation matrices, Gaussian copula and Iman-Conover sampling, and
   achieved-correlation diagnostics.

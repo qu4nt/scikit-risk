@@ -119,6 +119,9 @@ jobs:
           SKRISK_REQUIRE_TYPST: "1"
         run: uv run pytest tests/integration/test_quarto_report.py -q
 
+      - name: Check reference report artifacts
+        run: uv run python scripts/generate_reference_reports.py --check
+
   build:
     name: Build package
     runs-on: ubuntu-latest

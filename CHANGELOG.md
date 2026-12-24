@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Expanded Zensical documentation (P4-05): Diátaxis tutorials for the first
+  model, distributions, correlations, sensitivity, scenarios and CLI/output;
+  how-to guides for fitting, reports, reproducibility and RiskProject
+  migration; theory pages with formulas and references for Monte Carlo,
+  deterministic RNG streams, copulas/correlations, VaR/CVaR, Sobol and
+  convergence; expanded mkdocstrings API reference covering every top-level
+  public name; example gallery with runnable models and a downloadable
+  pre-rendered Miller Quarto report; maintained explicit Spanish navigation;
+  local `uv run zensical serve`/strict-build workflow; search, offline search,
+  `llms.txt`/`llms-full.txt`, MathJax/Arithmatex and mike version-selector
+  configuration; and versioned GitHub Pages deployment for main, tags and
+  releases using the official Pages actions plus a `docs-versions` artifact
+  branch, with structural documentation tests.
 - Academic reproducibility package export (P4-04): `skrisk export` and
   `export_reproducibility_package`/`build_reproducibility_package` create
   deterministic path-safe zip/tar/tar.gz archives containing canonical model

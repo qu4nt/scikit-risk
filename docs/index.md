@@ -10,26 +10,37 @@ consulting workflows.
     still evolving. See the [roadmap](https://github.com/qu4nt/scikit-risk/blob/main/.github/plan/README.md)
     and [architecture decisions](adr/README.md) for the planned direction.
 
-## Documentation
+## Start here
 
-- [API Reference](api.md) — Python API rendered from source docstrings.
+- [Tutorials](tutorials/index.md) — guided, runnable lessons for your first
+  model, distributions, correlations, sensitivity, scenarios and the CLI.
+- [How-to guides](how-to/index.md) — task recipes for fitting distributions,
+  rendering reports, building reproducibility packages and migrating from
+  `RiskProject`.
+- [Theory and methods](theory/index.md) — formulas, assumptions, limitations
+  and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and
+  convergence diagnostics.
+- [API Reference](api.md) — complete Python API rendered from source
+  docstrings with `mkdocstrings`.
+- [Examples gallery](examples.md) — runnable reference models and the
+  downloadable rendered Quarto reference report.
+- [Contributing to the documentation](contributing.md) — local
+  `uv run zensical serve` workflow, Diátaxis structure, offline/LLM search and
+  versioned Pages deployment.
+
+## Core documentation
+
 - [Public API and versioning](guides/public-api.md) — stable top-level import
   surface, typing/docstring guarantees, convenience helpers and the
   semantic-versioning/deprecation policy.
 - [Command-line interface](guides/cli.md) — `skrisk` commands (`init`,
   `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`,
-  `schema`, `replay`), Rich progress/tables, stable exit codes, JSON/CSV
-  automation, shared service layer and consulting/academic workflows.
+  `report`, `export`, `schema`, `replay`), Rich progress/tables, stable exit
+  codes, JSON/CSV automation, shared service layer and consulting/academic
+  workflows.
 - [Migrating from RiskProject](guides/migrating-from-riskproject.md) — legacy
   compatibility shim, behavior differences/removals and a complete Miller
   bidding before/after walkthrough.
-- [Examples gallery](examples.md) — runnable reference models, including the
-  textbook **Investing for Retirement** example (§16.6),
-  **Selling Condos at Blackstone Development** (§16.9) and
-  **March Madness** (Example 16.11 / §16.5.2), with their
-  [retirement](guides/retirement-planning.md),
-  [condo](guides/selling-condos.md) and
-  [March Madness](guides/march-madness.md) guides.
 - [Guides: row-wise operations and ragged values](guides/rowwise-operations.md)
   — when and how to use per-observation callables and deterministic row RNGs.
 - [Guides: portable model files and JSON Schema](guides/model-files.md) —
@@ -86,8 +97,6 @@ consulting workflows.
 - [Español](es/index.md) — documentación para usuarios en español.
 - [Contributing](https://github.com/qu4nt/scikit-risk/blob/main/CONTRIBUTING.md)
   — development workflow, tests, linting and documentation commands.
-- [Roadmap and milestones](https://github.com/qu4nt/scikit-risk/milestones) —
-  planned work toward academic and consulting readiness.
 
 ## Quickstart
 
@@ -129,5 +138,15 @@ including
 [Selling Condos at Blackstone Development](https://github.com/qu4nt/scikit-risk/blob/main/examples/selling_condos.py)
 and
 [March Madness](https://github.com/qu4nt/scikit-risk/blob/main/examples/march_madness.py).
-The v2 distributions, risk analytics, CLI and reporting workflows are being
-implemented through the [roadmap](https://github.com/qu4nt/scikit-risk/blob/main/.github/plan/README.md).
+
+## Local documentation preview
+
+```bash
+uv sync --locked --group docs
+uv run zensical serve
+uv run zensical build --strict
+```
+
+The generated site is written to `site/` and automatically deployed to GitHub
+Pages from `main` and `v*` release tags. See
+[Contributing to the documentation](contributing.md) for details.

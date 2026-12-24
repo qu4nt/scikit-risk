@@ -74,9 +74,9 @@ The legacy `RiskProject` graph API remains available during the pre-alpha
 series as a deprecated compatibility shim (removal no earlier than `v1.0.0`)
 and emits a `DeprecationWarning` with migration guidance. New models and all
 current examples use the declarative v2 `Model` API. See the
-[public API and versioning guide](https://qu4nt.github.io/scikit-risk/guides/public-api/)
+[public API and versioning guide](https://qu4nt.github.io/scikit-risk/latest/guides/public-api.html)
 and the
-[RiskProject migration guide](https://qu4nt.github.io/scikit-risk/guides/migrating-from-riskproject/).
+[RiskProject migration guide](https://qu4nt.github.io/scikit-risk/latest/guides/migrating-from-riskproject.html).
 
 See runnable reference examples in [`examples/`](examples/):
 
@@ -99,11 +99,11 @@ See runnable reference examples in [`examples/`](examples/):
 - [`examples/model_quickstart.py`](examples/model_quickstart.py) — minimal
   model quickstart.
 
-See the [examples gallery](https://qu4nt.github.io/scikit-risk/examples/),
-the [Investing for Retirement guide](https://qu4nt.github.io/scikit-risk/guides/retirement-planning/),
-the [Selling Condos guide](https://qu4nt.github.io/scikit-risk/guides/selling-condos/),
-the [March Madness guide](https://qu4nt.github.io/scikit-risk/guides/march-madness/)
-and the [portable model files guide](https://qu4nt.github.io/scikit-risk/guides/model-files/)
+See the [examples gallery](https://qu4nt.github.io/scikit-risk/latest/examples.html),
+the [Investing for Retirement guide](https://qu4nt.github.io/scikit-risk/latest/guides/retirement-planning.html),
+the [Selling Condos guide](https://qu4nt.github.io/scikit-risk/latest/guides/selling-condos.html),
+the [March Madness guide](https://qu4nt.github.io/scikit-risk/latest/guides/march-madness.html)
+and the [portable model files guide](https://qu4nt.github.io/scikit-risk/latest/guides/model-files.html)
 for model assumptions, formulas, citations, YAML schema and expected results.
 
 Portable YAML reference models are available in [`examples/models/`](examples/models/):
@@ -129,8 +129,8 @@ model/input/environment provenance and result checksums
 (`result.write_manifest("run.json")`), and deterministic replay verification is
 available through `replay_manifest()` / `model.replay()` and
 `uv run skrisk replay run.json`. See the
-[portable model files guide](https://qu4nt.github.io/scikit-risk/guides/model-files/)
-and [run manifests and deterministic replay guide](https://qu4nt.github.io/scikit-risk/guides/reproducibility/)
+[portable model files guide](https://qu4nt.github.io/scikit-risk/latest/guides/model-files.html)
+and [run manifests and deterministic replay guide](https://qu4nt.github.io/scikit-risk/latest/guides/reproducibility.html)
 for details.
 
 Use the CLI for scaffolding, validation, simulation, schema output and replay
@@ -150,17 +150,22 @@ uv run skrisk schema --output build/model-v1.schema.json
 uv run skrisk replay out/model/manifest.json
 ```
 
-See the [CLI guide](https://qu4nt.github.io/scikit-risk/guides/cli/) for
+See the [CLI guide](https://qu4nt.github.io/scikit-risk/latest/guides/cli.html) for
 commands, exit codes, Rich progress and JSON automation output. For loading
 validated CSV/XLSX inputs with manifest-compatible hashes and exporting tidy
 CSV/Parquet results, see the
-[data import and result export guide](https://qu4nt.github.io/scikit-risk/guides/data-import-export/).
+[data import and result export guide](https://qu4nt.github.io/scikit-risk/latest/guides/data-import-export.html).
 For versioned report data bundles, consulting-grade sections/branding and
 headless Quarto rendering to HTML, PDF (Typst by default, LaTeX optional) and
-DOCX, see the [reporting guide](https://qu4nt.github.io/scikit-risk/guides/reporting/).
+DOCX, see the [reporting guide](https://qu4nt.github.io/scikit-risk/latest/guides/reporting.html).
+The documentation site includes [tutorials](https://qu4nt.github.io/scikit-risk/latest/tutorials/index.html),
+[theory and methods](https://qu4nt.github.io/scikit-risk/latest/theory/index.html), an
+[API reference](https://qu4nt.github.io/scikit-risk/latest/api.html) and an
+[examples gallery](https://qu4nt.github.io/scikit-risk/latest/examples.html) with a
+downloadable rendered Miller report.
 For deterministic manifests, replay verification and one-command academic
 reproducibility packages (`skrisk export`), see the
-[reproducibility guide](https://qu4nt.github.io/scikit-risk/guides/reproducibility/).
+[reproducibility guide](https://qu4nt.github.io/scikit-risk/latest/guides/reproducibility.html).
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:

@@ -1,24 +1,74 @@
 # API Reference
 
 This reference is generated from the Python source docstrings with
-[`mkdocstrings`](https://mkdocstrings.github.io/).
+[`mkdocstrings`](https://mkdocstrings.github.io/) using the NumPy docstring
+convention. Every stable public object is importable directly from `skrisk`;
+the complete grouped export list, typing guarantees and deprecation policy are
+documented in [Public API and versioning](guides/public-api.md).
 
-The stable top-level import surface (`from skrisk import Model, ...`), grouped
-export list, typing guarantees and deprecation policy are documented in
-[Public API and versioning](guides/public-api.md). The deprecated legacy graph
-API is covered by the [RiskProject migration guide](guides/migrating-from-riskproject.md).
+The deprecated legacy graph API (`RiskProject`) is summarized at the end and
+covered in detail by the
+[RiskProject migration guide](guides/migrating-from-riskproject.md).
 
-## Model
+## Core model and simulation
 
 ::: skrisk.model.Model
 
-## Model files and schema
+::: skrisk.results.SimulationResult
+
+::: skrisk.engine
+
+::: skrisk.validation.ValidationReport
+
+::: skrisk.validation.ValidationIssue
+
+::: skrisk.utils
+
+## Model files, schema and hashing
 
 ::: skrisk.schema
 
-## Run manifests and reproducibility
+## Distributions and fitting
 
-::: skrisk.reproducibility
+::: skrisk.distributions
+
+::: skrisk.fit
+
+## Operations and safe expressions
+
+::: skrisk.operations
+
+::: skrisk.expressions
+
+## Correlations, sampling and random streams
+
+::: skrisk.correlations
+
+::: skrisk.sampling
+
+::: skrisk.rng
+
+## Summary analytics and risk metrics
+
+::: skrisk.analytics
+
+::: skrisk.sensitivity
+
+::: skrisk.sobol
+
+::: skrisk.calibration
+
+`skrisk.risk` is a compatibility module re-exporting risk helpers from
+`skrisk.analytics`; `skrisk.backtesting` re-exports calibration helpers from
+`skrisk.calibration`. Prefer the top-level `skrisk` exports in new code.
+
+## Scenarios and visualization
+
+::: skrisk.scenarios
+
+::: skrisk.visualization
+
+::: skrisk.benchmarks
 
 ## Data import and result export
 
@@ -26,94 +76,22 @@ API is covered by the [RiskProject migration guide](guides/migrating-from-riskpr
 
 ::: skrisk.export
 
-## Reports and Quarto rendering
+## Reproducibility and reporting
+
+::: skrisk.reproducibility
 
 ::: skrisk.reporting
 
-## CLI and shared service layer
+## CLI and shared services
 
 ::: skrisk.cli.main
 
 ::: skrisk.services
 
-## Distributions
-
-::: skrisk.distributions
-
-## Fitting and goodness-of-fit
-
-::: skrisk.fit
-
-## Operations
-
-::: skrisk.operations
-
-## Safe expressions
-
-::: skrisk.expressions
-
-## Correlations
-
-::: skrisk.correlations
-
-## Analytics
-
-::: skrisk.analytics
-
-## Sensitivity analysis
-
-::: skrisk.sensitivity
-
-## Sampling strategies
-
-::: skrisk.sampling
-
-## Global sensitivity
-
-::: skrisk.sobol
-
-## Benchmarks
-
-::: skrisk.benchmarks
-
-## Calibration and backtesting
-
-::: skrisk.calibration
-
-## Scenarios and sweeps
-
-::: skrisk.scenarios
-
-## Visualization
-
-::: skrisk.visualization
-
-## SimulationResult
-
-::: skrisk.results.SimulationResult
-
-## Validation
-
-::: skrisk.validation.ValidationReport
-
-::: skrisk.validation.ValidationIssue
-
 ## Exceptions
 
 ::: skrisk.exceptions
 
-## RNG helpers
-
-::: skrisk.rng
-
-## Simulation engine
-
-::: skrisk.engine
-
-## RiskProject
+## Legacy compatibility
 
 ::: skrisk.base.RiskProject
-
-## Utilities
-
-::: skrisk.utils

@@ -1,0 +1,148 @@
+import re
+import tomllib
+from pathlib import Path
+
+import skrisk
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DOCS = REPO_ROOT / "docs"
+
+
+def _docs_text() -> str:
+    return "\n".join(
+        path.read_text(encoding="utf-8") for path in sorted(DOCS.rglob("*.md"))
+    )
+
+
+def _nav_entries(nav):
+    for item in nav:
+        if isinstance(item, str):
+            yield item
+        elif isinstance(item, dict):
+            for value in item.values():
+                if isinstance(value, str):
+                    yield value
+                elif isinstance(value, list):
+                    yield from _nav_entries(value)
+
+
+def test_zensical_nav_covers_diataxis_and_spanish_pages():
+    config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
+    nav = config["project"]["nav"]
+    labels = [next(iter(item)) for item in nav if isinstance(item, dict)]
+    assert "Tutorials" in labels
+    assert "How-to guides" in labels
+    assert "Theory and methods" in labels
+    assert "API Reference" in labels
+    assert "Examples" in labels
+    assert "Español" in labels
+
+    local_sources = [
+        entry
+        for entry in _nav_entries(nav)
+        if not entry.startswith(("http://", "https://"))
+    ]
+    assert local_sources
+    for source in local_sources:
+        assert (DOCS / source).is_file(), source
+
+
+def test_docs_cover_every_public_api_name_and_major_workflows():
+    docs_text = _docs_text()
+    missing = [name for name in skrisk.__all__ if name not in docs_text]
+    assert missing == []
+
+    for expected in (
+        "tutorials/first-model.md",
+        "tutorials/distributions.md",
+        "tutorials/correlations.md",
+        "tutorials/sensitivity.md",
+        "tutorials/scenarios.md",
+        "tutorials/cli-ui.md",
+        "how-to/fitting.md",
+        "how-to/reports.md",
+        "how-to/reproducibility.md",
+        "how-to/migrating-from-riskproject.md",
+        "theory/monte-carlo.md",
+        "theory/rng-streams.md",
+        "theory/copulas-correlation.md",
+        "theory/var-cvar.md",
+        "theory/sobol.md",
+        "theory/convergence.md",
+    ):
+        assert (DOCS / expected).is_file(), expected
+
+
+def test_theory_pages_have_formulas_and_references():
+    theory_pages = {
+        "monte-carlo": ("\\hat{\\mu}_N", "Metropolis"),
+        "rng-streams": ("BLAKE2b", "SeedSequence"),
+        "copulas-correlation": ("\\rho_S", "Nelsen"),
+        "var-cvar": ("\\operatorname{CVaR}", "Acerbi"),
+        "sobol": ("S_{T,i}", "Jansen"),
+        "convergence": ("\\operatorname{SE}", "Gelman"),
+    }
+    for stem, (formula, citation) in theory_pages.items():
+        text = (DOCS / "theory" / f"{stem}.md").read_text(encoding="utf-8")
+        assert "$$" in text
+        assert formula in text
+        assert citation in text
+    references = (DOCS / "theory" / "references.md").read_text(encoding="utf-8")
+    for citation in ("Metropolis", "Sobol", "Rockafellar", "Gelman"):
+        assert citation in references
+
+
+def test_example_gallery_links_reports_and_does_not_execute_quarto_in_docs():
+    examples = (DOCS / "examples.md").read_text(encoding="utf-8")
+    assert "model_quickstart.py" in examples
+    assert "miller_rowwise.py" in examples
+    assert "assets/reports/miller-report.html" in examples
+    assert (DOCS / "assets" / "reports" / "miller-report.html").is_file()
+    assert "never executes Quarto" in examples
+
+
+def test_zensical_search_offline_llmstxt_math_and_local_serve_are_configured():
+    config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
+    project = config["project"]
+    plugins = project["plugins"]
+    assert plugins["search"]["enabled"] is True
+    assert plugins["offline"]["enabled"] is True
+    assert plugins["llmstxt"]["enabled"] is True
+    assert plugins["llmstxt"]["full_output"] == "llms-full.txt"
+    assert plugins["llmstxt"]["sections"]
+    assert plugins["mike"]["version_selector"] is True
+    assert project["markdown_extensions"]["pymdownx"]["arithmatex"]["generic"] is True
+    assert "javascripts/mathjax.js" in project["extra_javascript"]
+    assert (DOCS / "javascripts" / "mathjax.js").is_file()
+    assert "navigation.instant" not in project["theme"]["features"]
+
+    contributing = (DOCS / "contributing.md").read_text(encoding="utf-8")
+    assert "uv run zensical serve" in contributing
+    assert "uv run zensical build --strict" in contributing
+    assert "llms.txt" in contributing
+    assert "mike" in contributing
+
+
+def test_pages_workflow_enforces_strict_build_and_versioned_deployment():
+    docs_workflow = (REPO_ROOT / ".github" / "workflows" / "docs.yml").read_text(
+        encoding="utf-8"
+    )
+    for expected in (
+        "branches: [main]",
+        'tags: ["v*"]',
+        "release:",
+        "actions/upload-pages-artifact@v5",
+        "actions/deploy-pages@v5",
+        "environment:",
+        "name: github-pages",
+        "uv run zensical build --strict",
+        "mike deploy",
+        "set-default",
+        "docs-versions",
+    ):
+        assert expected in docs_workflow
+    ci_workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "uv run zensical build --strict" in ci_workflow
+    assert re.search(r"uv sync --locked --group docs", ci_workflow)

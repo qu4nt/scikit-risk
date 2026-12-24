@@ -10,23 +10,66 @@ edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
 
+# MathJax is loaded for theory pages. The local configuration integrates with
+# Zensical navigation; the CDN script is only fetched when network access is
+# available (the core site and offline search do not depend on it).
+extra_javascript = [
+  "javascripts/mathjax.js",
+  "https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js",
+]
+
 nav = [
   { "Home" = "index.md" },
-  { "Examples" = "examples.md" },
-  { "API Reference" = "api.md" },
-  { "Guides" = [
-    { "Row-wise operations and ragged values" = "guides/rowwise-operations.md" },
-    { "Public API and versioning" = "guides/public-api.md" },
-    { "Command-line interface" = "guides/cli.md" },
-    { "Migrating from RiskProject" = "guides/migrating-from-riskproject.md" },
+  { "Tutorials" = [
+    { "Tutorial index" = "tutorials/index.md" },
+    { "Your first model" = "tutorials/first-model.md" },
+    { "Distributions" = "tutorials/distributions.md" },
+    { "Correlated inputs" = "tutorials/correlations.md" },
+    { "Sensitivity analysis" = "tutorials/sensitivity.md" },
+    { "Scenarios and sweeps" = "tutorials/scenarios.md" },
+    { "CLI and output" = "tutorials/cli-ui.md" },
+  ] },
+  { "How-to guides" = [
+    { "How-to index" = "how-to/index.md" },
+    { "Fit distributions" = "how-to/fitting.md" },
+    { "Render reports" = "how-to/reports.md" },
+    { "Build reproducibility packages" = "how-to/reproducibility.md" },
+    { "Migrate from RiskProject" = "how-to/migrating-from-riskproject.md" },
+    { "RiskProject migration walkthrough" = "guides/migrating-from-riskproject.md" },
+    { "Report bundle and Quarto details" = "guides/reporting.md" },
+    { "Run manifest and replay details" = "guides/reproducibility.md" },
     { "Portable model files and JSON Schema" = "guides/model-files.md" },
     { "Data import and result export" = "guides/data-import-export.md" },
-    { "Report bundles and Quarto reports" = "guides/reporting.md" },
-    { "Run manifests and deterministic replay" = "guides/reproducibility.md" },
+    { "Correlated inputs (details)" = "guides/correlated-inputs.md" },
+    { "Sensitivity analysis (details)" = "guides/sensitivity-analysis.md" },
+    { "Sampling and global Sobol (details)" = "guides/sampling-and-global-sensitivity.md" },
+    { "Scenarios and sweeps (details)" = "guides/scenarios.md" },
+    { "Risk metrics (details)" = "guides/risk-metrics.md" },
+    { "Summary and convergence (details)" = "guides/summary-statistics.md" },
+    { "Visualization" = "guides/visualization.md" },
+    { "Calibration and backtesting" = "guides/calibration.md" },
+    { "Row-wise operations" = "guides/rowwise-operations.md" },
+    { "Parallel and chunked execution" = "guides/parallel-execution.md" },
+    { "Command-line interface" = "guides/cli.md" },
+    { "Public API and versioning" = "guides/public-api.md" },
+  ] },
+  { "Theory and methods" = [
+    { "Theory index" = "theory/index.md" },
+    { "Monte Carlo simulation" = "theory/monte-carlo.md" },
+    { "Deterministic RNG streams" = "theory/rng-streams.md" },
+    { "Correlations and copulas" = "theory/copulas-correlation.md" },
+    { "VaR and CVaR" = "theory/var-cvar.md" },
+    { "Global Sobol sensitivity" = "theory/sobol.md" },
+    { "Convergence diagnostics" = "theory/convergence.md" },
+    { "References" = "theory/references.md" },
+  ] },
+  { "Examples" = [
+    { "Gallery and downloads" = "examples.md" },
     { "Investing for Retirement (textbook §16.6)" = "guides/retirement-planning.md" },
     { "Selling Condos at Blackstone Development (textbook §16.9)" = "guides/selling-condos.md" },
     { "March Madness (textbook §16.11)" = "guides/march-madness.md" },
   ] },
+  { "API Reference" = "api.md" },
   { "Architecture" = [
     { "ADR Index" = "adr/README.md" },
     { "0001 Core architecture" = "adr/0001-core-architecture.md" },
@@ -36,6 +79,7 @@ nav = [
     { "0005 Docs and reporting toolchain" = "adr/0005-docs-and-reporting-toolchain.md" },
     { "0006 Development tooling" = "adr/0006-development-tooling.md" },
   ] },
+  { "Contributing" = "contributing.md" },
   { "Español" = [
     { "Inicio" = "es/index.md" },
     { "Instalación" = "es/instalacion.md" },
@@ -58,7 +102,6 @@ features = [
   "content.tooltips",
   "navigation.footer",
   "navigation.indexes",
-  "navigation.instant",
   "navigation.path",
   "navigation.sections",
   "navigation.top",
@@ -87,6 +130,23 @@ toggle.name = "Switch to system preference"
 [project.plugins.search]
 enabled = true
 
+# Site search works from file:// when the offline documentation bundle is
+# downloaded (see docs/contributing.md).
+[project.plugins.offline]
+enabled = true
+
+# Machine-readable documentation index generated at /llms.txt and
+# /llms-full.txt. Sections follow the Diátaxis navigation above.
+[project.plugins.llmstxt]
+enabled = true
+markdown_description = "scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, reporting and reproducible research workflows in Python."
+full_output = "llms-full.txt"
+sections = { "Tutorials" = ["tutorials/*.md"], "How-to guides" = ["how-to/*.md"], "Theory and methods" = ["theory/*.md"], "Detailed guides" = ["guides/*.md"], "Examples" = ["examples.md"], "API reference" = ["api.md"], "Contributing" = ["contributing.md"], "Home" = ["index.md"] }
+
+[project.plugins.mike]
+version_selector = true
+alias_type = "copy"
+
 [project.plugins.mkdocstrings]
 default_handler = "python"
 
@@ -96,6 +156,8 @@ paths = ["."]
 [project.plugins.mkdocstrings.handlers.python.options]
 docstring_style = "numpy"
 show_source = false
+show_if_no_docstring = true
+members = true
 
 [project.markdown_extensions]
 admonition = {}
@@ -104,6 +166,7 @@ def_list = {}
 footnotes = {}
 md_in_html = {}
 toc.permalink = true
+pymdownx.arithmatex.generic = true
 pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
 pymdownx.inlinehilite = {}

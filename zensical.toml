@@ -33,6 +33,7 @@ nav = [
     { "How-to index" = "how-to/index.md" },
     { "Fit distributions" = "how-to/fitting.md" },
     { "Render reports" = "how-to/reports.md" },
+    { "Launch the local UI workbench" = "how-to/ui.md" },
     { "Build reproducibility packages" = "how-to/reproducibility.md" },
     { "Migrate from RiskProject" = "how-to/migrating-from-riskproject.md" },
     { "RiskProject migration walkthrough" = "guides/migrating-from-riskproject.md" },
@@ -78,6 +79,7 @@ nav = [
     { "0004 API and deprecation policy" = "adr/0004-api-and-deprecation-policy.md" },
     { "0005 Docs and reporting toolchain" = "adr/0005-docs-and-reporting-toolchain.md" },
     { "0006 Development tooling" = "adr/0006-development-tooling.md" },
+    { "0007 UI architecture" = "adr/0007-ui-architecture.md" },
   ] },
   { "Contributing" = "contributing.md" },
   { "Español" = [

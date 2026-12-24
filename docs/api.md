@@ -88,6 +88,10 @@ covered in detail by the
 
 ::: skrisk.services
 
+## Optional local UI workbench
+
+::: skrisk.ui
+
 ## Exceptions
 
 ::: skrisk.exceptions

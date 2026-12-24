@@ -1,9 +1,13 @@
+import importlib.util
 import os
 
 os.environ.setdefault("MPLBACKEND", "Agg")
 
 import pytest  # noqa: E402
 from skrisk import RiskProject  # noqa: E402
+
+if importlib.util.find_spec("nicegui") is not None:
+    pytest_plugins = ["nicegui.testing.user_plugin"]
 
 
 class WorkflowProject(RiskProject):

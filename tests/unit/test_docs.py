@@ -61,6 +61,7 @@ def test_docs_cover_every_public_api_name_and_major_workflows():
         "tutorials/cli-ui.md",
         "how-to/fitting.md",
         "how-to/reports.md",
+        "how-to/ui.md",
         "how-to/reproducibility.md",
         "how-to/migrating-from-riskproject.md",
         "theory/monte-carlo.md",
@@ -197,3 +198,57 @@ def test_academic_manuscript_docs_cover_variables_executable_mode_and_pdf_engine
         assert expected in cli, expected
     assert "Academic manuscript example" in examples
     assert "Manuscrito académico de ejemplo" in spanish
+
+
+def test_ui_architecture_adr_and_workbench_docs():
+    adr = (DOCS / "adr" / "0007-ui-architecture.md").read_text(encoding="utf-8")
+    adr_index = (DOCS / "adr" / "README.md").read_text(encoding="utf-8")
+    decisions = (REPO_ROOT / ".github" / "plan" / "tooling-decisions.md").read_text(
+        encoding="utf-8"
+    )
+    workbench = (DOCS / "how-to" / "ui.md").read_text(encoding="utf-8")
+    cli = (DOCS / "guides" / "cli.md").read_text(encoding="utf-8")
+    contributing = (DOCS / "contributing.md").read_text(encoding="utf-8")
+    config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
+    nav_sources = set(_nav_entries(config["project"]["nav"]))
+
+    assert "0007-ui-architecture.md" in adr_index
+    assert "docs/adr/0007-ui-architecture.md" in decisions
+    assert "how-to/ui.md" in nav_sources
+    assert "adr/0007-ui-architecture.md" in nav_sources
+    for alternative in (
+        "Reflex",
+        "Flet",
+        "Panel",
+        "Streamlit",
+        "Dash",
+        "Solara",
+        "Taipy",
+    ):
+        assert alternative in adr, alternative
+    for expected in (
+        "NiceGUI",
+        "127.0.0.1",
+        "service layer",
+        "Vue",
+        "ApplicationService",
+    ):
+        assert expected in adr, expected
+    for expected in (
+        "uv sync --extra ui",
+        "uv run skrisk ui",
+        "127.0.0.1",
+        "--allow-remote",
+        "--workspace",
+        "tests/ui",
+        "tests/unit/test_ui_services.py",
+    ):
+        assert expected in workbench, expected
+    assert "skrisk ui" in cli
+    assert "--allow-remote" in cli
+    assert "tests/ui" in contributing
+    ci_workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "uv sync --locked --extra ui" in ci_workflow
+    assert "tests/ui" in ci_workflow

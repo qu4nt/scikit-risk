@@ -165,6 +165,11 @@ The documentation site includes [tutorials](https://qu4nt.github.io/scikit-risk/
 downloadable rendered Miller, camera warranty and textbook reference reports,
 plus an academic manuscript example with cross-referenced tables/figures,
 citations/CSL and opt-in executable Jupyter-kernel mode.
+For an optional local-first graphical workbench, install the `ui` extra with
+`uv sync --extra ui` and launch `uv run skrisk ui`; the NiceGUI shell binds to
+`127.0.0.1` by default and uses the same shared service layer as the CLI (see
+[ADR 0007](https://qu4nt.github.io/scikit-risk/latest/adr/0007-ui-architecture.html)).
+
 For deterministic manifests, replay verification and one-command academic
 reproducibility packages (`skrisk export`), see the
 [reproducibility guide](https://qu4nt.github.io/scikit-risk/latest/guides/reproducibility.html).

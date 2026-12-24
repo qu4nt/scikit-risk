@@ -49,6 +49,7 @@ def test_cli_help_lists_documented_core_commands():
         "fit",
         "scenarios",
         "report",
+        "ui",
     ):
         assert command in output
     assert "Exit codes" in output
@@ -691,3 +692,81 @@ def test_cli_report_error_paths(tmp_path, monkeypatch):
     assert missing_quarto.exit_code == EXIT_ERROR
     assert "quarto" in json.loads(missing_quarto.stdout)["error"].lower()
     assert not output_dir.exists()
+
+
+def test_cli_ui_defaults_remote_opt_in_and_missing_dependency(tmp_path, monkeypatch):
+    from skrisk.ui import UiDependencyError
+
+    runner = _runner()
+    help_result = runner.invoke(app, ["ui", "--help"])
+    assert help_result.exit_code == EXIT_OK
+    command = get_command(app).commands["ui"]
+    option_names = {
+        option for param in command.params for option in getattr(param, "opts", ())
+    }
+    for option in ("--host", "--port", "--allow-remote", "--workspace", "--show"):
+        assert option in option_names
+
+    calls: list[dict] = []
+
+    def fake_launch(**kwargs):
+        calls.append(kwargs)
+        return None
+
+    monkeypatch.setattr("skrisk.cli.launch_ui", fake_launch)
+    default = runner.invoke(app, ["ui", "--no-show"])
+    assert default.exit_code == EXIT_OK, default.stderr
+    assert calls[-1]["host"] == "127.0.0.1"
+    assert calls[-1]["port"] == 8080
+    assert calls[-1]["allow_remote"] is False
+    assert calls[-1]["show"] is False
+    assert calls[-1]["reload"] is False
+    assert "http://127.0.0.1:8080" in default.stdout
+
+    calls.clear()
+
+    def forbidden_launch(**kwargs):
+        raise AssertionError("remote binding must be rejected before launch")
+
+    monkeypatch.setattr("skrisk.cli.launch_ui", forbidden_launch)
+    refused = runner.invoke(app, ["ui", "--host", "0.0.0.0"])
+    assert refused.exit_code == EXIT_USAGE
+    assert "--allow-remote" in refused.stderr
+    assert calls == []
+
+    monkeypatch.setattr("skrisk.cli.launch_ui", fake_launch)
+    remote = runner.invoke(
+        app,
+        [
+            "ui",
+            "--host",
+            "0.0.0.0",
+            "--allow-remote",
+            "--port",
+            "9123",
+            "--workspace",
+            str(tmp_path),
+            "--no-show",
+        ],
+    )
+    assert remote.exit_code == EXIT_OK, remote.stderr
+    assert "Warning" in remote.stderr
+    assert "authentication" in remote.stderr
+    assert calls[-1]["host"] == "0.0.0.0"
+    assert calls[-1]["port"] == 9123
+    assert calls[-1]["allow_remote"] is True
+    assert calls[-1]["workspace_root"] == tmp_path
+    assert calls[-1]["show"] is False
+
+    calls.clear()
+
+    def missing_dependencies():
+        raise UiDependencyError(
+            "NiceGUI is required for `skrisk ui`. Install with `uv sync --extra ui`."
+        )
+
+    monkeypatch.setattr("skrisk.cli.ensure_available", missing_dependencies)
+    missing = runner.invoke(app, ["ui"])
+    assert missing.exit_code == EXIT_ERROR
+    assert "uv sync --extra ui" in missing.stderr
+    assert calls == []

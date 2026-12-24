@@ -115,6 +115,28 @@ manuscript tests in CI require the optional `execute` extra
 (`uv sync --extra execute`), while default report rendering never executes
 code or requires Jupyter.
 
+## Local UI workbench
+
+The optional NiceGUI workbench lives in `skrisk/ui/` and depends on the `ui`
+extra (`uv sync --extra ui`). UI handlers must call `skrisk.services`
+(`ApplicationService`, `open_model_file`, `validate_model_path`,
+`run_model_file`, `summarize_result`, `run_export`) rather than duplicating
+simulation, analytics or path-policy logic. Workspace path validation rejects
+traversal, URLs, paths escaping the workspace root/symlinks and unexpected
+suffixes in the service layer. The server binds to `127.0.0.1` by default;
+non-loopback binding requires `--allow-remote` and a warning.
+
+Run the UI-independent service tests and NiceGUI fixture shell tests with:
+
+```bash
+uv run pytest tests/unit/test_ui_services.py
+uv sync --extra ui
+uv run pytest tests/ui
+```
+
+The CI `ui` job installs the `ui` extra and runs both suites. Base installs and
+the default CLI/reporting workflows remain independent of NiceGUI.
+
 ## Versioned deployment
 
 `.github/workflows/docs.yml` builds the site and deploys the generated artifact

@@ -21,6 +21,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the local-first NiceGUI UI architecture and application shell (P5-01):
+  ADR-0007 documenting the NiceGUI choice, alternatives (Reflex, Flet, Panel,
+  Streamlit, Dash, Solara, Taipy, FastAPI+React) and service/UI/Vue-component
+  boundaries, linked from the tooling decisions; optional `ui = ["nicegui>=4.2"]`
+  extra; `skrisk.ui` package with theme/navigation/pages (Home, Model, Run,
+  Results, Export), error notifications and localhost-only binding default
+  (`127.0.0.1`, explicit `--allow-remote` opt-in with warning); `skrisk ui` CLI
+  command with clear missing-dependency guidance and clean shutdown;
+  UI-independent application service layer additions (`ApplicationService`,
+  `open_model_file`, `summarize_result`, `resolve_safe_path`) shared with the
+  CLI and enclosing UI paths in a workspace with traversal/URL/symlink/suffix
+  safeguards; NiceGUI pytest fixture shell tests, subprocess launch/shutdown
+  smoke test, service-layer unit tests and dedicated UI CI job; docs for
+  `uv sync --extra ui`, `uv run skrisk ui` and `skrisk ui` options.
 - Added the academic manuscript template and opt-in executable Quarto mode
   (P4-07): packaged `skrisk/templates/quarto/academic/` template with
   title/abstract, introduction, methods with model provenance, results with

@@ -4,7 +4,7 @@ This document records the analysis behind several roadmap issues:
 
 - **uv** is the canonical Python project/environment/build tool (`P0-01`, `P0-03`, `P0-04`, `P0-06`, `P3-03`, `P6-05`).
 - **Zensical** is used for the project documentation site; **Quarto** is used for generated reports and manuscripts, not as the primary docs generator (`P0-06`, `P0-07`, `P4-*`).
-- **NiceGUI** is the recommended Python-first GUI framework for the local-first application (`P5-01`), with a deliberate escape hatch for a custom Vue graph canvas.
+- **NiceGUI** is the recommended Python-first GUI framework for the local-first application (`P5-01`), with a deliberate escape hatch for a custom Vue graph canvas. The formal decision and service/UI boundary are recorded in [ADR-0007](../../docs/adr/0007-ui-architecture.md).
 
 These are recommendations for the plan; the corresponding ADRs in `P0-06` and `P5-01` are where the final decisions get formally recorded.
 
@@ -104,7 +104,7 @@ The GUI should be:
 
 ### Recommendation: NiceGUI
 
-Use **NiceGUI** for the web UI MVP (`skrisk.ui`, optional `ui` extra, launched by `skrisk ui`):
+This recommendation is formally recorded in [ADR-0007](../../docs/adr/0007-ui-architecture.md). Use **NiceGUI** for the web UI MVP (`skrisk.ui`, optional `ui` extra, launched by `skrisk ui`):
 
 1. It is genuinely Python-first while sitting on a solid FastAPI/Vue/Quasar foundation, matching the project's Python-only team and uv packaging.
 2. It has native elements for the domain needs: Plotly/ECharts/Matplotlib charts, tables/AG Grid, forms, dialogs, upload, code editor, progress and notifications; async handlers keep the UI responsive.

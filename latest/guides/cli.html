@@ -3033,6 +3033,18 @@ HTML, PDF and DOCX:</p>
 <a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="w">  </span>--template<span class="w"> </span>report-brand/template<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="w">  </span>--brand<span class="w"> </span>report-brand/brand.yml<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="w">  </span>--pdf-engine<span class="w"> </span>typst
+<a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>
+<a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a><span class="c1"># Academic manuscript with CSL bibliography styling</span>
+<a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a><span class="w">  </span>--output<span class="w"> </span>results/miller-manuscript<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a><span class="w">  </span>--audience<span class="w"> </span>academic<span class="w"> </span>--format<span class="w"> </span>html,pdf,docx<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a><span class="w">  </span>--csl<span class="w"> </span>styles/numeric.csl<span class="w"> </span>--keep-source
+<a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a>
+<a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a><span class="c1"># Opt-in executable academic mode (Jupyter kernel in project uv environment)</span>
+<a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>execute
+<a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a><span class="w">  </span>--output<span class="w"> </span>results/miller-manuscript-executable<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a><span class="w">  </span>--audience<span class="w"> </span>academic<span class="w"> </span>--format<span class="w"> </span>html<span class="w"> </span>--execute
 </code></pre></div>
 <p>Options: <code>MODEL</code> or <code>--model PATH</code> (simulates once with <code>--seed</code>, <code>--nsim</code>,
 <code>--sampler</code>/<code>--sampling</code>, <code>--chunk-size</code>, <code>--workers</code>); <code>--bundle PATH</code>
@@ -3040,10 +3052,12 @@ HTML, PDF and DOCX:</p>
 <code>--output/-o DIR</code> (alias <code>--output-dir</code>); <code>--format</code>/<code>--formats</code> accepting
 <code>html</code>, <code>pdf</code>, <code>docx</code>, comma-separated values or <code>all</code> (default <code>html</code>);
 <code>--pdf-engine typst|latex|xelatex|lualatex|tectonic|pdflatex</code> (default
-<code>typst</code>); <code>--template</code>/<code>--template-dir DIR</code>; <code>--brand</code>/<code>--brand-file FILE</code>;
-<code>--sensitivity/--no-sensitivity</code>; <code>--figures/--no-figures</code>;
-<code>--overwrite/--no-overwrite</code>; <code>--keep-source</code>; <code>--quarto PATH</code>;
-<code>--timeout SECONDS</code>; <code>--audience consulting|technical</code>;
+<code>typst</code>); <code>--template</code>/<code>--template-dir DIR</code>; <code>--report-template report|academic</code>;
+<code>--brand</code>/<code>--brand-file FILE</code>; <code>--csl FILE</code>;
+<code>--execute/--no-execute</code>; <code>--sensitivity/--no-sensitivity</code>;
+<code>--figures/--no-figures</code>; <code>--overwrite/--no-overwrite</code>; <code>--keep-source</code>;
+<code>--quarto PATH</code>; <code>--timeout SECONDS</code>;
+<code>--audience consulting|technical|academic</code>;
 <code>--sections SECTIONS</code> (comma-separated section IDs or <code>all</code>);
 <code>--outputs NODES</code> (comma-separated output nodes for model runs);
 <code>--stoplight-thresholds THRESHOLDS</code> (comma-separated numeric cut points);
@@ -3053,11 +3067,24 @@ set (cover, executive summary, scope/methodology, assumptions, data
 provenance, distributions, correlations, convergence diagnostics, results
 summary, risk metrics/stoplight, sensitivity/tornado, scenarios, figures,
 provenance, appendices and references). <code>technical</code> omits the executive summary
-by default. Custom sections can be selected with <code>--sections</code>; missing optional
-tables/metrics (stoplight thresholds, sensitivity, scenarios, figures, external
-input files) render explicit placeholders. Branding (logo, colors, typography,
-contact, footer, classification) can be changed via <code>--brand FILE</code> and/or a
-custom template directory via <code>--template DIR</code> without editing Python code.</p>
+by default. <code>academic</code> selects the scholarly manuscript template (title and
+abstract, introduction, methods, results, discussion, conclusions, provenance
+appendices and citeproc bibliography) with cross-referenced tables/figures and
+CSL/<code>.bib</code> citation support. Custom sections can be selected with <code>--sections</code>;
+missing optional tables/metrics (stoplight thresholds, sensitivity, scenarios,
+figures, external input files) render explicit placeholders. Branding (logo,
+colors, typography, contact, footer, classification) can be changed via
+<code>--brand FILE</code> and/or a custom template directory via <code>--template DIR</code> without
+editing Python code.</p>
+<p><code>--execute</code> is opt-in and only supported by the academic manuscript template; it
+runs the model through a Jupyter kernel in the active project uv environment
+(install <code>ipykernel</code>/<code>nbclient</code>/<code>nbformat</code> with <code>uv sync --extra execute</code>) and
+verifies the recorded manifest in the manuscript appendix. Default rendering is
+always precomputed and never executes model code or simulation chunks. PDF
+engines: Typst is the lightweight default; LaTeX (<code>--pdf-engine latex</code> or an
+explicit engine) is optional and required for journal LaTeX classes/macros. See
+the <a href="reporting.html#pdf-engines-typst-vs-latex">reporting guide</a> for
+limitations.</p>
 <p>Outputs written inside the explicit directory:</p>
 <table>
 <thead>
@@ -3088,8 +3115,12 @@ custom template directory via <code>--template DIR</code> without editing Python
 <td>Provenance manifest, bibliography and materialized figure files.</td>
 </tr>
 <tr>
+<td><code>citation-style.csl</code></td>
+<td>Optional staged CSL style file when <code>--csl</code>/<code>csl=</code> is supplied.</td>
+</tr>
+<tr>
 <td><code>quarto-source/</code></td>
-<td>Optional staged project source when <code>--keep-source</code> is used.</td>
+<td>Optional staged project source when <code>--keep-source</code> is used (including <code>model.yaml</code> in executable mode).</td>
 </tr>
 </tbody>
 </table>
@@ -3103,7 +3134,7 @@ code <code>1</code> with actionable messages (or <code>--json</code> error paylo
 contains <code>status</code>, <code>model</code>/<code>bundle</code> input, <code>layout</code>, <code>branding</code>,
 <code>output_dir</code>, <code>rendered</code> format → path map, <code>report_json</code>, <code>manifest_path</code>,
 <code>bibliography_path</code>, <code>figures</code>, optional <code>project_dir</code>, <code>quarto_version</code>,
-<code>command</code> and <code>commands</code>.</p>
+<code>command</code>, <code>commands</code> and <code>executable</code>.</p>
 <h3 id="skrisk-export"><code>skrisk export</code><a class="headerlink" href="#skrisk-export" title="Permanent link">&para;</a></h3>
 <p>Create a self-contained academic reproducibility package archive (<code>.zip</code>,
 <code>.tar</code> or <code>.tar.gz</code>) from a model in one command:</p>

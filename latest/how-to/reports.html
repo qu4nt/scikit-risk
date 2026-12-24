@@ -764,6 +764,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#render-an-academic-manuscript" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Render an academic manuscript
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#custom-templates-and-branding" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2399,6 +2410,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#render-an-academic-manuscript" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Render an academic manuscript
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#custom-templates-and-branding" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2565,6 +2587,13 @@ on <code>PATH</code> (or pass <code>quarto="/path/to/quarto"</code> / <code>--qu
 external <code>typst</code> binary on <code>PATH</code>. LaTeX is optional and can be selected with
 <code>--pdf-engine latex</code> or <code>xelatex</code>/<code>lualatex</code>/<code>tectonic</code>. Missing tools produce an
 actionable <code>FileNotFoundError</code>/<code>RuntimeError</code>; no silent fallback is attempted.</p>
+<p>Typst is a single lightweight binary well suited to routine reports and
+manuscripts, but it is not a LaTeX distribution: custom <code>.cls</code> files, TeX
+packages and complex journal LaTeX macros require <code>--pdf-engine latex</code> (or an
+explicit engine such as <code>xelatex</code>/<code>lualatex</code>/<code>tectonic</code>) and a TeX
+installation. HTML and DOCX rendering do not need either PDF engine. See
+<a href="../guides/reporting.html#pdf-engines-typst-vs-latex">PDF engines: Typst vs LaTeX</a>
+for the full comparison and limitations.</p>
 <h2 id="render-from-python">Render from Python<a class="headerlink" href="#render-from-python" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span><span class="p">,</span> <span class="n">render_report</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
@@ -2610,11 +2639,15 @@ CSS, figures and resources; DOCX/PDF embed figures and tables.</p>
 </tr>
 <tr>
 <td><code>--audience</code></td>
-<td><code>consulting</code> (default, includes executive summary) or <code>technical</code> (omits it).</td>
+<td><code>consulting</code> (default, includes executive summary), <code>technical</code> (omits it) or <code>academic</code> (scholarly manuscript template).</td>
+</tr>
+<tr>
+<td><code>--report-template</code></td>
+<td>Packaged template name: <code>report</code> (default) or <code>academic</code> (<code>--audience academic</code> also selects it).</td>
 </tr>
 <tr>
 <td><code>--sections</code></td>
-<td>Explicit ordered section IDs (for example <code>cover,summary,risk_metrics</code>) or <code>all</code>.</td>
+<td>Explicit ordered section IDs (for example <code>cover,summary,risk_metrics</code>, or academic <code>introduction,methods,results</code>) or <code>all</code>.</td>
 </tr>
 <tr>
 <td><code>--outputs</code></td>
@@ -2622,11 +2655,19 @@ CSS, figures and resources; DOCX/PDF embed figures and tables.</p>
 </tr>
 <tr>
 <td><code>--template</code></td>
-<td>Custom Quarto template directory (<code>copy_report_template</code>).</td>
+<td>Custom Quarto template directory (<code>copy_report_template(..., template='report' or 'academic')</code>).</td>
 </tr>
 <tr>
 <td><code>--brand</code></td>
 <td>Brand YAML file (logo, colors, typography, contact, footer, classification).</td>
+</tr>
+<tr>
+<td><code>--csl</code></td>
+<td>Citation Style Language <code>.csl</code> file for bibliography styling.</td>
+</tr>
+<tr>
+<td><code>--execute/--no-execute</code></td>
+<td>Opt-in executable academic mode through a Jupyter kernel in the project uv environment (default off; never runs during default rendering).</td>
 </tr>
 <tr>
 <td><code>--bundle</code></td>
@@ -2646,22 +2687,72 @@ CSS, figures and resources; DOCX/PDF embed figures and tables.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>--bundle<span class="w"> </span>out/miller-report/report.json<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--output<span class="w"> </span>out/miller-report-html<span class="w"> </span>--format<span class="w"> </span>html<span class="w"> </span>--json
 </code></pre></div>
+<h2 id="render-an-academic-manuscript">Render an academic manuscript<a class="headerlink" href="#render-an-academic-manuscript" title="Permanent link">&para;</a></h2>
+<p>Use the scholarly template for a citable manuscript with title/abstract,
+Methods, Results, Discussion, Conclusions, cross-referenced figures/tables,
+bibliography and reproducibility appendices:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span><span class="p">,</span> <span class="n">render_report</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="s2">"examples/models/miller.yaml"</span><span class="p">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">nsim</span><span class="o">=</span><span class="mi">2_000</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">render_report</span><span class="p">(</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">model</span><span class="p">,</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="s2">"out/miller-manuscript"</span><span class="p">,</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">audience</span><span class="o">=</span><span class="s2">"academic"</span><span class="p">,</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">template</span><span class="o">=</span><span class="s2">"academic"</span><span class="p">,</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"html"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">,</span> <span class="s2">"docx"</span><span class="p">),</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"abstract"</span><span class="p">:</span> <span class="s2">"A reproducible Monte Carlo manuscript."</span><span class="p">},</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="n">bibliography</span><span class="o">=</span><span class="s2">"references.bib"</span><span class="p">,</span>  <span class="c1"># .bib file or structured entries</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">csl</span><span class="o">=</span><span class="s2">"styles/numeric.csl"</span><span class="p">,</span>  <span class="c1"># optional CSL style</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">keep_source</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="p">)</span>
+</code></pre></div>
+<p>Or from the CLI:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>--output<span class="w"> </span>out/miller-manuscript<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--audience<span class="w"> </span>academic<span class="w"> </span>--format<span class="w"> </span>html,pdf,docx<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span>--csl<span class="w"> </span>styles/numeric.csl<span class="w"> </span>--keep-source
+</code></pre></div>
+<p>The committed sample manuscript from the Miller reference model is available
+as <a href="../assets/manuscripts/miller-manuscript.html">HTML</a>,
+<a href="../assets/manuscripts/miller-manuscript.pdf">PDF</a> and
+<a href="../assets/manuscripts/miller-manuscript.docx">DOCX</a>; see the
+<a href="../examples.html#academic-manuscript-example">academic manuscript example</a> and
+the generator source
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/manuscripts/generate_miller_manuscript.py"><code>examples/manuscripts/generate_miller_manuscript.py</code></a>.</p>
+<p><strong>Executable mode is opt-in.</strong> Default rendering uses <code>--no-execute</code> and
+precomputed artifacts only. To run the model in the project uv environment
+through a Jupyter kernel and verify its manifest/result checksum in the
+manuscript appendix:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>execute
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--output<span class="w"> </span>out/miller-manuscript-executable<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>--audience<span class="w"> </span>academic<span class="w"> </span>--format<span class="w"> </span>html<span class="w"> </span>--execute
+</code></pre></div>
+<p>Executable mode requires a portable model and the optional <code>execute</code> extra
+(<code>ipykernel</code>, <code>nbclient</code>, <code>nbformat</code>). Prefer fresh execution for audit runs;
+<code>freeze: auto</code>/cache options in a custom template are for iterative writing and
+should be cleared before final verification. See the
+<a href="../guides/reporting.html#executable-academic-mode-opt-in">reporting guide</a> for
+caching guidance and limitations.</p>
 <h2 id="custom-templates-and-branding">Custom templates and branding<a class="headerlink" href="#custom-templates-and-branding" title="Permanent link">&para;</a></h2>
 <p>Copy the packaged template to customize layout, sections and assets without
 editing Python code:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">copy_report_template</span><span class="p">,</span> <span class="n">render_report</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">template</span> <span class="o">=</span> <span class="n">copy_report_template</span><span class="p">(</span><span class="s2">"brand/template"</span><span class="p">)</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Edit template/report.qmd, template/brand.yml, template/styles.css and logo.</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">render_report</span><span class="p">(</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">model</span><span class="p">,</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">result</span><span class="p">,</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="s2">"out/branded-report"</span><span class="p">,</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">template_dir</span><span class="o">=</span><span class="n">template</span><span class="p">,</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">brand_file</span><span class="o">=</span><span class="s2">"brand/brand.yml"</span><span class="p">,</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">formats</span><span class="o">=</span><span class="s2">"html,pdf,docx"</span><span class="p">,</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">keep_source</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">copy_report_template</span><span class="p">,</span> <span class="n">render_report</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">template</span> <span class="o">=</span> <span class="n">copy_report_template</span><span class="p">(</span><span class="s2">"brand/template"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Edit template/report.qmd, template/brand.yml, template/styles.css and logo.</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">render_report</span><span class="p">(</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">model</span><span class="p">,</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="s2">"out/branded-report"</span><span class="p">,</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="n">template_dir</span><span class="o">=</span><span class="n">template</span><span class="p">,</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="n">brand_file</span><span class="o">=</span><span class="s2">"brand/brand.yml"</span><span class="p">,</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="n">formats</span><span class="o">=</span><span class="s2">"html,pdf,docx"</span><span class="p">,</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>    <span class="n">keep_source</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="p">)</span>
 </code></pre></div>
 <p>A brand file supports standard Quarto keys (<code>meta</code>, <code>color</code>, <code>typography</code>,
 <code>logo</code>) plus the scikit-risk <code>report</code> block (<code>logo</code>, <code>logo_alt</code>, <code>logo_width</code>,
@@ -2672,8 +2763,11 @@ scikit-risk logo, red/orange/navy palette and Source Sans Pro-style typography.<
 scope and methodology, assumptions and limitations, data provenance,
 distributions, correlations, convergence diagnostics, results summary, risk
 metrics/stoplight, sensitivity/tornado, scenario comparison, figures,
-provenance, appendices and references. Missing optional metrics degrade to
-explicit placeholders instead of failing the render.</p>
+provenance, appendices and references. The academic manuscript template
+includes a title/abstract block, introduction, methods, results, discussion,
+conclusions, computational reproducibility appendix and citeproc bibliography.
+Missing optional metrics degrade to explicit placeholders instead of failing
+the render.</p>
 <p>The output directory contains <code>report.&lt;format&gt;</code>, <code>report.json</code>, <code>manifest.json</code>,
 <code>references.bib</code>, <code>figures/</code> and optional <code>quarto-source/</code>. See the complete
 <a href="../guides/reporting.html">reporting guide</a> for the versioned bundle contract,

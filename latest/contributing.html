@@ -2579,6 +2579,13 @@ images uses <code>pdftoppm</code> from Poppler when available and otherwise fall
 the first report figure. <code>--check</code> does not require Poppler. The English and
 Spanish gallery pages (<code>docs/examples.md</code> and <code>docs/es/ejemplos.md</code>) link to
 the same committed downloads, previews, source bundles and citations.</p>
+<p>The sample academic manuscript is generated separately with
+<code>examples/manuscripts/generate_miller_manuscript.py --output-dir
+examples/manuscripts/miller --seed 42 --nsim 2000 --formats html,pdf,docx</code>;
+its downloadable copies live under <code>docs/assets/manuscripts/</code>. Live executable
+manuscript tests in CI require the optional <code>execute</code> extra
+(<code>uv sync --extra execute</code>), while default report rendering never executes
+code or requires Jupyter.</p>
 <h2 id="versioned-deployment">Versioned deployment<a class="headerlink" href="#versioned-deployment" title="Permanent link">&para;</a></h2>
 <p><code>.github/workflows/docs.yml</code> builds the site and deploys the generated artifact
 through the official GitHub Pages actions (<code>configure-pages</code>,

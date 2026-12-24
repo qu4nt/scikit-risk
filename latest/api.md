@@ -8894,9 +8894,11 @@ The reporting layer converts a :class:`~skrisk.model.Model`, an already computed
 
 Rendering copies the packaged Quarto project template into a temporary staging directory, materializes the bundle (JSON, manifest, figures and bibliography) there, invokes the external `quarto` CLI headlessly, and publishes artifacts to an explicit output directory. The current working directory is never modified implicitly. Quarto is an external binary, not a uv-managed Python package.
 
+## `ACADEMIC_REPORT_SECTION_IDS = ('introduction', 'methods', 'results', 'discussion', 'conclusions', 'appendices', 'bibliography')`
+
 ## `MIN_QUARTO_VERSION = '1.6.0'`
 
-## `REPORT_AUDIENCE_PRESETS = {'consulting': REPORT_SECTION_IDS, 'technical': tuple(section for section in REPORT_SECTION_IDS if section != 'executive_summary')}`
+## `REPORT_AUDIENCE_PRESETS = {'consulting': REPORT_SECTION_IDS, 'technical': tuple(section for section in REPORT_SECTION_IDS if section != 'executive_summary'), 'academic': ACADEMIC_REPORT_SECTION_IDS}`
 
 ## `REPORT_BUNDLE_FILENAME = 'report.json'`
 
@@ -8906,9 +8908,17 @@ Rendering copies the packaged Quarto project template into a temporary staging d
 
 ## `REPORT_SECTION_IDS = ('cover', 'executive_summary', 'scope_methodology', 'assumptions', 'data_provenance', 'distributions', 'correlations', 'convergence', 'summary', 'risk_metrics', 'sensitivity', 'scenarios', 'figures', 'provenance', 'appendices', 'bibliography')`
 
+## `REPORT_TEMPLATE_NAMES = ('report', 'academic')`
+
 ## `SUPPORTED_REPORT_FORMATS = ('html', 'pdf', 'docx')`
 
+## `_ACADEMIC_SECTION_ALIASES = {**_SECTION_ALIASES, 'introduction': 'introduction', 'intro': 'introduction', 'background': 'introduction', 'methods': 'methods', 'methodology': 'methods', 'method': 'methods', 'results': 'results', 'result': 'results', 'findings': 'results', 'discussion': 'discussion', 'conclusions': 'conclusions', 'conclusion': 'conclusions'}`
+
+## `_ACADEMIC_SECTION_FORMATTERS = {'introduction': _format_section_academic_introduction, 'methods': _format_section_academic_methods, 'results': _format_section_academic_results, 'discussion': _format_section_academic_discussion, 'conclusions': _format_section_academic_conclusions, 'appendices': _format_section_academic_appendices, 'bibliography': _format_section_academic_bibliography}`
+
 ## `_DEFAULT_BRANDING = {'name': 'scikit-risk', 'logo': None, 'logo_alt': 'scikit-risk logo', 'logo_width': '18%', 'colors': {'primary': '#ef3332', 'secondary': '#fe9506', 'accent': '#05071e', 'muted': '#6c757d'}, 'typography': {}, 'contact': {}, 'footer': None, 'classification': None}`
+
+## `_JUPYTER_INSTALL_GUIDANCE = "Executable academic manuscript rendering requires a Jupyter kernel in the active project Python environment (ipykernel and the jupyter executable). Install the opt-in extra with 'uv sync --extra execute' (or 'uv add ipykernel') and run the render from 'uv run ...'."`
 
 ## `_MIN_QUARTO_VERSION_TUPLE = (1, 6, 0)`
 
@@ -8922,23 +8932,25 @@ Rendering copies the packaged Quarto project template into a temporary staging d
 
 ## `_REPORT_BIBLIOGRAPHY_FILENAME = 'references.bib'`
 
+## `_REPORT_CSL_FILENAME = 'citation-style.csl'`
+
 ## `_REPORT_MANIFEST_FILENAME = 'manifest.json'`
 
 ## `_REQUIRED_CONTRACT_SECTIONS = ('kind', 'format_version', 'generated_by', 'metadata', 'model', 'run', 'tables', 'figures', 'bibliography', 'provenance')`
 
 ## `_SECTION_ALIASES = {'cover': 'cover', 'title': 'cover', 'executive_summary': 'executive_summary', 'executive': 'executive_summary', 'summary_executive': 'executive_summary', 'scope_methodology': 'scope_methodology', 'scope': 'scope_methodology', 'methodology': 'scope_methodology', 'assumptions': 'assumptions', 'limitations': 'assumptions', 'data_provenance': 'data_provenance', 'data': 'data_provenance', 'provenance_data': 'data_provenance', 'distributions': 'distributions', 'model_specification': 'distributions', 'correlations': 'correlations', 'convergence': 'convergence', 'summary': 'summary', 'results': 'summary', 'results_summary': 'summary', 'risk_metrics': 'risk_metrics', 'risk': 'risk_metrics', 'stoplight': 'risk_metrics', 'sensitivity': 'sensitivity', 'tornado': 'sensitivity', 'scenarios': 'scenarios', 'figures': 'figures', 'plots': 'figures', 'provenance': 'provenance', 'reproducibility': 'provenance', 'appendices': 'appendices', 'appendix': 'appendices', 'bibliography': 'bibliography', 'references': 'bibliography', 'citations': 'bibliography'}`
 
-## `_SECTION_FILES = {'cover': 'cover.qmd', 'executive_summary': 'executive_summary.qmd', 'scope_methodology': 'scope_methodology.qmd', 'assumptions': 'assumptions.qmd', 'data_provenance': 'data_provenance.qmd', 'distributions': 'distributions.qmd', 'correlations': 'correlations.qmd', 'convergence': 'convergence.qmd', 'summary': 'summary.qmd', 'risk_metrics': 'risk_metrics.qmd', 'sensitivity': 'sensitivity.qmd', 'scenarios': 'scenarios.qmd', 'figures': 'figures.qmd', 'provenance': 'provenance.qmd', 'appendices': 'appendices.qmd', 'bibliography': 'bibliography.qmd'}`
+## `_SECTION_FILES = {'cover': 'cover.qmd', 'executive_summary': 'executive_summary.qmd', 'scope_methodology': 'scope_methodology.qmd', 'assumptions': 'assumptions.qmd', 'data_provenance': 'data_provenance.qmd', 'distributions': 'distributions.qmd', 'correlations': 'correlations.qmd', 'convergence': 'convergence.qmd', 'summary': 'summary.qmd', 'risk_metrics': 'risk_metrics.qmd', 'sensitivity': 'sensitivity.qmd', 'scenarios': 'scenarios.qmd', 'figures': 'figures.qmd', 'provenance': 'provenance.qmd', 'appendices': 'appendices.qmd', 'bibliography': 'bibliography.qmd', 'introduction': 'introduction.qmd', 'methods': 'methods.qmd', 'results': 'results.qmd', 'discussion': 'discussion.qmd', 'conclusions': 'conclusions.qmd'}`
 
 ## `_SECTION_FORMATTERS = {'cover': _format_section_cover, 'executive_summary': _format_section_executive_summary, 'scope_methodology': _format_section_scope_methodology, 'assumptions': _format_section_assumptions, 'data_provenance': _format_section_data_provenance, 'distributions': _format_section_distributions, 'correlations': _format_section_correlations, 'convergence': _format_section_convergence, 'summary': _format_section_summary, 'risk_metrics': _format_section_risk, 'sensitivity': _format_section_sensitivity, 'scenarios': _format_section_scenarios, 'figures': _format_section_figures, 'provenance': _format_section_provenance, 'appendices': _format_section_appendices, 'bibliography': _format_section_bibliography}`
 
 ## `_SUPPORTED_FORMATS = {'html': '.html', 'pdf': '.pdf', 'docx': '.docx'}`
 
-## `_TEMPLATE_RESOURCE = ('templates', 'quarto', 'report')`
+## `_TEMPLATE_RESOURCES = {'report': ('templates', 'quarto', 'report'), 'academic': ('templates', 'quarto', 'academic')}`
 
 ## `_TYPST_INSTALL_GUIDANCE = "PDF rendering with Quarto's Typst engine requires the external 'typst' CLI, which is not installed by uv or pip. Install Typst from https://github.com/typst/typst/releases and ensure 'typst' is on PATH, or pass pdf_engine='latex' with a LaTeX installation."`
 
-## `__all__ = ['MIN_QUARTO_VERSION', 'REPORT_AUDIENCE_PRESETS', 'REPORT_BUNDLE_FILENAME', 'REPORT_BUNDLE_KIND', 'REPORT_BUNDLE_VERSION', 'REPORT_SECTION_IDS', 'SUPPORTED_REPORT_FORMATS', 'ReportArtifacts', 'ReportBundle', 'build_report_bundle', 'copy_report_template', 'find_quarto', 'load_report_bundle', 'quarto_version', 'render_report', 'render_report_bundle', 'write_report_bundle']`
+## `__all__ = ['ACADEMIC_REPORT_SECTION_IDS', 'MIN_QUARTO_VERSION', 'REPORT_AUDIENCE_PRESETS', 'REPORT_BUNDLE_FILENAME', 'REPORT_BUNDLE_KIND', 'REPORT_BUNDLE_VERSION', 'REPORT_SECTION_IDS', 'REPORT_TEMPLATE_NAMES', 'SUPPORTED_REPORT_FORMATS', 'ReportArtifacts', 'ReportBundle', 'build_report_bundle', 'copy_report_template', 'find_quarto', 'load_report_bundle', 'quarto_version', 'render_report', 'render_report_bundle', 'write_report_bundle']`
 
 ## `Distribution`
 
@@ -9137,6 +9149,14 @@ Bases: `SkriskError`
 
 Raised when saving or loading a model fails.
 
+## `_academic_abstract_text(data)`
+
+## `_academic_citation_marker(data)`
+
+## `_academic_figure_id(figure)`
+
+## `_academic_keywords(data)`
+
 ## `_apply_branding_options(target, options, *, skip_none=False)`
 
 ## `_apply_quarto_brand_colors(quarto_brand, colors)`
@@ -9163,7 +9183,7 @@ Raised when saving or loading a model fails.
 
 ## `_copy_staged_logo(value, *, base_dir, project_dir, search_dirs)`
 
-## `_copy_template(template_dir, destination)`
+## `_copy_template(template_dir, destination, *, template='report')`
 
 ## `_copy_traversable(source, destination)`
 
@@ -9178,6 +9198,22 @@ Raised when saving or loading a model fails.
 ## `_extract_brand_colors(quarto_brand, report_options=None)`
 
 ## `_figure_markdown(figure)`
+
+## `_format_academic_execution_block(*, executable)`
+
+## `_format_section_academic_appendices(data, *, executable=False)`
+
+## `_format_section_academic_bibliography(data)`
+
+## `_format_section_academic_conclusions(data)`
+
+## `_format_section_academic_discussion(data)`
+
+## `_format_section_academic_introduction(data)`
+
+## `_format_section_academic_methods(data)`
+
+## `_format_section_academic_results(data)`
 
 ## `_format_section_appendices(data)`
 
@@ -9211,15 +9247,21 @@ Raised when saving or loading a model fails.
 
 ## `_format_section_summary(data)`
 
-## `_generate_sections(data)`
+## `_generate_sections(data, *, executable=False)`
+
+## `_is_academic_layout(data)`
 
 ## `_json_text(payload)`
+
+## `_load_csl(source)`
 
 ## `_manifest_from_result_or_input(result, manifest)`
 
 ## `_markdown_table(headers, rows, *, caption=None, label=None, source=None)`
 
 ## `_materialize_bundle(bundle, target_root, *, result=None)`
+
+## `_materialize_csl(bibliography, target_root)`
 
 ## `_md_cell(value)`
 
@@ -9239,7 +9281,7 @@ Raised when saving or loading a model fails.
 
 ## `_normalize_layout(audience, sections)`
 
-## `_normalize_metadata(model, result, *, metadata, assumptions)`
+## `_normalize_metadata(model, result, *, metadata, assumptions, manifest_metadata=None)`
 
 ## `_normalize_pdf_engine(pdf_engine)`
 
@@ -9253,6 +9295,8 @@ Raised when saving or loading a model fails.
 
 ## `_normalize_string_list(value, *, name)`
 
+## `_normalize_template_name(template)`
+
 ## `_package_version()`
 
 ## `_parse_bibtex_entries(text)`
@@ -9263,19 +9307,21 @@ Raised when saving or loading a model fails.
 
 ## `_placeholder(text)`
 
-## `_preflight_report_render(output_dir, *, format_value, formats_value, pdf_engine, template_dir, brand_file, quarto, overwrite)`
+## `_preflight_report_render(output_dir, *, format_value, formats_value, pdf_engine, template_dir, brand_file, quarto, overwrite, run_executable=False)`
 
 ## `_prepare_branding(bundle, brand_source, project_dir)`
 
 ## `_primary_risk_keys(risk_records, analysis)`
 
-## `_process_report_qmd(path, data)`
+## `_process_report_qmd(path, data, *, executable=False)`
 
 ## `_quarto_render_spec(format_name, pdf_engine)`
 
-## `_render_bundle_impl(bundle, output_path, *, template_dir, brand_file, format_names, pdf_engine, executable, version, timeout, keep_source, result)`
+## `_render_bundle_impl(bundle, output_path, *, template_dir, template_kind, brand_file, format_names, pdf_engine, executable, version, timeout, keep_source, result, model=None, run_executable=False)`
 
 ## `_render_figure(figure, *, result, sensitivity_runtime, target, source_root)`
+
+## `_require_jupyter_kernel()`
 
 ## `_require_typst()`
 
@@ -9283,7 +9329,9 @@ Raised when saving or loading a model fails.
 
 ## `_resolve_report_outputs(result, outputs)`
 
-## `_run_quarto_render(project_dir, *, executable, format_name, pdf_engine, timeout, environment=None)`
+## `_resolve_template_selection(template, audience)`
+
+## `_run_quarto_render(project_dir, *, executable, format_name, pdf_engine, timeout, environment=None, run_executable=False)`
 
 ## `_safe_relative_path(root, relative)`
 
@@ -9303,6 +9351,8 @@ Recursively enforce strict JSON values (no NaN/Infinity, str keys).
 
 ## `_summary_percentile(record, key)`
 
+## `_update_quarto_project(project_dir, *, executable=False, csl_filename=None)`
+
 ## `_validate_brand_source(brand_file)`
 
 ## `_validate_output_directory(output_dir, *, overwrite, label='output_dir')`
@@ -9313,11 +9363,13 @@ Recursively enforce strict JSON values (no NaN/Infinity, str keys).
 
 ## `_version_for_executable(executable)`
 
+## `_write_executable_model(project_dir, bundle, *, model=None)`
+
 ## `_write_json_file(path, payload)`
 
-## `_write_sections(data, project_dir)`
+## `_write_sections(data, project_dir, *, executable=False)`
 
-## `build_report_bundle(model, result, *, manifest=None, metadata=None, assumptions=None, bibliography=None, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
+## `build_report_bundle(model, result, *, manifest=None, metadata=None, assumptions=None, bibliography=None, csl=None, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
 
 Build a versioned, JSON-safe report data bundle without running simulations.
 
@@ -9330,7 +9382,8 @@ Parameters:
 | `manifest` | `mapping or path` | Run manifest to record in provenance. Defaults to `result.run_manifest()`. | `None` |
 | `metadata` | `mapping` | Metadata overrides merged over model/result metadata (title, subtitle, description, authors, organization, client, date, version, keywords, assumptions, limitations, citations, ...). | `None` |
 | `assumptions` | `str or sequence of str` | Explicit assumptions overriding model metadata. | `None` |
-| `bibliography` | `(path, str, mapping or sequence)` | Bibliography source. A `.bib` file is parsed and retained, strings become citation entries, mappings/sequences provide structured entries or entries with `id`, `title`, `authors` and `year` fields. Defaults to `model.metadata["citations"]`. | `None` |
+| `bibliography` | `(path, str, mapping or sequence)` | Bibliography source. A `.bib` file is parsed and retained, strings become citation entries, mappings/sequences provide structured entries or entries with `id`, `title`, `authors` and `year` fields. Defaults to citations merged from the model, result and run-manifest metadata. | `None` |
+| `csl` | `path - like or mapping` | Optional Citation Style Language (`.csl`) style file staged as `citation-style.csl` and recorded in the bibliography contract. | `None` |
 | `sensitivity` | `(SensitivityResult, sequence or mapping)` | Precomputed local sensitivity results. When omitted and `include_sensitivity=True`, local sensitivity is derived from the precomputed result values for each output (never by re-running a simulation). | `None` |
 | `scenarios` | `ScenarioComparison or sequence` | Precomputed scenario comparison (for example from :func:`skrisk.scenarios.run_scenarios`). Scenario comparisons are never executed implicitly. | `None` |
 | `include_sensitivity` | `bool` | Derive local sensitivity tables from the result when `sensitivity` is not supplied. | `True` |
@@ -9341,7 +9394,7 @@ Parameters:
 | `units` | `mapping` | Display labels and units forwarded to risk metrics and tables. | `None` |
 | `summary_options` | `mapping` | Keyword options forwarded to `result.summary()`. | `None` |
 | `figure_format` | `('png', 'svg', 'pdf')` | Figure file format descriptor extension. | `"png"` |
-| `audience` | `('consulting', 'technical')` | Section preset used when `sections` is not supplied. Defaults to consulting (all sections including the executive summary); technical omits the executive summary. | `"consulting"` |
+| `audience` | `('consulting', 'technical', 'academic')` | Section preset used when `sections` is not supplied. Defaults to consulting (all sections including the executive summary); technical omits the executive summary; academic selects the scholarly manuscript sections (introduction, methods, results, discussion, conclusions, appendices, bibliography). | `"consulting"` |
 | `sections` | `str or sequence of str` | Explicit ordered section selection overriding `audience`. Accepts canonical IDs, `-`/`_` aliases, comma-separated strings or `"all"`. | `None` |
 | `outputs` | `str or sequence of str` | Output node names to include in summary, risk, stoplight, sensitivity and figure tables. Defaults to all declared outputs. | `None` |
 | `branding` | `mapping` | Branding overrides (name, logo, colors, typography, contact, footer, classification) merged with model metadata/report settings. | `None` |
@@ -9355,15 +9408,16 @@ Returns:
 | --- | --- |
 | `ReportBundle` | Versioned contract object with runtime result/sensitivity references for later figure materialization (runtime references are not part of the serialized contract). |
 
-## `copy_report_template(destination, *, overwrite=False)`
+## `copy_report_template(destination, *, template='report', overwrite=False)`
 
-Copy the packaged Quarto report template to an explicit directory.
+Copy a packaged Quarto report template to an explicit directory.
 
 Parameters:
 
 | Name | Type | Description | Default |
 | --- | --- | --- | --- |
 | `destination` | `str or Path` | Explicit directory where the template files will be copied. This is the extension point for customizing `_quarto.yml`, `brand.yml`, `styles.css` or `report.qmd` before passing the directory as `template_dir` to :func:`render_report`. | *required* |
+| `template` | `('report', 'academic')` | Packaged template to copy. `"academic"` copies the scholarly manuscript template with abstract, methods, results, discussion, conclusions, appendix and bibliography structure. Aliases `"default"`/`"consulting"` map to `"report"` and `"manuscript"` maps to `"academic"`. | `"report"` |
 | `overwrite` | `bool` | Allow copying into a non-empty existing directory. | `False` |
 
 Returns:
@@ -9433,7 +9487,7 @@ Returns:
 | --- | --- |
 | `str` | Version reported by `quarto --version`. |
 
-## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
+## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
 
 Build and render a Quarto report from a precomputed simulation result.
 
@@ -9448,6 +9502,7 @@ Parameters:
 | `output_dir` | `str or Path` | Explicit output directory for bundle files and rendered reports. | *required* |
 | `manifest` | `mapping or path` | Run manifest; defaults to `result.run_manifest()`. | `None` |
 | `template_dir` | `str or Path` | Custom Quarto template directory; see :func:`copy_report_template` and the reporting guide. | `None` |
+| `template` | `('report', 'academic')` | Packaged template name. Defaults to `report`; `academic` selects the scholarly manuscript template (and defaults `audience` to `academic` when not supplied). | `"report"` |
 | `brand_file` | `(str, Path or mapping)` | Brand YAML file or mapping overriding the staged `brand.yml`. | `None` |
 | `format` | `str, sequence of str or None` | Backward-compatible single format or sequence alias for `formats`. | `None` |
 | `formats` | `str, sequence of str or None` | Output formats: `html`, `pdf`, `docx` or `all` (default: `html`). PDF defaults to Quarto's Typst engine. | `None` |
@@ -9459,6 +9514,7 @@ Parameters:
 | `metadata` | `Mapping[str, Any] \| None` |  | `None` |
 | `assumptions` | `Mapping[str, Any] \| None` |  | `None` |
 | `bibliography` | `Mapping[str, Any] \| None` |  | `None` |
+| `csl` | `Mapping[str, Any] \| None` |  | `None` |
 | `sensitivity` | `Mapping[str, Any] \| None` |  | `None` |
 | `scenarios` | `Mapping[str, Any] \| None` |  | `None` |
 | `include_sensitivity` | `bool` |  | `True` |
@@ -9475,7 +9531,8 @@ Parameters:
 | `branding` | `str \| Sequence[str] \| None` |  | `None` |
 | `stoplight_thresholds` | `str \| Sequence[str] \| None` |  | `None` |
 | `stoplight_tail` | `str \| Sequence[str] \| None` |  | `None` |
-| `stoplight_labels` | `Sequence[str] \| Mapping[str, str] \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default) or technical section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `stoplight_labels` | `Sequence[str] \| Mapping[str, str] \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `executable` | `bool` | Opt-in executable academic manuscript mode. Replays the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra. Default rendering always uses precomputed results with `--no-execute`. | `False` |
 
 Returns:
 
@@ -9483,7 +9540,7 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to `report.json`, `manifest.json`, `references.bib`, figures, rendered reports per format and optional project source. |
 
-## `render_report_bundle(bundle, output_dir, *, template_dir=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, audience=None, sections=None)`
+## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, audience=None, sections=None, executable=False)`
 
 Render a precomputed report bundle with the external Quarto CLI.
 
@@ -9496,6 +9553,7 @@ Parameters:
 | `bundle` | `ReportBundle or mapping` | Report data contract to render. | *required* |
 | `output_dir` | `str or Path` | Explicit output directory for published artifacts. | *required* |
 | `template_dir` | `str or Path` | Custom Quarto template directory overriding the packaged template. | `None` |
+| `template` | `('report', 'academic')` | Packaged template name. Defaults to `report`; `academic` selects the scholarly manuscript template (and defaults `audience` to `academic` when not supplied). | `"report"` |
 | `brand_file` | `(str, Path or mapping)` | Brand YAML file copied as `brand.yml` in the staged project, or a brand mapping serialized to YAML. Defaults to the template's file. | `None` |
 | `format` | `str, sequence of str or None` | Backward-compatible single format or sequence alias for `formats`. Supported values: `html`, `pdf`, `docx` or `all`. | `None` |
 | `formats` | `str, sequence of str or None` | Output formats rendered from the same staged project in one call (default: `html`). Comma-separated strings and `all` are accepted. PDF defaults to Quarto's Typst engine; see `pdf_engine`. | `None` |
@@ -9505,8 +9563,10 @@ Parameters:
 | `overwrite` | `bool` | If false, fail before rendering when `output_dir` is non-empty. | `True` |
 | `keep_source` | `bool` | Copy the staged Quarto project source (excluding caches) to `output_dir/quarto-source`. | `False` |
 | `result` | `SimulationResult` | Optional result for regenerating figures when rendering a loaded bundle without source figure files. | `None` |
-| `audience` | `('consulting', 'technical')` | Override the bundle audience preset for this render. | `"consulting"` |
+| `model` | `Model` | Optional portable model used by executable academic mode when rendering a loaded bundle without runtime model state. | `None` |
+| `audience` | `('consulting', 'technical', 'academic')` | Override the bundle audience preset for this render. | `"consulting"` |
 | `sections` | `str or sequence of str` | Explicit ordered section selection overriding the bundle layout for this render. | `None` |
+| `executable` | `bool` | Opt-in executable academic manuscript mode. Runs the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra; default rendering always uses `--no-execute`. | `False` |
 
 Returns:
 
@@ -10821,13 +10881,15 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_parse_factors_text(factors)`
 
-## `_preflight_report_render(output_dir, *, format_value, formats_value, pdf_engine, template_dir, brand_file, quarto, overwrite)`
+## `_preflight_report_render(output_dir, *, format_value, formats_value, pdf_engine, template_dir, brand_file, quarto, overwrite, run_executable=False)`
 
 ## `_prepare_output_paths(output_dir, csv_path, *, default_json, default_csv)`
 
 ## `_read_fit_data(data_path, *, column=None, header=None, delimiter=',')`
 
 ## `_resolve_output_node(model, output_node)`
+
+## `_resolve_template_selection(template, audience)`
 
 ## `_sample_frame(result)`
 
@@ -11001,7 +11063,7 @@ Returns:
 
 Normalize `None`, a method string or a mapping into a :class:`Sampler`.
 
-## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
+## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
 
 Build and render a Quarto report from a precomputed simulation result.
 
@@ -11016,6 +11078,7 @@ Parameters:
 | `output_dir` | `str or Path` | Explicit output directory for bundle files and rendered reports. | *required* |
 | `manifest` | `mapping or path` | Run manifest; defaults to `result.run_manifest()`. | `None` |
 | `template_dir` | `str or Path` | Custom Quarto template directory; see :func:`copy_report_template` and the reporting guide. | `None` |
+| `template` | `('report', 'academic')` | Packaged template name. Defaults to `report`; `academic` selects the scholarly manuscript template (and defaults `audience` to `academic` when not supplied). | `"report"` |
 | `brand_file` | `(str, Path or mapping)` | Brand YAML file or mapping overriding the staged `brand.yml`. | `None` |
 | `format` | `str, sequence of str or None` | Backward-compatible single format or sequence alias for `formats`. | `None` |
 | `formats` | `str, sequence of str or None` | Output formats: `html`, `pdf`, `docx` or `all` (default: `html`). PDF defaults to Quarto's Typst engine. | `None` |
@@ -11027,6 +11090,7 @@ Parameters:
 | `metadata` | `Mapping[str, Any] \| None` |  | `None` |
 | `assumptions` | `Mapping[str, Any] \| None` |  | `None` |
 | `bibliography` | `Mapping[str, Any] \| None` |  | `None` |
+| `csl` | `Mapping[str, Any] \| None` |  | `None` |
 | `sensitivity` | `Mapping[str, Any] \| None` |  | `None` |
 | `scenarios` | `Mapping[str, Any] \| None` |  | `None` |
 | `include_sensitivity` | `bool` |  | `True` |
@@ -11043,7 +11107,8 @@ Parameters:
 | `branding` | `str \| Sequence[str] \| None` |  | `None` |
 | `stoplight_thresholds` | `str \| Sequence[str] \| None` |  | `None` |
 | `stoplight_tail` | `str \| Sequence[str] \| None` |  | `None` |
-| `stoplight_labels` | `Sequence[str] \| Mapping[str, str] \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default) or technical section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `stoplight_labels` | `Sequence[str] \| Mapping[str, str] \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `executable` | `bool` | Opt-in executable academic manuscript mode. Replays the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra. Default rendering always uses precomputed results with `--no-execute`. | `False` |
 
 Returns:
 
@@ -11051,7 +11116,7 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to `report.json`, `manifest.json`, `references.bib`, figures, rendered reports per format and optional project source. |
 
-## `render_report_bundle(bundle, output_dir, *, template_dir=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, audience=None, sections=None)`
+## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, audience=None, sections=None, executable=False)`
 
 Render a precomputed report bundle with the external Quarto CLI.
 
@@ -11064,6 +11129,7 @@ Parameters:
 | `bundle` | `ReportBundle or mapping` | Report data contract to render. | *required* |
 | `output_dir` | `str or Path` | Explicit output directory for published artifacts. | *required* |
 | `template_dir` | `str or Path` | Custom Quarto template directory overriding the packaged template. | `None` |
+| `template` | `('report', 'academic')` | Packaged template name. Defaults to `report`; `academic` selects the scholarly manuscript template (and defaults `audience` to `academic` when not supplied). | `"report"` |
 | `brand_file` | `(str, Path or mapping)` | Brand YAML file copied as `brand.yml` in the staged project, or a brand mapping serialized to YAML. Defaults to the template's file. | `None` |
 | `format` | `str, sequence of str or None` | Backward-compatible single format or sequence alias for `formats`. Supported values: `html`, `pdf`, `docx` or `all`. | `None` |
 | `formats` | `str, sequence of str or None` | Output formats rendered from the same staged project in one call (default: `html`). Comma-separated strings and `all` are accepted. PDF defaults to Quarto's Typst engine; see `pdf_engine`. | `None` |
@@ -11073,8 +11139,10 @@ Parameters:
 | `overwrite` | `bool` | If false, fail before rendering when `output_dir` is non-empty. | `True` |
 | `keep_source` | `bool` | Copy the staged Quarto project source (excluding caches) to `output_dir/quarto-source`. | `False` |
 | `result` | `SimulationResult` | Optional result for regenerating figures when rendering a loaded bundle without source figure files. | `None` |
-| `audience` | `('consulting', 'technical')` | Override the bundle audience preset for this render. | `"consulting"` |
+| `model` | `Model` | Optional portable model used by executable academic mode when rendering a loaded bundle without runtime model state. | `None` |
+| `audience` | `('consulting', 'technical', 'academic')` | Override the bundle audience preset for this render. | `"consulting"` |
 | `sections` | `str or sequence of str` | Explicit ordered section selection overriding the bundle layout for this render. | `None` |
+| `executable` | `bool` | Opt-in executable academic manuscript mode. Runs the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra; default rendering always uses `--no-execute`. | `False` |
 
 Returns:
 
@@ -11194,7 +11262,7 @@ Raises:
 | `ModelValidationError` | If the model or sampler is invalid. |
 | `OSError` | If the output path cannot be written. |
 
-## `run_report(model_path=None, *, output_dir, bundle_path=None, formats=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, brand_file=None, pdf_engine=None, include_sensitivity=True, include_figures=True, keep_source=False, overwrite=True, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
+## `run_report(model_path=None, *, output_dir, bundle_path=None, formats=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, template=None, brand_file=None, csl=None, pdf_engine=None, executable=False, include_sensitivity=True, include_figures=True, keep_source=False, overwrite=True, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
 
 Run a model (or load a bundle) and render a Quarto report.
 
@@ -11222,10 +11290,13 @@ Parameters:
 | `overwrite` | `bool` | If false, fail when `output_dir` is non-empty. | `True` |
 | `quarto` | `path - like` | Explicit Quarto executable path. | `None` |
 | `timeout` | `float` | Timeout in seconds for each Quarto render invocation. | `300.0` |
-| `audience` | `('consulting', 'technical')` | Default section preset for the report. Defaults to consulting. | `"consulting"` |
+| `audience` | `('consulting', 'technical', 'academic')` | Default section preset/template for the report. Defaults to consulting; academic selects the scholarly manuscript template. | `"consulting"` |
 | `sections` | `str or sequence of str` | Explicit section selection (names or comma-separated string) overriding the audience preset. | `None` |
 | `outputs` | `str or sequence of str` | Model output nodes to include in summary, risk, stoplight, sensitivity and figure sections. | `None` |
 | `branding` | `mapping` | Branding overrides merged with model metadata/report settings (name, logo, colors, typography, contact, footer, classification). | `None` |
+| `template` | `('report', 'academic')` | Packaged template name. Defaults to `report` (or `academic` when `audience="academic"`). | `"report"` |
+| `csl` | `path - like or mapping` | Optional CSL citation style for the manuscript/report bibliography. | `None` |
+| `executable` | `bool` | Opt-in executable academic manuscript mode. Replays the portable model through a Jupyter kernel in the project uv environment (requires the `execute` extra); default rendering never executes code. | `False` |
 | `stoplight_thresholds` | `float or sequence of float` | Strictly increasing stoplight cut points for the report. | `None` |
 | `stoplight_tail` | `('upper', 'lower')` | Stoplight tail; defaults to the report risk tail. | `"upper"` |
 | `stoplight_labels` | `sequence of str or mapping` | Stoplight band labels or node display labels. | `None` |

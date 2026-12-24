@@ -1,6 +1,6 @@
 # Report bundles and Quarto reports
 
-scikit-risk uses a versioned **report data contract** plus a packaged **Quarto project template** to produce consulting reports and research deliverables. Reports consume an already computed `SimulationResult` and run manifest; **the reporting and rendering API never re-runs simulations implicitly**. Zensical remains the project documentation site generator, while Quarto is the report and manuscript renderer (see [ADR 0005](<https://qu4nt.github.io/scikit-risk/dev/adr/0005-docs-and-reporting-toolchain.html>)).
+scikit-risk uses a versioned **report data contract** plus packaged **Quarto project templates** to produce consulting reports and academic manuscripts. Reports consume an already computed `SimulationResult` and run manifest; **default rendering never re-runs simulations or executes code implicitly**. Zensical remains the project documentation site generator, while Quarto is the report and manuscript renderer (see [ADR 0005](<https://qu4nt.github.io/scikit-risk/dev/adr/0005-docs-and-reporting-toolchain.html>)).
 
 The reporting API lives in `skrisk.reporting` and is re-exported from `skrisk`.
 
@@ -165,9 +165,9 @@ uv run skrisk report models/pricing.yaml \
 | `tables.sensitivity` | Local sensitivity records from a supplied `SensitivityResult` or derived from result values. |
 | `tables.scenarios` | Precomputed scenario comparison summary records (empty when none supplied). |
 | `figures` | Deterministic figure descriptors: `id`, `kind`, `node`/`output`, `title`, `caption`, `alt_text`, relative `path` under `figures/`, `format` and `source`. |
-| `bibliography` | `file` (`references.bib`), `format` (`bibtex`) and parsed/normalized `entries` with `id`, `type`, `title`, `authors`, `year` and raw BibTeX. |
+| `bibliography` | `file` (`references.bib`), `format` (`bibtex`) and parsed/normalized `entries` with `id`, `type`, `title`, `authors`, `year` and raw BibTeX. Includes an optional `csl` mapping with the staged style file name and content when a CSL file is supplied from the model manifest/citations or with `csl=...`. |
 | `provenance` | Manifest file/version/SHA-256, model/hash metadata, environment snapshot, input-data hashes/files, command/argv, timestamps, result checksums and the full manifest mapping. |
-| `layout` | Audience preset (`consulting` or `technical`), ordered `sections`, `available_sections`, selected `outputs` and preset name (or `null` for explicit selection). |
+| `layout` | Audience preset (`consulting`, `technical` or `academic`), ordered `sections`, `available_sections`, selected `outputs` and preset name (or `null` for explicit selection). |
 | `branding` | Effective branding configuration: name, staged logo path/alt/width, colors, typography, contact details, footer and classification. |
 | `analysis` | Summary/risk/stoplight configuration, sensitivity outputs/warnings and scenario record count for traceability. |
 
@@ -182,6 +182,7 @@ All numbers in `tables` come directly from `SimulationResult` analytics methods 
   report.json              # versioned report data contract
   manifest.json            # copied RunManifest JSON (SHA-256 in provenance)
   references.bib           # deterministic BibTeX bibliography
+  citation-style.csl       # optional CSL style passed with csl=...
   figures/
     <figure-id>.png        # or .svg/.pdf when figure_format is changed
   report.html              # self-contained HTML with embedded resources/figures
@@ -226,11 +227,101 @@ Python renders the contract into deterministic `_sections/*.qmd` includes for th
 | `appendices` | Execution environment/package versions, run configuration, model node inventory and contact/footer information. |
 | `bibliography` | Generated References section. |
 
-The template's `report.qmd` marks this section block and Python replaces it with the selected sections in order. Quarto is always invoked with `--no-execute`, `--no-clean`, an explicit staging output directory and `execute.enabled: false`, so report rendering never executes code or simulations.
+The template's `report.qmd` marks this section block and Python replaces it with the selected sections in order. In the default mode Quarto is invoked with `--no-execute`, `--no-clean`, an explicit staging output directory and `execute.enabled: false`, so default report rendering never executes code or simulations. The explicit academic executable mode described below is the only exception and is always opt-in.
+
+## Academic manuscripts
+
+The packaged academic template lives under `skrisk/templates/quarto/academic/` and is selected with `template="academic"` / `audience="academic"` (the `--audience academic` or `--report-template academic` CLI options). Copy it for customization with `copy_report_template(destination, template="academic")`. It renders a scholarly manuscript from the same versioned report bundle and supports HTML, PDF and DOCX:
+
+```
+from skrisk import load_model, render_report
+
+model = load_model("examples/models/miller.yaml")
+result = model.run(seed=42, nsim=2_000)
+
+artifacts = render_report(
+    model,
+    result,
+    "results/miller-manuscript",
+    audience="academic",
+    template="academic",
+    formats=("html", "pdf", "docx"),
+    bibliography="references.bib",  # optional .bib file
+    csl="styles/numeric.csl",  # optional CSL style file
+    keep_source=True,
+)
+```
+
+The sample manuscript generated from the Miller reference model is committed at [`examples/manuscripts/miller/`](<https://github.com/qu4nt/scikit-risk/tree/main/examples/manuscripts/miller>) with downloadable HTML/PDF/DOCX copies in the [example gallery](<https://qu4nt.github.io/scikit-risk/dev/examples.html#academic-manuscript-example>):
+
+```
+uv run python examples/manuscripts/generate_miller_manuscript.py \
+  --output-dir examples/manuscripts/miller \
+  --seed 42 --nsim 2000 --formats html,pdf,docx
+```
+
+The academic manuscript contains:
+
+- **Title block and abstract** from model/report metadata, including keywords and language (`abstract`, `keywords`, `language`, `authors`, `date`);
+- **Introduction** with objective/scope and citation keys;
+- **Methods** with model specification, assumptions/limitations, simulation design, model provenance (model hash, seed/nsim, result checksum, manifest SHA-256), convergence diagnostics and input data hashes;
+- **Results** with summary statistics, VaR/CVaR, sensitivity, scenarios and figures, all using numbered cross-references (`@tbl-academic-*`, `@fig-*`) rather than duplicated labels;
+- **Discussion** and **Conclusions** interpreting the results and citing provenance/checksums;
+- **Appendices** with complete provenance, execution environment/package versions, model node inventory and a computational reproduction note; and
+- **Bibliography** rendered by Pandoc/Quarto citeproc from `references.bib` using citation keys in the text. Bibliography metadata is merged from model metadata, run-manifest metadata and explicit `bibliography=`/`csl=` inputs.
+
+Academic section IDs are `introduction`, `methods`, `results`, `discussion`, `conclusions`, `appendices` and `bibliography` (also exposed as `ACADEMIC_REPORT_SECTION_IDS`). Section selection accepts aliases such as `intro`, `methodology`, `finding`, `conclusion` and `references`; title and abstract metadata are in the template front matter rather than a selectable section. Citations render with Quarto/Pandoc citeproc in HTML, PDF (Typst or LaTeX) and DOCX; a supplied `.csl` file is staged as `citation-style.csl` and configured as the project `csl` style.
+
+### Executable academic mode (opt-in)
+
+Default rendering always runs Quarto with `--no-execute` and `execute.enabled: false`; **no model code or Jupyter kernel runs during default report rendering**. Executable mode is an explicit opt-in for the academic manuscript:
+
+```
+# Install the opt-in Jupyter/nbclient dependencies in the project env once
+uv sync --extra execute
+
+# Re-run the model in the project uv environment through a Jupyter kernel
+uv run skrisk report examples/models/miller.yaml \
+  --output out/miller-manuscript-executable \
+  --audience academic --format html,pdf --execute
+```
+
+```
+artifacts = render_report(
+    model,
+    result,
+    "out/miller-manuscript-executable",
+    audience="academic",
+    executable=True,  # opt-in; default is False
+    formats=("html", "pdf"),
+)
+```
+
+In executable mode the renderer:
+
+1. serializes the portable model to the staged project as `model.yaml` (a non-portable/runtime model raises an actionable error);
+2. sets `QUARTO_PYTHON` to the active project interpreter and invokes Quarto with `--execute` and `execute.enabled: true`;
+3. adds a visible executable code cell in Appendix D that calls `skrisk.replay_manifest("manifest.json", model_path="model.yaml")` through the Jupyter kernel, printing verification status, model hash and result checksum; and
+4. writes `quarto-source/` with `keep_source=True`, including `model.yaml`, `manifest.json`, the generated `.qmd` sources and `_quarto.yml` for audit.
+
+Executable mode requires the optional `execute` extra (`ipykernel`, `nbclient` and `nbformat`; install with `uv sync --extra execute`) and a portable model. It deliberately runs outside the default reporting path, so installing Quarto without Jupyter still renders all precomputed reports and manuscripts.
+
+**Freeze/caching guidance.** For reproducible validation prefer a fresh run (the default `execute.cache: false`) and compare the printed result checksum to the manifest. For iterative manuscript writing, a custom template or copied academic template can enable Quarto `freeze: auto` / `execute.cache: true` so unchanged code cells reuse frozen execution output; keep `quarto-source/` (`keep_source=True`) when auditing cached output, and clear `_freeze` caches before a final submission or strict-environment verification. Cached outputs are a writing convenience, not a substitute for a fresh replay check.
+
+### PDF engines: Typst vs LaTeX
+
+`pdf_engine` (`--pdf-engine`) controls PDF rendering for both templates:
+
+| Engine | Install | Strengths | Limitations |
+| --- | --- | --- | --- |
+| **Typst** (default) | Single external `typst` binary; no TeX distribution | Lightweight, fast, reproducible CI, good default typography, supports HTML/PDF/DOCX parity for the templates | Not a LaTeX distribution; custom `.cls`/journal LaTeX macros and TeX packages are unavailable, and some complex LaTeX constructs/citation-template edge cases differ from LaTeX output |
+| **LaTeX** (`latex`, `xelatex`, `lualatex`, `tectonic`, `pdflatex`) | TeX distribution (for example TeX Live/MiKTeX/Tectonic) | Broad journal/LaTeX template compatibility, custom packages and traditional academic typesetting | Larger installation/first-run cost; missing packages/fonts produce LaTeX errors; output may vary by TeX distribution and engine |
+
+HTML and DOCX rendering do not need Typst or LaTeX. The renderer never falls back silently: a missing Typst binary raises installation guidance, and a missing/unsupported LaTeX engine surfaces Quarto's error. Use `pdf_engine="latex"` or an explicit engine name when a journal requires LaTeX; Typst remains the lightweight default for routine reports and academic manuscripts.
 
 ### Audience presets and section selection
 
-`audience="consulting"` (default) includes all sections including the executive summary. `audience="technical"` omits the executive summary by default and leads with scope/method, assumptions, provenance and technical tables. Pass `sections=...` (API) or `--sections` (CLI) to override the preset with an ordered comma-separated list or `all`:
+`audience="consulting"` (default) includes all sections including the executive summary. `audience="technical"` omits the executive summary by default and leads with scope/method, assumptions, provenance and technical tables. `audience="academic"` selects the scholarly manuscript preset and template (see above). Pass `sections=...` (API) or `--sections` (CLI) to override the preset with an ordered comma-separated list or `all`:
 
 ```
 render_report(
@@ -296,12 +387,17 @@ report:
 
 The `report` section, top-level `contact`/`footer`/`logo_alt`/`logo_width`/ `classification` keys, and a nested `brand:`/`report:` wrapper are all supported. Standard Quarto brand keys are written to the staged `brand.yml` after removing scikit-risk-only keys; logo assets are staged automatically. Branding defaults can also be supplied through model metadata/report settings (`report.branding`) or the Python `branding=` mapping. The default template uses the scikit-risk logo (`logo.png`), red/orange/navy palette and bold Source Sans Pro-style headings; missing optional contact/footer/logo values degrade gracefully.
 
-Template placeholders replaced in `report.qmd`:
+Two packaged template directory names are available through `copy_report_template(destination, template=...)` or `template="report"` / `template="academic"` (also `REPORT_TEMPLATE_NAMES = ("report", "academic")`): the consulting report template (`report/`) and the scholarly manuscript template (`academic/`). The academic template adds front-matter abstract, keywords and language metadata, academic section includes and the `reference-section-title: References` setting.
+
+Template placeholders replaced in `report.qmd` (both templates; academic tokens are ignored by the default report shell):
 
 - `%%SKRISK_TITLE%%`
 - `%%SKRISK_SUBTITLE%%`
 - `%%SKRISK_AUTHORS_YAML%%` (replaced with YAML list items)
 - `%%SKRISK_DATE%%`
+- `%%SKRISK_ABSTRACT%%` (JSON-escaped abstract text derived from explicit `abstract` metadata, `executive_summary`, or `description`)
+- `%%SKRISK_KEYWORDS%%` (comma-separated quoted YAML keyword strings)
+- `%%SKRISK_LANG%%` (JSON-escaped language code, default `en`)
 
 Custom templates can keep `%%SKRISK_SECTIONS_START%%`/`%%SKRISK_SECTIONS_END%%` (or static `{{< include _sections/... >}}` directives), reorder/remove sections, or add their own content/assets. Any files in the custom template directory are copied into the staging project; generated `_sections/`, `report.json`, `manifest.json`, `references.bib`, `figures/`, staged logos and `report.qmd` tokens are then materialized. Pass `keep_source=True` to publish the staged project (without `.quarto` caches) to `<output_dir>/quarto-source` for later editing.
 
@@ -309,16 +405,16 @@ Custom templates can keep `%%SKRISK_SECTIONS_START%%`/`%%SKRISK_SECTIONS_END%%` 
 
 | API | Purpose |
 | --- | --- |
-| `build_report_bundle(model, result, ...)` | Build `ReportBundle` from a precomputed result, manifest, optional sensitivity/scenarios and bibliography. |
+| `build_report_bundle(model, result, ...)` | Build `ReportBundle` from a precomputed result, manifest, optional sensitivity/scenarios, bibliography and CSL style. |
 | `ReportBundle.to_dict()` / `to_json()` / `from_dict()` / `from_json()` | Serialize and validate the versioned contract. |
 | `write_report_bundle(bundle, output_dir, ...)` | Materialize `report.json`, `manifest.json`, `references.bib` and figures to an explicit directory. |
 | `load_report_bundle(source)` | Load a contract from a path, JSON text, stream or mapping. |
-| `render_report(model, result, output_dir, ...)` | Build the bundle and render `html`, `pdf` and/or `docx`; supports `audience`, `sections`, `outputs`, `brand_file`, `branding`, `stoplight_thresholds` and formatting options. |
-| `render_report_bundle(bundle, output_dir, ...)` | Render an existing/loaded bundle; supports `audience`/`sections` overrides and `brand_file`; pass `result=` if figures need regeneration. |
-| `copy_report_template(destination, ...)` | Copy the packaged template to an explicit directory for customization. |
+| `render_report(model, result, output_dir, ...)` | Build the bundle and render `html`, `pdf` and/or `docx`; supports `template`/`audience` (consulting, technical, academic), `sections`, `outputs`, `brand_file`, `branding`, `csl`, `executable` (opt-in academic mode), `stoplight_thresholds` and formatting options. |
+| `render_report_bundle(bundle, output_dir, ...)` | Render an existing/loaded bundle; supports `template`/`audience`/`sections` overrides, `brand_file`, `model=` and `executable`; pass `result=` if figures need regeneration. |
+| `copy_report_template(destination, ...)` | Copy the packaged report or academic template (`template="report"`/`"academic"`) to an explicit directory for customization. |
 | `find_quarto()` / `quarto_version()` | Detect the external CLI and query its version with clear errors. |
 | `MIN_QUARTO_VERSION` / `SUPPORTED_REPORT_FORMATS` | Minimum Quarto version (`1.6.0`) and format names (`html`, `pdf`, `docx`). |
 | `ReportArtifacts` | Returned paths: `report_json`, `manifest_path`, `bibliography_path`, `figures`, `rendered` (format → path), optional `project_dir`, `command`, `commands` and `quarto_version`. |
-| `REPORT_SECTION_IDS` / `REPORT_AUDIENCE_PRESETS` | Canonical section IDs and consulting/technical preset mappings. |
+| `REPORT_SECTION_IDS` / `REPORT_AUDIENCE_PRESETS` / `ACADEMIC_REPORT_SECTION_IDS` / `REPORT_TEMPLATE_NAMES` | Canonical section IDs, consulting/technical/academic preset mappings, academic manuscript sections and packaged template names. |
 
 Missing Quarto/Typst, too-old Quarto, invalid output paths, non-empty output directories with `overwrite=False`, missing custom templates/brands, invalid contract versions, unsupported formats/PDF engines and Quarto render failures all raise actionable errors without writing outside the explicit output or temporary staging directory.

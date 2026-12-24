@@ -73,6 +73,8 @@ The script fixes seed, `nsim` and the reference timestamps (`2026-12-23T00:00:00
 
 Requirements: Quarto ≥ 1.6 and Typst for PDF rendering. Refreshing preview images uses `pdftoppm` from Poppler when available and otherwise falls back to the first report figure. `--check` does not require Poppler. The English and Spanish gallery pages (`docs/examples.md` and `docs/es/ejemplos.md`) link to the same committed downloads, previews, source bundles and citations.
 
+The sample academic manuscript is generated separately with `examples/manuscripts/generate_miller_manuscript.py --output-dir examples/manuscripts/miller --seed 42 --nsim 2000 --formats html,pdf,docx`; its downloadable copies live under `docs/assets/manuscripts/`. Live executable manuscript tests in CI require the optional `execute` extra (`uv sync --extra execute`), while default report rendering never executes code or requires Jupyter.
+
 ## Versioned deployment
 
 `.github/workflows/docs.yml` builds the site and deploys the generated artifact through the official GitHub Pages actions (`configure-pages`, `upload-pages-artifact`, `deploy-pages`). The workflow keeps a versioned store in the `docs-versions` branch using the Zensical-compatible `mike` fork:

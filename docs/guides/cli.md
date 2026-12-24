@@ -284,6 +284,18 @@ uv run skrisk report models/pricing.yaml \
   --template report-brand/template \
   --brand report-brand/brand.yml \
   --pdf-engine typst
+
+# Academic manuscript with CSL bibliography styling
+uv run skrisk report examples/models/miller.yaml \
+  --output results/miller-manuscript \
+  --audience academic --format html,pdf,docx \
+  --csl styles/numeric.csl --keep-source
+
+# Opt-in executable academic mode (Jupyter kernel in project uv environment)
+uv sync --extra execute
+uv run skrisk report examples/models/miller.yaml \
+  --output results/miller-manuscript-executable \
+  --audience academic --format html --execute
 ```
 
 Options: `MODEL` or `--model PATH` (simulates once with `--seed`, `--nsim`,
@@ -292,10 +304,12 @@ Options: `MODEL` or `--model PATH` (simulates once with `--seed`, `--nsim`,
 `--output/-o DIR` (alias `--output-dir`); `--format`/`--formats` accepting
 `html`, `pdf`, `docx`, comma-separated values or `all` (default `html`);
 `--pdf-engine typst|latex|xelatex|lualatex|tectonic|pdflatex` (default
-`typst`); `--template`/`--template-dir DIR`; `--brand`/`--brand-file FILE`;
-`--sensitivity/--no-sensitivity`; `--figures/--no-figures`;
-`--overwrite/--no-overwrite`; `--keep-source`; `--quarto PATH`;
-`--timeout SECONDS`; `--audience consulting|technical`;
+`typst`); `--template`/`--template-dir DIR`; `--report-template report|academic`;
+`--brand`/`--brand-file FILE`; `--csl FILE`;
+`--execute/--no-execute`; `--sensitivity/--no-sensitivity`;
+`--figures/--no-figures`; `--overwrite/--no-overwrite`; `--keep-source`;
+`--quarto PATH`; `--timeout SECONDS`;
+`--audience consulting|technical|academic`;
 `--sections SECTIONS` (comma-separated section IDs or `all`);
 `--outputs NODES` (comma-separated output nodes for model runs);
 `--stoplight-thresholds THRESHOLDS` (comma-separated numeric cut points);
@@ -306,11 +320,25 @@ set (cover, executive summary, scope/methodology, assumptions, data
 provenance, distributions, correlations, convergence diagnostics, results
 summary, risk metrics/stoplight, sensitivity/tornado, scenarios, figures,
 provenance, appendices and references). `technical` omits the executive summary
-by default. Custom sections can be selected with `--sections`; missing optional
-tables/metrics (stoplight thresholds, sensitivity, scenarios, figures, external
-input files) render explicit placeholders. Branding (logo, colors, typography,
-contact, footer, classification) can be changed via `--brand FILE` and/or a
-custom template directory via `--template DIR` without editing Python code.
+by default. `academic` selects the scholarly manuscript template (title and
+abstract, introduction, methods, results, discussion, conclusions, provenance
+appendices and citeproc bibliography) with cross-referenced tables/figures and
+CSL/`.bib` citation support. Custom sections can be selected with `--sections`;
+missing optional tables/metrics (stoplight thresholds, sensitivity, scenarios,
+figures, external input files) render explicit placeholders. Branding (logo,
+colors, typography, contact, footer, classification) can be changed via
+`--brand FILE` and/or a custom template directory via `--template DIR` without
+editing Python code.
+
+`--execute` is opt-in and only supported by the academic manuscript template; it
+runs the model through a Jupyter kernel in the active project uv environment
+(install `ipykernel`/`nbclient`/`nbformat` with `uv sync --extra execute`) and
+verifies the recorded manifest in the manuscript appendix. Default rendering is
+always precomputed and never executes model code or simulation chunks. PDF
+engines: Typst is the lightweight default; LaTeX (`--pdf-engine latex` or an
+explicit engine) is optional and required for journal LaTeX classes/macros. See
+the [reporting guide](reporting.md#pdf-engines-typst-vs-latex) for
+limitations.
 
 Outputs written inside the explicit directory:
 
@@ -321,7 +349,8 @@ Outputs written inside the explicit directory:
 | `report.docx` | Word report with embedded figures and tables. |
 | `report.json` | Versioned report data contract (`manifest.json` copy is alongside). |
 | `manifest.json`, `references.bib`, `figures/` | Provenance manifest, bibliography and materialized figure files. |
-| `quarto-source/` | Optional staged project source when `--keep-source` is used. |
+| `citation-style.csl` | Optional staged CSL style file when `--csl`/`csl=` is supplied. |
+| `quarto-source/` | Optional staged project source when `--keep-source` is used (including `model.yaml` in executable mode). |
 
 Quarto is an external binary (minimum version `1.6.0`) and is not installed by
 `uv`; install it from <https://quarto.org/docs/get-started/> and put it on PATH
@@ -333,7 +362,7 @@ code `1` with actionable messages (or `--json` error payloads). `--json` output
 contains `status`, `model`/`bundle` input, `layout`, `branding`,
 `output_dir`, `rendered` format → path map, `report_json`, `manifest_path`,
 `bibliography_path`, `figures`, optional `project_dir`, `quarto_version`,
-`command` and `commands`.
+`command`, `commands` and `executable`.
 
 ### `skrisk export`
 

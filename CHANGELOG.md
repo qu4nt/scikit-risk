@@ -21,6 +21,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the academic manuscript template and opt-in executable Quarto mode
+  (P4-07): packaged `skrisk/templates/quarto/academic/` template with
+  title/abstract, introduction, methods with model provenance, results with
+  cross-referenced tables/figures, discussion, conclusions, reproducibility
+  appendices and citeproc bibliography; `.bib` and CSL (`csl=`, `--csl`)
+  integration merging model/run-manifest citation metadata; `audience="academic"`
+  / `template="academic"` selection and `copy_report_template(...,
+  template="academic")`; `executable=True` / `skrisk report --execute` opt-in
+  Jupyter-kernel replay in the project uv environment with the optional
+  `execute` extra (`ipykernel`, `nbclient`, `nbformat`) while default rendering
+  remains `--no-execute` and precomputed; sample Miller academic manuscript
+  HTML/PDF/DOCX artifacts, source generator and docs gallery downloads; academic
+  template variables, executable-mode freeze/caching guidance and Typst vs LaTeX
+  PDF-engine limitations documented in Zensical docs and covered by unit,
+  integration and docs tests.
 - Published reference Quarto reports and example gallery artifacts (P4-06):
   deterministic `scripts/generate_reference_reports.py` regenerates and checks
   Miller (HTML/PDF), camera warranty (PDF), retirement planning (PDF), selling

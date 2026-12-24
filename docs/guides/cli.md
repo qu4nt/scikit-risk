@@ -16,12 +16,13 @@ uv run skrisk schema --compact
 uv run skrisk sensitivity model.yaml --output results/sensitivity
 uv run skrisk fit historical.csv --column value --output results/fit
 uv run skrisk scenarios model.yaml --output results/scenarios
+uv run skrisk report examples/models/miller.yaml --output results/report --format html,pdf,docx
 uv run skrisk replay results/run/manifest.json
 ```
 
-The analytics commands (`sensitivity`, `fit`, `scenarios`) reuse the Python
-API implementations through `skrisk.services` and support the same consistent
-flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
+The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`) reuse the
+Python API implementations through `skrisk.services` and support the same
+consistent flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
 
 Every command supports `--json` where meaningful for scripts, CI and
 consulting pipelines. JSON mode writes strict JSON to stdout and suppresses
@@ -257,6 +258,66 @@ identity and optional `files`. The written scenario manifest uses
 full run manifests that can be saved and verified with `skrisk replay` (the
 aggregate manifest itself directs users to replay individual scenario runs).
 
+### `skrisk report`
+
+Render a Quarto report from a model file or a precomputed report bundle in
+HTML, PDF and DOCX:
+
+```bash
+# Simulate once and render all formats from the same bundle
+uv run skrisk report examples/models/miller.yaml \
+  --output results/miller-report \
+  --format html,pdf,docx \
+  --seed 42 --nsim 2000
+
+# Render a precomputed bundle without re-running a simulation
+uv run skrisk report \
+  --bundle results/miller-report/report.json \
+  --output results/miller-html \
+  --format html --json
+
+# Custom template, brand file and optional LaTeX PDF engine
+uv run skrisk report models/pricing.yaml \
+  --output results/pricing-report \
+  --format all \
+  --template report-brand/template \
+  --brand report-brand/brand.yml \
+  --pdf-engine typst
+```
+
+Options: `MODEL` or `--model PATH` (simulates once with `--seed`, `--nsim`,
+`--sampler`/`--sampling`, `--chunk-size`, `--workers`); `--bundle PATH`
+(render an existing `report.json` without simulation); required
+`--output/-o DIR` (alias `--output-dir`); `--format`/`--formats` accepting
+`html`, `pdf`, `docx`, comma-separated values or `all` (default `html`);
+`--pdf-engine typst|latex|xelatex|lualatex|tectonic|pdflatex` (default
+`typst`); `--template`/`--template-dir DIR`; `--brand`/`--brand-file FILE`;
+`--sensitivity/--no-sensitivity`; `--figures/--no-figures`;
+`--overwrite/--no-overwrite`; `--keep-source`; `--quarto PATH`;
+`--timeout SECONDS`; and `--json`.
+
+Outputs written inside the explicit directory:
+
+| File | Contents |
+| --- | --- |
+| `report.html` | Self-contained HTML report with embedded CSS, bibliography and offline figure data URIs. |
+| `report.pdf` | PDF rendered through Quarto's Typst engine by default (or LaTeX when selected). |
+| `report.docx` | Word report with embedded figures and tables. |
+| `report.json` | Versioned report data contract (`manifest.json` copy is alongside). |
+| `manifest.json`, `references.bib`, `figures/` | Provenance manifest, bibliography and materialized figure files. |
+| `quarto-source/` | Optional staged project source when `--keep-source` is used. |
+
+Quarto is an external binary (minimum version `1.6.0`) and is not installed by
+`uv`; install it from <https://quarto.org/docs/get-started/> and put it on PATH
+or use `--quarto`. PDF with the default Typst engine also requires the
+external `typst` CLI from <https://github.com/typst/typst/releases>; LaTeX is
+optional via `--pdf-engine`. Missing tools, too-old Quarto versions, invalid
+formats/engines, missing templates/brands and invalid output paths return exit
+code `1` with actionable messages (or `--json` error payloads). `--json` output
+contains `status`, `model`/`bundle` input, `output_dir`, `rendered` format →
+path map, `report_json`, `manifest_path`, `bibliography_path`, `figures`,
+optional `project_dir`, `quarto_version`, `command` and `commands`.
+
 ### `skrisk schema`
 
 Print or write the generated model format JSON Schema (same behavior as the
@@ -302,7 +363,10 @@ rather than duplicating logic:
   `sobol_indices` after running the model;
 - `run_fit` — read sample data and call `fit_distributions`;
 - `run_scenario_comparison` — load declared/explicit scenarios and call
-  `run_scenarios`, writing summary tables and the scenario manifest.
+  `run_scenarios`, writing summary tables and the scenario manifest;
+- `run_report` — simulate a model once (or load a precomputed report bundle)
+  and render HTML/PDF/DOCX via `skrisk.reporting`, staging Quarto outside the
+  working directory.
 
 This keeps `skrisk run`, `skrisk validate`, analytics/fitting/scenarios,
 `python -m skrisk` and Python API calls consistent for model files,
@@ -334,7 +398,11 @@ uv run skrisk sensitivity models/pricing.yaml --method sobol --nsim 256 --seed 4
 uv run skrisk sensitivity models/pricing.yaml --method local \
   --output results/local-sensitivity
 
-# 5. Archive and verify the deterministic run manifest before delivery
+# 5. Render consulting deliverables in HTML, PDF and DOCX
+uv run skrisk report models/pricing.yaml --output results/pricing-report \
+  --format html,pdf,docx --seed 42 --nsim 10000
+
+# 6. Archive and verify the deterministic run manifest before delivery
 uv run skrisk replay results/pricing/manifest.json --strict-environment --json \
   > results/pricing/replay-verification.json
 ```
@@ -348,7 +416,10 @@ For an academic replication package, archive:
    `runs` manifests when scenario-level replay verification is required);
 5. `sensitivity/sensitivity.json` + `sensitivity.csv` (or Sobol outputs) with
    the recorded `--seed`, `--nsim` and `--sampler`;
-6. the replay verification report and the pinned environment/`uv.lock`.
+6. the rendered `report.html`, `report.pdf`, `report.docx` and bundle
+   (`report.json`, `manifest.json`, `references.bib`, `figures/`) or
+   `quarto-source/`;
+7. the replay verification report and the pinned environment/`uv.lock`.
 
 All structured JSON/CSV outputs use stable sorted JSON keys (strict JSON, no
 NaN/Infinity) and explicit file paths so scripts and CI can consume them

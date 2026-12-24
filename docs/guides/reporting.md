@@ -3,30 +3,55 @@
 scikit-risk uses a versioned **report data contract** plus a packaged
 **Quarto project template** to produce consulting reports and research
 deliverables. Reports consume an already computed `SimulationResult` and run
-manifest; **reporting never re-runs simulations implicitly**. Zensical remains
-the project documentation site generator, while Quarto is the report and
-manuscript renderer (see [ADR 0005](../adr/0005-docs-and-reporting-toolchain.md)).
+manifest; **the reporting and rendering API never re-runs simulations
+implicitly**. Zensical remains the project documentation site generator, while
+Quarto is the report and manuscript renderer (see
+[ADR 0005](../adr/0005-docs-and-reporting-toolchain.md)).
 
 The reporting API lives in `skrisk.reporting` and is re-exported from `skrisk`.
 
-## Quarto installation
+## External tools: Quarto and Typst
 
 Quarto is an external binary and is **not** installed by `uv` or `pip`.
-Install it from <https://quarto.org/docs/get-started/> and verify:
+Reporting requires **Quarto >= 1.6.0** (the template uses Quarto brand support
+and native Typst output):
 
 ```bash
+# Install from https://quarto.org/docs/get-started/
 quarto --version
 ```
 
-`skrisk.reporting.find_quarto()` detects the executable on `PATH` (or accepts an
-explicit `quarto=` path). If Quarto is missing, rendering raises a
-`FileNotFoundError` with installation guidance instead of falling back to a
-different renderer. CI installs the pinned Quarto CLI and runs the smoke test in
-`tests/integration/test_quarto_report.py`.
+PDF output defaults to Quarto's lightweight **Typst** engine, which requires
+the external `typst` binary on `PATH`:
 
-The baseline template renders self-contained HTML using Matplotlib figures from
-the core dependency set. The legacy SnakeMD `report` extra remains only for
-`RiskProject` compatibility.
+```bash
+# Install from https://github.com/typst/typst/releases
+typst --version
+```
+
+LaTeX is optional. Select it with `pdf_engine="latex"` (or an explicit engine
+such as `xelatex`, `lualatex`, `tectonic` or `pdflatex`) along with a LaTeX
+installation, and optionally adjust `format.pdf.pdf-engine` in a custom
+template. Missing Quarto, too-old Quarto versions and missing Typst produce
+`FileNotFoundError`/`RuntimeError` messages with installation guidance instead
+of falling back silently. CI installs Quarto `1.11.9` and Typst `0.15.1` and
+runs the integration tests in `tests/integration/test_quarto_report.py`:
+
+```yaml
+- uses: quarto-dev/quarto-actions/setup@v2
+  with:
+    version: "1.11.9"
+- uses: typst-community/setup-typst@v5.3.3
+  with:
+    typst-version: "0.15.1"
+- run: uv sync --locked
+- run: uv run pytest tests/integration/test_quarto_report.py -q
+  env:
+    SKRISK_REQUIRE_QUARTO: "1"
+    SKRISK_REQUIRE_TYPST: "1"
+```
+
+The legacy SnakeMD `report` extra remains only for `RiskProject` compatibility.
 
 ## Quick start
 
@@ -52,18 +77,26 @@ model.add_output_formula("profit", "bid - cost")
 # Compute the simulation explicitly before reporting.
 result = model.run()
 
-# Builds the bundle, stages Quarto outside cwd, renders and publishes artifacts.
-artifacts = render_report(model, result, "results/consulting-report")
-print(artifacts.rendered["html"])  # results/consulting-report/report.html
-print(artifacts.report_json)  # results/consulting-report/report.json
+# One call renders HTML, Typst PDF and DOCX from the same staged bundle.
+artifacts = render_report(
+    model,
+    result,
+    "results/consulting-report",
+    formats=("html", "pdf", "docx"),  # or format="all"
+)
+print(artifacts.rendered["html"])  # .../report.html (self-contained)
+print(artifacts.rendered["pdf"])  # .../report.pdf
+print(artifacts.rendered["docx"])  # .../report.docx
+print(artifacts.report_json)  # .../report.json
 print(artifacts.figures)  # generated figure paths
 ```
 
 `render_report` writes only to the explicit `output_dir` and uses a temporary
 staging directory for Quarto project files, `_output/` and `.quarto/` caches.
 The current working directory is never modified. Existing output paths that are
-files, non-empty directories with `overwrite=False`, unsupported formats and
-missing Quarto executables produce clear errors before rendering.
+files, non-empty directories with `overwrite=False`, unsupported formats,
+unsupported PDF engines, missing templates/brands and missing external tools
+produce actionable errors before publishing artifacts.
 
 To inspect or share the data without rendering:
 
@@ -101,6 +134,41 @@ tables are derived from the stored result values only. Scenario tables are
 never computed implicitly; pass a `ScenarioComparison` from
 `run_scenarios()`/`run_scenario_sweep()` or a sequence of precomputed records.
 
+### CLI
+
+The same renderer is available from `skrisk report`. Passing a model simulates
+it once and renders the requested formats; passing `--bundle report.json`
+renders an existing precomputed bundle without re-running a simulation:
+
+```bash
+# Run a model once and render all formats
+uv run skrisk report examples/models/miller.yaml \
+  --output results/miller-report \
+  --format html,pdf,docx \
+  --seed 42 --nsim 2000
+
+# Re-render an existing precomputed bundle without simulation
+uv run skrisk report \
+  --bundle results/miller-report/report.json \
+  --output results/miller-html \
+  --format html --json
+
+# Custom template/brand and optional LaTeX PDF engine
+uv run skrisk report models/pricing.yaml \
+  --output results/pricing-report \
+  --format html,pdf,docx \
+  --template report-brand/template \
+  --brand report-brand/brand.yml \
+  --pdf-engine typst \
+  --json
+```
+
+`--format`/`--formats` accepts `html`, `pdf`, `docx`, comma-separated lists or
+`all` (default: `html`). `--pdf-engine` defaults to `typst` and accepts `latex`,
+`xelatex`, `lualatex`, `tectonic` or `pdflatex`. Quarto must be installed
+separately and available on `PATH` or passed with `--quarto`; see the
+[CLI guide](cli.md) for all options and JSON payload details.
+
 ## Report data contract (version 1)
 
 `ReportBundle` serializes to deterministic strict JSON (`report.json`, sorted
@@ -137,7 +205,7 @@ can be traced and verified later.
 ### Bundle directory layout
 
 `write_report_bundle()` writes to an explicit directory; `render_report()` adds
-the rendered document and optional Quarto source:
+the rendered documents and optional Quarto source:
 
 ```text
 <output_dir>/
@@ -146,9 +214,16 @@ the rendered document and optional Quarto source:
   references.bib           # deterministic BibTeX bibliography
   figures/
     <figure-id>.png        # or .svg/.pdf when figure_format is changed
-  report.html              # rendered headless by quarto render
+  report.html              # self-contained HTML with embedded resources/figures
+  report.pdf               # Typst PDF by default (or LaTeX PDF when selected)
+  report.docx              # Word document with embedded figures/tables
   quarto-source/           # optional: copied staged project (keep_source=True)
 ```
+
+Rendering is deterministic for a fixed bundle: the generated section files,
+tables, figures and bundle artifacts are stable, and `SOURCE_DATE_EPOCH` is
+derived from the manifest timestamps so HTML, PDF and DOCX outputs are
+byte-identical between repeated renders of the same bundle.
 
 ## Quarto template and extension points
 
@@ -157,7 +232,7 @@ The packaged template ships inside the installed package under
 
 | File | Purpose |
 | --- | --- |
-| `_quarto.yml` | Quarto project settings: HTML output to `_output`, embedded resources, table of contents, section numbering, `brand.yml`, `references.bib`, and `execute.enabled: false`. |
+| `_quarto.yml` | Quarto project settings for `html` (self-contained, embedded resources), `typst` (default PDF engine), `pdf` (optional LaTeX engine) and `docx`, including `brand.yml`, `references.bib`, table of contents, section numbering and `execute.enabled: false`. |
 | `brand.yml` | Baseline brand palette/typography for Quarto's brand support. |
 | `styles.css` | Baseline report CSS. |
 | `report.qmd` | Report shell with metadata placeholders and includes for generated sections. |
@@ -165,16 +240,18 @@ The packaged template ships inside the installed package under
 
 Python renders the contract into deterministic `_sections/*.qmd` includes:
 `overview.qmd`, `distributions.qmd`, `correlations.qmd`, `summary.qmd`,
-`risk_metrics.qmd`, `sensitivity.qmd`, `scenarios.qmd`, `figures.qmd` and
-`provenance.qmd`. The template's `report.qmd` includes those files in a
-customizable order. Quarto is always invoked with `--no-execute`, and the
-template configuration disables execution, so report rendering never executes
-code or simulations.
+`risk_metrics.qmd`, `sensitivity.qmd`, `scenarios.qmd`, `figures.qmd`,
+`provenance.qmd` and `bibliography.qmd`. The template's `report.qmd` includes
+those files in a customizable order. Quarto is always invoked with
+`--no-execute`, `--no-clean`, an explicit staging output directory and
+`execute.enabled: false`, so report rendering never executes code or
+simulations.
 
 ### Custom templates and branding
 
 Copy the packaged template to an explicit directory and pass it as
-`template_dir`:
+`template_dir`; optionally pass a brand YAML file or mapping as `brand_file`
+(copied as `brand.yml` in the staged project):
 
 ```python
 from skrisk import copy_report_template, render_report
@@ -187,6 +264,8 @@ artifacts = render_report(
     result,
     "results/branded-report",
     template_dir=template,
+    brand_file="report-brand/brand.yml",
+    formats=("html", "pdf", "docx"),
     keep_source=True,
 )
 ```
@@ -207,8 +286,8 @@ generated `_sections/`, `report.json`, `manifest.json`, `references.bib`,
 `<output_dir>/quarto-source` for later editing.
 
 Branding can be changed without Python code by copying the template and
-editing `brand.yml` (colors/typography) and `styles.css`, then passing that
-directory as `template_dir`.
+editing `brand.yml` (colors/typography) and `styles.css`, or by passing a
+separate `brand_file`/`--brand` file.
 
 ## Reporting API summary
 
@@ -218,13 +297,15 @@ directory as `template_dir`.
 | `ReportBundle.to_dict()` / `to_json()` / `from_dict()` / `from_json()` | Serialize and validate the versioned contract. |
 | `write_report_bundle(bundle, output_dir, ...)` | Materialize `report.json`, `manifest.json`, `references.bib` and figures to an explicit directory. |
 | `load_report_bundle(source)` | Load a contract from a path, JSON text, stream or mapping. |
-| `render_report(model, result, output_dir, ...)` | Build the bundle and render HTML with Quarto headless. |
+| `render_report(model, result, output_dir, ...)` | Build the bundle and render any combination of `html`, `pdf` and `docx` headlessly with Quarto. |
 | `render_report_bundle(bundle, output_dir, ...)` | Render an existing/loaded bundle; pass `result=` if figures need regeneration. |
 | `copy_report_template(destination, ...)` | Copy the packaged template to an explicit directory for customization. |
 | `find_quarto()` / `quarto_version()` | Detect the external CLI and query its version with clear errors. |
-| `ReportArtifacts` | Returned paths: `report_json`, `manifest_path`, `bibliography_path`, `figures`, `rendered`, optional `project_dir`, `command` and `quarto_version`. |
+| `MIN_QUARTO_VERSION` / `SUPPORTED_REPORT_FORMATS` | Minimum Quarto version (`1.6.0`) and format names (`html`, `pdf`, `docx`). |
+| `ReportArtifacts` | Returned paths: `report_json`, `manifest_path`, `bibliography_path`, `figures`, `rendered` (format → path), optional `project_dir`, `command`, `commands` and `quarto_version`. |
 
-Missing Quarto, invalid output paths, non-empty output directories with
-`overwrite=False`, missing custom templates, invalid contract versions and
-Quarto render failures all raise actionable errors without writing outside the
-explicit output or temporary staging directory.
+Missing Quarto/Typst, too-old Quarto, invalid output paths, non-empty output
+directories with `overwrite=False`, missing custom templates/brands, invalid
+contract versions, unsupported formats/PDF engines and Quarto render failures
+all raise actionable errors without writing outside the explicit output or
+temporary staging directory.

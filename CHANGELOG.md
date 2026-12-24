@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the project model workspace and validation panel (P5-02): workspace
+  file listing, starter/reference templates, open/import from local workspace
+  or browser upload, metadata editor (title, description, authors, assumptions,
+  citations) tied to the model schema, explicit safe save/duplicate/export YAML
+  flows with atomic writes, unsaved-change confirmation dialogs, node/path-level
+  validation panel displaying `Model.validate()` issues and blocking simulation
+  runs for invalid models. Added shared `skrisk.services` workspace helpers
+  (`create_model_document`, `import_model_document`, `save_model_document`,
+  `duplicate_model_document`, `export_model_yaml`, `update_model_metadata`,
+  `list_workspace_models`, `list_model_templates`, `validate_model_yaml`) with
+  workspace-confined paths and no writes outside explicit save/duplicate
+  actions, plus service/UI/upload/download/confirmation tests and documentation.
 - Added the local-first NiceGUI UI architecture and application shell (P5-01):
   ADR-0007 documenting the NiceGUI choice, alternatives (Reflex, Flet, Panel,
   Streamlit, Dash, Solara, Taipy, FastAPI+React) and service/UI/Vue-component

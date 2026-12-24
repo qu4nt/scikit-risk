@@ -56,10 +56,23 @@ uv run skrisk ui --host 127.0.0.1 --port 9123 --no-show
 
 - **Home** — workspace summary, current model/latest run status and workflow
   shortcuts.
-- **Model** — enter a workspace-relative YAML model path, open/inspect its
-  metadata, hash, nodes and outputs, or validate it without running.
+- **Model workspace** — browse recent YAML models in the workspace, create a
+  draft from the starter or reference templates, open a workspace-relative or
+  uploaded YAML model, and inspect/edit metadata. The metadata editor covers
+  title, description, authors, assumptions and citations while preserving
+  nodes, settings, scenarios and any other metadata keys on save. Use
+  **Validate model** to refresh the node/path-level validation panel, **Save
+  model** to write the YAML file explicitly, **Duplicate model** to copy it to
+  another workspace path, **Export YAML** to download it in the browser, or
+  **Discard changes** to revert metadata edits. Creating, opening, importing
+  and export-download actions do not write model files; only explicit Save
+  and Duplicate actions write inside the workspace. Unsaved changes are marked
+  in the editor and guarded by a confirmation dialog before replacing the
+  current draft or leaving the workspace page.
 - **Run** — choose model path, workspace-relative output directory, seed and
-  simulation count; the result checksum and summary table are shown in place.
+  simulation count. The model is validated before running: invalid models show
+  the validation panel with node/path errors and the run is blocked. Valid runs
+  show the result checksum and summary table in place.
 - **Results** — summary statistics, tail-risk metrics and local sensitivity
   drivers from the latest completed run.
 - **Export** — create a reproducibility package archive inside the workspace
@@ -69,9 +82,31 @@ All paths entered in the UI are confined to the workspace directory by the
 application service. Empty paths, control characters, URLs (`file://`,
 `http://`, etc.), `..` traversal components, paths or symlinks escaping the
 workspace root, unexpected model suffixes and oversized model files are
-rejected with an error notification. UI event handlers only call the service
-layer and render returned data; simulation and analytics logic lives in
-`skrisk.services`.
+rejected with an error notification. Uploaded YAML files are validated and
+loaded into memory first; they are written only when an explicit Save action
+targets a workspace path. Invalid YAML/model errors appear in the validation
+panel with issue code, node and document path where available. UI event
+handlers only call the service layer and render returned data; simulation and
+analytics logic lives in `skrisk.services`.
+
+### Model workspace details
+
+- **Reference templates** — the starter model and available reference models
+  from `examples/models/` can be loaded as unsaved drafts and saved under a new
+  workspace path.
+- **Import from upload** — browser uploads accept `.yaml`/`.yml` files up to
+  10 MiB, validate them in memory and load valid models as unsaved drafts.
+- **Metadata editor** — edits title, description, authors, assumptions and
+  citations. Saving validates the updated model against the schema and writes
+  it atomically, preserving nodes, distributions, settings, scenarios and other
+  metadata fields.
+- **Validation panel** — shows valid/invalid status, issue counts and each
+  error/warning with severity, code, node, document path and actionable message.
+  Invalid YAML syntax and model errors are clearly surfaced.
+- **Unsaved changes** — the editor marks dirty metadata or unsaved drafts and
+  asks for confirmation before replacing/leaving the current model.
+- **Duplicate model** and **Export YAML** — duplicate to another workspace file
+  or download the edited YAML without writing outside explicit actions.
 
 ## Architecture and testing
 
@@ -98,5 +133,7 @@ uv sync --extra ui
 uv run pytest tests/ui
 ```
 
-The UI job in CI installs `--extra ui` and runs these tests. The base install
-and default CLI/reporting workflows remain independent of NiceGUI.
+The UI job in CI installs `--extra ui` and runs these tests. Browser-flow
+coverage simulates file open/save, template creation, uploads, validation
+errors, export downloads, run blocking and unsaved-changes confirmation. The
+base install and default CLI/reporting workflows remain independent of NiceGUI.

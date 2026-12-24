@@ -15,9 +15,11 @@ reproduce the exact result and mismatches produce structured diagnostics.
 from __future__ import annotations
 
 import copy
+import gzip
 import hashlib
 import importlib
 import importlib.metadata
+import io
 import json
 import math
 import numbers
@@ -26,7 +28,10 @@ import platform
 import re
 import struct
 import sys
+import tarfile
+import tempfile
 import time
+import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -46,12 +51,19 @@ __all__ = [
     "ENVIRONMENT_SNAPSHOT_FORMAT",
     "MANIFEST_FORMAT_VERSION",
     "MANIFEST_KIND",
+    "REPRODUCIBILITY_PACKAGE_FORMATS",
+    "REPRODUCIBILITY_PACKAGE_KIND",
+    "REPRODUCIBILITY_PACKAGE_VERSION",
     "RESULT_CHECKSUM_ALGORITHM",
     "RESULT_CHECKSUM_FORMAT",
     "SCENARIO_MANIFEST_KIND",
     "ReplayVerification",
+    "ReproducibilityPackageArtifacts",
+    "build_reproducibility_package",
     "build_run_manifest",
     "environment_snapshot",
+    "export_reproducibility_package",
+    "extract_reproducibility_package",
     "load_run_manifest",
     "manifest_json",
     "model_provenance",
@@ -63,6 +75,7 @@ __all__ = [
     "sanitize_manifest_data",
     "scenario_result_checksum",
     "verify_replay",
+    "verify_reproducibility_package",
     "verify_result_against_manifest",
     "write_run_manifest",
 ]
@@ -73,6 +86,20 @@ SCENARIO_MANIFEST_KIND = "skrisk.scenario-manifest"
 RESULT_CHECKSUM_FORMAT = "skrisk-result-v1"
 RESULT_CHECKSUM_ALGORITHM = "sha256"
 ENVIRONMENT_SNAPSHOT_FORMAT = "skrisk-environment-v1"
+REPRODUCIBILITY_PACKAGE_KIND = "skrisk.reproducibility-package"
+REPRODUCIBILITY_PACKAGE_VERSION = 1
+REPRODUCIBILITY_PACKAGE_FORMATS = ("zip", "tar", "tar.gz")
+_PACKAGE_ARCHIVE_SUFFIXES = {"zip": ".zip", "tar": ".tar", "tar.gz": ".tar.gz"}
+_PACKAGE_ARCHIVE_ALIASES = {
+    "zip": "zip",
+    "tar": "tar",
+    "tar.gz": "tar.gz",
+    "tar_gz": "tar.gz",
+    "targz": "tar.gz",
+    "tgz": "tar.gz",
+    "gztar": "tar.gz",
+}
+_PACKAGE_CONTROL_FILES = ("package-manifest.json", "checksums.sha256")
 
 _CORE_PACKAGES: tuple[tuple[str, str], ...] = (
     ("scikit-risk", "skrisk"),
@@ -2015,3 +2042,2545 @@ def replay_manifest(
     if not verification.verified:
         raise ReplayMismatchError(verification.summary(), verification=verification)
     return result
+
+
+# ---------------------------------------------------------------------------
+# Academic reproducibility package export
+
+
+@dataclass(frozen=True)
+class ReproducibilityPackageArtifacts:
+    """Paths, checksums and metadata for an exported reproducibility package.
+
+    Attributes
+    ----------
+    output_dir : pathlib.Path
+        Parent directory containing the archive.
+    archive_path : pathlib.Path
+        Path to the deterministic ``.zip``, ``.tar`` or ``.tar.gz`` archive.
+    archive_format : str
+        Normalized archive format: ``"zip"``, ``"tar"`` or ``"tar.gz"``.
+    files : tuple of str
+        Sorted relative member paths contained in the archive.
+    checksums : dict of str to str
+        SHA-256 digests for every archive member (including package control
+        files).
+    package_manifest : dict
+        Parsed ``package-manifest.json`` payload with provenance, layout,
+        environment and per-file checksums.
+    warnings : tuple of str
+        Non-fatal packaging warnings (for example skipped input copies).
+    """
+
+    output_dir: Path
+    archive_path: Path
+    archive_format: str
+    files: tuple[str, ...]
+    checksums: Mapping[str, str]
+    package_manifest: Mapping[str, Any]
+    warnings: tuple[str, ...] = ()
+
+    @property
+    def path(self) -> Path:
+        """Alias for :attr:`archive_path`."""
+        return self.archive_path
+
+    @property
+    def manifest(self) -> Mapping[str, Any]:
+        """Alias for :attr:`package_manifest`."""
+        return self.package_manifest
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a strict JSON-friendly description of the exported package."""
+        return _strict_json_value(
+            {
+                "output_dir": str(self.output_dir),
+                "archive": str(self.archive_path),
+                "archive_path": str(self.archive_path),
+                "archive_format": self.archive_format,
+                "files": list(self.files),
+                "checksums": dict(self.checksums),
+                "package_manifest": copy.deepcopy(dict(self.package_manifest)),
+                "warnings": list(self.warnings),
+            }
+        )
+
+
+def _pkg_json_text(payload: Mapping[str, Any] | Sequence[Any] | Any) -> str:
+    return (
+        json.dumps(
+            _strict_json_value(payload),
+            indent=2,
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        + "\n"
+    )
+
+
+def _pkg_sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _pkg_sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _validate_package_member_name(name: Any) -> str:
+    """Validate a safe POSIX relative archive member path."""
+    if not isinstance(name, str) or not name:
+        raise SerializationError("Archive member paths must be non-empty strings.")
+    if "\x00" in name or "\\" in name:
+        raise SerializationError(f"Unsafe archive member path: {name!r}.")
+    if name.startswith("/") or _WINDOWS_DRIVE_RE.match(name):
+        raise SerializationError(
+            f"Absolute archive member path is not allowed: {name!r}."
+        )
+    parts = name.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        raise SerializationError(f"Unsafe archive member path: {name!r}.")
+    return name
+
+
+def _pkg_safe_input_member_name(value: Any, *, fallback: str) -> str:
+    raw = str(value or "").replace("\\", "/")
+    parts: list[str] = []
+    for part in raw.split("/"):
+        if part in {"", ".", ".."}:
+            continue
+        cleaned = re.sub(r'[\x00-\x1f<>:"|?*]', "_", part).strip().rstrip(".")
+        if cleaned:
+            parts.append(cleaned)
+    if not parts:
+        parts = [fallback]
+    name = "/".join(parts)
+    return _validate_package_member_name(name)
+
+
+def _pkg_is_safe_manifest_relative_path(value: Any) -> bool:
+    if not isinstance(value, str) or not value or "\x00" in value:
+        return False
+    normalized = value.replace("\\", "/")
+    if normalized.startswith("/") or _WINDOWS_DRIVE_RE.match(normalized):
+        return False
+    return all(part not in {"", ".", ".."} for part in normalized.split("/"))
+
+
+def _pkg_write_text(root: Path, relative: str, text: str) -> Path:
+    member = _validate_package_member_name(relative)
+    target = root / Path(*member.split("/"))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8", newline="\n")
+    return target
+
+
+def _pkg_write_bytes(root: Path, relative: str, payload: bytes) -> Path:
+    member = _validate_package_member_name(relative)
+    target = root / Path(*member.split("/"))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(payload)
+    return target
+
+
+def _pkg_write_json(root: Path, relative: str, payload: Any) -> Path:
+    return _pkg_write_text(root, relative, _pkg_json_text(payload))
+
+
+def _pkg_normalize_archive_format(value: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise InvalidParameterError(
+            "archive_format must be one of: zip, tar or tar.gz."
+        )
+    normalized = _PACKAGE_ARCHIVE_ALIASES.get(value.strip().lower())
+    if normalized is None:
+        raise InvalidParameterError(
+            f"Unsupported archive format {value!r}; choose zip, tar or tar.gz."
+        )
+    return normalized
+
+
+def _pkg_infer_archive_format(path: Path) -> str:
+    lowered = path.name.lower()
+    if lowered.endswith((".tar.gz", ".tgz")):
+        return "tar.gz"
+    if lowered.endswith(".tar"):
+        return "tar"
+    if lowered.endswith(".zip"):
+        return "zip"
+    return "zip"
+
+
+def _pkg_suffix_archive_format(path: Path) -> str | None:
+    lowered = path.name.lower()
+    if lowered.endswith((".tar.gz", ".tgz")):
+        return "tar.gz"
+    if lowered.endswith(".tar"):
+        return "tar"
+    if lowered.endswith(".zip"):
+        return "zip"
+    return None
+
+
+def _pkg_slug(value: Any) -> str:
+    text = str(value or "").strip().lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+    return slug[:64].rstrip("-") or "scikit-risk"
+
+
+def _pkg_resolve_archive_target(
+    output_path: str | Path,
+    archive_format: str | None,
+    *,
+    slug: str,
+    directory_target: bool = False,
+) -> tuple[Path, str]:
+    try:
+        raw = os.fspath(output_path)
+    except TypeError as exc:
+        raise InvalidParameterError("output_path must be a filesystem path.") from exc
+    if not isinstance(raw, str) or not raw.strip():
+        raise InvalidParameterError("output_path must be a non-empty archive path.")
+    target = Path(raw).expanduser()
+    if directory_target and target.exists() and not target.is_dir():
+        raise NotADirectoryError(
+            f"Archive output directory is not a directory: {target}"
+        )
+    directory_output = directory_target or (target.exists() and target.is_dir())
+    if archive_format is not None:
+        normalized = _pkg_normalize_archive_format(archive_format)
+    elif directory_output:
+        normalized = "zip"
+    else:
+        normalized = _pkg_infer_archive_format(target)
+    if directory_output:
+        target = target / (
+            f"{slug}-reproducibility{_PACKAGE_ARCHIVE_SUFFIXES[normalized]}"
+        )
+    else:
+        suffix_format = _pkg_suffix_archive_format(target)
+        if suffix_format is not None and archive_format is not None:
+            if suffix_format != normalized:
+                raise InvalidParameterError(
+                    f"Output path suffix conflicts with archive_format "
+                    f"{normalized!r}: {target}"
+                )
+    if target.exists() and target.is_dir():
+        raise IsADirectoryError(f"Archive path is a directory: {target}")
+    ancestor = target.parent
+    while not ancestor.exists() and ancestor != ancestor.parent:
+        ancestor = ancestor.parent
+    if ancestor.exists() and not ancestor.is_dir():
+        raise NotADirectoryError(
+            f"Archive output path has a non-directory parent: {target}"
+        )
+    return target, normalized
+
+
+def _pkg_parse_datetime(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _pkg_manifest_datetime(manifest: Mapping[str, Any]) -> datetime | None:
+    timestamps = manifest.get("timestamps")
+    candidates: list[Any] = [manifest.get("created_at")]
+    if isinstance(timestamps, Mapping):
+        candidates.extend(
+            [
+                timestamps.get("manifest_created_at"),
+                timestamps.get("completed_at"),
+                timestamps.get("started_at"),
+            ]
+        )
+    for raw in candidates:
+        parsed = _pkg_parse_datetime(raw)
+        if parsed is not None:
+            return parsed
+    return None
+
+
+def _pkg_created_at_text(manifest: Mapping[str, Any]) -> str | None:
+    parsed = _pkg_manifest_datetime(manifest)
+    if parsed is None:
+        return None
+    return parsed.isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def _pkg_archive_epoch(manifest: Mapping[str, Any]) -> int:
+    parsed = _pkg_manifest_datetime(manifest)
+    if parsed is None:
+        return 0
+    return max(0, int(parsed.timestamp()))
+
+
+def _pkg_zip_date_time(epoch: int) -> tuple[int, int, int, int, int, int]:
+    minimum = 315532800  # 1980-01-01T00:00:00Z, ZIP's minimum timestamp
+    if epoch < minimum:
+        return (1980, 1, 1, 0, 0, 0)
+    parsed = datetime.fromtimestamp(epoch, timezone.utc)
+    return (
+        parsed.year,
+        parsed.month,
+        parsed.day,
+        parsed.hour,
+        parsed.minute,
+        parsed.second - (parsed.second % 2),
+    )
+
+
+def _pkg_secret_filename(name: str) -> bool:
+    lowered = str(name).replace("\\", "/").lower()
+    base = lowered.rsplit("/", 1)[-1]
+    if base.startswith(".env") or base in {
+        ".npmrc",
+        ".pypirc",
+        ".netrc",
+        "id_rsa",
+        "id_rsa.pub",
+        "id_ed25519",
+        "id_ed25519.pub",
+        "credentials",
+        "credentials.json",
+    }:
+        return True
+    if base.endswith(
+        (
+            ".pem",
+            ".key",
+            ".p12",
+            ".pfx",
+            ".jks",
+            ".keystore",
+            ".kdbx",
+        )
+    ):
+        return True
+    return any(
+        token in lowered
+        for token in (
+            "secret",
+            "password",
+            "passwd",
+            "credential",
+            "private_key",
+            "private-key",
+            "api_key",
+            "api-key",
+            "apikey",
+            "access_token",
+            "access-token",
+        )
+    )
+
+
+def _pkg_unique_member_name(
+    candidate: str,
+    used: set[str],
+) -> str:
+    base = _validate_package_member_name(candidate)
+    if base not in used:
+        used.add(base)
+        return base
+    stem, dot, suffix = base.rpartition(".")
+    if not dot:
+        stem, suffix = base, ""
+    for index in range(2, 10000):
+        adjusted = f"{stem}-{index}.{suffix}" if suffix else f"{stem}-{index}"
+        if adjusted not in used:
+            used.add(adjusted)
+            return adjusted
+    raise SerializationError(f"Could not generate a unique package path for {base!r}.")
+
+
+def _pkg_package_version() -> str:
+    return _package_version("scikit-risk", "skrisk") or "unknown"
+
+
+def _pkg_locate_lockfile(
+    manifest_environment: Mapping[str, Any],
+    *,
+    model: Any,
+    manifest_path: Path | None,
+    lockfile_path: str | Path | None,
+    explicit: bool,
+) -> Path | None:
+    if explicit:
+        assert lockfile_path is not None
+        candidate = Path(lockfile_path).expanduser()
+        if not candidate.exists():
+            raise FileNotFoundError(f"Lockfile not found: {candidate}")
+        if not candidate.is_file():
+            raise NotADirectoryError(f"Lockfile path is not a file: {candidate}")
+        return candidate.resolve()
+    lockfile_info = manifest_environment.get("lockfile")
+    recorded_path = (
+        lockfile_info.get("path") if isinstance(lockfile_info, Mapping) else None
+    )
+    bases: list[Path] = []
+    model_source = getattr(model, "_source_path", None)
+    if model_source is not None:
+        source_path = Path(model_source).expanduser()
+        bases.append(source_path.parent if source_path.suffix else source_path)
+    if manifest_path is not None:
+        bases.append(manifest_path.parent)
+    bases.append(Path.cwd())
+    if isinstance(recorded_path, str) and recorded_path.strip():
+        candidate_path = Path(recorded_path).expanduser()
+        if candidate_path.is_absolute():
+            if candidate_path.is_file():
+                return candidate_path.resolve()
+        else:
+            for base in bases:
+                candidate = (base / candidate_path).resolve(strict=False)
+                try:
+                    candidate.relative_to(base.resolve(strict=False))
+                except ValueError:
+                    continue
+                if candidate.is_file():
+                    return candidate
+    starts = [Path(item) for item in bases if isinstance(item, Path)]
+    if not starts:
+        starts = [Path.cwd()]
+    return _find_lockfile(starts, Path.cwd())
+
+
+def _pkg_prepare_environment(
+    manifest: Mapping[str, Any],
+    root: Path,
+    *,
+    model: Any,
+    manifest_path: Path | None,
+    lockfile_path: str | Path | None,
+    uv_executable: str,
+    warnings: list[str],
+) -> dict[str, Any]:
+    raw_environment = manifest.get("environment")
+    environment = (
+        copy.deepcopy(dict(raw_environment))
+        if isinstance(raw_environment, Mapping)
+        else environment_snapshot(
+            search_paths=[
+                Path(getattr(model, "_source_path")).expanduser()
+                if getattr(model, "_source_path", None) is not None
+                else Path.cwd()
+            ]
+        )
+    )
+    recorded_lock_hash = None
+    lockfile_info = environment.get("lockfile")
+    if isinstance(lockfile_info, Mapping):
+        recorded_lock_hash = lockfile_info.get("hash")
+    if recorded_lock_hash is None:
+        recorded_lock_hash = environment.get("uv_lock_hash")
+    explicit_lockfile = lockfile_path is not None
+    lockfile = _pkg_locate_lockfile(
+        environment,
+        model=model,
+        manifest_path=manifest_path,
+        lockfile_path=lockfile_path,
+        explicit=explicit_lockfile,
+    )
+    lock_record: dict[str, Any] = {
+        "archive_path": None,
+        "copied": False,
+        "hash": None,
+        "hash_matches_manifest": None,
+        "reason": None,
+        "size": None,
+    }
+    usable_lockfile: Path | None = None
+    if lockfile is None:
+        lock_record["reason"] = "not_found"
+        warnings.append(
+            "No uv.lock file was found; the environment snapshot and manifest "
+            "package versions were used for environment reproduction."
+        )
+    else:
+        lock_hash = _pkg_sha256_file(lockfile)
+        matches = (
+            True if recorded_lock_hash is None else lock_hash == str(recorded_lock_hash)
+        )
+        lock_record["hash"] = lock_hash
+        lock_record["hash_matches_manifest"] = matches
+        lock_record["size"] = lockfile.stat().st_size
+        if not matches and not explicit_lockfile:
+            lock_record["reason"] = "hash_mismatch"
+            warnings.append(
+                "Found uv.lock does not match the run manifest lockfile hash; "
+                "it was not copied or used for uv export."
+            )
+        else:
+            if not matches:
+                warnings.append(
+                    "Explicit lockfile differs from the run manifest lockfile hash."
+                )
+            if lockfile.stat().st_size > 10 * 1024 * 1024:
+                lock_record["reason"] = "exceeds_max_size"
+                warnings.append(
+                    "uv.lock exceeds 10 MiB and was not copied into the package."
+                )
+            else:
+                lock_bytes = lockfile.read_bytes()
+                _pkg_write_bytes(root, "uv.lock", lock_bytes)
+                _pkg_write_bytes(root, "environment/uv.lock", lock_bytes)
+                lock_record["archive_path"] = "environment/uv.lock"
+                lock_record["root_archive_path"] = "uv.lock"
+                lock_record["copied"] = True
+                lock_info = (
+                    copy.deepcopy(dict(lockfile_info))
+                    if isinstance(lockfile_info, Mapping)
+                    else {}
+                )
+                lock_info.update(
+                    {
+                        "present": True,
+                        "path": "uv.lock",
+                        "algorithm": RESULT_CHECKSUM_ALGORITHM,
+                        "hash": lock_hash,
+                    }
+                )
+                environment["lockfile"] = lock_info
+                environment["uv_lock_hash"] = lock_hash
+                usable_lockfile = lockfile
+    uv_export: dict[str, Any] = {
+        "attempted": False,
+        "available": False,
+        "command": None,
+        "returncode": None,
+        "mode": None,
+        "raw_output_file": None,
+        "requirements_file": "environment/requirements.txt",
+        "requirements_sha256": None,
+        "error": None,
+        "version": None,
+    }
+    uv_path = str(uv_executable)
+    try:
+        version_completed = _pkg_run_external_command(
+            [uv_path, "--version"],
+            cwd=usable_lockfile.parent if usable_lockfile else Path.cwd(),
+            timeout=15,
+        )
+        if version_completed.returncode == 0:
+            version_line = version_completed.stdout.strip().splitlines()
+            if version_line:
+                uv_export["version"] = version_line[0].strip()
+    except (OSError, ValueError):
+        pass
+    requirements_text: str | None = None
+    if usable_lockfile is not None:
+        command = [
+            uv_path,
+            "export",
+            "--frozen",
+            "--no-hashes",
+            "--no-emit-project",
+        ]
+        uv_export["attempted"] = True
+        uv_export["command"] = command
+        try:
+            completed = _pkg_run_external_command(
+                command,
+                cwd=usable_lockfile.parent,
+                timeout=60,
+            )
+            uv_export["returncode"] = completed.returncode
+            if completed.returncode == 0 and completed.stdout.strip():
+                raw_export = completed.stdout.replace("\r\n", "\n")
+                if not raw_export.endswith("\n"):
+                    raw_export += "\n"
+                _pkg_write_text(root, "environment/uv-export.txt", raw_export)
+                uv_export["raw_output_file"] = "environment/uv-export.txt"
+                uv_export["available"] = True
+                uv_export["mode"] = "uv-export-frozen"
+                requirements_text = raw_export
+            else:
+                detail = (completed.stderr or completed.stdout or "").strip()
+                detail = _redact_string(detail)
+                uv_export["error"] = (
+                    detail[:1000]
+                    if detail
+                    else f"uv export failed with exit code {completed.returncode}."
+                )
+                warnings.append(
+                    "uv export --frozen failed; fallback requirements were "
+                    "generated from the run manifest package snapshot."
+                )
+        except (OSError, ValueError) as exc:
+            uv_export["returncode"] = None
+            uv_export["error"] = _redact_string(str(exc))[:1000]
+            warnings.append(
+                "uv is unavailable or could not run; fallback requirements "
+                "were generated from the run manifest package snapshot."
+            )
+    package_version = _pkg_package_version()
+    if requirements_text is None:
+        packages = environment.get("packages")
+        package_lines = [
+            "# Fallback requirements generated from the run manifest environment snapshot."
+        ]
+        if isinstance(packages, Mapping):
+            for name in sorted(packages, key=str):
+                version = packages.get(name)
+                if version is not None:
+                    package_lines.append(f"{str(name)}=={version}")
+        if not any(line.startswith("scikit-risk==") for line in package_lines):
+            package_lines.append(f"scikit-risk=={package_version}")
+        requirements_text = "\n".join(package_lines) + "\n"
+        uv_export["mode"] = "manifest-packages-fallback"
+        uv_export["available"] = False
+    elif not re.search(r"(?m)^scikit-risk(?:\[[^\]]+\])?==", requirements_text):
+        requirements_text = (
+            requirements_text.rstrip("\n")
+            + f"\n\n# Modeling package\nscikit-risk=={package_version}\n"
+        )
+    _pkg_write_text(root, "environment/requirements.txt", requirements_text)
+    uv_export["requirements_sha256"] = _pkg_sha256_bytes(
+        requirements_text.encode("utf-8")
+    )
+    environment["package_export"] = {
+        "format_version": REPRODUCIBILITY_PACKAGE_VERSION,
+        "scikit_risk_version": package_version,
+        "lockfile_copy": lock_record,
+        "uv_export": uv_export,
+        "tools": {
+            "python": environment.get("python_version"),
+            "quarto": None,
+            "uv": uv_export.get("version"),
+        },
+    }
+    return environment
+
+
+def _pkg_run_external_command(
+    command: Sequence[str],
+    *,
+    cwd: Path,
+    timeout: float,
+) -> Any:
+    # Kept as a tiny indirection so tests can patch subprocess behavior.
+    import subprocess
+
+    environment = os.environ.copy()
+    environment.setdefault("NO_COLOR", "1")
+    environment.setdefault("UV_NO_PROGRESS", "1")
+    return subprocess.run(
+        list(command),
+        cwd=cwd,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+
+
+def _pkg_collect_input_data(
+    manifest: Mapping[str, Any],
+    root: Path,
+    *,
+    model: Any,
+    manifest_path: Path | None,
+    input_data_files: Mapping[str, str | Path] | Sequence[str | Path] | None,
+    include_input_files: bool,
+    max_input_file_bytes: int | None,
+    warnings: list[str],
+) -> dict[str, Any]:
+    raw_input = manifest.get("input_data")
+    input_payload = (
+        copy.deepcopy(dict(raw_input))
+        if isinstance(raw_input, Mapping)
+        else {
+            "algorithm": RESULT_CHECKSUM_ALGORITHM,
+            "hashes": {},
+            "files": {},
+        }
+    )
+    manifest_files = input_payload.get("files")
+    if not isinstance(manifest_files, Mapping):
+        manifest_files = {}
+    base_dirs: list[Path] = []
+    model_source = getattr(model, "_source_path", None)
+    if model_source is not None:
+        source_path = Path(model_source).expanduser()
+        base_dirs.append(source_path.parent if source_path.suffix else source_path)
+    if manifest_path is not None:
+        base_dirs.append(manifest_path.parent)
+    base_dirs.append(Path.cwd())
+    unique_bases: list[Path] = []
+    for base in base_dirs:
+        try:
+            resolved = base.resolve(strict=False)
+        except OSError:
+            continue
+        if resolved not in unique_bases:
+            unique_bases.append(resolved)
+    records: list[dict[str, Any]] = []
+    used_members: set[str] = set()
+    included_sources: set[Path] = set()
+
+    def classify_and_copy(
+        *,
+        source: Path | None,
+        original_path: str,
+        archive_candidate: str,
+        fallback_name: str,
+        expected_file_hash: str | None,
+        manifest_key: str | None = None,
+    ) -> tuple[dict[str, Any], Path | None]:
+        record: dict[str, Any] = {
+            "manifest_path": manifest_key
+            if manifest_key is not None
+            else original_path,
+            "archive_path": None,
+            "status": "skipped",
+            "reason": None,
+            "sha256": None,
+            "size": None,
+            "expected_file_hash": expected_file_hash,
+            "file_hash_matches": None,
+        }
+        if not include_input_files:
+            record["reason"] = "input_file_copy_disabled"
+            return record, None
+        if _pkg_secret_filename(original_path) or _pkg_secret_filename(
+            archive_candidate
+        ):
+            record["reason"] = "potential_secret"
+            warnings.append(
+                f"Input file {original_path!r} looks secret-bearing and was not copied."
+            )
+            return record, None
+        if source is None:
+            record["status"] = "not_found"
+            record["reason"] = "source_file_not_found"
+            return record, None
+        try:
+            size = source.stat().st_size
+        except OSError:
+            record["status"] = "not_found"
+            record["reason"] = "source_file_unreadable"
+            return record, None
+        record["size"] = int(size)
+        if max_input_file_bytes is not None and size > max_input_file_bytes:
+            record["reason"] = "exceeds_max_input_file_bytes"
+            record["sha256"] = _pkg_sha256_file(source)
+            warnings.append(
+                f"Input file {original_path!r} exceeds max_input_file_bytes "
+                f"({max_input_file_bytes}) and was not copied."
+            )
+            return record, None
+        actual_hash = _pkg_sha256_file(source)
+        record["sha256"] = actual_hash
+        if expected_file_hash:
+            matches = actual_hash == str(expected_file_hash)
+            record["file_hash_matches"] = matches
+            if not matches:
+                record["reason"] = "file_hash_mismatch"
+                warnings.append(
+                    f"Input file {original_path!r} did not match its recorded "
+                    "file_hash and was not copied."
+                )
+                return record, None
+        member = _pkg_safe_input_member_name(
+            archive_candidate,
+            fallback=fallback_name,
+        )
+        member = _pkg_unique_member_name(f"data/files/{member}", used_members)
+        _pkg_write_bytes(root, member, source.read_bytes())
+        record["status"] = "included"
+        record["archive_path"] = member
+        included_sources.add(source.resolve())
+        return record, source.resolve()
+
+    for key in sorted(manifest_files, key=str):
+        key_text = str(key)
+        entry = manifest_files.get(key)
+        entry_mapping = entry if isinstance(entry, Mapping) else {}
+        raw_path = str(entry_mapping.get("path") or key_text)
+        expected_file_hash = entry_mapping.get("file_hash")
+        expected_file_hash_text = (
+            str(expected_file_hash) if isinstance(expected_file_hash, str) else None
+        )
+        source: Path | None = None
+        if include_input_files:
+            if _pkg_is_safe_manifest_relative_path(raw_path):
+                for base in unique_bases:
+                    candidate = (base / raw_path).resolve(strict=False)
+                    try:
+                        candidate.relative_to(base)
+                    except ValueError:
+                        continue
+                    if candidate.is_file():
+                        source = candidate
+                        break
+            else:
+                record = {
+                    "manifest_path": key_text,
+                    "archive_path": None,
+                    "status": "skipped",
+                    "reason": "unsafe_path",
+                    "sha256": None,
+                    "size": None,
+                    "expected_file_hash": expected_file_hash_text,
+                    "file_hash_matches": None,
+                }
+                records.append(record)
+                warnings.append(
+                    f"Input file path {raw_path!r} is not a safe relative path "
+                    "and was not copied."
+                )
+                continue
+        record, _source = classify_and_copy(
+            source=source,
+            original_path=raw_path,
+            archive_candidate=raw_path,
+            fallback_name=f"input-{len(records) + 1}.dat",
+            expected_file_hash=expected_file_hash_text,
+            manifest_key=key_text,
+        )
+        if (
+            source is None
+            and include_input_files
+            and record.get("reason") != "unsafe_path"
+        ):
+            warnings.append(
+                f"Input file {raw_path!r} recorded in the manifest was not found "
+                "under the current/model/manifest directories."
+            )
+        records.append(record)
+
+    explicit_entries: list[tuple[str, Path]] = []
+    if input_data_files is not None:
+        if isinstance(input_data_files, Mapping):
+            for key, value in input_data_files.items():
+                key_text = str(key)
+                value_text = str(value)
+                value_path = Path(value_text).expanduser()
+                key_path = Path(key_text).expanduser()
+                if value_path.is_file():
+                    explicit_entries.append((key_text, value_path))
+                elif key_path.is_file():
+                    explicit_entries.append((value_text, key_path))
+                else:
+                    raise FileNotFoundError(
+                        f"Input data file not found for explicit mapping {key!r}: "
+                        f"{value!r}"
+                    )
+        elif isinstance(input_data_files, Sequence) and not isinstance(
+            input_data_files, (str, bytes, bytearray)
+        ):
+            for item in input_data_files:
+                source = Path(os.fspath(item)).expanduser()
+                if not source.exists():
+                    raise FileNotFoundError(f"Input data file not found: {source}")
+                if not source.is_file():
+                    raise NotADirectoryError(f"Input data path is not a file: {source}")
+                explicit_entries.append((source.name, source))
+        else:
+            raise InvalidParameterError(
+                "input_data_files must be a mapping or a sequence of file paths."
+            )
+    for archive_name, source in explicit_entries:
+        resolved_source = source.resolve()
+        if resolved_source in included_sources:
+            continue
+        expected_hash = None
+        for key in manifest_files:
+            entry = manifest_files.get(key)
+            if not isinstance(entry, Mapping):
+                continue
+            entry_path = str(entry.get("path") or key)
+            if (
+                Path(entry_path).name == resolved_source.name
+                or Path(str(key)).name == resolved_source.name
+            ):
+                candidate_hash = entry.get("file_hash")
+                if isinstance(candidate_hash, str):
+                    expected_hash = candidate_hash
+                break
+        record, _source = classify_and_copy(
+            source=resolved_source,
+            original_path=resolved_source.name,
+            archive_candidate=archive_name,
+            fallback_name=f"input-{len(records) + 1}.dat",
+            expected_file_hash=expected_hash,
+            manifest_key=None,
+        )
+        records.append(record)
+    records.sort(
+        key=lambda item: (
+            str(item.get("manifest_path") or ""),
+            str(item.get("archive_path") or ""),
+            str(item.get("status") or ""),
+        )
+    )
+    input_payload["package_export"] = {
+        "include_input_files": bool(include_input_files),
+        "max_input_file_bytes": max_input_file_bytes,
+        "files": records,
+        "copied_files": sorted(
+            str(item["archive_path"])
+            for item in records
+            if item.get("status") == "included" and item.get("archive_path")
+        ),
+        "skipped_files": sorted(
+            str(item.get("manifest_path") or item.get("archive_path") or "")
+            for item in records
+            if item.get("status") != "included"
+        ),
+    }
+    _pkg_write_json(root, "data/input-data.json", input_payload)
+    return _strict_json_value(input_payload)
+
+
+def _pkg_cff_author(
+    details: Mapping[str, Any], names: Sequence[str]
+) -> list[dict[str, Any]]:
+    authors: list[dict[str, Any]] = []
+    if details:
+        for raw in details:
+            if not isinstance(raw, Mapping):
+                continue
+            name = str(raw.get("name") or "").strip()
+            if not name:
+                continue
+            tokens = name.split()
+            entry: dict[str, Any] = {}
+            if len(tokens) >= 2:
+                entry["family-names"] = tokens[-1]
+                entry["given-names"] = " ".join(tokens[:-1])
+            else:
+                entry["family-names"] = name
+            for source_key, target_key in (
+                ("affiliation", "affiliation"),
+                ("email", "email"),
+                ("orcid", "orcid"),
+            ):
+                value = raw.get(source_key)
+                if value is not None and str(value).strip():
+                    entry[target_key] = str(value).strip()
+            authors.append(entry)
+    if not authors:
+        for name in names:
+            text = str(name).strip()
+            if not text:
+                continue
+            tokens = text.split()
+            if len(tokens) >= 2:
+                authors.append(
+                    {"family-names": tokens[-1], "given-names": " ".join(tokens[:-1])}
+                )
+            else:
+                authors.append({"family-names": text})
+    return authors
+
+
+def _pkg_build_citations(
+    model: Any,
+    result: Any,
+    *,
+    metadata: Mapping[str, Any] | None,
+    bibliography: Any | None,
+    manifest: Mapping[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], str, str, dict[str, Any]]:
+    from .reporting import (
+        _bibtex_from_bibliography,
+        _build_bibliography,
+        _normalize_metadata,
+    )
+
+    try:
+        import yaml
+    except Exception as exc:  # pragma: no cover - PyYAML is a core dependency
+        raise RuntimeError("PyYAML is required to write CITATION.cff.") from exc
+    normalized = _normalize_metadata(
+        model,
+        result,
+        metadata=metadata,
+        assumptions=None,
+    )
+    safe_metadata = sanitize_manifest_data(_strict_json_value(normalized))
+    bibliography_section = sanitize_manifest_data(
+        _strict_json_value(_build_bibliography(normalized, bibliography))
+    )
+    entries = bibliography_section.get("entries")
+    if not isinstance(entries, list):
+        entries = []
+    package_version = _pkg_package_version()
+    title = str(
+        safe_metadata.get("title")
+        or (manifest.get("metadata") or {}).get("title")
+        or "scikit-risk reproducibility package"
+    )
+    description = str(safe_metadata.get("description") or "").strip()
+    authors = safe_metadata.get("authors") or []
+    details = safe_metadata.get("author_details") or []
+    if not isinstance(authors, list):
+        authors = []
+    if not isinstance(details, list):
+        details = []
+    cff_authors = _pkg_cff_author(details, authors)
+    if not cff_authors:
+        organization = safe_metadata.get("organization")
+        cff_authors = [
+            {"name": str(organization) if organization else "scikit-risk contributors"}
+        ]
+    created_date = _pkg_created_at_text(manifest)
+    raw_date = str(safe_metadata.get("date") or "").strip()
+    date_released = (
+        raw_date
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_date)
+        else (created_date[:10] if created_date else None)
+    )
+    cff: dict[str, Any] = {
+        "cff-version": "1.2.0",
+        "message": (
+            "If you use this model, its results or this reproducibility package, "
+            "please cite it using the metadata below."
+        ),
+        "type": "software",
+        "title": title,
+        "authors": cff_authors,
+        "version": str(safe_metadata.get("version") or package_version),
+    }
+    if description:
+        cff["abstract"] = description
+    organization = safe_metadata.get("organization")
+    if organization:
+        cff["publisher"] = {"name": str(organization)}
+    if date_released:
+        cff["date-released"] = date_released
+    license_value = safe_metadata.get("license")
+    if license_value:
+        cff["license"] = str(license_value)
+    keywords = safe_metadata.get("keywords") or []
+    if keywords:
+        cff["keywords"] = [str(item) for item in keywords]
+    cff["identifiers"] = [
+        {
+            "type": "other",
+            "value": str(manifest.get("model_hash") or "unavailable"),
+            "description": "scikit-risk model SHA-256 hash",
+        },
+        {
+            "type": "other",
+            "value": str(manifest.get("result_checksum") or "unavailable"),
+            "description": "scikit-risk simulation result checksum",
+        },
+    ]
+    cff_text = yaml.safe_dump(
+        _strict_json_value(cff),
+        sort_keys=False,
+        allow_unicode=True,
+        default_flow_style=False,
+    )
+    if not cff_text.endswith("\n"):
+        cff_text += "\n"
+    model_bibtex = _bibtex_from_bibliography(bibliography_section).strip()
+    software_bibtex = (
+        "@software{scikit_risk,\n"
+        f"  title = {{scikit-risk}},\n"
+        f"  author = {{qu4nt}},\n"
+        f"  version = {{{package_version}}},\n"
+        "  url = {https://github.com/qu4nt/scikit-risk}\n"
+        "}\n"
+    )
+    bibtex_text = (
+        f"{model_bibtex}\n\n{software_bibtex}" if model_bibtex else software_bibtex
+    )
+    year = date_released[:4] if date_released else ""
+    author_text = "; ".join(str(item) for item in authors)
+    if not author_text and organization:
+        author_text = str(organization)
+    recommended = (
+        f"{author_text} ({year}). {title}"
+        if author_text and year
+        else (f"{author_text}. {title}" if author_text else title)
+    )
+    recommended += f" (Version {safe_metadata.get('version') or package_version})."
+    recommended += " scikit-risk. https://github.com/qu4nt/scikit-risk"
+    citations_payload = {
+        "model": {
+            "title": title,
+            "description": description,
+            "authors": [str(item) for item in authors],
+            "author_details": sanitize_manifest_data(_strict_json_value(details)),
+            "organization": organization,
+            "version": safe_metadata.get("version"),
+            "date": safe_metadata.get("date"),
+            "license": safe_metadata.get("license"),
+            "keywords": [str(item) for item in keywords],
+            "model_hash": manifest.get("model_hash"),
+            "result_checksum": manifest.get("result_checksum"),
+        },
+        "software": {
+            "name": "scikit-risk",
+            "version": package_version,
+            "url": "https://github.com/qu4nt/scikit-risk",
+            "authors": ["qu4nt"],
+        },
+        "recommended_citation": recommended,
+        "citations": entries,
+    }
+    return (
+        safe_metadata,
+        bibliography_section,
+        citations_payload,
+        cff_text,
+        bibtex_text,
+        {
+            "cff": cff,
+            "recommended_citation": recommended,
+            "citations": entries,
+            "bibtex": bibtex_text,
+        },
+    )
+
+
+def _pkg_format_cli_seed(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    return json.dumps(_strict_json_value(value), sort_keys=True, ensure_ascii=False)
+
+
+def _pkg_report_commands(
+    *,
+    manifest: Mapping[str, Any],
+    archive_format: str,
+    report_formats: Sequence[str],
+    slug: str,
+    include_report: bool = True,
+) -> list[str]:
+    run_command = "uv run skrisk run model/model.yaml --output reproduced/run"
+    seed = manifest.get("seed")
+    if seed is not None:
+        run_command += f" --seed {_pkg_format_cli_seed(seed)}"
+    nsim = manifest.get("nsim")
+    if nsim is not None:
+        run_command += f" --nsim {nsim}"
+    sampler = manifest.get("sampling_method") or manifest.get("sampler")
+    if sampler:
+        run_command += f" --sampler {sampler}"
+    run_config = manifest.get("run_config")
+    if isinstance(run_config, Mapping) and run_config.get("chunk_size") is not None:
+        run_command += f" --chunk-size {run_config['chunk_size']}"
+    chunking = manifest.get("chunking")
+    if isinstance(chunking, Mapping) and chunking.get("workers") not in (None, 1):
+        run_command += f" --workers {chunking['workers']}"
+    report_command = "uv run skrisk report model/model.yaml --output reproduced/report"
+    if seed is not None:
+        report_command += f" --seed {_pkg_format_cli_seed(seed)}"
+    if nsim is not None:
+        report_command += f" --nsim {nsim}"
+    if sampler:
+        report_command += f" --sampler {sampler}"
+    if report_formats:
+        report_command += f" --format {','.join(report_formats)}"
+    export_command = (
+        f"uv run skrisk export model/model.yaml --output "
+        f"reproduced/{slug}-reproducibility"
+        f"{_PACKAGE_ARCHIVE_SUFFIXES[archive_format]}"
+    )
+    if seed is not None:
+        export_command += f" --seed {_pkg_format_cli_seed(seed)}"
+    if nsim is not None:
+        export_command += f" --nsim {nsim}"
+    if sampler:
+        export_command += f" --sampler {sampler}"
+    export_command += f" --archive-format {archive_format}"
+    if report_formats:
+        export_command += f" --format {','.join(report_formats)}"
+    if not include_report:
+        export_command += " --no-report"
+    export_command += " --overwrite"
+    return [run_command, report_command, export_command]
+
+
+def _pkg_render_readme(
+    *,
+    metadata: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+    environment: Mapping[str, Any],
+    input_payload: Mapping[str, Any],
+    citations: Mapping[str, Any],
+    archive_format: str,
+    report_formats: Sequence[str],
+    include_report: bool,
+    report_rendered: Sequence[str],
+    report_quarto_version: str | None,
+    warnings: Sequence[str],
+    slug: str,
+    template_present: bool,
+) -> str:
+    safe_metadata = sanitize_manifest_data(_strict_json_value(metadata))
+    title = str(safe_metadata.get("title") or "scikit-risk reproducibility package")
+    description = str(safe_metadata.get("description") or "").strip()
+    model_hash = str(manifest.get("model_hash") or "")
+    result_checksum = str(manifest.get("result_checksum") or "")
+    seed = manifest.get("seed")
+    nsim = manifest.get("nsim")
+    sampler = (
+        manifest.get("sampling_method") or manifest.get("sampler") or "monte_carlo"
+    )
+    created_at = _pkg_created_at_text(manifest) or "unknown"
+    package_version = _pkg_package_version()
+    commands = _pkg_report_commands(
+        manifest=manifest,
+        archive_format=archive_format,
+        report_formats=report_formats if include_report else (),
+        slug=slug,
+        include_report=include_report,
+    )
+    lines = [
+        f"# Reproducibility package: {title}",
+        "",
+        "This archive is a self-contained, path-safe reproducibility package "
+        "generated by scikit-risk. It contains the canonical portable model, "
+        "run manifest, environment snapshot, input-data provenance, result "
+        "tables/samples, Quarto report source and rendered report when "
+        "requested, citation metadata and checksums.",
+        "",
+        "## Package identity",
+        "",
+        "| Field | Value |",
+        "| --- | --- |",
+        f"| Package | `{slug}` |",
+        f"| Model hash | `{model_hash}` |",
+        f"| Result checksum | `{result_checksum}` |",
+        f"| Seed | `{_pkg_format_cli_seed(seed) or 'none'}` |",
+        f"| Simulations (nsim) | `{nsim if nsim is not None else 'unknown'}` |",
+        f"| Sampling method | `{sampler}` |",
+        f"| Created (manifest) | `{created_at}` |",
+        f"| scikit-risk version | `{package_version}` |",
+        f"| Archive format | `{archive_format}` |",
+        "",
+    ]
+    if description:
+        lines.extend(["## Summary", "", description, ""])
+    lines.extend(
+        [
+            "## Package layout",
+            "",
+            "All paths are relative to the extracted archive root.",
+            "",
+            "| Path | Contents |",
+            "| --- | --- |",
+            "| `README.md` | This reproduction guide. |",
+            "| `package-manifest.json` | Package metadata, provenance and SHA-256 checksums for content files. |",
+            "| `checksums.sha256` | SHA-256 checksum file covering every archive member except itself. |",
+            "| `model/model.yaml` | Canonical portable model definition (the exact model used for replay). |",
+            "| `manifest/run-manifest.json` | Versioned run manifest with seed, sampling, model hash, result checksums and provenance. |",
+            "| `environment/environment.json` | Environment snapshot from the run manifest plus uv export metadata. |",
+            "| `environment/requirements.txt` | Pinned requirements snapshot for a clean environment. |",
+        ]
+    )
+    lock_copy = (environment.get("package_export") or {}).get("lockfile_copy") or {}
+    if isinstance(lock_copy, Mapping) and lock_copy.get("copied"):
+        lines.append(
+            "| `uv.lock` | Pinned uv lockfile at the package root so strict replay discovers the recorded lock hash. |"
+        )
+        lines.append(
+            "| `environment/uv.lock` | Copy of the pinned uv lockfile in the environment directory. |"
+        )
+    if (
+        (environment.get("package_export") or {})
+        .get("uv_export", {})
+        .get("raw_output_file")
+    ):
+        lines.append(
+            "| `environment/uv-export.txt` | Raw output of `uv export --frozen --no-hashes --no-emit-project`. |"
+        )
+    lines.extend(
+        [
+            "| `data/input-data.json` | Input node hashes, external file hashes and copy decisions. |",
+            "| `results/summary.csv` | Summary statistics table. |",
+            "| `results/risk_metrics.csv` | VaR/CVaR risk metrics table. |",
+            "| `results/results.json` | JSON result summary, metadata and checksums. |",
+        ]
+    )
+    if input_payload.get("package_export", {}).get("copied_files"):
+        lines.append(
+            "| `data/files/` | Copies of permitted external input data files. |"
+        )
+    if include_report:
+        rendered = ", ".join(f"`report/report.{fmt}`" for fmt in report_formats)
+        lines.extend(
+            [
+                f"| `report/` | Rendered report files: {rendered}. |",
+                "| `report/report.json` | Versioned report data contract. |",
+                "| `report/manifest.json` | Copy of the run manifest used by the report bundle. |",
+                "| `report/references.bib` | BibTeX bibliography used by the report. |",
+            ]
+        )
+    if template_present:
+        lines.append(
+            "| `report/quarto-source/` | Complete Quarto project source, branding, sections, figures and bibliography. |"
+        )
+    lines.extend(
+        [
+            "| `CITATION.cff` | Citation File Format metadata for the model/package. |",
+            "| `CITATION.bib` | BibTeX citations for the model and scikit-risk. |",
+            "| `citations.json` | Structured citation metadata and recommended citation. |",
+            "",
+            "## Reproduce in a clean environment",
+            "",
+            "Extract the archive into an empty directory and run the commands below "
+            "from the extracted package root. The environment snapshot records "
+            "Python, platform, package versions and the `uv.lock` SHA-256 digest.",
+            "",
+            "### 1. Recreate the environment",
+            "",
+            "```bash",
+            "uv venv .venv-repro",
+            "uv pip install --python .venv-repro/bin/python -r environment/requirements.txt",
+            "```",
+            "",
+            "If you have the original source checkout, the environment was also "
+            "exported with:",
+            "",
+            "```bash",
+            "uv export --frozen --no-hashes --no-emit-project",
+            "```",
+            "",
+            "Environment snapshot: "
+            f"Python `{(environment.get('python') or {}).get('version')}`, "
+            f"platform `{environment.get('platform_string')}`, "
+            f"uv lock hash `{environment.get('uv_lock_hash')}`.",
+            "",
+            "### 2. Verify deterministic replay",
+            "",
+            "With the currently installed scikit-risk environment:",
+            "",
+            "```bash",
+            "uv run skrisk replay manifest/run-manifest.json --strict-environment",
+            "```",
+            "",
+            "Or using the clean virtual environment created above:",
+            "",
+            "```bash",
+            ".venv-repro/bin/skrisk replay manifest/run-manifest.json --strict-environment",
+            "```",
+            "",
+            "The manifest records the packaged model path (`../model/model.yaml`) "
+            "relative to its directory, so replay resolves `model/model.yaml` "
+            "automatically. An explicit alternative is:",
+            "",
+            "```bash",
+            "uv run skrisk replay manifest/run-manifest.json --model model/model.yaml --strict-environment",
+            "```",
+            "",
+            "Expected output:",
+            "",
+            "```text",
+            f"Replay verified: result checksum matches {result_checksum}.",
+            "```",
+            "",
+            "For machine-readable verification:",
+            "",
+            "```bash",
+            "uv run skrisk replay manifest/run-manifest.json --json",
+            "```",
+            "",
+            'Expected JSON includes `"verified": true`, '
+            f'`"model_hash_matches": true` and '
+            f'`"result_checksum_actual": "{result_checksum}"`.',
+            "",
+            "### 3. Reproduce the simulation and tables",
+            "",
+            "```bash",
+            commands[0],
+            "```",
+            "",
+            "Expected outputs under `reproduced/run/`: `manifest.json` with "
+            f"`result_checksum` `{result_checksum}`, `results.json`, "
+            "`summary.csv` and `samples.csv`.",
+            "",
+        ]
+    )
+    archive_step = 5
+    if include_report:
+        lines.extend(
+            [
+                "### 4. Reproduce the Quarto report",
+                "",
+                "```bash",
+                commands[1],
+                "```",
+                "",
+                "Expected outputs under `reproduced/report/`: `report."
+                + "`, `report.".join(report_formats)
+                + "`, `report.json`, `manifest.json`, `references.bib` and figures."
+                + (
+                    f" Quarto version recorded during export: `{report_quarto_version}`."
+                    if report_quarto_version
+                    else ""
+                ),
+                "",
+            ]
+        )
+    else:
+        archive_step = 4
+    lines.extend(
+        [
+            f"### {archive_step}. Recreate this reproducibility archive",
+            "",
+            "```bash",
+            commands[2],
+            "```",
+            "",
+            "Expected output: a new archive whose `package-manifest.json` records "
+            "the same model hash and result checksum. Use `--no-overwrite` "
+            "(the default) to protect existing archives; pass `--overwrite` only "
+            "when explicitly replacing a previous package.",
+            "",
+            "## Environment snapshot",
+            "",
+            f"- Python: `{(environment.get('python') or {}).get('implementation')} "
+            f"{(environment.get('python') or {}).get('version')}`",
+            f"- Platform: `{environment.get('platform_string')}`",
+            f"- Lockfile SHA-256: `{environment.get('uv_lock_hash')}`",
+            "- uv export command: `uv export --frozen --no-hashes --no-emit-project`",
+            f"- uv export mode: `{((environment.get('package_export') or {}).get('uv_export') or {}).get('mode')}`",
+            "",
+            "The complete environment document is `environment/environment.json`; "
+            "the exact dependency pins are in `environment/requirements.txt`.",
+            "",
+            "## Input data provenance",
+            "",
+        ]
+    )
+    package_export = input_payload.get("package_export")
+    package_files = (
+        package_export.get("files") if isinstance(package_export, Mapping) else None
+    )
+    if isinstance(package_files, list) and package_files:
+        lines.extend(
+            [
+                "| Manifest path | Status | Archive path | SHA-256 |",
+                "| --- | --- | --- | --- |",
+            ]
+        )
+        for item in package_files:
+            if not isinstance(item, Mapping):
+                continue
+            lines.append(
+                "| `{}` | `{}` | `{}` | `{}` |".format(
+                    item.get("manifest_path") or "",
+                    item.get("status") or "",
+                    item.get("archive_path") or "-",
+                    item.get("sha256") or "-",
+                )
+            )
+        lines.append("")
+    else:
+        lines.extend(
+            [
+                "No external input files were recorded in the manifest. Deterministic "
+                "model input and distribution hashes are recorded in "
+                "`data/input-data.json` and in `manifest/run-manifest.json`.",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "## Citation metadata",
+            "",
+            f"Recommended citation: {citations.get('recommended_citation')}",
+            "",
+            "Citation metadata is provided in `CITATION.cff`, `CITATION.bib` and "
+            "`citations.json`. The report bibliography is in "
+            "`report/references.bib` when a report was rendered.",
+            "",
+        ]
+    )
+    if warnings:
+        lines.extend(["## Packaging warnings", ""])
+        lines.extend(f"- {warning}" for warning in warnings)
+        lines.append("")
+    lines.extend(
+        [
+            "## Academic appendix and consulting handover",
+            "",
+            f"- Cite model hash `{model_hash}` and result checksum `{result_checksum}` in manuscripts and engagement files.",
+            "- Archive the package manifest and `checksums.sha256` alongside this README; verify members with `sha256sum -c checksums.sha256`.",
+            "- The package never contains environment variables; secret-looking input filenames and oversized input files are skipped and recorded in `data/input-data.json`.",
+            "- Files under `report/quarto-source/` can be opened directly in Quarto to restyle or re-render the deliverable without rerunning the simulation.",
+            "",
+        ]
+    )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _pkg_walk_files(root: Path) -> dict[str, Path]:
+    files: dict[str, Path] = {}
+    for path in sorted(
+        root.rglob("*"), key=lambda item: item.relative_to(root).as_posix()
+    ):
+        if path.is_dir():
+            continue
+        relative = path.relative_to(root).as_posix()
+        member = _validate_package_member_name(relative)
+        if path.is_symlink() or not path.is_file():
+            raise SerializationError(
+                f"Refusing to package non-regular file or symlink: {relative!r}."
+            )
+        if member in files:
+            raise SerializationError(f"Duplicate package member path: {member!r}.")
+        files[member] = path
+    return files
+
+
+def _pkg_write_archive(
+    root: Path,
+    target: Path,
+    *,
+    archive_format: str,
+    epoch: int,
+) -> dict[str, str]:
+    files = _pkg_walk_files(root)
+    payloads = {member: files[member].read_bytes() for member in sorted(files)}
+    temp_target = target.with_name(f".{target.name}.tmp")
+    if temp_target.exists():
+        temp_target.unlink()
+    try:
+        if archive_format == "zip":
+            with zipfile.ZipFile(
+                temp_target,
+                mode="w",
+                compression=zipfile.ZIP_DEFLATED,
+                compresslevel=9,
+            ) as archive:
+                date_time = _pkg_zip_date_time(epoch)
+                for member in sorted(payloads):
+                    info = zipfile.ZipInfo(member, date_time=date_time)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    info.create_system = 3
+                    info.external_attr = (0o100644 & 0xFFFF) << 16
+                    archive.writestr(
+                        info,
+                        payloads[member],
+                        compress_type=zipfile.ZIP_DEFLATED,
+                        compresslevel=9,
+                    )
+        else:
+            with temp_target.open("wb") as raw:
+                if archive_format == "tar.gz":
+                    gzip_handle = gzip.GzipFile(
+                        filename="",
+                        mode="wb",
+                        fileobj=raw,
+                        mtime=0,
+                    )
+                    tar_handle = tarfile.open(
+                        fileobj=gzip_handle,
+                        mode="w",
+                        format=tarfile.PAX_FORMAT,
+                    )
+                else:
+                    gzip_handle = None
+                    tar_handle = tarfile.open(
+                        fileobj=raw,
+                        mode="w",
+                        format=tarfile.PAX_FORMAT,
+                    )
+                try:
+                    for member in sorted(payloads):
+                        data = payloads[member]
+                        info = tarfile.TarInfo(member)
+                        info.size = len(data)
+                        info.mtime = epoch
+                        info.mode = 0o644
+                        info.uid = 0
+                        info.gid = 0
+                        info.uname = ""
+                        info.gname = ""
+                        info.type = tarfile.REGTYPE
+                        tar_handle.addfile(info, io.BytesIO(data))
+                finally:
+                    tar_handle.close()
+                    if gzip_handle is not None:
+                        gzip_handle.close()
+        os.chmod(temp_target, 0o644)
+        os.replace(temp_target, target)
+    except Exception:
+        if temp_target.exists():
+            temp_target.unlink()
+        raise
+    final_checksums = {
+        member: _pkg_sha256_file(root / Path(*member.split("/")))
+        for member in sorted(payloads)
+    }
+    return final_checksums
+
+
+def _pkg_finalize_package(
+    root: Path,
+    *,
+    package_manifest: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+) -> dict[str, Any]:
+    files = _pkg_walk_files(root)
+    content_entries = [
+        {
+            "path": member,
+            "sha256": _pkg_sha256_file(path),
+            "size": path.stat().st_size,
+        }
+        for member, path in sorted(files.items())
+    ]
+    content_checksums = {entry["path"]: entry["sha256"] for entry in content_entries}
+    manifest_payload = {
+        **package_manifest,
+        "checksums_algorithm": "sha256",
+        "excluded_from_checksums": list(_PACKAGE_CONTROL_FILES),
+        "checksums": content_checksums,
+        "files": content_entries,
+    }
+    _pkg_write_json(root, "package-manifest.json", manifest_payload)
+    all_files = _pkg_walk_files(root)
+    checksum_lines = [
+        f"{_pkg_sha256_file(path)}  {member}"
+        for member, path in sorted(all_files.items())
+        if member != "checksums.sha256"
+    ]
+    _pkg_write_text(
+        root,
+        "checksums.sha256",
+        "\n".join(checksum_lines) + "\n",
+    )
+    return _strict_json_value(manifest_payload)
+
+
+def _pkg_read_archive(
+    path: Path,
+) -> tuple[str, dict[str, bytes], list[str]]:
+    errors: list[str] = []
+    members: dict[str, bytes] = {}
+    archive_format = "zip"
+    if zipfile.is_zipfile(path):
+        import stat
+
+        with zipfile.ZipFile(path, mode="r") as archive:
+            for info in archive.infolist():
+                raw_name = info.filename
+                if raw_name.endswith("/") and info.is_dir():
+                    name_for_check = raw_name.rstrip("/")
+                    try:
+                        _validate_package_member_name(name_for_check)
+                    except SerializationError as exc:
+                        errors.append(str(exc))
+                    continue
+                try:
+                    name = _validate_package_member_name(raw_name)
+                except SerializationError as exc:
+                    errors.append(str(exc))
+                    continue
+                if name in members:
+                    errors.append(f"Duplicate archive member: {name!r}.")
+                    continue
+                mode = (info.external_attr >> 16) & 0xFFFF
+                if mode and stat.S_ISLNK(mode):
+                    errors.append(f"Symlink archive member is not allowed: {name!r}.")
+                    continue
+                try:
+                    members[name] = archive.read(info)
+                except Exception as exc:
+                    errors.append(f"Cannot read archive member {name!r}: {exc}")
+    elif tarfile.is_tarfile(path):
+        with path.open("rb") as raw:
+            magic = raw.read(2)
+        archive_format = "tar.gz" if magic == b"\x1f\x8b" else "tar"
+        with tarfile.open(path, mode="r:*") as archive:
+            for member in archive.getmembers():
+                try:
+                    name = _validate_package_member_name(member.name)
+                except SerializationError as exc:
+                    errors.append(str(exc))
+                    continue
+                if member.isdir():
+                    continue
+                if not member.isfile():
+                    errors.append(
+                        f"Non-regular or link archive member is not allowed: {name!r}."
+                    )
+                    continue
+                if name in members:
+                    errors.append(f"Duplicate archive member: {name!r}.")
+                    continue
+                extracted = archive.extractfile(member)
+                if extracted is None:
+                    errors.append(f"Cannot read archive member {name!r}.")
+                    continue
+                members[name] = extracted.read()
+    else:
+        raise SerializationError(
+            f"Unsupported or corrupt reproducibility archive: {path}"
+        )
+    return archive_format, members, errors
+
+
+def verify_reproducibility_package(archive_path: str | Path) -> dict[str, Any]:
+    """Verify member path safety, control files and SHA-256 checksums.
+
+    Parameters
+    ----------
+    archive_path : str or pathlib.Path
+        Explicit ``.zip``, ``.tar`` or ``.tar.gz`` reproducibility package.
+
+    Returns
+    -------
+    dict
+        JSON-friendly verification report with ``valid``, ``errors``,
+        ``files``, computed ``checksums`` and parsed ``package_manifest``.
+        Unsafe paths, duplicate members, symlinks, missing control files and
+        checksum mismatches are reported as errors.
+    """
+    path = Path(archive_path).expanduser()
+    if not path.is_file():
+        raise FileNotFoundError(f"Reproducibility package not found: {path}")
+    try:
+        archive_format, members, errors = _pkg_read_archive(path)
+    except (SerializationError, OSError, tarfile.TarError, zipfile.BadZipFile) as exc:
+        return _strict_json_value(
+            {
+                "valid": False,
+                "archive": str(path),
+                "archive_format": _pkg_infer_archive_format(path),
+                "files": [],
+                "checksums": {},
+                "package_manifest": None,
+                "errors": [str(exc)],
+            }
+        )
+    package_manifest: dict[str, Any] | None = None
+    manifest_bytes = members.get("package-manifest.json")
+    if manifest_bytes is None:
+        errors.append("Missing package-manifest.json.")
+    else:
+        try:
+            loaded = json.loads(manifest_bytes.decode("utf-8"))
+            if isinstance(loaded, Mapping):
+                package_manifest = dict(loaded)
+            else:
+                errors.append("package-manifest.json must contain a JSON object.")
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errors.append(f"Invalid package-manifest.json: {exc}")
+    checksums = {
+        name: _pkg_sha256_bytes(payload) for name, payload in sorted(members.items())
+    }
+    content_names = set(members) - set(_PACKAGE_CONTROL_FILES)
+    if package_manifest is not None:
+        recorded = package_manifest.get("checksums")
+        if not isinstance(recorded, Mapping):
+            errors.append("package-manifest.json is missing a checksums mapping.")
+        else:
+            recorded_names = {str(name) for name in recorded}
+            for missing in sorted(content_names - recorded_names):
+                errors.append(
+                    f"package-manifest.json does not list checksum for {missing!r}."
+                )
+            for extra in sorted(recorded_names - content_names):
+                errors.append(f"package-manifest.json lists unknown member {extra!r}.")
+            for name in sorted(content_names & recorded_names):
+                if str(recorded.get(name)) != checksums.get(name):
+                    errors.append(f"Checksum mismatch for {name!r}.")
+    checksum_bytes = members.get("checksums.sha256")
+    if checksum_bytes is None:
+        errors.append("Missing checksums.sha256.")
+    else:
+        try:
+            checksum_text = checksum_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            errors.append(f"Invalid checksums.sha256 encoding: {exc}")
+            checksum_text = ""
+        checksum_entries: dict[str, str] = {}
+        for line_number, line in enumerate(checksum_text.splitlines(), start=1):
+            if not line.strip():
+                continue
+            match = re.match(r"^([0-9a-fA-F]{64})\s{2}(.+)$", line)
+            if match is None:
+                errors.append(
+                    f"Malformed checksums.sha256 line {line_number}: {line!r}."
+                )
+                continue
+            digest, raw_name = match.groups()
+            try:
+                member_name = _validate_package_member_name(raw_name)
+            except SerializationError as exc:
+                errors.append(str(exc))
+                continue
+            checksum_entries[member_name] = digest.lower()
+        expected_checksum_names = set(members) - {"checksums.sha256"}
+        for missing in sorted(expected_checksum_names - set(checksum_entries)):
+            errors.append(f"checksums.sha256 does not list {missing!r}.")
+        for extra in sorted(set(checksum_entries) - expected_checksum_names):
+            errors.append(f"checksums.sha256 lists unknown member {extra!r}.")
+        for name in sorted(expected_checksum_names & set(checksum_entries)):
+            if checksum_entries[name] != checksums.get(name):
+                errors.append(f"checksums.sha256 mismatch for {name!r}.")
+    return _strict_json_value(
+        {
+            "valid": not errors,
+            "archive": str(path),
+            "archive_format": archive_format,
+            "files": sorted(members),
+            "checksums": checksums,
+            "package_manifest": package_manifest,
+            "errors": errors,
+        }
+    )
+
+
+def extract_reproducibility_package(
+    archive_path: str | Path,
+    destination: str | Path,
+    *,
+    overwrite: bool = False,
+) -> Path:
+    """Safely extract a verified reproducibility package.
+
+    Archive members are validated against absolute paths, ``..`` traversal,
+    backslashes, duplicate names, links and checksum mismatches before any
+    file is written. Existing non-empty destinations are protected unless
+    ``overwrite=True`` is passed explicitly.
+
+    Parameters
+    ----------
+    archive_path : str or pathlib.Path
+        Explicit reproducibility archive path.
+    destination : str or pathlib.Path
+        Explicit extraction directory.
+    overwrite : bool, default False
+        Allow writing into a non-empty existing directory and replacing files.
+
+    Returns
+    -------
+    pathlib.Path
+        The extraction directory.
+    """
+    verification = verify_reproducibility_package(archive_path)
+    if not verification.get("valid"):
+        errors = verification.get("errors") or []
+        raise SerializationError(
+            "Refusing to extract unsafe or corrupt reproducibility package: "
+            + "; ".join(str(item) for item in errors[:5])
+        )
+    source = Path(archive_path).expanduser()
+    target_root = Path(destination).expanduser()
+    if target_root.exists():
+        if not target_root.is_dir():
+            raise NotADirectoryError(
+                f"Extraction destination is not a directory: {target_root}"
+            )
+        if any(target_root.iterdir()) and not overwrite:
+            raise FileExistsError(
+                f"Extraction destination is not empty: {target_root}; pass "
+                "overwrite=True to replace files explicitly."
+            )
+    _archive_format, members, errors = _pkg_read_archive(source)
+    if errors:
+        raise SerializationError(
+            "Refusing to extract archive with unsafe members: " + "; ".join(errors[:5])
+        )
+    target_root.mkdir(parents=True, exist_ok=True)
+    resolved_root = target_root.resolve()
+    for name in sorted(members):
+        member = _validate_package_member_name(name)
+        target = resolved_root / Path(*member.split("/"))
+        resolved_target = target.resolve(strict=False)
+        try:
+            resolved_target.relative_to(resolved_root)
+        except ValueError as exc:
+            raise SerializationError(
+                f"Archive member escapes extraction directory: {name!r}."
+            ) from exc
+        if resolved_target.exists() and not overwrite:
+            raise FileExistsError(
+                f"Extraction would overwrite existing file: {resolved_target}"
+            )
+        resolved_target.parent.mkdir(parents=True, exist_ok=True)
+        resolved_target.write_bytes(members[name])
+    return target_root
+
+
+def _pkg_parse_format_arguments(
+    *,
+    format_value: str | None,
+    formats_value: str | Sequence[str] | None,
+    archive_format: str | None,
+    report_formats: str | Sequence[str] | None,
+) -> tuple[str | None, tuple[str, ...]]:
+    from .reporting import _normalize_report_formats
+
+    if format_value is not None and formats_value is not None:
+        raise InvalidParameterError("Specify either format or formats, not both.")
+    if format_value is not None and report_formats is not None:
+        raise InvalidParameterError(
+            "Specify either format/formats or report_formats, not both."
+        )
+    selected_format = formats_value if formats_value is not None else format_value
+    report_tokens: list[str] = []
+    selected_archive: str | None = None
+    if selected_format is not None:
+        if isinstance(selected_format, str):
+            raw_tokens = [selected_format]
+        elif isinstance(selected_format, Sequence) and not isinstance(
+            selected_format, (bytes, bytearray)
+        ):
+            raw_tokens = [str(item) for item in selected_format]
+        else:
+            raise InvalidParameterError(
+                "format/formats must be a string or a sequence of strings."
+            )
+        for item in raw_tokens:
+            for raw_token in str(item).split(","):
+                token = raw_token.strip().lower()
+                if not token:
+                    continue
+                archive_token = _PACKAGE_ARCHIVE_ALIASES.get(token)
+                if archive_token is not None:
+                    if (
+                        selected_archive is not None
+                        and selected_archive != archive_token
+                    ):
+                        raise InvalidParameterError(
+                            "Multiple archive formats were specified."
+                        )
+                    selected_archive = archive_token
+                else:
+                    report_tokens.append(token)
+    if selected_archive is not None:
+        if (
+            archive_format is not None
+            and _pkg_normalize_archive_format(archive_format) != selected_archive
+        ):
+            raise InvalidParameterError(
+                "archive_format conflicts with a format/formats archive token."
+            )
+        if archive_format is None:
+            archive_format = selected_archive
+    normalized_archive = (
+        _pkg_normalize_archive_format(archive_format)
+        if archive_format is not None
+        else None
+    )
+    if report_tokens:
+        normalized_report = _normalize_report_formats(tuple(report_tokens))
+    else:
+        normalized_report = _normalize_report_formats(report_formats)
+    if not normalized_report:
+        raise InvalidParameterError("At least one report format is required.")
+    return normalized_archive, normalized_report
+
+
+def _pkg_copy_tree(source: Path, destination: Path) -> None:
+    for path in sorted(
+        source.rglob("*"),
+        key=lambda item: item.relative_to(source).as_posix(),
+    ):
+        if path.is_dir():
+            continue
+        if path.is_symlink() or not path.is_file():
+            raise SerializationError(
+                f"Refusing to package non-regular report source file: {path}"
+            )
+        relative = path.relative_to(source).as_posix()
+        _pkg_write_bytes(destination, relative, path.read_bytes())
+
+
+def export_reproducibility_package(
+    model: Any,
+    result: Any,
+    output_path: str | Path | None = None,
+    *,
+    output_dir: str | Path | None = None,
+    manifest: Mapping[str, Any] | Any | None = None,
+    metadata: Mapping[str, Any] | None = None,
+    bibliography: Any | None = None,
+    input_data_files: Mapping[str, str | Path] | Sequence[str | Path] | None = None,
+    include_input_files: bool = True,
+    max_input_file_bytes: int | None = 50 * 1024 * 1024,
+    include_report: bool = True,
+    report_formats: str | Sequence[str] | None = None,
+    template_dir: str | Path | None = None,
+    brand_file: str | Path | Mapping[str, Any] | None = None,
+    pdf_engine: str | None = None,
+    quarto: str | Path | None = None,
+    timeout: float = 300.0,
+    audience: str | None = None,
+    sections: Sequence[str] | str | None = None,
+    outputs: str | Sequence[str] | None = None,
+    branding: Mapping[str, Any] | None = None,
+    stoplight_thresholds: Sequence[float] | float | None = None,
+    stoplight_tail: str | None = None,
+    stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
+    include_sensitivity: bool = True,
+    include_figures: bool = True,
+    include_samples: bool = True,
+    confidence_levels: Sequence[float] | float = (0.95,),
+    risk_tail: str = "upper",
+    labels: Mapping[str, str] | None = None,
+    units: Mapping[str, str] | None = None,
+    lockfile_path: str | Path | None = None,
+    archive_format: str | None = None,
+    format: str | None = None,
+    formats: str | Sequence[str] | None = None,
+    uv_executable: str = "uv",
+    overwrite: bool = False,
+) -> ReproducibilityPackageArtifacts:
+    """Export a self-contained academic reproducibility package archive.
+
+    The archive contains a canonical model YAML, run manifest, environment
+    snapshot and ``uv export --frozen`` requirements/lockfile, input-data
+    hashes and permitted input copies, result summary/sample/risk tables,
+    Quarto report source and rendered report, README with exact reproduction
+    commands, citation metadata and a checksummed package manifest. All
+    members use safe relative paths; secrets/oversized input copies and
+    overwrites are handled explicitly. Exporting the same precomputed
+    ``result`` repeatedly produces deterministic metadata and archive bytes
+    for fixed artifacts.
+
+    Parameters
+    ----------
+    model : skrisk.model.Model
+        Portable model that produced ``result``.
+    result : skrisk.results.SimulationResult
+        Precomputed simulation result; no simulation is run implicitly.
+    output_path : str or pathlib.Path, optional
+        Explicit archive file path (``.zip``, ``.tar`` or ``.tar.gz``). If an
+        existing directory is supplied, an archive named
+        ``<model-slug>-reproducibility.<ext>`` is created inside it.
+    output_dir : str or pathlib.Path, optional
+        Alias for ``output_path``. When supplied as a directory, the archive
+        is created inside it.
+    manifest : mapping or path, optional
+        Run manifest to package. Defaults to ``result.run_manifest()``. The
+        packaged copy records the model path ``../model/model.yaml`` so replay
+        resolves the included model.
+    metadata : mapping, optional
+        Metadata overrides for report rendering and citation metadata.
+    bibliography : path, mapping or sequence, optional
+        Bibliography source used by the report and ``CITATION.bib``.
+    input_data_files : mapping or sequence, optional
+        Explicit external input files to copy when manifest paths cannot be
+        resolved (or to map archive names to source paths).
+    include_input_files : bool, default True
+        Copy resolvable external input files matching manifest hashes. Missing,
+        secret-looking, unsafe or oversized files are skipped with warnings.
+    max_input_file_bytes : int or None, default 50 MiB
+        Maximum input-file size to copy; None removes the limit.
+    include_report : bool, default True
+        Render a Quarto report and package its source. When False, only the
+        packaged Quarto template source is included without rendering.
+    report_formats : str or sequence of str, optional
+        Rendered report formats (``html``, ``pdf``, ``docx``, ``all``;
+        default ``html``). PDF uses Quarto's Typst engine unless
+        ``pdf_engine`` selects LaTeX.
+    template_dir, brand_file, pdf_engine, quarto, timeout
+        Forwarded to :func:`skrisk.reporting.render_report`.
+    audience, sections, outputs, branding, stoplight_thresholds,
+    stoplight_tail, stoplight_labels, include_sensitivity, include_figures,
+    confidence_levels, risk_tail, labels, units
+        Forwarded to report/result generation.
+    include_samples : bool, default True
+        Include ``results/samples.csv``; set False for very large runs.
+    lockfile_path : str or pathlib.Path, optional
+        Explicit ``uv.lock`` to copy/use for ``uv export --frozen``.
+    archive_format : {"zip", "tar", "tar.gz"}, optional
+        Archive format; inferred from ``output_path`` suffix or defaults to
+        ``zip``.
+    format, formats
+        Optional convenience aliases accepting report formats and/or archive
+        tokens (for example ``"zip"`` or ``"html,pdf"``).
+    uv_executable : str, default "uv"
+        uv executable used for environment export.
+    overwrite : bool, default False
+        Existing archives are protected unless explicitly set to True.
+
+    Returns
+    -------
+    ReproducibilityPackageArtifacts
+        Archive path, format, sorted members, checksums, package manifest and
+        warnings.
+    """
+    if output_path is not None and output_dir is not None:
+        raise InvalidParameterError(
+            "Specify either output_path or output_dir, not both."
+        )
+    selected_output = output_path if output_path is not None else output_dir
+    if selected_output is None:
+        raise InvalidParameterError(
+            "An explicit output_path or output_dir is required."
+        )
+    if output_dir is not None:
+        raw_output = Path(os.fspath(output_dir)).expanduser()
+        if raw_output.exists() and not raw_output.is_dir():
+            raise NotADirectoryError(
+                f"Archive output directory is not a directory: {raw_output}"
+            )
+        selected_output = raw_output
+    if not isinstance(getattr(model, "_nodes", None), Mapping):
+        raise InvalidParameterError(
+            "export_reproducibility_package expects a Model as its first argument."
+        )
+    if not hasattr(result, "_values") or not callable(getattr(result, "summary", None)):
+        raise InvalidParameterError(
+            "export_reproducibility_package expects a SimulationResult as its second argument."
+        )
+    if max_input_file_bytes is not None and (
+        isinstance(max_input_file_bytes, bool)
+        or not isinstance(max_input_file_bytes, int)
+        or max_input_file_bytes < 0
+    ):
+        raise InvalidParameterError(
+            "max_input_file_bytes must be a non-negative integer or None."
+        )
+    if not isinstance(include_report, bool):
+        raise InvalidParameterError("include_report must be a boolean.")
+    if not isinstance(include_samples, bool):
+        raise InvalidParameterError("include_samples must be a boolean.")
+    if not isinstance(include_input_files, bool):
+        raise InvalidParameterError("include_input_files must be a boolean.")
+    if not isinstance(overwrite, bool):
+        raise InvalidParameterError("overwrite must be a boolean.")
+    if lockfile_path is not None and not isinstance(lockfile_path, (str, os.PathLike)):
+        raise InvalidParameterError("lockfile_path must be a filesystem path.")
+    if not isinstance(uv_executable, str) or not uv_executable.strip():
+        raise InvalidParameterError("uv_executable must be a non-empty string.")
+    manifest_source_path: Path | None = None
+    if manifest is None:
+        manifest_data = result.run_manifest()
+    elif isinstance(manifest, (str, os.PathLike)):
+        candidate = Path(os.fspath(manifest)).expanduser()
+        if candidate.is_file():
+            manifest_source_path = candidate.resolve()
+        manifest_data = load_run_manifest(candidate)
+    else:
+        manifest_data = load_run_manifest(manifest)
+    manifest_data = copy.deepcopy(manifest_data)
+    if not isinstance(manifest_data.get("model"), Mapping):
+        manifest_data["model"] = {
+            "hash": manifest_data.get("model_hash"),
+            "hash_algorithm": RESULT_CHECKSUM_ALGORITHM,
+            "hash_kind": "unknown",
+            "schema_version": manifest_data.get("schema_version"),
+            "format_version": manifest_data.get("model_format_version"),
+            "portable": False,
+            "path": None,
+        }
+    model_hash = model_provenance(model).get("hash")
+    expected_model_hash = manifest_data.get("model_hash")
+    if expected_model_hash is None and isinstance(manifest_data.get("model"), Mapping):
+        expected_model_hash = manifest_data["model"].get("hash")
+    if (
+        expected_model_hash is not None
+        and model_hash is not None
+        and str(expected_model_hash) != str(model_hash)
+    ):
+        raise InvalidParameterError(
+            "Model hash does not match the run manifest; cannot build a "
+            "reproducible package."
+        )
+    manifest_data["model"]["path"] = "../model/model.yaml"
+    model_section = manifest_data.get("model")
+    if isinstance(model_section, Mapping) and "model_hash" in manifest_data:
+        manifest_data["model_hash"] = manifest_data.get("model_hash") or model_hash
+    normalized_archive_format, normalized_report_formats = _pkg_parse_format_arguments(
+        format_value=format,
+        formats_value=formats,
+        archive_format=archive_format,
+        report_formats=report_formats,
+    )
+    try:
+        model_metadata = (
+            metadata
+            if isinstance(metadata, Mapping)
+            else (
+                result.metadata
+                if isinstance(getattr(result, "metadata", None), Mapping)
+                else {}
+            )
+        )
+    except Exception:
+        model_metadata = {}
+    source_metadata = dict(model_metadata)
+    model_obj_metadata = getattr(model, "metadata", None)
+    if isinstance(model_obj_metadata, Mapping):
+        source_metadata = {**dict(model_obj_metadata), **source_metadata}
+    slug = _pkg_slug(
+        source_metadata.get("name") or source_metadata.get("title") or "scikit-risk"
+    )
+    target_archive, normalized_archive_format = _pkg_resolve_archive_target(
+        selected_output,
+        normalized_archive_format,
+        slug=slug,
+        directory_target=output_dir is not None,
+    )
+    if target_archive.exists() and not overwrite:
+        raise FileExistsError(
+            f"Reproducibility package already exists: {target_archive}; pass "
+            "overwrite=True (or --overwrite) to replace it explicitly."
+        )
+    warnings: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="skrisk-repackage-") as temporary:
+        temporary_root = Path(temporary)
+        package_root = temporary_root / "package"
+        package_root.mkdir(parents=True, exist_ok=True)
+        report_stage = temporary_root / "report-stage"
+        try:
+            model_text = model.to_yaml()
+        except Exception as exc:
+            raise InvalidParameterError(
+                f"Model cannot be serialized as portable YAML for a "
+                f"reproducibility package: {exc}"
+            ) from exc
+        if not isinstance(model_text, str) or not model_text.strip():
+            raise InvalidParameterError(
+                "Model serialization produced empty YAML; cannot export package."
+            )
+        if not model_text.endswith("\n"):
+            model_text += "\n"
+        _pkg_write_text(package_root, "model/model.yaml", model_text)
+        environment = _pkg_prepare_environment(
+            manifest_data,
+            package_root,
+            model=model,
+            manifest_path=manifest_source_path,
+            lockfile_path=lockfile_path,
+            uv_executable=uv_executable,
+            warnings=warnings,
+        )
+        manifest_environment = copy.deepcopy(environment)
+        manifest_environment.pop("package_export", None)
+        manifest_data["environment"] = manifest_environment
+        if manifest_environment.get("uv_lock_hash") is not None:
+            manifest_data["uv_lock_hash"] = manifest_environment.get("uv_lock_hash")
+        manifest_data["python_version"] = manifest_environment.get("python_version")
+        manifest_data["packages"] = copy.deepcopy(
+            manifest_environment.get("packages", {})
+        )
+        _pkg_write_json(
+            package_root,
+            "manifest/run-manifest.json",
+            manifest_data,
+        )
+        input_payload = _pkg_collect_input_data(
+            manifest_data,
+            package_root,
+            model=model,
+            manifest_path=manifest_source_path,
+            input_data_files=input_data_files,
+            include_input_files=include_input_files,
+            max_input_file_bytes=max_input_file_bytes,
+            warnings=warnings,
+        )
+        from .export import export_results
+
+        results_root = package_root / "results"
+        exported = export_results(
+            result,
+            results_root,
+            formats=("csv",),
+            include_samples=include_samples,
+            include_summary=True,
+            include_risk_metrics=True,
+            include_metadata=True,
+            include_manifest=False,
+            confidence_levels=confidence_levels,
+            tail=risk_tail,
+            labels=labels,
+            units=units,
+            overwrite=True,
+        )
+        metadata_path = exported.files.get("metadata.json")
+        if metadata_path is not None and metadata_path.is_file():
+            try:
+                metadata_payload = json.loads(metadata_path.read_text(encoding="utf-8"))
+                _pkg_write_json(
+                    results_root,
+                    "metadata.json",
+                    sanitize_manifest_data(metadata_payload),
+                )
+            except (OSError, json.JSONDecodeError):
+                pass
+        summary_records = _strict_json_value(result.summary().to_records())
+        risk_records = _strict_json_value(
+            result.risk_metrics(
+                confidence_levels=confidence_levels,
+                tail=risk_tail,
+                labels=labels,
+                units=units,
+            ).to_records()
+        )
+        results_payload = {
+            "model_hash": manifest_data.get("model_hash") or model_hash,
+            "result_checksum": manifest_data.get("result_checksum")
+            or getattr(result, "result_checksum", None),
+            "seed": manifest_data.get("seed"),
+            "nsim": manifest_data.get("nsim"),
+            "sampling_method": manifest_data.get("sampling_method"),
+            "outputs": list(getattr(result, "output_names", ()) or ()),
+            "nodes": list(result.keys()),
+            "checksums": copy.deepcopy(manifest_data.get("result_checksums")),
+            "metadata": sanitize_manifest_data(
+                _strict_json_value(getattr(result, "metadata", {}) or {})
+            ),
+            "summary": summary_records,
+            "risk_metrics": risk_records,
+        }
+        _pkg_write_json(package_root, "results/results.json", results_payload)
+        report_artifacts = None
+        report_quarto_version: str | None = None
+        rendered_report_formats: tuple[str, ...] = ()
+        template_present = False
+        if include_report:
+            from .reporting import render_report
+
+            normalized_report_formats = tuple(normalized_report_formats)
+            report_artifacts = render_report(
+                model,
+                result,
+                report_stage,
+                manifest=manifest_data,
+                metadata=metadata,
+                bibliography=bibliography,
+                formats=normalized_report_formats,
+                template_dir=template_dir,
+                brand_file=brand_file,
+                pdf_engine=pdf_engine,
+                quarto=quarto,
+                timeout=timeout,
+                overwrite=True,
+                keep_source=True,
+                include_sensitivity=include_sensitivity,
+                include_figures=include_figures,
+                confidence_levels=confidence_levels,
+                risk_tail=risk_tail,
+                labels=labels,
+                units=units,
+                audience=audience,
+                sections=sections,
+                outputs=outputs,
+                branding=branding,
+                stoplight_thresholds=stoplight_thresholds,
+                stoplight_tail=stoplight_tail,
+                stoplight_labels=stoplight_labels,
+            )
+            rendered_report_formats = tuple(report_artifacts.rendered)
+            report_quarto_version = report_artifacts.quarto_version
+            for format_name, rendered_path in sorted(report_artifacts.rendered.items()):
+                _pkg_write_bytes(
+                    package_root,
+                    f"report/{rendered_path.name}",
+                    rendered_path.read_bytes(),
+                )
+            for source_path, member in (
+                (report_artifacts.report_json, "report/report.json"),
+                (report_artifacts.manifest_path, "report/manifest.json"),
+                (report_artifacts.bibliography_path, "report/references.bib"),
+            ):
+                if source_path.is_file():
+                    _pkg_write_bytes(
+                        package_root,
+                        member,
+                        source_path.read_bytes(),
+                    )
+            figures_source = report_stage / "figures"
+            if figures_source.is_dir():
+                _pkg_copy_tree(figures_source, package_root / "report" / "figures")
+            if (
+                report_artifacts.project_dir is not None
+                and report_artifacts.project_dir.is_dir()
+            ):
+                _pkg_copy_tree(
+                    report_artifacts.project_dir,
+                    package_root / "report" / "quarto-source",
+                )
+                template_present = True
+        else:
+            from .reporting import copy_report_template
+
+            copy_report_template(
+                package_root / "report" / "quarto-source",
+                overwrite=True,
+            )
+            template_present = True
+        environment["package_export"]["tools"]["quarto"] = report_quarto_version
+        _pkg_write_json(
+            package_root,
+            "environment/environment.json",
+            environment,
+        )
+        (
+            safe_metadata,
+            _bibliography_section,
+            citations_payload,
+            cff_text,
+            bibtex_text,
+            _citation_summary,
+        ) = _pkg_build_citations(
+            model,
+            result,
+            metadata=metadata,
+            bibliography=bibliography,
+            manifest=manifest_data,
+        )
+        _pkg_write_text(package_root, "CITATION.cff", cff_text)
+        _pkg_write_text(package_root, "CITATION.bib", bibtex_text)
+        _pkg_write_json(package_root, "citations.json", citations_payload)
+        readme_text = _pkg_render_readme(
+            metadata=safe_metadata,
+            manifest=manifest_data,
+            environment=environment,
+            input_payload=input_payload,
+            citations=citations_payload,
+            archive_format=normalized_archive_format,
+            report_formats=normalized_report_formats if include_report else (),
+            include_report=include_report,
+            report_rendered=rendered_report_formats,
+            report_quarto_version=report_quarto_version,
+            warnings=warnings,
+            slug=slug,
+            template_present=template_present,
+        )
+        _pkg_write_text(package_root, "README.md", readme_text)
+        environment_summary = {
+            "python_version": environment.get("python_version"),
+            "platform_string": environment.get("platform_string"),
+            "uv_lock_hash": environment.get("uv_lock_hash"),
+            "uv_export_mode": (
+                (environment.get("package_export") or {}).get("uv_export") or {}
+            ).get("mode"),
+        }
+        report_summary = {
+            "included": bool(include_report),
+            "rendered": bool(report_artifacts is not None),
+            "formats": (list(normalized_report_formats) if include_report else []),
+            "rendered_formats": list(rendered_report_formats),
+            "quarto_version": report_quarto_version,
+            "source_template": "report/quarto-source" if template_present else None,
+        }
+        package_manifest_base = {
+            "kind": REPRODUCIBILITY_PACKAGE_KIND,
+            "format_version": REPRODUCIBILITY_PACKAGE_VERSION,
+            "generated_by": {
+                "package": "scikit-risk",
+                "version": _pkg_package_version(),
+            },
+            "package": {
+                "name": slug,
+                "title": safe_metadata.get("title"),
+                "description": safe_metadata.get("description"),
+                "authors": safe_metadata.get("authors"),
+                "organization": safe_metadata.get("organization"),
+                "version": safe_metadata.get("version"),
+                "date": safe_metadata.get("date"),
+                "created_at": _pkg_created_at_text(manifest_data),
+            },
+            "model": {
+                "hash": manifest_data.get("model_hash") or model_hash,
+                "format_version": manifest_data.get("model_format_version"),
+                "schema_version": manifest_data.get("schema_version"),
+                "path": "model/model.yaml",
+            },
+            "run": {
+                "manifest": "manifest/run-manifest.json",
+                "seed": manifest_data.get("seed"),
+                "nsim": manifest_data.get("nsim"),
+                "sampling_method": manifest_data.get("sampling_method"),
+                "result_checksum": manifest_data.get("result_checksum"),
+                "rng_scheme_version": manifest_data.get("rng_scheme_version"),
+            },
+            "environment": environment_summary,
+            "input_data": {
+                "file": "data/input-data.json",
+                "included_files": (input_payload.get("package_export") or {}).get(
+                    "copied_files", []
+                ),
+                "skipped_files": (input_payload.get("package_export") or {}).get(
+                    "skipped_files", []
+                ),
+                "hash_count": len(
+                    (
+                        input_payload.get("hashes")
+                        if isinstance(input_payload.get("hashes"), Mapping)
+                        else {}
+                    )
+                ),
+            },
+            "results": {
+                "summary": "results/summary.csv",
+                "samples": "results/samples.csv" if include_samples else None,
+                "risk_metrics": "results/risk_metrics.csv",
+                "metadata": "results/metadata.json",
+                "results_json": "results/results.json",
+            },
+            "report": report_summary,
+            "citations": {
+                "cff": "CITATION.cff",
+                "bibtex": "CITATION.bib",
+                "json": "citations.json",
+                "recommended_citation": citations_payload.get("recommended_citation"),
+            },
+            "archive": {
+                "format": normalized_archive_format,
+                "source_date_epoch": _pkg_archive_epoch(manifest_data),
+            },
+            "warnings": list(warnings),
+        }
+        finalized_manifest = _pkg_finalize_package(
+            package_root,
+            package_manifest=package_manifest_base,
+            manifest=manifest_data,
+        )
+        target_archive.parent.mkdir(parents=True, exist_ok=True)
+        if target_archive.exists() and not overwrite:
+            raise FileExistsError(
+                f"Reproducibility package already exists: {target_archive}; pass "
+                "overwrite=True (or --overwrite) to replace it explicitly."
+            )
+        epoch = _pkg_archive_epoch(manifest_data)
+        _pkg_write_archive(
+            package_root,
+            target_archive,
+            archive_format=normalized_archive_format,
+            epoch=epoch,
+        )
+        files_map = _pkg_walk_files(package_root)
+        final_checksums = {
+            member: _pkg_sha256_file(path) for member, path in sorted(files_map.items())
+        }
+        return ReproducibilityPackageArtifacts(
+            output_dir=target_archive.parent,
+            archive_path=target_archive,
+            archive_format=normalized_archive_format,
+            files=tuple(sorted(final_checksums)),
+            checksums=final_checksums,
+            package_manifest=finalized_manifest,
+            warnings=tuple(warnings),
+        )
+
+
+build_reproducibility_package = export_reproducibility_package

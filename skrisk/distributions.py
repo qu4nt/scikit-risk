@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 import numbers
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from types import MappingProxyType
 from typing import Any, ClassVar
@@ -66,7 +66,7 @@ def register_distribution(
     cls: type["Distribution"] | None = None,
     *,
     replace: bool = False,
-):
+) -> Callable[[type["Distribution"]], type["Distribution"]] | type["Distribution"]:
     """Register a distribution class (plugin hook placeholder).
 
     Can be used as a decorator ``@register_distribution("name")`` or called as
@@ -81,6 +81,11 @@ def register_distribution(
         Distribution class to register when not used as a decorator.
     replace : bool, default False
         Allow replacing an existing registration.
+
+    Returns
+    -------
+    type of Distribution or callable
+        Registered class, or a decorator when ``cls`` is omitted.
     """
 
     def _register(target: type["Distribution"]) -> type["Distribution"]:

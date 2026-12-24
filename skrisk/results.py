@@ -11,6 +11,8 @@ import numpy as np
 
 from .exceptions import InvalidParameterError
 
+__all__ = ["SimulationResult"]
+
 
 def _json_safe(value: Any) -> Any:
     if isinstance(value, np.generic):

@@ -204,18 +204,23 @@ def _register_operation_impl(
 
 
 def register_operation(
-    name: str,
+    name: str | Callable[..., Any],
     function: Callable[..., Any] | None = None,
     *,
     replace: bool = False,
     description: str | None = None,
     parameters: Sequence[str] | Mapping[str, Any] | None = None,
-):
+) -> Callable[..., Any]:
     """Register a callable under a stable operation name.
 
     Can be used directly as ``register_operation("name", fn)`` or as a
     decorator ``@register_operation("name")``. The decorated callable is
     returned unchanged.
+
+    Returns
+    -------
+    callable
+        Registered callable or decorator when called without ``function``.
     """
     if function is None and callable(name) and not isinstance(name, str):
         target = name
@@ -254,7 +259,7 @@ def operation(
     replace: bool = False,
     description: str | None = None,
     parameters: Sequence[str] | Mapping[str, Any] | None = None,
-):
+) -> Callable[..., Any]:
     """Decorator registering a Python callable as a named operation.
 
     Supported forms::
@@ -269,6 +274,11 @@ def operation(
         def helper(...): ...
 
     The original function is returned unchanged.
+
+    Returns
+    -------
+    callable
+        Registered callable or decorator when used with arguments.
     """
     if callable(name) and not isinstance(name, str) and function is None:
         target = name

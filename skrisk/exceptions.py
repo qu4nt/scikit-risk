@@ -1,5 +1,10 @@
 """Exception hierarchy for scikit-risk."""
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
 __all__ = [
     "CycleError",
     "ExpressionError",
@@ -108,7 +113,13 @@ class ModelSchemaError(SerializationError):
         Full validation report attached by loaders, when available.
     """
 
-    def __init__(self, message: str, *, issues=(), report=None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        issues: Sequence[Any] = (),
+        report: Any = None,
+    ) -> None:
         super().__init__(message)
         self.issues = tuple(issues)
         self.report = report
@@ -125,7 +136,7 @@ class ReplayMismatchError(SerializationError):
         JSON-friendly diagnostics for the failed verification.
     """
 
-    def __init__(self, message: str, *, verification=None) -> None:
+    def __init__(self, message: str, *, verification: Any = None) -> None:
         super().__init__(message)
         self.verification = verification
         self.diagnostics = (

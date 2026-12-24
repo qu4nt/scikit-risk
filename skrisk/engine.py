@@ -57,6 +57,8 @@ from .sampling import Sampler, normalize_sampler, sample_distribution_nodes
 if TYPE_CHECKING:
     from .model import Model
 
+__all__ = ["ProgressEvent", "SimulationRunner"]
+
 ProgressCallback = Callable[["ProgressEvent"], bool | None]
 
 

@@ -48,6 +48,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as scipy_stats
 
+from ._frames import DataFrameProxy
 from .exceptions import InvalidParameterError
 
 __all__ = [
@@ -534,7 +535,7 @@ class NodeSummary:
         return self.to_dict().items()
 
 
-class SummaryResult(Mapping[str, NodeSummary]):
+class SummaryResult(DataFrameProxy, Mapping[str, NodeSummary]):
     """Structured collection of :class:`NodeSummary` objects."""
 
     def __init__(
@@ -622,14 +623,6 @@ class SummaryResult(Mapping[str, NodeSummary]):
     def to_records(self) -> list[dict[str, Any]]:
         """Return summary rows as a list of dictionaries."""
         return [self._summaries[name].to_dict() for name in self._nodes]
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        frame = self.to_dataframe()
-        if hasattr(frame, name):
-            return getattr(frame, name)
-        raise AttributeError(name)
 
     def __repr__(self) -> str:
         return f"SummaryResult(nodes={list(self._nodes)!r})"
@@ -1266,24 +1259,6 @@ def summarize_result(
     )
 
 
-_SENSITIVITY_FORWARDED_NAMES = {
-    "FactorSensitivity",
-    "SensitivityResult",
-    "TornadoResult",
-    "TornadoRow",
-    "sensitivity_analysis",
-    "tornado_data",
-}
-
-
-def __getattr__(name: str) -> Any:
-    if name in _SENSITIVITY_FORWARDED_NAMES:
-        from . import sensitivity as _sensitivity
-
-        return getattr(_sensitivity, name)
-    raise AttributeError(name)
-
-
 # ---------------------------------------------------------------------------
 # Risk metrics: VaR, CVaR/expected shortfall, probabilities and stoplights
 # ---------------------------------------------------------------------------
@@ -1744,17 +1719,8 @@ class NodeRiskMetrics:
         except KeyError:
             return default
 
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith(("var_", "cvar_")):
-            mapping = self.var if name.startswith("var_") else self.cvar
-            suffix = name.split("_", 1)[1]
-            for level in self.confidence_levels:
-                if _confidence_column_label(level) == suffix:
-                    return mapping[_confidence_key(level)]
-        raise AttributeError(name)
 
-
-class RiskMetricsResult(Mapping[str, NodeRiskMetrics]):
+class RiskMetricsResult(DataFrameProxy, Mapping[str, NodeRiskMetrics]):
     """Structured multi-node risk metrics table."""
 
     def __init__(
@@ -1851,14 +1817,6 @@ class RiskMetricsResult(Mapping[str, NodeRiskMetrics]):
 
     def to_records(self) -> list[dict[str, Any]]:
         return [self._metrics[name].to_dict() for name in self._nodes]
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        frame = self.to_dataframe()
-        if hasattr(frame, name):
-            return getattr(frame, name)
-        raise AttributeError(name)
 
     def __repr__(self) -> str:
         return f"RiskMetricsResult(nodes={list(self._nodes)!r})"
@@ -2022,7 +1980,7 @@ class StoplightBand:
         return self.to_dict()[key]
 
 
-class StoplightResult(Mapping[str, tuple[StoplightBand, ...]]):
+class StoplightResult(DataFrameProxy, Mapping[str, tuple[StoplightBand, ...]]):
     """Stoplight threshold probability table for one or more nodes."""
 
     def __init__(
@@ -2101,14 +2059,6 @@ class StoplightResult(Mapping[str, tuple[StoplightBand, ...]]):
         if orient is not None:
             return self.to_dataframe().to_json(orient=orient, **kwargs)
         return json.dumps(self.to_dict(), **kwargs)
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        frame = self.to_dataframe()
-        if hasattr(frame, name):
-            return getattr(frame, name)
-        raise AttributeError(name)
 
     def __repr__(self) -> str:
         return f"StoplightResult(nodes={list(self._nodes)!r})"

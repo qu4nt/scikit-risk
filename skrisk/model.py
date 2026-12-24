@@ -47,6 +47,8 @@ from .rng import (
 from .sampling import normalize_sampler
 from .validation import ValidationReport
 
+__all__ = ["Model"]
+
 # Distributions currently supported by the NumPy Generator backend. The full
 # registry is introduced separately by the distribution framework work.
 SUPPORTED_DISTRIBUTIONS = frozenset(

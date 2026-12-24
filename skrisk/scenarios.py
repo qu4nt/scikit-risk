@@ -29,6 +29,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 
+from ._frames import DataFrameProxy
 from .analytics import (
     _normalize_percentiles,
     _normalize_tail,
@@ -732,13 +733,37 @@ class ScenarioRun(Mapping[str, Any]):
     def get(self, key: str, default: Any = None) -> Any:
         return self.result.get(key, default)
 
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        result = self.__dict__.get("result")
-        if result is not None and hasattr(result, name):
-            return getattr(result, name)
-        raise AttributeError(name)
+    @property
+    def provenance(self) -> Any:
+        return self.result.provenance
+
+    @property
+    def node_metadata(self) -> Any:
+        return self.result.node_metadata
+
+    @property
+    def correlation_diagnostics(self) -> Any:
+        return self.result.correlation_diagnostics
+
+    @property
+    def sampling_config(self) -> Any:
+        return self.result.sampling_config
+
+    @property
+    def model_hash(self) -> Any:
+        return self.result.model_hash
+
+    @property
+    def result_checksum(self) -> Any:
+        return self.result.result_checksum
+
+    @property
+    def result_checksums(self) -> Any:
+        return self.result.result_checksums
+
+    @property
+    def replay_verification(self) -> Any:
+        return self.result.replay_verification
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -859,7 +884,7 @@ def _weighted_quantile(
     return float(ordered_values[index])
 
 
-class ScenarioComparison(Mapping[str, ScenarioRun]):
+class ScenarioComparison(DataFrameProxy, Mapping[str, ScenarioRun]):
     """Results, weights, manifests and comparison tables for scenarios."""
 
     def __init__(
@@ -1890,14 +1915,6 @@ class ScenarioComparison(Mapping[str, ScenarioRun]):
     def to_records(self) -> list[dict[str, Any]]:
         """Return one summary record per scenario and output."""
         return self.summary_table().to_dict(orient="records")
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        frame = self.summary_table()
-        if hasattr(frame, name):
-            return getattr(frame, name)
-        raise AttributeError(name)
 
     def __repr__(self) -> str:
         return (

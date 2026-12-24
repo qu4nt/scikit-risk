@@ -494,12 +494,23 @@ def register_migration(
     function: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     *,
     replace: bool = False,
+) -> (
+    Callable[
+        [Callable[[dict[str, Any]], dict[str, Any]]],
+        Callable[[dict[str, Any]], dict[str, Any]],
+    ]
+    | Callable[[dict[str, Any]], dict[str, Any]]
 ):
     """Register a forward migration hook between two format versions.
 
     The hook receives a deep copy of the raw document for ``from_version`` and
     must return a mapping with ``format_version`` equal to ``to_version``.
     Can be used as a decorator or called with an explicit callable.
+
+    Returns
+    -------
+    callable
+        Registered hook or decorator when ``function`` is omitted.
     """
     for label, value in (
         ("from_version", from_version),

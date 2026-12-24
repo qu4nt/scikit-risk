@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -11,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from pypdf import PdfReader
-from skrisk import Model, Normal, dump_model, load_model
+from skrisk import ACADEMIC_REPORT_SECTION_IDS, Model, Normal, dump_model, load_model
 from skrisk.cli import EXIT_OK, app
 from skrisk.reporting import (
     REPORT_BUNDLE_KIND,
@@ -40,6 +41,20 @@ def _require_quarto() -> str:
             )
         pytest.skip("Quarto CLI is not available; install Quarto to run render tests.")
     return executable
+
+
+def _require_execute_extra() -> None:
+    if importlib.util.find_spec("ipykernel") is None or shutil.which("jupyter") is None:
+        if os.environ.get("SKRISK_REQUIRE_EXECUTE") == "1":
+            pytest.fail(
+                "SKRISK_REQUIRE_EXECUTE=1 but ipykernel/jupyter is not installed; "
+                "run uv sync --locked --extra execute.",
+                pytrace=False,
+            )
+        pytest.skip(
+            "Executable academic manuscript tests require ipykernel/jupyter; "
+            "run uv sync --extra execute."
+        )
 
 
 def _available_formats() -> tuple[str, ...]:
@@ -934,6 +949,353 @@ def test_cli_export_miller_reproducibility_package_with_report(tmp_path):
     assert replay_payload["result_checksum_actual"] == result_checksum
     assert replay_payload["result_checksum_expected"] == result_checksum
     assert replay_payload["environment_matches"] is True
+
+
+def _academic_bibliography():
+    return [
+        {
+            "id": "alpha2026",
+            "type": "article",
+            "title": "Alpha Study",
+            "authors": ["Alpha, Ada", "Beta, Bea"],
+            "year": "2026",
+            "raw": (
+                "@article{alpha2026,\n"
+                "  title = {Alpha Study},\n"
+                "  author = {Alpha, Ada and Beta, Bea},\n"
+                "  year = {2026},\n"
+                "  journal = {Journal of Examples}\n"
+                "}"
+            ),
+        },
+        {
+            "id": "scikitrisk2026",
+            "type": "software",
+            "title": "scikit-risk: Monte Carlo probabilistic modeling and risk analysis",
+            "authors": ["qu4nt"],
+            "year": "2026",
+            "raw": (
+                "@software{scikitrisk2026,\n"
+                "  title = {scikit-risk: Monte Carlo probabilistic modeling and "
+                "risk analysis},\n"
+                "  author = {{qu4nt}},\n"
+                "  year = {2026}\n"
+                "}"
+            ),
+        },
+    ]
+
+
+def _csl_style_text() -> str:
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" '
+        'class="in-text">\n'
+        "  <info>\n"
+        "    <title>Numeric Test Style</title>\n"
+        "    <id>http://example.com/numeric-test</id>\n"
+        "    <updated>2026-01-01T00:00:00+00:00</updated>\n"
+        "  </info>\n"
+        "  <citation>\n"
+        '    <layout prefix="[" suffix="]" delimiter=", ">\n'
+        '      <text variable="citation-number"/>\n'
+        "    </layout>\n"
+        "  </citation>\n"
+        "  <bibliography>\n"
+        "    <layout>\n"
+        '      <text variable="citation-number" prefix="[" suffix="] "/>\n'
+        '      <text variable="title"/>\n'
+        "    </layout>\n"
+        "  </bibliography>\n"
+        "</style>\n"
+    )
+
+
+def test_academic_manuscript_renders_all_formats_with_citations_and_provenance(
+    tmp_path, monkeypatch
+):
+    _require_quarto()
+    formats = _available_formats()
+    model = _model()
+    result = model.run()
+    calls = {"run": 0}
+
+    def forbidden_run(*args, **kwargs):
+        calls["run"] += 1
+        raise AssertionError("default academic rendering must not run the model")
+
+    monkeypatch.setattr(model, "run", forbidden_run)
+    output_dir = tmp_path / "academic-report"
+    artifacts = render_report(
+        model,
+        result,
+        output_dir,
+        audience="academic",
+        formats=formats,
+        bibliography=_academic_bibliography(),
+        keep_source=True,
+    )
+    assert calls["run"] == 0
+    assert list(artifacts.rendered) == list(formats)
+    for command in artifacts.commands:
+        assert "--no-execute" in command
+        assert "--execute" not in command
+    assert artifacts.project_dir is not None
+    qmd = (artifacts.project_dir / "report.qmd").read_text(encoding="utf-8")
+    assert "abstract:" in qmd
+    assert 'title: "Quarto Smoke Report"' in qmd
+    assert "%%SKRISK_" not in qmd
+    assert not (artifacts.project_dir / "model.yaml").exists()
+    sections_dir = artifacts.project_dir / "_sections"
+    sections = {
+        path.name: path.read_text(encoding="utf-8")
+        for path in sections_dir.glob("*.qmd")
+    }
+    for filename in (
+        "introduction.qmd",
+        "methods.qmd",
+        "results.qmd",
+        "discussion.qmd",
+        "conclusions.qmd",
+        "appendices.qmd",
+        "bibliography.qmd",
+    ):
+        assert filename in sections
+    model_hash = result.run_manifest()["model_hash"]
+    for content in (sections["methods.qmd"], sections["appendices.qmd"]):
+        assert model_hash in content
+        assert result.result_checksum in content
+    assert "skrisk.replay_manifest" not in sections["appendices.qmd"]
+    assert "rendered from precomputed result artifacts" in sections["appendices.qmd"]
+    assert "{#tbl-academic-methods-provenance}" in sections["methods.qmd"]
+    assert "{#tbl-academic-summary}" in sections["results.qmd"]
+    assert "@tbl-academic-summary" in sections["results.qmd"]
+    assert "@fig-profit_histogram" in sections["results.qmd"]
+    assert "[@alpha2026; @scikitrisk2026]" in sections["introduction.qmd"]
+    assert sections["bibliography.qmd"] == ""
+
+    contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    assert contract["layout"]["audience"] == "academic"
+    assert contract["layout"]["sections"] == list(ACADEMIC_REPORT_SECTION_IDS)
+    assert contract["provenance"]["model_hash"] == model_hash
+
+    html_path = artifacts.rendered["html"]
+    html = html_path.read_text(encoding="utf-8")
+    for expected in (
+        "Quarto Smoke Report",
+        "Abstract",
+        "Introduction",
+        "Methods",
+        "Results",
+        "Discussion",
+        "Conclusions",
+        "Appendices",
+        "Model hash",
+        "Result checksum",
+        model_hash,
+        result.result_checksum,
+        "Alpha Study",
+        "scikit-risk",
+        "References",
+        "quarto-xref",
+        "tbl-academic-summary",
+        "fig-profit_histogram",
+        'role="doc-biblioref"',
+    ):
+        assert expected in html, expected
+    assert "Table Table" not in html
+    assert "Figure Figure" not in html
+    assert "rendered from precomputed result artifacts" in html
+
+    docx_path = artifacts.rendered["docx"]
+    docx_text, docx_tables, docx_media = _docx_content(docx_path)
+    for expected in (
+        "Quarto Smoke Report",
+        "Abstract",
+        "Introduction",
+        "Methods",
+        "Results",
+        "Discussion",
+        "Conclusions",
+        "Appendices",
+        "Model hash",
+        "Result checksum",
+        "Alpha",
+        "References",
+    ):
+        assert expected in docx_text, expected
+    assert docx_tables >= 4
+    assert len(docx_media) >= 2
+
+    if "pdf" in formats:
+        pdf_path = artifacts.rendered["pdf"]
+        reader, pdf_text, pdf_images = _pdf_content(pdf_path)
+        assert len(reader.pages) >= 1
+        for expected in (
+            "Quarto Smoke Report",
+            "Abstract",
+            "Introduction",
+            "Methods",
+            "Results",
+            "Discussion",
+            "Conclusions",
+            "Appendices",
+            "Model hash",
+            "Result checksum",
+            "Alpha",
+        ):
+            assert expected in pdf_text, expected
+        assert pdf_images >= 2
+        assert pdf_path.read_bytes().startswith(b"%PDF-")
+
+
+def test_academic_manuscript_csl_style_is_staged_and_applied(tmp_path):
+    _require_quarto()
+    model = _model()
+    result = model.run()
+    csl_file = tmp_path / "numeric.csl"
+    csl_content = _csl_style_text()
+    csl_file.write_text(csl_content, encoding="utf-8")
+    output_dir = tmp_path / "csl-report"
+    artifacts = render_report(
+        model,
+        result,
+        output_dir,
+        audience="academic",
+        format="html",
+        bibliography=_academic_bibliography(),
+        csl=csl_file,
+        keep_source=True,
+    )
+    assert (output_dir / "citation-style.csl").read_text(
+        encoding="utf-8"
+    ) == csl_content
+    assert artifacts.project_dir is not None
+    assert (artifacts.project_dir / "citation-style.csl").read_text(
+        encoding="utf-8"
+    ) == csl_content
+    staged_quarto = (artifacts.project_dir / "_quarto.yml").read_text(encoding="utf-8")
+    assert "csl: citation-style.csl" in staged_quarto
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    assert 'role="doc-biblioref">1</a>' in html
+    assert "Alpha" in html
+    assert "References" in html
+
+
+def test_academic_executable_mode_replays_model_in_project_environment(tmp_path):
+    _require_quarto()
+    _require_execute_extra()
+    repo_root = Path(__file__).resolve().parents[2]
+    model = load_model(repo_root / "examples" / "models" / "miller.yaml")
+    result = model.run(seed=42, nsim=60)
+    output_dir = tmp_path / "executable-manuscript"
+    artifacts = render_report(
+        model,
+        result,
+        output_dir,
+        audience="academic",
+        executable=True,
+        format="html",
+        keep_source=True,
+    )
+    assert artifacts.command
+    assert "--execute" in artifacts.command
+    assert "--no-execute" not in artifacts.command
+    assert artifacts.project_dir is not None
+    assert (artifacts.project_dir / "model.yaml").is_file()
+    staged_quarto = (artifacts.project_dir / "_quarto.yml").read_text(encoding="utf-8")
+    assert "enabled: true" in staged_quarto
+    appendices = (artifacts.project_dir / "_sections" / "appendices.qmd").read_text(
+        encoding="utf-8"
+    )
+    assert "```{python}" in appendices
+    assert "skrisk.replay_manifest" in appendices
+    assert "rendered from precomputed result artifacts" not in appendices
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    assert "Verified: True" in html
+    assert "Model hash:" in html
+    assert "Result checksum:" in html
+    assert result.run_manifest()["model_hash"] in html
+    assert result.result_checksum in html
+    assert "Python executable:" in html
+    assert sys.executable in html
+
+
+def test_cli_academic_manuscript_render_and_executable_payload(
+    tmp_path,
+):
+    _require_quarto()
+    repo_root = Path(__file__).resolve().parents[2]
+    model_path = repo_root / "examples" / "models" / "miller.yaml"
+    runner = CliRunner()
+    output_dir = tmp_path / "cli-academic"
+    result = runner.invoke(
+        app,
+        [
+            "report",
+            str(model_path),
+            "--output",
+            str(output_dir),
+            "--format",
+            "html",
+            "--seed",
+            "42",
+            "--nsim",
+            "40",
+            "--audience",
+            "academic",
+            "--report-template",
+            "academic",
+            "--json",
+        ],
+    )
+    assert result.exit_code == EXIT_OK, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "ok"
+    assert payload["layout"]["audience"] == "academic"
+    assert payload["executable"] is False
+    html = (output_dir / "report.html").read_text(encoding="utf-8")
+    for expected in (
+        "Miller Contract Bidding Model",
+        "Abstract",
+        "Methods",
+        "Results",
+        "Discussion",
+        "Conclusions",
+        "Appendices",
+        "Albright",
+    ):
+        assert expected in html
+    assert "```{python}" not in html
+
+    _require_execute_extra()
+    executable_dir = tmp_path / "cli-academic-executable"
+    executable_result = runner.invoke(
+        app,
+        [
+            "report",
+            str(model_path),
+            "--output",
+            str(executable_dir),
+            "--format",
+            "html",
+            "--seed",
+            "42",
+            "--nsim",
+            "40",
+            "--audience",
+            "academic",
+            "--execute",
+            "--json",
+        ],
+    )
+    assert executable_result.exit_code == EXIT_OK, executable_result.stderr
+    executable_payload = json.loads(executable_result.stdout)
+    assert executable_payload["layout"]["audience"] == "academic"
+    assert executable_payload["executable"] is True
+    assert "--execute" in executable_payload["command"]
+    executable_html = (executable_dir / "report.html").read_text(encoding="utf-8")
+    assert "Verified: True" in executable_html
 
 
 def test_reference_reports_generator_check():

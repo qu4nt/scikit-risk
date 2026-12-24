@@ -146,3 +146,54 @@ def test_pages_workflow_enforces_strict_build_and_versioned_deployment():
     )
     assert "uv run zensical build --strict" in ci_workflow
     assert re.search(r"uv sync --locked --group docs", ci_workflow)
+
+
+def test_academic_manuscript_docs_cover_variables_executable_mode_and_pdf_engines():
+    reporting = (DOCS / "guides" / "reporting.md").read_text(encoding="utf-8")
+    howto = (DOCS / "how-to" / "reports.md").read_text(encoding="utf-8")
+    cli = (DOCS / "guides" / "cli.md").read_text(encoding="utf-8")
+    examples = (DOCS / "examples.md").read_text(encoding="utf-8")
+    spanish = (DOCS / "es" / "ejemplos.md").read_text(encoding="utf-8")
+    for token in (
+        "%%SKRISK_TITLE%%",
+        "%%SKRISK_SUBTITLE%%",
+        "%%SKRISK_AUTHORS_YAML%%",
+        "%%SKRISK_DATE%%",
+        "%%SKRISK_ABSTRACT%%",
+        "%%SKRISK_KEYWORDS%%",
+        "%%SKRISK_LANG%%",
+        "%%SKRISK_SECTIONS_START%%",
+        "%%SKRISK_SECTIONS_END%%",
+    ):
+        assert token in reporting, token
+    for expected in (
+        "Academic manuscripts",
+        "Executable academic mode",
+        "uv sync --extra execute",
+        "QUARTO_PYTHON",
+        "freeze",
+        "Typst vs LaTeX",
+        "Limitations",
+        "citation-style.csl",
+        "executable=True",
+    ):
+        assert expected in reporting, expected
+    for expected in (
+        "Render an academic manuscript",
+        "--audience academic",
+        "--execute",
+        "--csl",
+        "--report-template",
+        "Typst vs LaTeX",
+        "miller-manuscript.html",
+    ):
+        assert expected in howto, expected
+    for expected in (
+        "--report-template",
+        "--csl",
+        "--execute/--no-execute",
+        "academic",
+    ):
+        assert expected in cli, expected
+    assert "Academic manuscript example" in examples
+    assert "Manuscrito académico de ejemplo" in spanish

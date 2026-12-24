@@ -16,6 +16,9 @@ consulting workflows.
 - [Public API and versioning](guides/public-api.md) — stable top-level import
   surface, typing/docstring guarantees, convenience helpers and the
   semantic-versioning/deprecation policy.
+- [Command-line interface](guides/cli.md) — `skrisk` commands (`init`,
+  `validate`, `run`, `list-distributions`, `schema`, `replay`), Rich progress,
+  stable exit codes, JSON automation mode and shared service layer.
 - [Migrating from RiskProject](guides/migrating-from-riskproject.md) — legacy
   compatibility shim, behavior differences/removals and a complete Miller
   bidding before/after walkthrough.

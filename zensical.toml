@@ -17,6 +17,7 @@ nav = [
   { "Guides" = [
     { "Row-wise operations and ragged values" = "guides/rowwise-operations.md" },
     { "Public API and versioning" = "guides/public-api.md" },
+    { "Command-line interface" = "guides/cli.md" },
     { "Migrating from RiskProject" = "guides/migrating-from-riskproject.md" },
     { "Portable model files and JSON Schema" = "guides/model-files.md" },
     { "Run manifests and deterministic replay" = "guides/reproducibility.md" },

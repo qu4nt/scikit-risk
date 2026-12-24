@@ -151,6 +151,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   variations; expanded metadata validation for `author`, `created` and
   `updated` provenance fields; and round-trip, hash-stability and
   missing-operation tests for Python-defined and YAML models.
+- Typer/Rich command-line interface (`skrisk`, also `python -m skrisk`) with
+  shared `skrisk.services` layer: `init` starter-model scaffolding, `validate`
+  with node-level readable errors and nonzero invalid exit status, `run` with
+  explicit `--output` directory writing `manifest.json`/`results.json`/
+  `summary.csv`/`samples.csv` and respecting `--seed`/`--nsim`/`--sampler`/
+  manifest/chunk/worker settings, `list-distributions`, `schema` and `replay`;
+  Rich tables/progress and non-interactive `--json` output; stable exit codes
+  (0 success, 1 operational/validation error, 2 usage error); and CLI tests
+  through Typer runner and subprocess/module/console-script entry points.
 - Stable public Python API and `RiskProject` compatibility shim (P3-04):
   documented top-level import surface with sorted `skrisk.__all__`,
   `skrisk.__version__`, PEP 561 `py.typed` marker, annotated public callables

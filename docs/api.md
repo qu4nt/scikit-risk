@@ -20,6 +20,12 @@ API is covered by the [RiskProject migration guide](guides/migrating-from-riskpr
 
 ::: skrisk.reproducibility
 
+## CLI and shared service layer
+
+::: skrisk.cli.main
+
+::: skrisk.services
+
 ## Distributions
 
 ::: skrisk.distributions

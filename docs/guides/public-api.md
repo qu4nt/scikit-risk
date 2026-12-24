@@ -49,11 +49,13 @@ these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`,
 `skrisk.sensitivity`, `skrisk.sobol`, `skrisk.calibration`,
 `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`,
 `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`,
-`skrisk.benchmarks`, `skrisk.base` and `skrisk.utils` (legacy helpers).
-Compatibility modules `skrisk.risk` (risk metric re-exports) and
-`skrisk.backtesting` (calibration re-exports) remain available as stable
-aliases. CLI usage is available through `python -m skrisk` / the `skrisk`
-console script (`schema` and `replay` commands).
+`skrisk.benchmarks`, `skrisk.base`, `skrisk.services` (shared CLI/Python
+service functions) and `skrisk.utils` (legacy helpers). Compatibility modules
+`skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration
+re-exports) remain available as stable aliases. CLI usage is available through
+`python -m skrisk` / the `skrisk` console script (`init`, `validate`, `run`,
+`list-distributions`, `schema` and `replay` commands); see the
+[CLI guide](cli.md).
 
 ### Convenience helpers
 

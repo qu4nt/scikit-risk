@@ -779,6 +779,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Pages and workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-workspace-details" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model workspace details
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2410,6 +2427,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Pages and workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-workspace-details" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model workspace details
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2615,10 +2649,23 @@ interface:</p>
 <ul>
 <li><strong>Home</strong> — workspace summary, current model/latest run status and workflow
   shortcuts.</li>
-<li><strong>Model</strong> — enter a workspace-relative YAML model path, open/inspect its
-  metadata, hash, nodes and outputs, or validate it without running.</li>
+<li><strong>Model workspace</strong> — browse recent YAML models in the workspace, create a
+  draft from the starter or reference templates, open a workspace-relative or
+  uploaded YAML model, and inspect/edit metadata. The metadata editor covers
+  title, description, authors, assumptions and citations while preserving
+  nodes, settings, scenarios and any other metadata keys on save. Use
+  <strong>Validate model</strong> to refresh the node/path-level validation panel, <strong>Save
+  model</strong> to write the YAML file explicitly, <strong>Duplicate model</strong> to copy it to
+  another workspace path, <strong>Export YAML</strong> to download it in the browser, or
+  <strong>Discard changes</strong> to revert metadata edits. Creating, opening, importing
+  and export-download actions do not write model files; only explicit Save
+  and Duplicate actions write inside the workspace. Unsaved changes are marked
+  in the editor and guarded by a confirmation dialog before replacing the
+  current draft or leaving the workspace page.</li>
 <li><strong>Run</strong> — choose model path, workspace-relative output directory, seed and
-  simulation count; the result checksum and summary table are shown in place.</li>
+  simulation count. The model is validated before running: invalid models show
+  the validation panel with node/path errors and the run is blocked. Valid runs
+  show the result checksum and summary table in place.</li>
 <li><strong>Results</strong> — summary statistics, tail-risk metrics and local sensitivity
   drivers from the latest completed run.</li>
 <li><strong>Export</strong> — create a reproducibility package archive inside the workspace
@@ -2628,9 +2675,31 @@ interface:</p>
 application service. Empty paths, control characters, URLs (<code>file://</code>,
 <code>http://</code>, etc.), <code>..</code> traversal components, paths or symlinks escaping the
 workspace root, unexpected model suffixes and oversized model files are
-rejected with an error notification. UI event handlers only call the service
-layer and render returned data; simulation and analytics logic lives in
-<code>skrisk.services</code>.</p>
+rejected with an error notification. Uploaded YAML files are validated and
+loaded into memory first; they are written only when an explicit Save action
+targets a workspace path. Invalid YAML/model errors appear in the validation
+panel with issue code, node and document path where available. UI event
+handlers only call the service layer and render returned data; simulation and
+analytics logic lives in <code>skrisk.services</code>.</p>
+<h3 id="model-workspace-details">Model workspace details<a class="headerlink" href="#model-workspace-details" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Reference templates</strong> — the starter model and available reference models
+  from <code>examples/models/</code> can be loaded as unsaved drafts and saved under a new
+  workspace path.</li>
+<li><strong>Import from upload</strong> — browser uploads accept <code>.yaml</code>/<code>.yml</code> files up to
+  10 MiB, validate them in memory and load valid models as unsaved drafts.</li>
+<li><strong>Metadata editor</strong> — edits title, description, authors, assumptions and
+  citations. Saving validates the updated model against the schema and writes
+  it atomically, preserving nodes, distributions, settings, scenarios and other
+  metadata fields.</li>
+<li><strong>Validation panel</strong> — shows valid/invalid status, issue counts and each
+  error/warning with severity, code, node, document path and actionable message.
+  Invalid YAML syntax and model errors are clearly surfaced.</li>
+<li><strong>Unsaved changes</strong> — the editor marks dirty metadata or unsaved drafts and
+  asks for confirmation before replacing/leaving the current model.</li>
+<li><strong>Duplicate model</strong> and <strong>Export YAML</strong> — duplicate to another workspace file
+  or download the edited YAML without writing outside explicit actions.</li>
+</ul>
 <h2 id="architecture-and-testing">Architecture and testing<a class="headerlink" href="#architecture-and-testing" title="Permanent link">&para;</a></h2>
 <p>The UI stack choice, alternatives and layer boundaries are recorded in
 <a href="../adr/0007-ui-architecture.html">ADR 0007</a>. The <code>skrisk.ui</code> package is the
@@ -2648,8 +2717,10 @@ error notifications:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/ui
 </code></pre></div>
-<p>The UI job in CI installs <code>--extra ui</code> and runs these tests. The base install
-and default CLI/reporting workflows remain independent of NiceGUI.</p>
+<p>The UI job in CI installs <code>--extra ui</code> and runs these tests. Browser-flow
+coverage simulates file open/save, template creation, uploads, validation
+errors, export downloads, run blocking and unsaved-changes confirmation. The
+base install and default CLI/reporting workflows remain independent of NiceGUI.</p>
 
 
 

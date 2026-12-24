@@ -9627,7 +9627,7 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_SAFE_PATH_SCHEME_RE = re.compile('^[A-Za-z][A-Za-z0-9+.-]*://')`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'FitArtifacts', 'ModelDocument', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'distribution_catalog', 'initialize_model_file', 'open_model_file', 'resolve_safe_path', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'FitArtifacts', 'ModelDocument', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'create_model_document', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'import_model_document', 'initialize_model_file', 'list_model_templates', 'list_workspace_models', 'metadata_editor_fields', 'open_model_file', 'render_model_yaml', 'resolve_safe_path', 'save_model_document', 'update_model_metadata', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -9645,11 +9645,35 @@ Parameters:
 
 ### `__init__(workspace_root=None)`
 
+### `create_model(template='starter', *, path=None, name=None, title=None)`
+
+Create an unsaved in-memory model draft from a known template.
+
+### `duplicate_model(model_or_document, target_path, *, overwrite=False)`
+
+Explicitly duplicate a model to a different workspace path.
+
 ### `export(path, *, output_path, **options)`
 
 Export a reproducibility package for a workspace model.
 
 `options` are forwarded to :func:`run_export` (for example `seed`, `nsim`, `include_report`, `report_formats` or `overwrite`). Both the model path and archive target are confined to the service workspace.
+
+### `export_model_yaml(model_or_document)`
+
+Serialize a model to YAML text for an explicit browser download.
+
+### `import_model_upload(data, filename, *, target_path=None)`
+
+Validate and load an uploaded YAML model without saving it.
+
+### `list_model_templates()`
+
+Return available starter and reference model templates.
+
+### `list_workspace_models(*, limit=20)`
+
+List recent YAML models in the service workspace.
 
 ### `open_model(path, *, max_bytes=10 * 1024 * 1024)`
 
@@ -9663,13 +9687,29 @@ Resolve a path inside this service's workspace safely.
 
 Run a workspace model and write artifacts inside the workspace.
 
+### `save_model(model_or_document, path, *, overwrite=False)`
+
+Explicitly save a model to a workspace path.
+
 ### `summarize(result, *, nodes=None, confidence_levels=(0.95,), risk_tail='upper', include_sensitivity=True, sensitivity=None, labels=None, units=None)`
 
 Summarize a completed result using shared analytics services.
 
+### `update_model_metadata(model, *, title=None, description=None, authors=None, assumptions=None, citations=None)`
+
+Return a cloned model with edited metadata fields.
+
 ### `validate_model(path)`
 
 Validate a model path confined to the workspace without raising on model validation errors.
+
+### `validate_model_object(model)`
+
+Validate an in-memory edited model graph and schema.
+
+### `validate_model_text(data)`
+
+Validate uploaded YAML model content without writing files.
 
 ## `FitArtifacts`
 
@@ -10113,6 +10153,91 @@ Attributes:
 ### `to_dict()`
 
 Return a JSON-safe summary of the opened model.
+
+## `ModelSchemaError`
+
+Bases: `SerializationError`
+
+Raised when model file parsing, schema validation or migration fails.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `issues` | `tuple of skrisk.validation.ValidationIssue` | Collected node- and path-level issues, when available. |
+| `report` | `ValidationReport or None` | Full validation report attached by loaders, when available. |
+
+### `issues = tuple(issues)`
+
+### `report = report`
+
+### `__init__(message, *, issues=(), report=None)`
+
+## `ModelTemplate`
+
+A model template that can be loaded into an unsaved editor draft.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `key` | `str` | Stable template identifier used by :func:`create_model_document`. |
+| `title` | `str` | Human-readable template title. |
+| `description` | `str` | Template description shown in the UI. |
+| `source` | `str` | Source label/path (`built-in` for the starter model). |
+| `default_filename` | `str` | Suggested workspace-relative YAML filename. |
+
+### `default_filename`
+
+### `description`
+
+### `key`
+
+### `source`
+
+### `title`
+
+### `__init__(key, title, description, source, default_filename)`
+
+### `to_dict()`
+
+Return a JSON-safe template summary.
+
+## `ModelWorkspaceEntry`
+
+A readable YAML model file discovered in a workspace directory.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `relative_path` | `str` | POSIX path relative to the workspace root. |
+| `path` | `Path` | Resolved file path inside the workspace. |
+| `name` | `str` | File name. |
+| `title` | `str or None` | Model metadata title/name when the file loads successfully. |
+| `valid` | `bool` | Whether the file loads and passes model/schema validation. |
+| `modified_at` | `float` | File modification timestamp (seconds since epoch). |
+| `size_bytes` | `int` | File size in bytes. |
+
+### `modified_at`
+
+### `name`
+
+### `path`
+
+### `relative_path`
+
+### `size_bytes`
+
+### `title`
+
+### `valid`
+
+### `__init__(relative_path, path, name, title, valid, modified_at, size_bytes)`
+
+### `to_dict()`
+
+Return a JSON-safe workspace entry summary.
 
 ## `Normal`
 
@@ -11011,9 +11136,15 @@ Build the most specific exception for the collected errors.
 
 Returns `None` when there are no errors. A single error category maps to a specific exception class (for example `CycleError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionSyntaxError` or `InvalidParameterError`); mixed errors produce a `ModelValidationError` containing all messages.
 
+## `_document_from_model(model, path, *, validation=None, size_bytes=None)`
+
+## `_extract_model(model_or_document, *, action)`
+
 ## `_fit_table(results)`
 
 ## `_load_scenarios_file(path)`
+
+## `_metadata_string_list(value)`
 
 ## `_model_summary(model, source)`
 
@@ -11031,11 +11162,15 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_read_fit_data(data_path, *, column=None, header=None, delimiter=',')`
 
+## `_reference_models_dir()`
+
 ## `_resolve_output_node(model, output_node)`
 
 ## `_resolve_template_selection(template, audience)`
 
 ## `_sample_frame(result)`
+
+## `_starter_model(*, name='example-model', title='Example scikit-risk model')`
 
 ## `_strict_json_value(value)`
 
@@ -11044,6 +11179,12 @@ Recursively enforce strict JSON values (no NaN/Infinity, str keys).
 ## `_write_csv_frame(path, frame)`
 
 ## `_write_json_file(path, payload)`
+
+## `create_model_document(template='starter', *, path=None, workspace_root=None, name=None, title=None)`
+
+Create an unsaved in-memory model document from a known template.
+
+No file is written; the caller must invoke :func:`save_model_document` for an explicit save. The returned document's `path` is the proposed target path inside the workspace.
 
 ## `distribution_catalog()`
 
@@ -11058,6 +11199,18 @@ Returns:
 ## `dump_model(model, target)`
 
 Write a model to an explicit path or writable text stream.
+
+## `dumps_model(model)`
+
+Serialize a model to deterministic, human-readable YAML text.
+
+## `duplicate_model_document(model_or_document, target_path, *, workspace_root=None, overwrite=False)`
+
+Duplicate a model to a different explicit workspace path.
+
+## `export_model_yaml(model_or_document)`
+
+Serialize the current model to YAML text for an explicit download.
 
 ## `export_reproducibility_package(model, result, output_path=None, *, output_dir=None, manifest=None, metadata=None, bibliography=None, input_data_files=None, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, include_report=True, report_formats=None, template_dir=None, brand_file=None, pdf_engine=None, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, include_sensitivity=True, include_figures=True, include_samples=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, lockfile_path=None, archive_format=None, format=None, formats=None, uv_executable='uv', overwrite=False)`
 
@@ -11121,6 +11274,10 @@ Failed/incompatible candidates are skipped and recorded in `FitResults.warnings`
 
 Parameters are estimates from finite samples; with a few thousand synthetic observations, parameters are typically recovered within a few percent of their generating values (tested with explicit tolerances).
 
+## `import_model_document(data, filename, *, workspace_root=None, target_path=None)`
+
+Validate and load uploaded YAML model content without writing files.
+
 ## `initialize_model_file(path=DEFAULT_MODEL_FILENAME, *, name='example-model', title='Example scikit-risk model', force=False)`
 
 Create a valid starter YAML model file.
@@ -11146,6 +11303,14 @@ Raises:
 | --- | --- |
 | `FileExistsError` | If `path` exists and `force` is false. |
 | `IsADirectoryError` | If `path` points to an existing directory. |
+
+## `list_model_templates()`
+
+Return built-in starter and available reference model templates.
+
+## `list_workspace_models(workspace_root, *, limit=20)`
+
+List recent YAML model files confined to a workspace directory.
 
 ## `load_data(source, *, format=None, columns=None, column_mapping=None, sheet_name=0, delimiter=None, encoding='utf-8', header=None, missing='raise', fill_value=None, dtypes=None, required_columns=None, min_rows=0)`
 
@@ -11203,6 +11368,30 @@ Returns:
 | --- | --- |
 | `ReportBundle` | Validated bundle. When loaded from a file, the source directory is remembered so figure files can be copied during re-rendering. |
 
+## `loads_model(text)`
+
+Load and validate a model from safe YAML text.
+
+## `metadata_editor_fields(metadata)`
+
+Return editor-friendly text values for editable model metadata.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `metadata` | `mapping` | Model metadata mapping loaded from a model or document. | *required* |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `dict of str to str` | Values for `title`, `description`, `authors`, `assumptions` and `citations`. List fields are newline-separated. |
+
+## `model_to_dict(model)`
+
+Serialize a model to the versioned portable model dictionary.
+
 ## `normalize_sampler(value=None)`
 
 Normalize `None`, a method string or a mapping into a :class:`Sampler`.
@@ -11231,6 +11420,10 @@ Raises:
 | --- | --- |
 | `(FileNotFoundError, IsADirectoryError, InvalidParameterError)` | For missing, non-file or unsafe paths. |
 | `(ModelSchemaError, ModelValidationError)` | If the model fails loading/validation. |
+
+## `render_model_yaml(model)`
+
+Serialize an in-memory model to deterministic YAML after validation.
 
 ## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
 
@@ -11576,6 +11769,12 @@ Returns:
 | --- | --- |
 | `DataFrame` | One column per node, preserving numeric/boolean dtypes. Ragged/object values are serialized as canonical JSON strings for CSV/Parquet interoperability. |
 
+## `save_model_document(model_or_document, path, *, workspace_root=None, overwrite=False)`
+
+Validate and atomically save a model to an explicit workspace path.
+
+This is the only workspace model function that writes a model file. It refuses existing targets unless `overwrite=True` and writes via a temporary file in the target directory followed by an atomic replace so a failed save cannot leave a partial model.
+
 ## `sensitivity_analysis(result, output, factors=None, *, include_intermediate=False, low_quantile=DEFAULT_LOW_QUANTILE, high_quantile=DEFAULT_HIGH_QUANTILE, conditional_bins=DEFAULT_CONDITIONAL_BINS, labels=None, units=None)`
 
 Compute local sensitivity metrics for one output node.
@@ -11656,9 +11855,40 @@ Build tornado-chart-ready low/high quantile swing data.
 
 For each factor, observations at or below the `low_quantile` and at or above the `high_quantile` are selected; `output_low`/`output_high` are conditional mean outputs on those groups and `swing = output_high - output_low`. Rows are sorted by `abs(swing)` descending with factor name as deterministic tie-breaker. No plotting is performed here.
 
+## `update_model_metadata(model, *, title=None, description=None, authors=None, assumptions=None, citations=None)`
+
+Return a cloned model with edited metadata while preserving all else.
+
+Only the supplied fields are updated (`None` preserves the existing field). Text fields set to an empty string are removed; list fields set to an empty string/sequence remove the corresponding metadata key. Other metadata keys, nodes, correlations, scenarios and report settings are preserved without loss.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `model` | `Model` | Model to clone and edit. | *required* |
+| `title` | `str` | Replacement text metadata values. | `None` |
+| `description` | `str` | Replacement text metadata values. | `None` |
+| `authors` | `str or sequence of str` | Replacement list metadata. Strings are split into non-empty lines; sequences are normalized into lists of non-empty strings. | `None` |
+| `assumptions` | `str or sequence of str` | Replacement list metadata. Strings are split into non-empty lines; sequences are normalized into lists of non-empty strings. | `None` |
+| `citations` | `str or sequence of str` | Replacement list metadata. Strings are split into non-empty lines; sequences are normalized into lists of non-empty strings. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `Model` | Edited clone; the original model is unchanged. |
+
+## `validate_model_dict(data)`
+
+Validate a raw model mapping against the schema and model rules.
+
 ## `validate_model_file(source)`
 
 Validate a YAML model file and return a collected report.
+
+## `validate_model_object(model)`
+
+Validate an in-memory model graph and portable schema representation.
 
 ## `validate_model_path(path)`
 
@@ -11675,6 +11905,10 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `ValidationReport` | Collected errors and warnings, including node and document paths. |
+
+## `validate_model_yaml(data)`
+
+Validate YAML model text/bytes without writing any file.
 
 ## `write_run_manifest(source, path, *, indent=2)`
 

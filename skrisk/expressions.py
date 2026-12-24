@@ -620,6 +620,18 @@ class Expression:
             return np.asarray(value)
         return value
 
+    def __getstate__(self) -> dict[str, Any]:
+        state = dict(self.__dict__)
+        # The registry snapshot contains Python callables that may be local or
+        # otherwise unpicklable; rebuild it from the registry on unpickling so
+        # models can be sent to spawn-based parallel workers.
+        state.pop("_functions", None)
+        return state
+
+    def __setstate__(self, state: Mapping[str, Any]) -> None:
+        self.__dict__.update(dict(state))
+        self._functions = _allowed_callables()
+
     def evaluate(
         self,
         variables: Mapping[str, Any] | None = None,

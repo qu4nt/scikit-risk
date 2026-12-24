@@ -39,6 +39,10 @@ consulting workflows.
   CSV/XLSX loading with validation, column mapping, missing-value policies,
   manifest-compatible data hashes, and tidy CSV/Parquet result bundle
   exports.
+- [Guides: report bundles and Quarto reports](guides/reporting.md) —
+  versioned report data contract from models/results/manifests, packaged
+  Quarto templates, headless staging/rendering, custom branding/sections and
+  bibliography/provenance documentation.
 - [Guides: correlated inputs](guides/correlated-inputs.md) — target Spearman
   correlation matrices, Gaussian copula and Iman-Conover sampling, and
   achieved-correlation diagnostics.

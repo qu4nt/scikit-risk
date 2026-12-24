@@ -71,7 +71,7 @@ def test_load_csv_fixture_mapping_dtypes_hashes_and_manifest_roundtrip(tmp_path)
     assert len(loaded.data_hash) == 64
 
     entry = loaded.to_manifest_entry(base_directory=Path.cwd())
-    assert entry["path"] == str(CLEAN_CSV.relative_to(Path.cwd()))
+    assert entry["path"] == CLEAN_CSV.relative_to(Path.cwd()).as_posix()
     assert entry["format"] == "csv"
     assert entry["hash"] == entry["data_hash"] == loaded.data_hash
     assert entry["file_hash"] == loaded.file_hash

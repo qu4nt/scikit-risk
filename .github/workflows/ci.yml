@@ -80,6 +80,37 @@ jobs:
       - name: Check installed dependencies
         run: uv pip check
 
+  report:
+    name: Quarto report smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Quarto CLI
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: "1.11.9"
+
+      - name: Verify Quarto CLI
+        run: quarto --version
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Run Quarto report smoke tests
+        env:
+          SKRISK_REQUIRE_QUARTO: "1"
+        run: uv run pytest tests/integration/test_quarto_report.py -q
+
   build:
     name: Build package
     runs-on: ubuntu-latest
@@ -139,7 +170,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [lint, test, build, docs]
+    needs: [lint, test, build, docs, report]
     runs-on: ubuntu-latest
     steps:
       - name: Verify all required jobs succeeded

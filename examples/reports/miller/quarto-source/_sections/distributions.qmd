@@ -1,0 +1,22 @@
+# Model specification
+
+## Inputs
+
+| Node | Value | Description |
+| --- | --- | --- |
+| base_bid | 10000 | Reference project bid |
+| param_competitors | left=0.9, mode=1.3, right=1.8 | Triangular multipliers for competitor bids |
+| my_bid | 10500 | Miller's bid |
+
+: Deterministic model inputs. {#tbl-inputs}
+
+
+## Distributions
+
+| Node | Distribution | Parameters | Truncation | Description |
+| --- | --- | --- | --- | --- |
+| num_competitors | binomial | n=4, p=0.5 | lower=—, upper=— | Number of competing bids |
+| project_cost | triangular | left=9000, mode=10000, right=15000 | lower=—, upper=— | Cost to complete the project |
+| bid_cost | triangular | left=300, mode=350, right=500 | lower=—, upper=— | Cost to prepare the bid |
+
+: Stochastic model distributions. {#tbl-distributions}

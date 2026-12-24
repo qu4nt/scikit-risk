@@ -1,0 +1,9 @@
+# Sensitivity
+
+| Factor | Output | Role | Spearman | Pearson | SRC | Variance contribution | Conditional swing | R² |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| num_competitors | profit | random | 0.028876735 | 0.027061881 | 0.050241699 | 0.0013596349 | 104.57122 | 0.84557712 |
+| project_cost | profit | random | -0.9123693 | -0.91793909 | -0.91911508 | 0.84369166 | -3895.4469 | 0.84557712 |
+| bid_cost | profit | random | -0.045070963 | -0.025347689 | -0.020744592 | 0.00052582746 | -141.56942 | 0.84557712 |
+
+: Local sensitivity measures for model factors. {#tbl-sensitivity}

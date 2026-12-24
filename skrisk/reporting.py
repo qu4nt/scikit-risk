@@ -1,0 +1,2553 @@
+"""Versioned report data bundle and Quarto report rendering.
+
+The reporting layer converts a :class:`~skrisk.model.Model`, an already
+computed :class:`~skrisk.results.SimulationResult` and a run manifest into a
+versioned, JSON-safe report data contract.  It never re-runs simulations:
+summary, risk, sensitivity and figure data are derived from the supplied
+result values and manifest, and scenario tables must be supplied as a
+precomputed scenario comparison.
+
+Rendering copies the packaged Quarto project template into a temporary staging
+directory, materializes the bundle (JSON, manifest, figures and bibliography)
+there, invokes the external ``quarto`` CLI headlessly, and publishes artifacts
+to an explicit output directory.  The current working directory is never
+modified implicitly.  Quarto is an external binary, not a uv-managed Python
+package.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as distribution_version
+from importlib.resources import files as resource_files
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from .distributions import Distribution
+from .exceptions import InvalidParameterError, SerializationError
+from .reproducibility import _strict_json_value, load_run_manifest
+
+__all__ = [
+    "REPORT_BUNDLE_FILENAME",
+    "REPORT_BUNDLE_KIND",
+    "REPORT_BUNDLE_VERSION",
+    "ReportArtifacts",
+    "ReportBundle",
+    "build_report_bundle",
+    "copy_report_template",
+    "find_quarto",
+    "load_report_bundle",
+    "quarto_version",
+    "render_report",
+    "render_report_bundle",
+    "write_report_bundle",
+]
+
+REPORT_BUNDLE_KIND = "skrisk.report-bundle"
+REPORT_BUNDLE_VERSION = 1
+REPORT_BUNDLE_FILENAME = "report.json"
+_REPORT_MANIFEST_FILENAME = "manifest.json"
+_REPORT_BIBLIOGRAPHY_FILENAME = "references.bib"
+_TEMPLATE_RESOURCE = ("templates", "quarto", "report")
+_REQUIRED_CONTRACT_SECTIONS = (
+    "kind",
+    "format_version",
+    "generated_by",
+    "metadata",
+    "model",
+    "run",
+    "tables",
+    "figures",
+    "bibliography",
+    "provenance",
+)
+_SUPPORTED_FORMATS = {"html": ".html"}
+_QUARTO_INSTALL_GUIDANCE = (
+    "Quarto is an external binary and is not installed by uv or pip. "
+    "Install it from https://quarto.org/docs/get-started/ and ensure the "
+    "'quarto' executable is on PATH (or pass quarto='/path/to/quarto')."
+)
+
+
+def _package_version() -> str:
+    try:
+        return distribution_version("scikit-risk")
+    except PackageNotFoundError:  # pragma: no cover - source tree fallback
+        return "0.1.0"
+
+
+@dataclass(frozen=True)
+class ReportBundle:
+    """Versioned report data contract.
+
+    Parameters
+    ----------
+    data : dict
+        JSON-safe contract mapping. Use :func:`build_report_bundle` to create
+        a populated contract; use :meth:`from_dict`, :meth:`from_json` or
+        :func:`load_report_bundle` to validate an existing contract.
+
+    Attributes
+    ----------
+    data : dict
+        Deep-copied contract content. The top-level sections are ``kind``,
+        ``format_version``, ``generated_by``, ``metadata``, ``model``, ``run``,
+        ``tables``, ``figures``, ``bibliography`` and ``provenance``.
+    """
+
+    data: dict[str, Any]
+    _runtime: dict[str, Any] = field(
+        default_factory=dict,
+        init=False,
+        repr=False,
+        compare=False,
+    )
+    _source_path: Path | None = field(
+        default=None,
+        init=False,
+        repr=False,
+        compare=False,
+    )
+
+    @property
+    def kind(self) -> str:
+        """Contract kind identifier (``"skrisk.report-bundle"``)."""
+        return str(self.data.get("kind", ""))
+
+    @property
+    def format_version(self) -> int:
+        """Contract format version."""
+        value = self.data.get("format_version")
+        return (
+            int(value) if isinstance(value, int) and not isinstance(value, bool) else 0
+        )
+
+    @property
+    def metadata(self) -> dict[str, Any]:
+        """Normalized report metadata and assumptions."""
+        return copy.deepcopy(dict(self.data.get("metadata") or {}))
+
+    @property
+    def tables(self) -> dict[str, Any]:
+        """Structured report tables (distributions, correlations, summaries, ...)."""
+        return copy.deepcopy(dict(self.data.get("tables") or {}))
+
+    @property
+    def figures(self) -> tuple[dict[str, Any], ...]:
+        """Figure descriptors in deterministic contract order."""
+        values = self.data.get("figures") or []
+        return tuple(copy.deepcopy(dict(item)) for item in values)
+
+    @property
+    def bibliography(self) -> dict[str, Any]:
+        """Bibliography metadata and entries."""
+        return copy.deepcopy(dict(self.data.get("bibliography") or {}))
+
+    @property
+    def provenance(self) -> dict[str, Any]:
+        """Model, result, manifest and environment provenance."""
+        return copy.deepcopy(dict(self.data.get("provenance") or {}))
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a deep copy of the JSON-safe contract mapping."""
+        return copy.deepcopy(self.data)
+
+    def to_json(
+        self,
+        *,
+        indent: int | None = 2,
+        sort_keys: bool = True,
+    ) -> str:
+        """Serialize the contract to deterministic strict JSON text."""
+        text = json.dumps(
+            _strict_json_value(self.data),
+            indent=indent,
+            sort_keys=sort_keys,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        return text + "\n"
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> ReportBundle:
+        """Validate and construct a report bundle from a mapping."""
+        if not isinstance(data, Mapping):
+            raise SerializationError("Report bundle data must be a JSON object.")
+        normalized = _strict_json_value(copy.deepcopy(dict(data)))
+        if not isinstance(normalized, dict):
+            raise SerializationError("Report bundle data must be a JSON object.")
+        missing = [key for key in _REQUIRED_CONTRACT_SECTIONS if key not in normalized]
+        if missing:
+            raise SerializationError(
+                "Report bundle is missing required section(s): "
+                + ", ".join(missing)
+                + "."
+            )
+        if normalized.get("kind") != REPORT_BUNDLE_KIND:
+            raise SerializationError(
+                f"Unsupported report bundle kind {normalized.get('kind')!r}; "
+                f"expected {REPORT_BUNDLE_KIND!r}."
+            )
+        version = normalized.get("format_version")
+        if isinstance(version, bool) or not isinstance(version, int):
+            raise SerializationError(
+                "Report bundle requires an integer format_version."
+            )
+        if version != REPORT_BUNDLE_VERSION:
+            raise SerializationError(
+                f"Unsupported report bundle format_version {version}; "
+                f"expected {REPORT_BUNDLE_VERSION}."
+            )
+        if not isinstance(normalized.get("tables"), Mapping):
+            raise SerializationError("Report bundle 'tables' must be an object.")
+        if not isinstance(normalized.get("figures"), list):
+            raise SerializationError("Report bundle 'figures' must be a list.")
+        if not isinstance(normalized.get("bibliography"), Mapping):
+            raise SerializationError("Report bundle 'bibliography' must be an object.")
+        if not isinstance(normalized.get("provenance"), Mapping):
+            raise SerializationError("Report bundle 'provenance' must be an object.")
+        return cls(normalized)
+
+    @classmethod
+    def from_json(cls, text: str | bytes) -> ReportBundle:
+        """Parse and validate a report bundle from JSON text."""
+        if isinstance(text, bytes):
+            try:
+                text = text.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise SerializationError(
+                    f"Invalid report bundle UTF-8 text: {exc}"
+                ) from exc
+        if not isinstance(text, str):
+            raise SerializationError("Report bundle JSON must be text or bytes.")
+        try:
+            raw = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise SerializationError(f"Invalid report bundle JSON: {exc}") from exc
+        return cls.from_dict(raw)
+
+
+def _normalize_string_list(value: Any, *, name: str) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, Mapping):
+        raise InvalidParameterError(f"{name} must be a string or sequence of strings.")
+    if isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
+        items: list[str] = []
+        for item in value:
+            if item is None:
+                continue
+            if isinstance(item, Mapping):
+                items.append(json.dumps(_strict_json_value(item), sort_keys=True))
+            else:
+                text = str(item)
+                if text.strip():
+                    items.append(text)
+        return items
+    return [str(value)]
+
+
+def _normalize_authors(value: Any) -> tuple[list[str], list[dict[str, Any]]]:
+    if value is None:
+        return [], []
+    if isinstance(value, str):
+        raw_items: list[Any] = [value] if value.strip() else []
+    elif isinstance(value, Mapping):
+        raw_items = [value]
+    elif isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
+        raw_items = list(value)
+    else:
+        raw_items = [value]
+    names: list[str] = []
+    details: list[dict[str, Any]] = []
+    for item in raw_items:
+        if item is None:
+            continue
+        if isinstance(item, Mapping):
+            raw = dict(item)
+            name = str(
+                raw.get("name") or raw.get("full_name") or raw.get("author") or ""
+            ).strip()
+            if not name:
+                name = json.dumps(_strict_json_value(raw), sort_keys=True)
+            entry = {
+                "name": name,
+                "affiliation": raw.get("affiliation")
+                or raw.get("organization")
+                or raw.get("institution"),
+                "email": raw.get("email"),
+                "orcid": raw.get("orcid"),
+            }
+            names.append(name)
+            details.append(_strict_json_value(entry))
+        else:
+            text = str(item).strip()
+            if text:
+                names.append(text)
+                details.append(
+                    {"name": text, "affiliation": None, "email": None, "orcid": None}
+                )
+    return names, details
+
+
+def _string_or_none(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _normalize_metadata(
+    model: Any,
+    result: Any,
+    *,
+    metadata: Mapping[str, Any] | None,
+    assumptions: Sequence[str] | str | None,
+) -> dict[str, Any]:
+    merged: dict[str, Any] = {}
+    model_metadata = getattr(model, "metadata", None)
+    if isinstance(model_metadata, Mapping):
+        merged.update(copy.deepcopy(dict(model_metadata)))
+    result_metadata = getattr(result, "metadata", None)
+    if isinstance(result_metadata, Mapping):
+        merged.update(copy.deepcopy(dict(result_metadata)))
+    if metadata is not None:
+        if not isinstance(metadata, Mapping):
+            raise InvalidParameterError("metadata must be a mapping.")
+        merged.update(copy.deepcopy(dict(metadata)))
+    title = _string_or_none(merged.get("title")) or _string_or_none(merged.get("name"))
+    if title is None:
+        title = "Scikit-Risk Report"
+    subtitle = _string_or_none(merged.get("subtitle")) or ""
+    description = _string_or_none(merged.get("description")) or ""
+    authors, author_details = _normalize_authors(
+        merged.get("authors", merged.get("author"))
+    )
+    organization = _string_or_none(
+        merged.get("organization") or merged.get("company") or merged.get("institution")
+    )
+    client = _string_or_none(merged.get("client"))
+    date = _string_or_none(merged.get("date"))
+    report_version = _string_or_none(merged.get("version"))
+    language = _string_or_none(merged.get("language")) or "en"
+    keywords = _normalize_string_list(
+        merged.get("keywords", merged.get("tags")),
+        name="keywords",
+    )
+    if assumptions is not None:
+        normalized_assumptions = _normalize_string_list(assumptions, name="assumptions")
+    else:
+        normalized_assumptions = _normalize_string_list(
+            merged.get("assumptions"),
+            name="assumptions",
+        )
+    limitations = _normalize_string_list(
+        merged.get("limitations"),
+        name="limitations",
+    )
+    citations = _normalize_string_list(
+        merged.get("citations"),
+        name="citations",
+    )
+    raw = _strict_json_value(merged)
+    return {
+        "title": title,
+        "subtitle": subtitle,
+        "description": description,
+        "authors": authors,
+        "author_details": author_details,
+        "organization": organization,
+        "client": client,
+        "date": date,
+        "version": report_version,
+        "language": language,
+        "keywords": keywords,
+        "assumptions": normalized_assumptions,
+        "limitations": limitations,
+        "citations": citations,
+        "raw": raw,
+    }
+
+
+def _bib_escape(text: Any) -> str:
+    return str(text).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
+
+
+def _parse_bibtex_entries(text: str) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    cursor = 0
+    header_pattern = re.compile(r"@(?P<type>[A-Za-z]+)\s*\{\s*(?P<id>[^,\s]+)\s*,")
+    while True:
+        at = text.find("@", cursor)
+        if at < 0:
+            break
+        header = header_pattern.match(text, at)
+        if header is None:
+            cursor = at + 1
+            continue
+        open_brace = text.find("{", at)
+        depth = 0
+        end = len(text)
+        for position in range(open_brace, len(text)):
+            char = text[position]
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    end = position
+                    break
+        if depth != 0:
+            break
+        raw_entry = text[at : end + 1].strip()
+        body_start = header.end()
+        body = text[body_start:end]
+        cursor = end + 1
+        entry_type = header.group("type").lower()
+        entry_id = header.group("id").strip()
+
+        def field(name: str) -> str | None:
+            field_pattern = re.compile(
+                rf"\b{name}\s*=\s*(\{{[^{{}}]*\}}|\"[^\"]*\"|[^,\n]+)",
+                re.S,
+            )
+            found = field_pattern.search(body)
+            if found is None:
+                return None
+            value = found.group(1).strip()
+            if value.startswith("{") and value.endswith("}"):
+                value = value[1:-1].strip()
+            elif value.startswith('"') and value.endswith('"'):
+                value = value[1:-1].strip()
+            return value or None
+
+        title = field("title")
+        author = field("author")
+        year = field("year")
+        authors = (
+            [item.strip() for item in re.split(r"\s+and\s+", author) if item.strip()]
+            if author
+            else []
+        )
+        entries.append(
+            _strict_json_value(
+                {
+                    "id": entry_id or f"reference{len(entries) + 1}",
+                    "type": entry_type,
+                    "title": title,
+                    "authors": authors,
+                    "year": year,
+                    "raw": raw_entry,
+                }
+            )
+        )
+    return entries
+
+
+def _normalize_bibliography_entry(
+    value: Any,
+    *,
+    index: int,
+) -> dict[str, Any]:
+    if isinstance(value, Mapping):
+        raw = copy.deepcopy(dict(value))
+        entry_id = (
+            _string_or_none(raw.get("id") or raw.get("key")) or f"reference{index}"
+        )
+        entry_type = _string_or_none(raw.get("type")) or "misc"
+        title = raw.get("title")
+        authors = raw.get("authors", raw.get("author"))
+        if isinstance(authors, str):
+            author_list = [
+                item.strip() for item in re.split(r"\s+and\s+", authors) if item.strip()
+            ]
+        else:
+            author_list = _normalize_string_list(authors, name="bibliography.authors")
+        year = _string_or_none(raw.get("year"))
+        raw_entry = raw.get("raw")
+        if not isinstance(raw_entry, str) or not raw_entry.strip():
+            fields = [f"  title = {{{_bib_escape(title or entry_id)}}}"]
+            if author_list:
+                fields.append(
+                    f"  author = {{{_bib_escape(' and '.join(author_list))}}}"
+                )
+            if year:
+                fields.append(f"  year = {{{_bib_escape(year)}}}")
+            raw_entry = f"@{entry_type}{{{entry_id},\n" + ",\n".join(fields) + "\n}"
+        return _strict_json_value(
+            {
+                "id": entry_id,
+                "type": entry_type,
+                "title": _string_or_none(title),
+                "authors": author_list,
+                "year": year,
+                "raw": raw_entry.strip(),
+            }
+        )
+    text = str(value).strip()
+    entry_id = f"reference{index}"
+    return _strict_json_value(
+        {
+            "id": entry_id,
+            "type": "misc",
+            "title": text,
+            "authors": [],
+            "year": None,
+            "raw": f"@misc{{{entry_id},\n  title = {{{_bib_escape(text)}}}\n}}",
+        }
+    )
+
+
+def _build_bibliography(
+    metadata: Mapping[str, Any],
+    bibliography: Any,
+) -> dict[str, Any]:
+    entries: list[dict[str, Any]] = []
+    if bibliography is None:
+        for citation in metadata.get("citations") or []:
+            entries.append(
+                _normalize_bibliography_entry(citation, index=len(entries) + 1)
+            )
+    elif isinstance(bibliography, (str, os.PathLike)):
+        text = os.fspath(bibliography)
+        candidate = Path(text).expanduser()
+        if candidate.is_file():
+            try:
+                content = candidate.read_text(encoding="utf-8")
+            except OSError as exc:
+                raise InvalidParameterError(
+                    f"Cannot read bibliography file {candidate}: {exc}"
+                ) from exc
+            entries = _parse_bibtex_entries(content)
+        elif candidate.suffix.lower() == ".bib":
+            raise FileNotFoundError(f"Bibliography file not found: {candidate}")
+        else:
+            entries = [_normalize_bibliography_entry(text, index=1)]
+    elif isinstance(bibliography, Mapping):
+        if isinstance(bibliography.get("entries"), Sequence) and not isinstance(
+            bibliography.get("entries"), (str, bytes)
+        ):
+            for index, item in enumerate(bibliography["entries"], start=1):
+                entries.append(_normalize_bibliography_entry(item, index=index))
+        elif "content" in bibliography or "bibtex" in bibliography:
+            content = str(bibliography.get("content", bibliography.get("bibtex", "")))
+            entries = _parse_bibtex_entries(content)
+        elif any(
+            key in bibliography for key in ("id", "key", "title", "author", "authors")
+        ):
+            entries.append(_normalize_bibliography_entry(bibliography, index=1))
+        else:
+            for index, (key, value) in enumerate(bibliography.items(), start=1):
+                if isinstance(value, Mapping):
+                    item = {"id": str(key), **value}
+                else:
+                    item = {"id": str(key), "title": str(value)}
+                entries.append(_normalize_bibliography_entry(item, index=index))
+    elif isinstance(bibliography, Sequence) and not isinstance(
+        bibliography, (bytes, bytearray)
+    ):
+        for index, item in enumerate(bibliography, start=1):
+            entries.append(_normalize_bibliography_entry(item, index=index))
+    else:
+        raise InvalidParameterError(
+            "bibliography must be a .bib path, citation string, mapping or sequence."
+        )
+    return {
+        "file": _REPORT_BIBLIOGRAPHY_FILENAME,
+        "format": "bibtex",
+        "entries": entries,
+    }
+
+
+def _bibtex_from_bibliography(bibliography: Mapping[str, Any]) -> str:
+    entries = bibliography.get("entries") or []
+    chunks = [
+        str(entry.get("raw", "")).strip()
+        for entry in entries
+        if isinstance(entry, Mapping) and str(entry.get("raw", "")).strip()
+    ]
+    return "\n\n".join(chunks) + ("\n" if chunks else "")
+
+
+def _manifest_from_result_or_input(
+    result: Any,
+    manifest: Mapping[str, Any] | Any | None,
+) -> dict[str, Any]:
+    if manifest is None:
+        if not callable(getattr(result, "run_manifest", None)):
+            raise InvalidParameterError(
+                "manifest is required when the result does not provide run_manifest()."
+            )
+        return _strict_json_value(result.run_manifest())
+    try:
+        loaded = load_run_manifest(manifest)
+    except TypeError as exc:
+        raise InvalidParameterError(str(exc)) from exc
+    return _strict_json_value(loaded)
+
+
+def _normalize_correlations(model: Any) -> list[dict[str, Any]]:
+    groups: list[dict[str, Any]] = []
+    raw_groups = getattr(model, "_correlations", None) or []
+    for entry in raw_groups:
+        try:
+            node_names, matrix = entry
+        except (TypeError, ValueError):
+            continue
+        groups.append(
+            _strict_json_value(
+                {
+                    "nodes": [str(name) for name in node_names],
+                    "matrix": np.asarray(matrix, dtype=float).tolist(),
+                }
+            )
+        )
+    return groups
+
+
+def _distribution_record(
+    model: Any,
+    result: Any,
+    name: str,
+    *,
+    labels: Mapping[str, str] | None,
+    units: Mapping[str, str] | None,
+) -> dict[str, Any]:
+    nodes = getattr(model, "_nodes", {})
+    spec = nodes.get(name) if isinstance(nodes, Mapping) else None
+    node_metadata = getattr(result, "node_metadata", None)
+    node_meta: dict[str, Any] = {}
+    if isinstance(node_metadata, Mapping):
+        entry = node_metadata.get(name)
+        if isinstance(entry, Mapping):
+            node_meta = dict(entry)
+    model_metadata = getattr(result, "metadata", None)
+    distribution_data: dict[str, Any] = {}
+    if spec is not None and isinstance(
+        getattr(spec, "distribution", None), Distribution
+    ):
+        distribution_data = spec.distribution.to_dict()
+    elif spec is not None:
+        distribution_data = {
+            "type": getattr(spec, "distribution", None),
+            "parameters": copy.deepcopy(getattr(spec, "parameters", {}) or {}),
+        }
+    if not distribution_data.get("type"):
+        distribution_data["type"] = node_meta.get("distribution")
+    if not distribution_data.get("parameters") and node_meta.get("parameters"):
+        distribution_data["parameters"] = copy.deepcopy(node_meta["parameters"])
+    truncation = (
+        distribution_data.get("truncation") or node_meta.get("truncation") or {}
+    )
+    unit = None
+    if isinstance(units, Mapping) and name in units and units[name] is not None:
+        unit = str(units[name])
+    elif isinstance(model_metadata, Mapping):
+        model_units = model_metadata.get("units")
+        if isinstance(model_units, Mapping) and name in model_units:
+            if model_units[name] is not None:
+                unit = str(model_units[name])
+    description = ""
+    if spec is not None:
+        description = str(
+            getattr(spec, "description", "") or node_meta.get("description", "") or ""
+        )
+    else:
+        description = str(node_meta.get("description", "") or "")
+    label = name
+    if isinstance(labels, Mapping) and name in labels and labels[name] is not None:
+        label = str(labels[name])
+    elif isinstance(model_metadata, Mapping):
+        model_labels = model_metadata.get("labels")
+        if isinstance(model_labels, Mapping) and name in model_labels:
+            if model_labels[name] is not None:
+                label = str(model_labels[name])
+    return _strict_json_value(
+        {
+            "node": name,
+            "distribution": distribution_data.get("type"),
+            "parameters": copy.deepcopy(distribution_data.get("parameters") or {}),
+            "truncation": {
+                "lower": truncation.get("lower"),
+                "upper": truncation.get("upper"),
+            },
+            "description": description,
+            "label": label,
+            "unit": unit,
+        }
+    )
+
+
+def _node_records(
+    model: Any, result: Any
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    inputs: list[dict[str, Any]] = []
+    node_rows: list[dict[str, Any]] = []
+    nodes = getattr(model, "_nodes", {})
+    if not isinstance(nodes, Mapping):
+        return inputs, node_rows
+    result_metadata = getattr(result, "node_metadata", {})
+    for name, spec in nodes.items():
+        node_type = str(getattr(spec, "node_type", ""))
+        description = str(getattr(spec, "description", "") or "")
+        row: dict[str, Any] = {
+            "node": str(name),
+            "node_type": node_type,
+            "description": description,
+        }
+        if isinstance(result_metadata, Mapping):
+            meta = result_metadata.get(name)
+            if isinstance(meta, Mapping):
+                for key in ("operation", "expression", "incoming_nodes", "rowwise"):
+                    if meta.get(key) is not None:
+                        row[key] = meta[key]
+        if node_type == "input":
+            inputs.append(
+                _strict_json_value(
+                    {
+                        "node": str(name),
+                        "value": copy.deepcopy(getattr(spec, "value", None)),
+                        "description": description,
+                    }
+                )
+            )
+            row["value"] = copy.deepcopy(getattr(spec, "value", None))
+        elif node_type == "distribution":
+            # Filled by the distribution table builder.
+            row["distribution"] = None
+        elif node_type in {"operation", "output"}:
+            expression = getattr(spec, "expression_source", None)
+            if expression is not None:
+                row["expression"] = expression
+            operation = getattr(spec, "operation_name", None)
+            if operation is not None:
+                row["operation"] = operation
+            incoming = getattr(spec, "incoming_nodes", None)
+            if incoming is not None:
+                row["incoming_nodes"] = copy.deepcopy(incoming)
+            row["rowwise"] = bool(getattr(spec, "rowwise", False))
+        node_rows.append(_strict_json_value(row))
+    return inputs, node_rows
+
+
+def _normalize_sensitivity(
+    result: Any,
+    sensitivity: Any | None,
+    *,
+    include_sensitivity: bool,
+) -> tuple[list[dict[str, Any]], dict[str, Any], list[str]]:
+    records: list[dict[str, Any]] = []
+    runtime: dict[str, Any] = {}
+    warnings: list[str] = []
+
+    def add_result(item: Any) -> None:
+        if not callable(getattr(item, "to_records", None)):
+            raise InvalidParameterError(
+                "sensitivity entries must provide to_records()."
+            )
+        output = getattr(item, "output", None)
+        if output is not None:
+            runtime[str(output)] = item
+        records.extend(item.to_records())
+
+    if sensitivity is not None:
+        if callable(getattr(sensitivity, "to_records", None)):
+            add_result(sensitivity)
+        elif isinstance(sensitivity, Mapping):
+            for value in sensitivity.values():
+                if isinstance(value, Sequence) and not isinstance(
+                    value, (str, bytes, bytearray)
+                ):
+                    for item in value:
+                        if isinstance(item, Mapping):
+                            records.append(copy.deepcopy(dict(item)))
+                        else:
+                            add_result(item)
+                elif isinstance(value, Mapping):
+                    records.append(copy.deepcopy(dict(value)))
+                else:
+                    add_result(value)
+        elif isinstance(sensitivity, Sequence) and not isinstance(
+            sensitivity, (str, bytes, bytearray)
+        ):
+            for item in sensitivity:
+                if isinstance(item, Mapping):
+                    records.append(copy.deepcopy(dict(item)))
+                else:
+                    add_result(item)
+        else:
+            add_result(sensitivity)
+    elif include_sensitivity:
+        from .sensitivity import sensitivity_analysis
+
+        targets = tuple(getattr(result, "output_names", ()) or ())
+        if not targets:
+            targets = tuple(getattr(result, "keys", lambda: ())())
+        for output in targets:
+            try:
+                item = sensitivity_analysis(result, output)
+            except Exception as exc:  # noqa: BLE001 - optional table degrades gracefully
+                warnings.append(f"Sensitivity analysis skipped for {output!r}: {exc}")
+                continue
+            add_result(item)
+    return _strict_json_value(records), runtime, warnings
+
+
+def _normalize_scenarios(scenarios: Any | None) -> list[dict[str, Any]]:
+    if scenarios is None:
+        return []
+    if callable(getattr(scenarios, "to_records", None)):
+        records = scenarios.to_records()
+    elif isinstance(scenarios, Mapping):
+        raw_records = scenarios.get("records")
+        if isinstance(raw_records, Sequence) and not isinstance(
+            raw_records, (str, bytes, bytearray)
+        ):
+            records = list(raw_records)
+        else:
+            raise InvalidParameterError(
+                "scenarios mapping must contain a 'records' sequence; pass a "
+                "ScenarioComparison returned by run_scenarios()."
+            )
+    elif isinstance(scenarios, Sequence) and not isinstance(
+        scenarios, (str, bytes, bytearray)
+    ):
+        records = list(scenarios)
+        if not all(isinstance(item, Mapping) for item in records):
+            raise InvalidParameterError(
+                "scenarios sequence entries must be record mappings."
+            )
+    else:
+        raise InvalidParameterError(
+            "scenarios must be a precomputed ScenarioComparison or a sequence "
+            "of record mappings."
+        )
+    return _strict_json_value([dict(item) for item in records])
+
+
+def _build_figures(
+    result: Any,
+    summary_records: Sequence[Mapping[str, Any]],
+    sensitivity_runtime: Mapping[str, Any],
+    *,
+    include_figures: bool,
+    figure_format: str,
+) -> list[dict[str, Any]]:
+    if not include_figures:
+        return []
+    if figure_format not in {"png", "svg", "pdf"}:
+        raise InvalidParameterError("figure_format must be 'png', 'svg' or 'pdf'.")
+    kind_by_node = {
+        str(record.get("node")): str(record.get("kind") or "")
+        for record in summary_records
+        if isinstance(record, Mapping)
+    }
+    outputs = tuple(getattr(result, "output_names", ()) or ())
+    if not outputs:
+        outputs = tuple(kind_by_node)
+    figures: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for node in outputs:
+        kind = kind_by_node.get(node, "")
+        if kind not in {"continuous", "discrete", "boolean"}:
+            continue
+        figure_id = re.sub(r"[^A-Za-z0-9_]+", "_", f"{node}_histogram").strip("_")
+        while figure_id in seen:
+            figure_id += "_"
+        seen.add(figure_id)
+        path = f"figures/{figure_id}.{figure_format}"
+        title = f"{node} distribution"
+        caption = (
+            f"Simulated distribution of {node!r} from "
+            f"{getattr(result, 'nsim', None)} observations."
+        )
+        figures.append(
+            _strict_json_value(
+                {
+                    "id": figure_id,
+                    "kind": "histogram",
+                    "node": str(node),
+                    "output": str(node),
+                    "title": title,
+                    "caption": caption,
+                    "alt_text": caption,
+                    "path": path,
+                    "format": figure_format,
+                    "source": "SimulationResult values",
+                }
+            )
+        )
+    for output in sorted(str(name) for name in sensitivity_runtime):
+        figure_id = re.sub(r"[^A-Za-z0-9_]+", "_", f"{output}_tornado").strip("_")
+        while figure_id in seen:
+            figure_id += "_"
+        seen.add(figure_id)
+        path = f"figures/{figure_id}.{figure_format}"
+        title = f"{output} sensitivity"
+        caption = f"Sensitivity tornado chart for {output!r}."
+        figures.append(
+            _strict_json_value(
+                {
+                    "id": figure_id,
+                    "kind": "tornado",
+                    "node": output,
+                    "output": output,
+                    "title": title,
+                    "caption": caption,
+                    "alt_text": caption,
+                    "path": path,
+                    "format": figure_format,
+                    "source": "SensitivityResult from SimulationResult values",
+                }
+            )
+        )
+    return figures
+
+
+def build_report_bundle(
+    model: Any,
+    result: Any,
+    *,
+    manifest: Mapping[str, Any] | Any | None = None,
+    metadata: Mapping[str, Any] | None = None,
+    assumptions: Sequence[str] | str | None = None,
+    bibliography: Any | None = None,
+    sensitivity: Any | None = None,
+    scenarios: Any | None = None,
+    include_sensitivity: bool = True,
+    include_figures: bool = True,
+    confidence_levels: Sequence[float] | float = (0.95,),
+    risk_tail: str = "upper",
+    labels: Mapping[str, str] | None = None,
+    units: Mapping[str, str] | None = None,
+    summary_options: Mapping[str, Any] | None = None,
+    figure_format: str = "png",
+) -> ReportBundle:
+    """Build a versioned, JSON-safe report data bundle without running simulations.
+
+    Parameters
+    ----------
+    model : skrisk.model.Model
+        Model that produced ``result``. Used for node/distribution/correlation
+        tables, metadata and assumptions.
+    result : skrisk.results.SimulationResult
+        Precomputed simulation result. Summary, risk, sensitivity and figure
+        data are derived from its stored values only.
+    manifest : mapping or path, optional
+        Run manifest to record in provenance. Defaults to
+        ``result.run_manifest()``.
+    metadata : mapping, optional
+        Metadata overrides merged over model/result metadata (title,
+        subtitle, description, authors, organization, client, date, version,
+        keywords, assumptions, limitations, citations, ...).
+    assumptions : str or sequence of str, optional
+        Explicit assumptions overriding model metadata.
+    bibliography : path, str, mapping or sequence, optional
+        Bibliography source. A ``.bib`` file is parsed and retained, strings
+        become citation entries, mappings/sequences provide structured entries
+        or entries with ``id``, ``title``, ``authors`` and ``year`` fields.
+        Defaults to ``model.metadata["citations"]``.
+    sensitivity : SensitivityResult, sequence or mapping, optional
+        Precomputed local sensitivity results. When omitted and
+        ``include_sensitivity=True``, local sensitivity is derived from the
+        precomputed result values for each output (never by re-running a
+        simulation).
+    scenarios : ScenarioComparison or sequence, optional
+        Precomputed scenario comparison (for example from
+        :func:`skrisk.scenarios.run_scenarios`). Scenario comparisons are
+        never executed implicitly.
+    include_sensitivity : bool, default True
+        Derive local sensitivity tables from the result when ``sensitivity``
+        is not supplied.
+    include_figures : bool, default True
+        Include histogram/tornado figure descriptors for numeric outputs.
+    confidence_levels : float or sequence of float, default (0.95,)
+        Confidence levels for VaR/CVaR risk metrics.
+    risk_tail : {"upper", "lower"}, default "upper"
+        Tail used for risk metrics.
+    labels, units : mapping, optional
+        Display labels and units forwarded to risk metrics and tables.
+    summary_options : mapping, optional
+        Keyword options forwarded to ``result.summary()``.
+    figure_format : {"png", "svg", "pdf"}, default "png"
+        Figure file format descriptor extension.
+
+    Returns
+    -------
+    ReportBundle
+        Versioned contract object with runtime result/sensitivity references
+        for later figure materialization (runtime references are not part of
+        the serialized contract).
+    """
+    if not isinstance(getattr(model, "_nodes", None), Mapping):
+        raise InvalidParameterError(
+            "build_report_bundle expects a Model as its first argument."
+        )
+    if not hasattr(result, "_values") or not callable(getattr(result, "summary", None)):
+        raise InvalidParameterError(
+            "build_report_bundle expects a SimulationResult as its second argument."
+        )
+    if summary_options is not None and not isinstance(summary_options, Mapping):
+        raise InvalidParameterError("summary_options must be a mapping.")
+    merged_metadata = _normalize_metadata(
+        model,
+        result,
+        metadata=metadata,
+        assumptions=assumptions,
+    )
+    manifest_data = _manifest_from_result_or_input(result, manifest)
+    model_provenance = (
+        manifest_data.get("model")
+        if isinstance(manifest_data.get("model"), Mapping)
+        else {}
+    )
+    model_section = _strict_json_value(
+        {
+            "format_version": getattr(model, "format_version", None),
+            "schema_version": getattr(model, "schema_version", None),
+            "hash": model_provenance.get("hash") or manifest_data.get("model_hash"),
+            "hash_kind": model_provenance.get("hash_kind"),
+            "portable": model_provenance.get("portable"),
+            "metadata": copy.deepcopy(getattr(model, "metadata", {}) or {}),
+            "report_settings": copy.deepcopy(
+                getattr(model, "report_settings", {}) or {}
+            ),
+            "nodes": list(getattr(model, "node_names", ()) or ()),
+            "outputs": list(getattr(model, "output_names", ()) or ()),
+        }
+    )
+    summary = result.summary(**dict(summary_options or {}))
+    summary_records = _strict_json_value(summary.to_records())
+    risk = result.risk_metrics(
+        confidence_levels=confidence_levels,
+        tail=risk_tail,
+        labels=labels,
+        units=units,
+    )
+    risk_records = _strict_json_value(risk.to_records())
+    sensitivity_records, sensitivity_runtime, sensitivity_warnings = (
+        _normalize_sensitivity(
+            result,
+            sensitivity,
+            include_sensitivity=include_sensitivity,
+        )
+    )
+    scenario_records = _normalize_scenarios(scenarios)
+    inputs, node_rows = _node_records(model, result)
+    distribution_names = [
+        name
+        for name, spec in getattr(model, "_nodes", {}).items()
+        if getattr(spec, "node_type", None) == "distribution"
+    ]
+    distributions = [
+        _distribution_record(
+            model,
+            result,
+            name,
+            labels=labels,
+            units=units,
+        )
+        for name in distribution_names
+    ]
+    node_rows_by_name = {str(row.get("node")): row for row in node_rows}
+    for distribution in distributions:
+        row = node_rows_by_name.get(str(distribution["node"]))
+        if row is not None:
+            row["distribution"] = distribution["distribution"]
+    tables = _strict_json_value(
+        {
+            "inputs": inputs,
+            "distributions": distributions,
+            "nodes": node_rows,
+            "correlations": {
+                "groups": _normalize_correlations(model),
+                "diagnostics": copy.deepcopy(
+                    getattr(result, "correlation_diagnostics", {}) or {}
+                ),
+            },
+            "summary": summary_records,
+            "risk_metrics": risk_records,
+            "sensitivity": sensitivity_records,
+            "scenarios": scenario_records,
+        }
+    )
+    bibliography_section = _strict_json_value(
+        _build_bibliography(merged_metadata, bibliography)
+    )
+    figures = _build_figures(
+        result,
+        summary_records,
+        sensitivity_runtime,
+        include_figures=include_figures,
+        figure_format=figure_format,
+    )
+    manifest_section = _strict_json_value(manifest_data)
+    result_checksum = manifest_data.get("result_checksum") or getattr(
+        result, "result_checksum", None
+    )
+    result_checksums = manifest_data.get("result_checksums")
+    if result_checksums is None and isinstance(manifest_data.get("result"), Mapping):
+        result_checksums = manifest_data["result"].get("checksums")
+    provenance = _strict_json_value(
+        {
+            "manifest_file": _REPORT_MANIFEST_FILENAME,
+            "manifest_sha256": hashlib.sha256(
+                _json_text(manifest_section).encode("utf-8")
+            ).hexdigest(),
+            "manifest_version": manifest_section.get("manifest_version"),
+            "kind": manifest_section.get("kind"),
+            "model": copy.deepcopy(model_provenance),
+            "model_hash": model_provenance.get("hash")
+            or manifest_section.get("model_hash"),
+            "environment": copy.deepcopy(manifest_section.get("environment")),
+            "input_data": copy.deepcopy(manifest_section.get("input_data")),
+            "command": copy.deepcopy(manifest_section.get("command")),
+            "timestamps": copy.deepcopy(manifest_section.get("timestamps")),
+            "result_checksum": result_checksum,
+            "result_checksums": copy.deepcopy(result_checksums),
+            "manifest": manifest_section,
+        }
+    )
+    run_section = _strict_json_value(
+        {
+            "seed": getattr(result, "seed", None),
+            "seed_encoding": manifest_section.get("seed_encoding"),
+            "seed_fingerprint": manifest_section.get("seed_fingerprint"),
+            "nsim": getattr(result, "nsim", None),
+            "sampling_method": getattr(result, "sampling_method", None),
+            "sampling_config": copy.deepcopy(
+                getattr(result, "sampling_config", {}) or {}
+            ),
+            "rng_scheme_version": getattr(result, "rng_scheme_version", None),
+            "run_config": copy.deepcopy(getattr(result, "run_config", {}) or {}),
+            "metadata": copy.deepcopy(getattr(result, "metadata", {}) or {}),
+            "outputs": list(getattr(result, "output_names", ()) or ()),
+            "model_hash": model_provenance.get("hash")
+            or manifest_section.get("model_hash"),
+            "result_checksum": result_checksum,
+            "result_checksums": copy.deepcopy(result_checksums),
+            "manifest_version": manifest_section.get("manifest_version"),
+        }
+    )
+    contract = _strict_json_value(
+        {
+            "kind": REPORT_BUNDLE_KIND,
+            "format_version": REPORT_BUNDLE_VERSION,
+            "generated_by": {
+                "package": "scikit-risk",
+                "version": _package_version(),
+            },
+            "metadata": merged_metadata,
+            "model": model_section,
+            "run": run_section,
+            "tables": tables,
+            "figures": figures,
+            "bibliography": bibliography_section,
+            "provenance": provenance,
+            "analysis": {
+                "summary": copy.deepcopy(summary.config),
+                "risk_metrics": copy.deepcopy(risk.config),
+                "sensitivity_warnings": list(sensitivity_warnings),
+                "sensitivity_outputs": sorted(sensitivity_runtime),
+                "scenario_count": len(scenario_records),
+            },
+        }
+    )
+    bundle = ReportBundle.from_dict(contract)
+    object.__setattr__(
+        bundle,
+        "_runtime",
+        {
+            "result": result,
+            "sensitivity": sensitivity_runtime,
+        },
+    )
+    return bundle
+
+
+def _safe_relative_path(root: Path, relative: Any) -> Path:
+    if not isinstance(relative, (str, os.PathLike)):
+        raise SerializationError("Bundle artifact paths must be strings.")
+    raw = Path(os.fspath(relative))
+    if raw.is_absolute() or ".." in raw.parts or not raw.parts:
+        raise SerializationError(f"Unsafe relative bundle artifact path: {relative!r}.")
+    root_resolved = root.expanduser().resolve(strict=False)
+    target = (root_resolved / raw).resolve(strict=False)
+    try:
+        target.relative_to(root_resolved)
+    except ValueError as exc:
+        raise SerializationError(
+            f"Bundle artifact path escapes output directory: {relative!r}."
+        ) from exc
+    return target
+
+
+def _validate_output_directory(
+    output_dir: str | Path,
+    *,
+    overwrite: bool,
+    label: str = "output_dir",
+) -> Path:
+    try:
+        raw = os.fspath(output_dir)
+    except TypeError as exc:
+        raise InvalidParameterError("output_dir must be a filesystem path.") from exc
+    if not isinstance(raw, str) or not raw.strip():
+        raise InvalidParameterError(
+            "output_dir must be an explicit non-empty directory path."
+        )
+    path = Path(raw).expanduser()
+    if path.exists():
+        if not path.is_dir():
+            raise NotADirectoryError(f"Report output path is not a directory: {path}")
+    else:
+        ancestor = path.parent
+        while not ancestor.exists() and ancestor != ancestor.parent:
+            ancestor = ancestor.parent
+        if ancestor.exists() and not ancestor.is_dir():
+            raise NotADirectoryError(
+                f"Report output path has a non-directory parent: {path}"
+            )
+    if not overwrite and path.exists() and any(path.iterdir()):
+        raise FileExistsError(
+            f"Report output directory is not empty: {path}; pass overwrite=True "
+            "to replace generated artifacts."
+        )
+    return path
+
+
+def _json_text(payload: Mapping[str, Any]) -> str:
+    return (
+        json.dumps(
+            _strict_json_value(payload),
+            indent=2,
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        + "\n"
+    )
+
+
+def _write_json_file(path: Path, payload: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_json_text(payload), encoding="utf-8", newline="\n")
+
+
+def _copy_traversable(source: Any, destination: Path) -> None:
+    if source.is_dir():
+        destination.mkdir(parents=True, exist_ok=True)
+        for child in source.iterdir():
+            _copy_traversable(child, destination / child.name)
+    else:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(source.read_bytes())
+
+
+def _copy_template(template_dir: str | Path | None, destination: Path) -> None:
+    if template_dir is not None:
+        source = Path(template_dir).expanduser()
+        if not source.exists():
+            raise FileNotFoundError(f"Report template directory not found: {source}")
+        if not source.is_dir():
+            raise NotADirectoryError(
+                f"Report template path is not a directory: {source}"
+            )
+        shutil.copytree(source, destination, dirs_exist_ok=True)
+        return
+    resource = resource_files("skrisk")
+    for part in _TEMPLATE_RESOURCE:
+        resource = resource.joinpath(part)
+    try:
+        _copy_traversable(resource, destination)
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(
+            "Packaged Quarto report template is missing; reinstall scikit-risk."
+        ) from exc
+
+
+def copy_report_template(
+    destination: str | Path,
+    *,
+    overwrite: bool = False,
+) -> Path:
+    """Copy the packaged Quarto report template to an explicit directory.
+
+    Parameters
+    ----------
+    destination : str or pathlib.Path
+        Explicit directory where the template files will be copied. This is
+        the extension point for customizing ``_quarto.yml``, ``brand.yml``,
+        ``styles.css`` or ``report.qmd`` before passing the directory as
+        ``template_dir`` to :func:`render_report`.
+    overwrite : bool, default False
+        Allow copying into a non-empty existing directory.
+
+    Returns
+    -------
+    pathlib.Path
+        The destination directory containing the copied template.
+    """
+    target = _validate_output_directory(
+        destination, overwrite=overwrite, label="destination"
+    )
+    target.mkdir(parents=True, exist_ok=True)
+    _copy_template(None, target)
+    return target
+
+
+def find_quarto(quarto: str | Path | None = None) -> str:
+    """Locate the external ``quarto`` CLI executable.
+
+    Parameters
+    ----------
+    quarto : str or pathlib.Path, optional
+        Explicit executable name or path. Defaults to ``"quarto"`` on PATH.
+
+    Returns
+    -------
+    str
+        Resolved executable path.
+
+    Raises
+    ------
+    FileNotFoundError
+        If Quarto is not available, with installation guidance.
+    InvalidParameterError
+        If an empty executable path is supplied.
+    """
+    candidate = "quarto" if quarto is None else os.fspath(quarto)
+    if not isinstance(candidate, str) or not candidate.strip():
+        raise InvalidParameterError("quarto executable path must be non-empty.")
+    resolved = shutil.which(candidate)
+    if resolved is None:
+        raise FileNotFoundError(
+            f"The 'quarto' CLI was not found ({candidate!r}). "
+            + _QUARTO_INSTALL_GUIDANCE
+        )
+    return resolved
+
+
+def _version_for_executable(executable: str) -> str:
+    try:
+        completed = subprocess.run(
+            [executable, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"Cannot run 'quarto --version': {exc}") from exc
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or "").strip()
+        raise RuntimeError(
+            f"'quarto --version' exited with code {completed.returncode}"
+            + (f": {detail}" if detail else ".")
+        )
+    output = (completed.stdout or completed.stderr or "").strip()
+    return output.splitlines()[0].strip() if output else "unknown"
+
+
+def quarto_version(quarto: str | Path | None = None) -> str:
+    """Return the installed Quarto CLI version string.
+
+    Parameters
+    ----------
+    quarto : str or pathlib.Path, optional
+        Explicit executable name or path. Defaults to ``"quarto"`` on PATH.
+
+    Returns
+    -------
+    str
+        Version reported by ``quarto --version``.
+    """
+    return _version_for_executable(find_quarto(quarto))
+
+
+def _render_figure(
+    figure: Mapping[str, Any],
+    *,
+    result: Any | None,
+    sensitivity_runtime: Mapping[str, Any],
+    target: Path,
+    source_root: Path | None,
+) -> None:
+    relative = str(figure.get("path") or "")
+    kind = str(figure.get("kind") or "")
+    if result is not None:
+        from .visualization import plot_histogram, plot_tornado
+
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if kind == "histogram":
+            node = str(figure.get("node") or "")
+            if node not in result:
+                raise InvalidParameterError(
+                    f"Cannot render figure for unknown result node {node!r}."
+                )
+            plot_histogram(result[node], name=node, save_path=target, close=True)
+            return
+        if kind == "tornado":
+            output = str(figure.get("output") or figure.get("node") or "")
+            sensitivity_result = sensitivity_runtime.get(output)
+            if sensitivity_result is None:
+                from .sensitivity import sensitivity_analysis
+
+                sensitivity_result = sensitivity_analysis(result, output)
+            plot_tornado(
+                sensitivity_result,
+                output=output,
+                save_path=target,
+                close=True,
+            )
+            return
+        if source_root is not None:
+            source = _safe_relative_path(source_root, relative)
+            if source.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+                return
+        raise InvalidParameterError(
+            f"Unsupported figure kind {kind!r} for {relative!r}."
+        )
+    if source_root is not None:
+        source = _safe_relative_path(source_root, relative)
+        if not source.is_file():
+            raise FileNotFoundError(
+                f"Figure file not found in report bundle source: {source}. "
+                "Pass result=... to regenerate figures from a simulation result."
+            )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.resolve() != target.resolve():
+            shutil.copyfile(source, target)
+        return
+    raise FileNotFoundError(
+        f"Cannot materialize report figure {relative!r}: no simulation result or "
+        "source bundle directory is available. Pass result=... when writing a "
+        "loaded report bundle."
+    )
+
+
+def _materialize_bundle(
+    bundle: ReportBundle,
+    target_root: Path,
+    *,
+    result: Any | None = None,
+) -> list[Path]:
+    data = bundle.data
+    report_json = target_root / REPORT_BUNDLE_FILENAME
+    report_json.parent.mkdir(parents=True, exist_ok=True)
+    report_json.write_text(bundle.to_json(), encoding="utf-8", newline="\n")
+    manifest = data.get("provenance", {}).get("manifest")
+    if not isinstance(manifest, Mapping):
+        raise SerializationError(
+            "Report bundle provenance is missing the manifest mapping."
+        )
+    manifest_path = target_root / _REPORT_MANIFEST_FILENAME
+    _write_json_file(manifest_path, manifest)
+    bibliography = data.get("bibliography")
+    if not isinstance(bibliography, Mapping):
+        raise SerializationError("Report bundle bibliography must be an object.")
+    bibliography_path = target_root / _REPORT_BIBLIOGRAPHY_FILENAME
+    bibliography_path.parent.mkdir(parents=True, exist_ok=True)
+    bibliography_path.write_text(
+        _bibtex_from_bibliography(bibliography),
+        encoding="utf-8",
+        newline="\n",
+    )
+    result_obj = result if result is not None else bundle._runtime.get("result")
+    sensitivity_runtime = bundle._runtime.get("sensitivity") or {}
+    if not isinstance(sensitivity_runtime, Mapping):
+        sensitivity_runtime = {}
+    source_root = bundle._source_path.parent if bundle._source_path else None
+    figure_paths: list[Path] = []
+    figures = data.get("figures")
+    if not isinstance(figures, list):
+        raise SerializationError("Report bundle figures must be a list.")
+    for figure in figures:
+        if not isinstance(figure, Mapping):
+            raise SerializationError("Report bundle figure entries must be objects.")
+        relative = figure.get("path")
+        target = _safe_relative_path(target_root, relative)
+        _render_figure(
+            figure,
+            result=result_obj,
+            sensitivity_runtime=sensitivity_runtime,
+            target=target,
+            source_root=source_root,
+        )
+        figure_paths.append(target)
+    return figure_paths
+
+
+def write_report_bundle(
+    bundle: ReportBundle | Mapping[str, Any],
+    output_dir: str | Path,
+    *,
+    result: Any | None = None,
+    overwrite: bool = True,
+) -> ReportArtifacts:
+    """Write a report data bundle to an explicit output directory.
+
+    Writes ``report.json`` (versioned data contract), ``manifest.json``, the
+    bibliography file ``references.bib`` and declared figure files under
+    ``figures/``. No files are written to the current working directory.
+
+    Parameters
+    ----------
+    bundle : ReportBundle or mapping
+        Report bundle from :func:`build_report_bundle` or a loaded contract.
+    output_dir : str or pathlib.Path
+        Explicit output directory.
+    result : SimulationResult, optional
+        Result used to render figures when the bundle was loaded from JSON.
+        Bundles created by :func:`build_report_bundle` already carry their
+        runtime result reference.
+    overwrite : bool, default True
+        If false, fail before writing when the output directory is non-empty.
+
+    Returns
+    -------
+    ReportArtifacts
+        Paths to the generated bundle artifacts (with an empty ``rendered``
+        mapping).
+    """
+    output_path = _validate_output_directory(output_dir, overwrite=overwrite)
+    report_bundle = (
+        bundle if isinstance(bundle, ReportBundle) else ReportBundle.from_dict(bundle)
+    )
+    output_path.mkdir(parents=True, exist_ok=True)
+    _materialize_bundle(report_bundle, output_path, result=result)
+    figures = tuple(
+        output_path / str(figure.get("path"))
+        for figure in report_bundle.data.get("figures", [])
+        if isinstance(figure, Mapping)
+    )
+    return ReportArtifacts(
+        output_dir=output_path,
+        report_json=output_path / REPORT_BUNDLE_FILENAME,
+        manifest_path=output_path / _REPORT_MANIFEST_FILENAME,
+        bibliography_path=output_path / _REPORT_BIBLIOGRAPHY_FILENAME,
+        figures=figures,
+        rendered={},
+        project_dir=None,
+        command=(),
+        quarto_version=None,
+    )
+
+
+def load_report_bundle(source: Any) -> ReportBundle:
+    """Load and validate a versioned report bundle from disk or text.
+
+    Parameters
+    ----------
+    source : path, str, bytes, stream or mapping
+        ``report.json`` path, JSON text/bytes, readable text stream or an
+        already-decoded mapping.
+
+    Returns
+    -------
+    ReportBundle
+        Validated bundle. When loaded from a file, the source directory is
+        remembered so figure files can be copied during re-rendering.
+    """
+    if isinstance(source, ReportBundle):
+        return source
+    source_path: Path | None = None
+    if isinstance(source, Mapping):
+        return ReportBundle.from_dict(source)
+    if hasattr(source, "read"):
+        text = source.read()
+        return ReportBundle.from_json(text)
+    if isinstance(source, (str, bytes, os.PathLike)):
+        if isinstance(source, bytes):
+            return ReportBundle.from_json(source)
+        raw = os.fspath(source)
+        candidate = Path(raw).expanduser()
+        try:
+            is_file = candidate.is_file()
+        except OSError:
+            is_file = False
+        if is_file:
+            source_path = candidate.resolve()
+            try:
+                text = candidate.read_text(encoding="utf-8")
+            except OSError as exc:
+                raise SerializationError(
+                    f"Cannot read report bundle {candidate}: {exc}"
+                ) from exc
+            bundle = ReportBundle.from_json(text)
+            object.__setattr__(bundle, "_source_path", source_path)
+            return bundle
+        if raw.lstrip().startswith("{"):
+            return ReportBundle.from_json(raw)
+        raise FileNotFoundError(f"Report bundle file not found: {candidate}")
+    raise SerializationError(
+        "Report bundle source must be a path, JSON text, stream or mapping."
+    )
+
+
+def _normalize_report_format(format: str) -> str:
+    if not isinstance(format, str) or not format.strip():
+        raise InvalidParameterError("format must be a non-empty string.")
+    normalized = format.strip().lower().lstrip(".")
+    if normalized == "htm":
+        normalized = "html"
+    if normalized not in _SUPPORTED_FORMATS:
+        raise InvalidParameterError(
+            f"Unsupported report format {format!r}; currently supported: html."
+        )
+    return normalized
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        if not np.isfinite(value):
+            return "—"
+        return f"{value:.8g}"
+    if isinstance(value, Mapping):
+        return ", ".join(f"{key}={_md_cell(item)}" for key, item in value.items())
+    if isinstance(value, (list, tuple)):
+        return "; ".join(_md_cell(item) for item in value)
+    text = str(value).replace("\n", " ").replace("|", "\\|")
+    return text
+
+
+def _markdown_table(
+    headers: Sequence[str],
+    rows: Sequence[Sequence[Any]],
+    *,
+    caption: str | None = None,
+    label: str | None = None,
+) -> str:
+    lines = [
+        "| " + " | ".join(_md_cell(header) for header in headers) + " |",
+        "| " + " | ".join("---" for _ in headers) + " |",
+    ]
+    for row in rows:
+        cells = [_md_cell(value) for value in row]
+        if len(cells) < len(headers):
+            cells.extend([""] * (len(headers) - len(cells)))
+        lines.append("| " + " | ".join(cells[: len(headers)]) + " |")
+    if caption:
+        suffix = f" {{#{label}}}" if label else ""
+        lines.extend(["", f": {caption}{suffix}"])
+    return "\n".join(lines) + "\n"
+
+
+def _placeholder(text: str) -> str:
+    return f"*{text}*\n"
+
+
+def _format_section_overview(data: Mapping[str, Any]) -> str:
+    metadata = data.get("metadata") or {}
+    lines = ["# Overview", ""]
+    description = str(metadata.get("description") or "").strip()
+    if description:
+        lines.extend([description, ""])
+    details: list[list[Any]] = []
+    for key, label in (
+        ("organization", "Organization"),
+        ("client", "Client"),
+        ("date", "Date"),
+        ("version", "Version"),
+        ("language", "Language"),
+    ):
+        if metadata.get(key):
+            details.append([label, metadata[key]])
+    if metadata.get("authors"):
+        details.append(["Authors", ", ".join(metadata["authors"])])
+    if metadata.get("keywords"):
+        details.append(["Keywords", ", ".join(metadata["keywords"])])
+    if details:
+        lines.append(
+            _markdown_table(["Field", "Value"], details, caption="Report metadata.")
+        )
+    lines.append("## Assumptions")
+    lines.append("")
+    assumptions = metadata.get("assumptions") or []
+    if assumptions:
+        lines.extend(f"- {item}" for item in assumptions)
+    else:
+        lines.append(_placeholder("No assumptions were provided."))
+    lines.append("")
+    limitations = metadata.get("limitations") or []
+    if limitations:
+        lines.extend(["## Limitations", ""])
+        lines.extend(f"- {item}" for item in limitations)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_distributions(data: Mapping[str, Any]) -> str:
+    tables = data.get("tables") or {}
+    inputs = tables.get("inputs") or []
+    distributions = tables.get("distributions") or []
+    lines = ["# Model specification", "", "## Inputs", ""]
+    if inputs:
+        rows = [
+            [item.get("node"), item.get("value"), item.get("description")]
+            for item in inputs
+        ]
+        lines.append(
+            _markdown_table(
+                ["Node", "Value", "Description"],
+                rows,
+                caption="Deterministic model inputs.",
+                label="tbl-inputs",
+            )
+        )
+    else:
+        lines.append(_placeholder("No deterministic inputs were declared."))
+    lines.extend(["", "## Distributions", ""])
+    if distributions:
+        rows = [
+            [
+                item.get("label") or item.get("node"),
+                item.get("distribution"),
+                item.get("parameters"),
+                item.get("truncation"),
+                item.get("description"),
+            ]
+            for item in distributions
+        ]
+        lines.append(
+            _markdown_table(
+                [
+                    "Node",
+                    "Distribution",
+                    "Parameters",
+                    "Truncation",
+                    "Description",
+                ],
+                rows,
+                caption="Stochastic model distributions.",
+                label="tbl-distributions",
+            )
+        )
+    else:
+        lines.append(_placeholder("No stochastic distributions were declared."))
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_correlations(data: Mapping[str, Any]) -> str:
+    correlations = (data.get("tables") or {}).get("correlations") or {}
+    groups = correlations.get("groups") or []
+    diagnostics = correlations.get("diagnostics") or {}
+    lines = ["# Correlations", ""]
+    if not groups and not diagnostics:
+        lines.append(
+            _placeholder("No correlation groups were configured for this model.")
+        )
+        return "\n".join(lines).rstrip() + "\n"
+    for index, group in enumerate(groups, start=1):
+        nodes = [str(node) for node in group.get("nodes") or []]
+        matrix = group.get("matrix") or []
+        headers = ["Node", *nodes]
+        rows = []
+        for node, row in zip(nodes, matrix, strict=False):
+            rows.append([node, *row])
+        lines.extend(
+            [
+                f"## Correlation group {index}",
+                "",
+                _markdown_table(
+                    headers,
+                    rows,
+                    caption="Configured target Spearman correlation matrix.",
+                    label=f"tbl-correlations-{index}",
+                ),
+            ]
+        )
+    if diagnostics:
+        diag_rows: list[list[Any]] = []
+        for group in diagnostics.get("groups") or []:
+            diag_rows.append(
+                [
+                    ", ".join(str(node) for node in group.get("nodes") or []),
+                    group.get("sampler") or diagnostics.get("sampler"),
+                    group.get("max_abs_error"),
+                ]
+            )
+        if diag_rows:
+            lines.extend(
+                [
+                    "",
+                    "## Correlation diagnostics",
+                    "",
+                    _markdown_table(
+                        ["Nodes", "Sampler", "Max absolute error"],
+                        diag_rows,
+                        caption="Achieved versus target correlation diagnostics.",
+                        label="tbl-correlation-diagnostics",
+                    ),
+                ]
+            )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _summary_percentile(record: Mapping[str, Any], key: str) -> Any:
+    nested = record.get("percentiles")
+    if isinstance(nested, Mapping):
+        return nested.get(key, record.get(key))
+    return record.get(key)
+
+
+def _format_section_summary(data: Mapping[str, Any]) -> str:
+    records = (data.get("tables") or {}).get("summary") or []
+    lines = ["# Summary statistics", ""]
+    if not records:
+        lines.append(_placeholder("No summary statistics were included."))
+        return "\n".join(lines).rstrip() + "\n"
+    rows = []
+    for record in records:
+        rows.append(
+            [
+                record.get("node"),
+                record.get("kind"),
+                record.get("count"),
+                record.get("mean"),
+                record.get("std"),
+                record.get("mean_ci_lower"),
+                record.get("mean_ci_upper"),
+                record.get("median"),
+                _summary_percentile(record, "p05"),
+                _summary_percentile(record, "p95"),
+                record.get("converged"),
+            ]
+        )
+    lines.append(
+        _markdown_table(
+            [
+                "Node",
+                "Kind",
+                "N",
+                "Mean",
+                "Std. dev.",
+                "Mean CI lower",
+                "Mean CI upper",
+                "Median",
+                "P05",
+                "P95",
+                "Converged",
+            ],
+            rows,
+            caption="Monte Carlo summary statistics and convergence diagnostics.",
+            label="tbl-summary",
+        )
+    )
+    warnings: list[str] = []
+    for record in records:
+        for warning in record.get("warnings") or []:
+            if warning not in warnings:
+                warnings.append(str(warning))
+    if warnings:
+        lines.extend(["## Warnings", ""])
+        lines.extend(f"- {warning}" for warning in warnings)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_risk(data: Mapping[str, Any]) -> str:
+    records = (data.get("tables") or {}).get("risk_metrics") or []
+    lines = ["# Risk metrics", ""]
+    if not records:
+        lines.append(_placeholder("No risk metrics were included."))
+        return "\n".join(lines).rstrip() + "\n"
+    var_keys: list[str] = []
+    cvar_keys: list[str] = []
+    for record in records:
+        for key in record:
+            if key.startswith("var_") and key not in var_keys:
+                var_keys.append(key)
+            elif key.startswith("cvar_") and key not in cvar_keys:
+                cvar_keys.append(key)
+    var_keys.sort()
+    cvar_keys.sort()
+    headers = ["Node", "Label", "Tail", "Mean", "Std. dev.", *var_keys, *cvar_keys]
+    rows = [
+        [
+            record.get("node"),
+            record.get("label"),
+            record.get("tail"),
+            record.get("mean"),
+            record.get("std"),
+            *[record.get(key) for key in var_keys],
+            *[record.get(key) for key in cvar_keys],
+        ]
+        for record in records
+    ]
+    lines.append(
+        _markdown_table(
+            headers,
+            rows,
+            caption="Value at Risk (VaR) and Conditional Value at Risk (CVaR).",
+            label="tbl-risk-metrics",
+        )
+    )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_sensitivity(data: Mapping[str, Any]) -> str:
+    records = (data.get("tables") or {}).get("sensitivity") or []
+    lines = ["# Sensitivity", ""]
+    if not records:
+        lines.append(
+            _placeholder(
+                "No sensitivity table was included. Provide a precomputed "
+                "SensitivityResult or enable include_sensitivity."
+            )
+        )
+        return "\n".join(lines).rstrip() + "\n"
+    rows = [
+        [
+            record.get("factor"),
+            record.get("output"),
+            record.get("role"),
+            record.get("spearman"),
+            record.get("pearson"),
+            record.get("src"),
+            record.get("contribution_to_variance"),
+            record.get("conditional_expectation_swing"),
+            record.get("r_squared"),
+        ]
+        for record in records
+    ]
+    lines.append(
+        _markdown_table(
+            [
+                "Factor",
+                "Output",
+                "Role",
+                "Spearman",
+                "Pearson",
+                "SRC",
+                "Variance contribution",
+                "Conditional swing",
+                "R²",
+            ],
+            rows,
+            caption="Local sensitivity measures for model factors.",
+            label="tbl-sensitivity",
+        )
+    )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_scenarios(data: Mapping[str, Any]) -> str:
+    records = (data.get("tables") or {}).get("scenarios") or []
+    lines = ["# Scenario comparison", ""]
+    if not records:
+        lines.append(
+            _placeholder(
+                "No scenario comparison table was included. Pass a precomputed "
+                "ScenarioComparison from run_scenarios() to populate this section."
+            )
+        )
+        return "\n".join(lines).rstrip() + "\n"
+    rows = [
+        [
+            record.get("scenario"),
+            record.get("node"),
+            record.get("weight"),
+            record.get("normalized_weight"),
+            record.get("mean"),
+            record.get("std"),
+            record.get("p05"),
+            record.get("p95"),
+            record.get("converged"),
+        ]
+        for record in records
+    ]
+    lines.append(
+        _markdown_table(
+            [
+                "Scenario",
+                "Output",
+                "Weight",
+                "Normalized weight",
+                "Mean",
+                "Std. dev.",
+                "P05",
+                "P95",
+                "Converged",
+            ],
+            rows,
+            caption="Precomputed scenario comparison summary.",
+            label="tbl-scenarios",
+        )
+    )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_figures(data: Mapping[str, Any]) -> str:
+    figures = data.get("figures") or []
+    lines = ["# Figures", ""]
+    if not figures:
+        lines.append(_placeholder("No figures were requested for this report."))
+        return "\n".join(lines).rstrip() + "\n"
+    for figure in figures:
+        figure_id = re.sub(
+            r"[^A-Za-z0-9_-]+", "-", str(figure.get("id") or "figure")
+        ).strip("-")
+        caption = str(figure.get("caption") or figure.get("title") or "")
+        alt_text = str(figure.get("alt_text") or caption).replace('"', '\\"')
+        path = str(figure.get("path") or "")
+        lines.append(
+            f'![{caption}]({path}){{#fig-{figure_id} fig-alt="{alt_text}" width=90%}}'
+        )
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_provenance(data: Mapping[str, Any]) -> str:
+    provenance = data.get("provenance") or {}
+    model = data.get("model") or {}
+    run = data.get("run") or {}
+    rows: list[list[Any]] = [
+        ["Model hash", provenance.get("model_hash") or model.get("hash")],
+        ["Hash kind", model.get("hash_kind")],
+        ["Model format version", model.get("format_version")],
+        ["Seed", run.get("seed")],
+        ["Seed fingerprint", run.get("seed_fingerprint")],
+        ["Simulations (nsim)", run.get("nsim")],
+        ["Sampling method", run.get("sampling_method")],
+        ["RNG scheme version", run.get("rng_scheme_version")],
+        ["Result checksum", provenance.get("result_checksum")],
+        ["Manifest version", provenance.get("manifest_version")],
+        ["Manifest file", provenance.get("manifest_file")],
+        ["Manifest SHA-256", provenance.get("manifest_sha256")],
+    ]
+    lines = [
+        "# Provenance and reproducibility",
+        "",
+        _markdown_table(
+            ["Field", "Value"],
+            [[key, value] for key, value in rows if value is not None],
+            caption="Run provenance and deterministic checksums.",
+            label="tbl-provenance",
+        ),
+    ]
+    environment = provenance.get("environment") or {}
+    if isinstance(environment, Mapping) and environment:
+        python_info = environment.get("python") or {}
+        platform_info = environment.get("platform") or {}
+        lines.extend(["## Environment", ""])
+        if isinstance(python_info, Mapping):
+            lines.append(
+                f"- Python: {python_info.get('implementation', '')} "
+                f"{python_info.get('version', '')}".rstrip()
+            )
+        if isinstance(platform_info, Mapping):
+            platform_text = (
+                platform_info.get("platform") or platform_info.get("system") or ""
+            )
+            if platform_text:
+                lines.append(f"- Platform: {platform_text}")
+        packages = environment.get("packages") or {}
+        if isinstance(packages, Mapping) and packages:
+            package_rows = [
+                [name, version]
+                for name, version in sorted(
+                    packages.items(), key=lambda item: str(item[0])
+                )
+            ]
+            lines.append("")
+            lines.append(
+                _markdown_table(
+                    ["Package", "Version"],
+                    package_rows,
+                    caption="Recorded Python package versions.",
+                    label="tbl-environment-packages",
+                )
+            )
+    input_data = provenance.get("input_data") or {}
+    input_files = input_data.get("files") if isinstance(input_data, Mapping) else None
+    lines.extend(["## Input data provenance", ""])
+    if isinstance(input_files, Mapping) and input_files:
+        input_rows = []
+        for path, entry in sorted(input_files.items(), key=lambda item: str(item[0])):
+            if not isinstance(entry, Mapping):
+                continue
+            input_rows.append(
+                [
+                    path,
+                    entry.get("format"),
+                    entry.get("data_hash") or entry.get("hash"),
+                    entry.get("rows"),
+                ]
+            )
+        lines.append(
+            _markdown_table(
+                ["File", "Format", "Data hash", "Rows"],
+                input_rows,
+                caption="External input files recorded in the run manifest.",
+                label="tbl-input-files",
+            )
+        )
+    else:
+        lines.append(_placeholder("No external input-data files were recorded."))
+    lines.append("")
+    lines.append(
+        "The full run manifest is available as "
+        f"[{provenance.get('manifest_file', _REPORT_MANIFEST_FILENAME)}]"
+        f"({provenance.get('manifest_file', _REPORT_MANIFEST_FILENAME)})."
+    )
+    lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _generate_sections(data: Mapping[str, Any]) -> dict[str, str]:
+    return {
+        "overview.qmd": _format_section_overview(data),
+        "distributions.qmd": _format_section_distributions(data),
+        "correlations.qmd": _format_section_correlations(data),
+        "summary.qmd": _format_section_summary(data),
+        "risk_metrics.qmd": _format_section_risk(data),
+        "sensitivity.qmd": _format_section_sensitivity(data),
+        "scenarios.qmd": _format_section_scenarios(data),
+        "figures.qmd": _format_section_figures(data),
+        "provenance.qmd": _format_section_provenance(data),
+    }
+
+
+def _write_sections(data: Mapping[str, Any], project_dir: Path) -> None:
+    sections_dir = project_dir / "_sections"
+    sections_dir.mkdir(parents=True, exist_ok=True)
+    for filename, content in _generate_sections(data).items():
+        (sections_dir / filename).write_text(content, encoding="utf-8", newline="\n")
+
+
+def _process_report_qmd(path: Path, data: Mapping[str, Any]) -> None:
+    text = path.read_text(encoding="utf-8")
+    metadata = data.get("metadata") or {}
+    title = str(metadata.get("title") or "Scikit-Risk Report")
+    subtitle = str(metadata.get("subtitle") or "")
+    date = str(metadata.get("date") or "")
+    authors = metadata.get("authors") or []
+    if not authors:
+        organization = metadata.get("organization")
+        authors = [str(organization)] if organization else ["scikit-risk"]
+    author_lines = "\n".join(
+        f"  - {json.dumps(str(author), ensure_ascii=False)}" for author in authors
+    )
+    replacements = {
+        "%%SKRISK_TITLE%%": json.dumps(title, ensure_ascii=False)[1:-1],
+        "%%SKRISK_SUBTITLE%%": json.dumps(subtitle, ensure_ascii=False)[1:-1],
+        "%%SKRISK_DATE%%": json.dumps(date, ensure_ascii=False)[1:-1],
+        "%%SKRISK_AUTHORS_YAML%%": author_lines,
+    }
+    for token, value in replacements.items():
+        text = text.replace(token, value)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def _copy_tree_contents(source: Path, destination: Path) -> None:
+    destination.mkdir(parents=True, exist_ok=True)
+    for child in source.iterdir():
+        target = destination / child.name
+        if child.is_dir():
+            shutil.copytree(child, target, dirs_exist_ok=True)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(child, target)
+
+
+def _run_quarto_render(
+    project_dir: Path,
+    *,
+    executable: str,
+    format_name: str,
+    timeout: float,
+) -> tuple[tuple[str, ...], subprocess.CompletedProcess[str]]:
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or timeout <= 0
+    ):
+        raise InvalidParameterError("timeout must be a positive number of seconds.")
+    command = (
+        executable,
+        "render",
+        "report.qmd",
+        "--to",
+        format_name,
+        "--no-execute",
+        "--output-dir",
+        "_output",
+    )
+    try:
+        completed = subprocess.run(
+            list(command),
+            cwd=project_dir,
+            capture_output=True,
+            text=True,
+            timeout=float(timeout),
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"Quarto report render timed out after {timeout} seconds."
+        ) from exc
+    except OSError as exc:
+        raise RuntimeError(f"Cannot execute Quarto at {executable!r}: {exc}") from exc
+    if completed.returncode != 0:
+        details = (completed.stderr or completed.stdout or "").strip()
+        raise RuntimeError(
+            f"Quarto report render failed with exit code {completed.returncode}."
+            + (f"\n{details}" if details else "")
+        )
+    return command, completed
+
+
+def _render_bundle_impl(
+    bundle: ReportBundle,
+    output_path: Path,
+    *,
+    template_dir: str | Path | None,
+    format_name: str,
+    executable: str,
+    version: str,
+    timeout: float,
+    keep_source: bool,
+    result: Any | None,
+) -> ReportArtifacts:
+    with tempfile.TemporaryDirectory(prefix="skrisk-report-") as temporary:
+        project_dir = Path(temporary) / "project"
+        project_dir.mkdir(parents=True, exist_ok=True)
+        _copy_template(template_dir, project_dir)
+        report_qmd = project_dir / "report.qmd"
+        if not report_qmd.is_file():
+            raise FileNotFoundError(
+                f"Quarto report template is missing report.qmd: {project_dir}"
+            )
+        _materialize_bundle(bundle, project_dir, result=result)
+        _write_sections(bundle.data, project_dir)
+        _process_report_qmd(report_qmd, bundle.data)
+        command, _completed = _run_quarto_render(
+            project_dir,
+            executable=executable,
+            format_name=format_name,
+            timeout=timeout,
+        )
+        rendered_stage = project_dir / "_output"
+        if not rendered_stage.is_dir():
+            raise RuntimeError(
+                "Quarto completed without creating the expected _output directory."
+            )
+        output_path.mkdir(parents=True, exist_ok=True)
+        _copy_tree_contents(rendered_stage, output_path)
+        for filename in (
+            REPORT_BUNDLE_FILENAME,
+            _REPORT_MANIFEST_FILENAME,
+            _REPORT_BIBLIOGRAPHY_FILENAME,
+        ):
+            source = project_dir / filename
+            if source.is_file():
+                shutil.copyfile(source, output_path / filename)
+        figures_dir = project_dir / "figures"
+        if figures_dir.is_dir():
+            shutil.copytree(figures_dir, output_path / "figures", dirs_exist_ok=True)
+        expected_rendered = output_path / f"report{_SUPPORTED_FORMATS[format_name]}"
+        if not expected_rendered.is_file():
+            candidates = sorted(
+                path
+                for path in output_path.rglob("*")
+                if path.is_file()
+                and path.suffix.lower() == _SUPPORTED_FORMATS[format_name]
+            )
+            if not candidates:
+                raise RuntimeError(
+                    "Quarto completed but no rendered report file was found in "
+                    "the output directory."
+                )
+            expected_rendered = candidates[0]
+        project_source_path: Path | None = None
+        if keep_source:
+            project_source_path = output_path / "quarto-source"
+            shutil.copytree(
+                project_dir,
+                project_source_path,
+                dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns(".quarto", "_output"),
+            )
+        figures = tuple(
+            output_path / str(figure.get("path"))
+            for figure in bundle.data.get("figures", [])
+            if isinstance(figure, Mapping)
+        )
+        return ReportArtifacts(
+            output_dir=output_path,
+            report_json=output_path / REPORT_BUNDLE_FILENAME,
+            manifest_path=output_path / _REPORT_MANIFEST_FILENAME,
+            bibliography_path=output_path / _REPORT_BIBLIOGRAPHY_FILENAME,
+            figures=figures,
+            rendered={format_name: expected_rendered},
+            project_dir=project_source_path,
+            command=command,
+            quarto_version=version,
+        )
+
+
+def render_report_bundle(
+    bundle: ReportBundle | Mapping[str, Any],
+    output_dir: str | Path,
+    *,
+    template_dir: str | Path | None = None,
+    format: str = "html",
+    quarto: str | Path | None = None,
+    timeout: float = 300.0,
+    overwrite: bool = True,
+    keep_source: bool = False,
+    result: Any | None = None,
+) -> ReportArtifacts:
+    """Render a precomputed report bundle with the external Quarto CLI.
+
+    The packaged template is copied to a temporary staging directory, the
+    bundle is materialized there, Quarto runs with ``--no-execute`` and the
+    rendered document plus bundle artifacts are published to ``output_dir``.
+    No files are written to the current working directory.
+
+    Parameters
+    ----------
+    bundle : ReportBundle or mapping
+        Report data contract to render.
+    output_dir : str or pathlib.Path
+        Explicit output directory for published artifacts.
+    template_dir : str or pathlib.Path, optional
+        Custom Quarto template directory overriding the packaged template.
+    format : str, default "html"
+        Output format. HTML is supported by the baseline template.
+    quarto : str or pathlib.Path, optional
+        Explicit Quarto executable path; defaults to ``quarto`` on PATH.
+    timeout : float, default 300.0
+        Timeout in seconds for the Quarto subprocess.
+    overwrite : bool, default True
+        If false, fail before rendering when ``output_dir`` is non-empty.
+    keep_source : bool, default False
+        Copy the staged Quarto project source (excluding caches) to
+        ``output_dir/quarto-source``.
+    result : SimulationResult, optional
+        Optional result for regenerating figures when rendering a loaded
+        bundle without source figure files.
+
+    Returns
+    -------
+    ReportArtifacts
+        Paths to the bundle, figures and rendered document, plus Quarto
+        version and command metadata.
+    """
+    output_path = _validate_output_directory(output_dir, overwrite=overwrite)
+    format_name = _normalize_report_format(format)
+    report_bundle = (
+        bundle if isinstance(bundle, ReportBundle) else ReportBundle.from_dict(bundle)
+    )
+    if template_dir is not None:
+        template_path = Path(template_dir).expanduser()
+        if not template_path.exists():
+            raise FileNotFoundError(
+                f"Report template directory not found: {template_path}"
+            )
+        if not template_path.is_dir():
+            raise NotADirectoryError(
+                f"Report template path is not a directory: {template_path}"
+            )
+    executable = find_quarto(quarto)
+    version = _version_for_executable(executable)
+    return _render_bundle_impl(
+        report_bundle,
+        output_path,
+        template_dir=template_dir,
+        format_name=format_name,
+        executable=executable,
+        version=version,
+        timeout=timeout,
+        keep_source=keep_source,
+        result=result,
+    )
+
+
+def render_report(
+    model: Any,
+    result: Any,
+    output_dir: str | Path,
+    *,
+    manifest: Mapping[str, Any] | Any | None = None,
+    template_dir: str | Path | None = None,
+    format: str = "html",
+    quarto: str | Path | None = None,
+    timeout: float = 300.0,
+    overwrite: bool = True,
+    keep_source: bool = False,
+    metadata: Mapping[str, Any] | None = None,
+    assumptions: Sequence[str] | str | None = None,
+    bibliography: Any | None = None,
+    sensitivity: Any | None = None,
+    scenarios: Any | None = None,
+    include_sensitivity: bool = True,
+    include_figures: bool = True,
+    confidence_levels: Sequence[float] | float = (0.95,),
+    risk_tail: str = "upper",
+    labels: Mapping[str, str] | None = None,
+    units: Mapping[str, str] | None = None,
+    summary_options: Mapping[str, Any] | None = None,
+    figure_format: str = "png",
+) -> ReportArtifacts:
+    """Build and render a Quarto report from a precomputed simulation result.
+
+    This is the high-level reporting entry point. It never invokes
+    ``model.run()``; all numbers are derived from the supplied ``result`` and
+    run manifest. The rendered report is staged in a temporary directory and
+    published to ``output_dir``; nothing is written to the current working
+    directory implicitly.
+
+    Parameters
+    ----------
+    model : skrisk.model.Model
+        Model that produced ``result``.
+    result : skrisk.results.SimulationResult
+        Precomputed simulation result.
+    output_dir : str or pathlib.Path
+        Explicit output directory for bundle files and rendered report.
+    manifest : mapping or path, optional
+        Run manifest; defaults to ``result.run_manifest()``.
+    template_dir : str or pathlib.Path, optional
+        Custom Quarto template directory; see
+        :func:`copy_report_template` and the reporting guide.
+    format : str, default "html"
+        Output format (HTML supported by the baseline template).
+    quarto : str or pathlib.Path, optional
+        Explicit Quarto executable path.
+    timeout : float, default 300.0
+        Quarto render timeout in seconds.
+    overwrite : bool, default True
+        If false, fail before rendering when ``output_dir`` is non-empty.
+    keep_source : bool, default False
+        Copy the staged Quarto source to ``output_dir/quarto-source``.
+    metadata, assumptions, bibliography, sensitivity, scenarios,
+    include_sensitivity, include_figures, confidence_levels, risk_tail,
+    labels, units, summary_options, figure_format
+        Forwarded to :func:`build_report_bundle`.
+
+    Returns
+    -------
+    ReportArtifacts
+        Paths to ``report.json``, ``manifest.json``, ``references.bib``,
+        figures, rendered document and optional project source.
+    """
+    output_path = _validate_output_directory(output_dir, overwrite=overwrite)
+    format_name = _normalize_report_format(format)
+    if template_dir is not None:
+        template_path = Path(template_dir).expanduser()
+        if not template_path.exists():
+            raise FileNotFoundError(
+                f"Report template directory not found: {template_path}"
+            )
+        if not template_path.is_dir():
+            raise NotADirectoryError(
+                f"Report template path is not a directory: {template_path}"
+            )
+    executable = find_quarto(quarto)
+    version = _version_for_executable(executable)
+    bundle = build_report_bundle(
+        model,
+        result,
+        manifest=manifest,
+        metadata=metadata,
+        assumptions=assumptions,
+        bibliography=bibliography,
+        sensitivity=sensitivity,
+        scenarios=scenarios,
+        include_sensitivity=include_sensitivity,
+        include_figures=include_figures,
+        confidence_levels=confidence_levels,
+        risk_tail=risk_tail,
+        labels=labels,
+        units=units,
+        summary_options=summary_options,
+        figure_format=figure_format,
+    )
+    return _render_bundle_impl(
+        bundle,
+        output_path,
+        template_dir=template_dir,
+        format_name=format_name,
+        executable=executable,
+        version=version,
+        timeout=timeout,
+        keep_source=keep_source,
+        result=None,
+    )
+
+
+@dataclass(frozen=True)
+class ReportArtifacts:
+    """Paths and metadata for generated report artifacts.
+
+    Attributes
+    ----------
+    output_dir : pathlib.Path
+        Explicit output directory.
+    report_json : pathlib.Path
+        Path to the versioned report data contract (``report.json``).
+    manifest_path : pathlib.Path
+        Path to the copied run manifest (``manifest.json``).
+    bibliography_path : pathlib.Path
+        Path to the generated BibTeX bibliography (``references.bib``).
+    figures : tuple of pathlib.Path
+        Paths to materialized figure files declared by the contract.
+    rendered : dict of str to pathlib.Path
+        Mapping of rendered format name (for example ``"html"``) to output
+        file path. Empty for bundle-only writes.
+    project_dir : pathlib.Path or None
+        Copied Quarto project source directory when ``keep_source=True``.
+    command : tuple of str
+        Quarto command executed for rendering, or empty for bundle-only
+        writes.
+    quarto_version : str or None
+        Detected Quarto CLI version used for rendering.
+    """
+
+    output_dir: Path
+    report_json: Path
+    manifest_path: Path
+    bibliography_path: Path
+    figures: tuple[Path, ...] = ()
+    rendered: dict[str, Path] = field(default_factory=dict)
+    project_dir: Path | None = None
+    command: tuple[str, ...] = ()
+    quarto_version: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-friendly mapping of artifact paths and metadata."""
+        return {
+            "output_dir": str(self.output_dir),
+            "report_json": str(self.report_json),
+            "manifest_path": str(self.manifest_path),
+            "bibliography_path": str(self.bibliography_path),
+            "figures": [str(path) for path in self.figures],
+            "rendered": {
+                name: str(path) for name, path in sorted(self.rendered.items())
+            },
+            "project_dir": str(self.project_dir) if self.project_dir else None,
+            "command": list(self.command),
+            "quarto_version": self.quarto_version,
+        }

@@ -21,6 +21,7 @@ nav = [
     { "Migrating from RiskProject" = "guides/migrating-from-riskproject.md" },
     { "Portable model files and JSON Schema" = "guides/model-files.md" },
     { "Data import and result export" = "guides/data-import-export.md" },
+    { "Report bundles and Quarto reports" = "guides/reporting.md" },
     { "Run manifests and deterministic replay" = "guides/reproducibility.md" },
     { "Investing for Retirement (textbook §16.6)" = "guides/retirement-planning.md" },
     { "Selling Condos at Blackstone Development (textbook §16.9)" = "guides/selling-condos.md" },

@@ -1,0 +1,7 @@
+# Risk metrics
+
+| Node | Label | Tail | Mean | Std. dev. | var_90 | var_95 | cvar_90 | cvar_95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| profit | profit | upper | -1151.5088 | 1281.2982 | 274.46191 | 525.56763 | 566.98267 | 738.57223 |
+
+: Value at Risk (VaR) and Conditional Value at Risk (CVaR). {#tbl-risk-metrics}

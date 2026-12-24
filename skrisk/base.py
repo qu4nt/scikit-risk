@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import copy
 import tempfile
 import warnings as _warnings

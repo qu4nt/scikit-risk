@@ -1,0 +1,24 @@
+project:
+  type: default
+  output-dir: _output
+
+brand: brand.yml
+bibliography: references.bib
+link-citations: true
+nocite: "@*"
+lang: en
+
+execute:
+  enabled: false
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    code-overflow: wrap

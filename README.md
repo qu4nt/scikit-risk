@@ -31,10 +31,12 @@ uv add scikit-risk
 
 # Optional feature sets:
 uv add "scikit-risk[plot]"      # plotting with seaborn
-uv add "scikit-risk[report]"    # Markdown reports with SnakeMD
+uv add "scikit-risk[report]"    # legacy SnakeMD reporter (deprecated)
 uv add "scikit-risk[excel]"     # XLSX reading with openpyxl
 uv add "scikit-risk[parquet]"   # Parquet result export with pyarrow
 uv add "scikit-risk[jupyter]"   # JupyterLab
+# Quarto reports use the external Quarto CLI (https://quarto.org/docs/get-started/),
+# not a uv-managed Python extra.
 ```
 
 You can also install a local checkout in editable mode. From the repository root:
@@ -143,6 +145,8 @@ commands, exit codes, Rich progress and JSON automation output. For loading
 validated CSV/XLSX inputs with manifest-compatible hashes and exporting tidy
 CSV/Parquet results, see the
 [data import and result export guide](https://qu4nt.github.io/scikit-risk/guides/data-import-export/).
+For versioned report data bundles and headless Quarto report rendering, see
+the [reporting guide](https://qu4nt.github.io/scikit-risk/guides/reporting/).
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:

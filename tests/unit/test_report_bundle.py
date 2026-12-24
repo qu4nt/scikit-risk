@@ -1,0 +1,498 @@
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+from skrisk import Model, Normal
+from skrisk.exceptions import InvalidParameterError, SerializationError
+from skrisk.reporting import (
+    REPORT_BUNDLE_KIND,
+    REPORT_BUNDLE_VERSION,
+    ReportBundle,
+    build_report_bundle,
+    copy_report_template,
+    find_quarto,
+    load_report_bundle,
+    render_report,
+    write_report_bundle,
+)
+from skrisk.scenarios import run_scenarios
+from skrisk.sensitivity import sensitivity_analysis
+
+
+def _model(seed=42, nsim=120):
+    model = Model(
+        seed=seed,
+        nsim=nsim,
+        metadata={
+            "name": "report-demo",
+            "title": "Report Demo",
+            "subtitle": "Quarto contract test",
+            "description": "A deterministic reporting test model.",
+            "authors": ["Alice Example", "Bob Example"],
+            "organization": "Qu4nt",
+            "client": "Example Client",
+            "date": "2026-12-23",
+            "version": "1.2",
+            "assumptions": [
+                "Demand and cost are jointly normal unless correlated.",
+                "Prices remain fixed during each simulation.",
+            ],
+            "limitations": ["Model is for demonstration purposes."],
+            "citations": ["Example (2026). Reporting reference."],
+            "units": {"profit": "USD"},
+        },
+        report_settings={"formats": ["html"], "include_plots": True},
+    )
+    model.add_input("price", 10.0, "Unit price")
+    model.add_distribution(
+        "demand",
+        Normal(mu=100.0, sigma=10.0),
+        description="Demand quantity",
+    )
+    model.add_distribution(
+        "cost",
+        Normal(mu=20.0, sigma=5.0),
+        description="Unit cost",
+    )
+    model.set_correlations(["demand", "cost"], [[1.0, -0.35], [-0.35, 1.0]])
+    model.add_output_formula(
+        "profit",
+        "price * demand - cost",
+        description="Total profit",
+    )
+    return model
+
+
+def _bundle_fixture():
+    model = _model()
+    result = model.run()
+    scenarios = run_scenarios(
+        model,
+        {
+            "base": {"description": "Base case"},
+            "high_price": {
+                "description": "Higher price",
+                "inputs": {"price": 12.0},
+            },
+        },
+        seed=42,
+        nsim=60,
+    )
+    sensitivity = sensitivity_analysis(result, "profit")
+    bundle = build_report_bundle(
+        model,
+        result,
+        sensitivity=sensitivity,
+        scenarios=scenarios,
+        confidence_levels=(0.90, 0.95),
+    )
+    return model, result, scenarios, sensitivity, bundle
+
+
+def test_build_report_bundle_contract_contents_and_traceability():
+    model, result, scenarios, sensitivity, bundle = _bundle_fixture()
+    manifest = result.run_manifest()
+    data = bundle.to_dict()
+
+    assert bundle.kind == REPORT_BUNDLE_KIND
+    assert bundle.format_version == REPORT_BUNDLE_VERSION
+    assert data["format_version"] == REPORT_BUNDLE_VERSION
+    assert data["generated_by"]["package"] == "scikit-risk"
+    assert data["metadata"]["title"] == "Report Demo"
+    assert data["metadata"]["subtitle"] == "Quarto contract test"
+    assert data["metadata"]["authors"] == ["Alice Example", "Bob Example"]
+    assert data["metadata"]["organization"] == "Qu4nt"
+    assert data["metadata"]["client"] == "Example Client"
+    assert data["metadata"]["assumptions"] == [
+        "Demand and cost are jointly normal unless correlated.",
+        "Prices remain fixed during each simulation.",
+    ]
+    assert data["metadata"]["limitations"] == ["Model is for demonstration purposes."]
+    assert data["metadata"]["author_details"][0]["name"] == "Alice Example"
+
+    assert data["model"]["hash"] == manifest["model_hash"]
+    assert data["model"]["format_version"] == model.format_version
+    assert data["model"]["report_settings"] == {
+        "formats": ["html"],
+        "include_plots": True,
+    }
+    assert data["model"]["outputs"] == ["profit"]
+    assert data["run"]["seed"] == result.seed
+    assert data["run"]["nsim"] == result.nsim
+    assert data["run"]["result_checksum"] == manifest["result_checksum"]
+    assert data["run"]["outputs"] == ["profit"]
+
+    tables = data["tables"]
+    assert tables["inputs"][0]["node"] == "price"
+    assert tables["inputs"][0]["value"] == 10.0
+    distributions = {item["node"]: item for item in tables["distributions"]}
+    assert set(distributions) == {"demand", "cost"}
+    assert distributions["demand"]["distribution"] == "normal"
+    assert distributions["demand"]["parameters"] == {"mu": 100.0, "sigma": 10.0}
+    assert distributions["demand"]["truncation"] == {
+        "lower": None,
+        "upper": None,
+    }
+    correlation = tables["correlations"]["groups"][0]
+    assert correlation["nodes"] == ["demand", "cost"]
+    assert correlation["matrix"] == [[1.0, -0.35], [-0.35, 1.0]]
+    assert tables["correlations"]["diagnostics"]["groups"]
+    assert tables["correlations"]["diagnostics"]["groups"][0]["max_abs_error"] >= 0.0
+
+    summary_records = tables["summary"]
+    assert len(summary_records) == 1
+    summary = summary_records[0]
+    expected_summary = result.summary().to_records()[0]
+    assert summary["node"] == "profit"
+    assert summary["mean"] == pytest.approx(expected_summary["mean"])
+    assert summary["std"] == pytest.approx(expected_summary["std"])
+    assert summary["mean_ci_lower"] == pytest.approx(expected_summary["mean_ci_lower"])
+    assert summary["percentiles"] == expected_summary["percentiles"]
+
+    risk_record = tables["risk_metrics"][0]
+    expected_risk = result.risk_metrics(confidence_levels=(0.90, 0.95)).to_records()[0]
+    assert risk_record["node"] == "profit"
+    assert set(risk_record["confidence_levels"]) == {0.9, 0.95}
+    assert risk_record["var_95"] == pytest.approx(expected_risk["var_95"])
+    assert risk_record["var_90"] == pytest.approx(expected_risk["var_90"])
+    assert risk_record["cvar_95"] == pytest.approx(expected_risk["cvar_95"])
+    assert risk_record["unit"] == "USD"
+
+    assert tables["sensitivity"] == sensitivity.to_records()
+    assert tables["scenarios"] == scenarios.to_records()
+    assert data["analysis"]["sensitivity_outputs"] == ["profit"]
+    assert data["analysis"]["scenario_count"] == len(scenarios.to_records())
+
+    assert data["bibliography"]["file"] == "references.bib"
+    assert data["bibliography"]["entries"][0]["title"] == (
+        "Example (2026). Reporting reference."
+    )
+    figure_paths = [item["path"] for item in data["figures"]]
+    assert figure_paths == [
+        "figures/profit_histogram.png",
+        "figures/profit_tornado.png",
+    ]
+    assert all(item["caption"] for item in data["figures"])
+
+    provenance = data["provenance"]
+    assert provenance["manifest"] == manifest
+    assert provenance["manifest_file"] == "manifest.json"
+    assert provenance["manifest_version"] == manifest["manifest_version"]
+    assert provenance["model_hash"] == manifest["model_hash"]
+    assert provenance["result_checksum"] == manifest["result_checksum"]
+    assert provenance["environment"] == manifest["environment"]
+    assert provenance["input_data"] == manifest["input_data"]
+
+    # Values serialize deterministically as strict JSON and round-trip.
+    text = bundle.to_json()
+    parsed = json.loads(text)
+    assert parsed == data
+    assert "NaN" not in text
+    assert "Infinity" not in text
+    round_tripped = ReportBundle.from_json(text)
+    assert round_tripped.to_dict() == data
+    assert ReportBundle.from_dict(data).to_dict() == data
+    mutable = bundle.to_dict()
+    mutable["metadata"]["title"] = "changed"
+    assert bundle.data["metadata"]["title"] == "Report Demo"
+
+    # Invalid or incompatible contracts yield clear serialization errors.
+    with pytest.raises(SerializationError, match="kind"):
+        ReportBundle.from_dict({**data, "kind": "other"})
+    with pytest.raises(SerializationError, match="format_version"):
+        ReportBundle.from_dict({**data, "format_version": 99})
+    with pytest.raises(SerializationError, match="missing required"):
+        ReportBundle.from_dict({"kind": REPORT_BUNDLE_KIND})
+    with pytest.raises(SerializationError, match="Invalid report bundle JSON"):
+        ReportBundle.from_json("{not json")
+    with pytest.raises(SerializationError, match="missing|required|tables"):
+        ReportBundle.from_dict({**data, "tables": []})
+
+
+def test_build_report_bundle_without_optional_sections_and_custom_inputs(tmp_path):
+    model = _model()
+    result = model.run()
+    bib_path = tmp_path / "custom.bib"
+    bib_path.write_text(
+        "@article{alpha2026,\n"
+        "  title = {Alpha Study},\n"
+        "  author = {Alpha, Ada and Beta, Bea},\n"
+        "  year = {2026}\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    bundle = build_report_bundle(
+        model,
+        result,
+        metadata={"title": "Custom Title"},
+        assumptions="Only one assumption.",
+        bibliography=bib_path,
+        include_sensitivity=False,
+        include_figures=False,
+        summary_options={"percentiles": (0.1, 0.9)},
+    )
+    data = bundle.to_dict()
+    assert data["metadata"]["title"] == "Custom Title"
+    assert data["metadata"]["assumptions"] == ["Only one assumption."]
+    assert data["figures"] == []
+    assert data["tables"]["sensitivity"] == []
+    assert data["tables"]["scenarios"] == []
+    assert data["analysis"]["sensitivity_outputs"] == []
+    entry = data["bibliography"]["entries"][0]
+    assert entry["id"] == "alpha2026"
+    assert entry["title"] == "Alpha Study"
+    assert entry["authors"] == ["Alpha, Ada", "Beta, Bea"]
+    assert entry["year"] == "2026"
+    assert "@article{alpha2026" in entry["raw"]
+    assert "p10" in data["tables"]["summary"][0]["percentiles"]
+    assert "p90" in data["tables"]["summary"][0]["percentiles"]
+
+    # User-supplied bibliography entries are also accepted and deterministic.
+    structured = build_report_bundle(
+        model,
+        result,
+        bibliography=[
+            {
+                "id": "manual",
+                "title": "Manual Reference",
+                "authors": ["Doe, Jane"],
+                "year": "2025",
+            }
+        ],
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    raw = structured.bibliography["entries"][0]["raw"]
+    assert "@misc{manual" in raw
+    assert "Manual Reference" in raw
+
+    with pytest.raises(FileNotFoundError, match="Bibliography file not found"):
+        build_report_bundle(
+            model,
+            result,
+            bibliography=tmp_path / "missing.bib",
+            include_sensitivity=False,
+            include_figures=False,
+        )
+    with pytest.raises(InvalidParameterError, match="figure_format"):
+        build_report_bundle(
+            model,
+            result,
+            figure_format="gif",
+            include_sensitivity=False,
+        )
+    with pytest.raises(InvalidParameterError, match="summary_options"):
+        build_report_bundle(
+            model,
+            result,
+            summary_options=[],
+            include_sensitivity=False,
+            include_figures=False,
+        )
+    with pytest.raises(InvalidParameterError, match="scenarios"):
+        build_report_bundle(
+            model,
+            result,
+            scenarios=42,
+            include_sensitivity=False,
+            include_figures=False,
+        )
+
+
+def test_write_report_bundle_explicit_locations_figures_and_reload(
+    tmp_path, monkeypatch
+):
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    _, result, _, _, bundle = _bundle_fixture()
+    output_dir = tmp_path / "bundle-out"
+
+    artifacts = write_report_bundle(bundle, output_dir)
+
+    assert artifacts.output_dir == output_dir
+    assert artifacts.report_json == output_dir / "report.json"
+    assert artifacts.manifest_path == output_dir / "manifest.json"
+    assert artifacts.bibliography_path == output_dir / "references.bib"
+    assert artifacts.rendered == {}
+    assert artifacts.project_dir is None
+    assert list(cwd.iterdir()) == []
+    for path in (
+        artifacts.report_json,
+        artifacts.manifest_path,
+        artifacts.bibliography_path,
+        *artifacts.figures,
+    ):
+        assert path.is_file()
+    assert [path.name for path in artifacts.figures] == [
+        "profit_histogram.png",
+        "profit_tornado.png",
+    ]
+    for figure in artifacts.figures:
+        assert figure.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+    written_contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    assert written_contract == bundle.to_dict()
+    written_manifest = json.loads(artifacts.manifest_path.read_text(encoding="utf-8"))
+    assert written_manifest == result.run_manifest()
+    assert (
+        hashlib.sha256(artifacts.manifest_path.read_bytes()).hexdigest()
+        == (written_contract["provenance"]["manifest_sha256"])
+    )
+    bib = artifacts.bibliography_path.read_text(encoding="utf-8")
+    assert "@misc{reference1" in bib
+    assert "Reporting reference" in bib
+
+    reloaded = load_report_bundle(artifacts.report_json)
+    assert reloaded.to_dict() == bundle.to_dict()
+    reloaded_second = tmp_path / "bundle-copy"
+    copied = write_report_bundle(reloaded, reloaded_second)
+    assert copied.report_json.is_file()
+    assert [path.name for path in copied.figures] == [
+        "profit_histogram.png",
+        "profit_tornado.png",
+    ]
+    assert (reloaded_second / "figures" / "profit_histogram.png").is_file()
+    assert list(cwd.iterdir()) == []
+
+    # A loaded bundle created from a mapping with figure specs and no result or
+    # source directory cannot invent figure files silently.
+    data_only = ReportBundle.from_dict(bundle.to_dict())
+    with pytest.raises(FileNotFoundError, match="Cannot materialize report figure"):
+        write_report_bundle(data_only, tmp_path / "no-figures")
+
+    existing_file = tmp_path / "existing.txt"
+    existing_file.write_text("x", encoding="utf-8")
+    with pytest.raises(NotADirectoryError, match="not a directory"):
+        write_report_bundle(bundle, existing_file)
+    with pytest.raises(InvalidParameterError, match="non-empty"):
+        write_report_bundle(bundle, "  ")
+    second = tmp_path / "second-out"
+    write_report_bundle(bundle, second)
+    with pytest.raises(FileExistsError, match="not empty"):
+        write_report_bundle(bundle, second, overwrite=False)
+    with pytest.raises(FileNotFoundError, match="Report bundle file not found"):
+        load_report_bundle(tmp_path / "missing-report.json")
+
+
+def test_report_bundle_copies_and_does_not_rerun_simulations(tmp_path, monkeypatch):
+    model = _model()
+    result = model.run()
+    calls = {"count": 0}
+
+    def forbidden_run(*args, **kwargs):
+        calls["count"] += 1
+        raise AssertionError("reporting must not re-run simulations")
+
+    monkeypatch.setattr(model, "run", forbidden_run)
+    bundle = build_report_bundle(model, result)
+    write_report_bundle(bundle, tmp_path / "out")
+    assert calls["count"] == 0
+    assert bundle.data["run"]["seed"] == result.seed
+
+
+def test_report_template_copy_and_preflight_validation(tmp_path):
+    template_dir = copy_report_template(tmp_path / "template")
+    expected = {
+        "_quarto.yml",
+        "brand.yml",
+        "styles.css",
+        "report.qmd",
+        "references.bib",
+    }
+    assert {path.name for path in template_dir.iterdir()} == expected
+    qmd = (template_dir / "report.qmd").read_text(encoding="utf-8")
+    assert "%%SKRISK_TITLE%%" in qmd
+    assert "{{< include _sections/summary.qmd >}}" in qmd
+    assert "enabled: false" in (template_dir / "_quarto.yml").read_text(
+        encoding="utf-8"
+    )
+    with pytest.raises(FileExistsError, match="not empty"):
+        copy_report_template(template_dir)
+    copy_report_template(template_dir, overwrite=True)
+    existing_file = tmp_path / "file"
+    existing_file.write_text("x", encoding="utf-8")
+    with pytest.raises(NotADirectoryError, match="not a directory"):
+        copy_report_template(existing_file)
+    with pytest.raises(InvalidParameterError, match="non-empty"):
+        copy_report_template("")
+
+    model = _model(nsim=10)
+    result = model.run()
+    with pytest.raises(NotADirectoryError, match="not a directory"):
+        render_report(model, result, existing_file)
+    with pytest.raises(InvalidParameterError, match="Unsupported report format"):
+        render_report(model, result, tmp_path / "out-format", format="pdf")
+    with pytest.raises(FileNotFoundError, match="template directory not found"):
+        render_report(
+            model,
+            result,
+            tmp_path / "out-template",
+            template_dir=tmp_path / "missing-template",
+        )
+
+
+def test_missing_quarto_is_detected_with_install_guidance(tmp_path, monkeypatch):
+    model = _model(nsim=10)
+    result = model.run()
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    monkeypatch.setattr("skrisk.reporting.shutil.which", lambda *_: None)
+    with pytest.raises(FileNotFoundError) as exc_info:
+        find_quarto()
+    message = str(exc_info.value)
+    assert "quarto" in message
+    assert "external binary" in message
+    assert "not installed by uv" in message
+    assert "https://quarto.org/docs/get-started/" in message
+
+    output_dir = tmp_path / "missing-quarto-out"
+    with pytest.raises(FileNotFoundError, match="quarto.org/docs/get-started"):
+        render_report(model, result, output_dir)
+    assert not output_dir.exists()
+    assert list(cwd.iterdir()) == []
+    with pytest.raises(InvalidParameterError, match="non-empty"):
+        find_quarto("  ")
+
+
+def test_quarto_render_failure_reports_stderr_and_leaves_output_untouched(
+    tmp_path, monkeypatch
+):
+    model = _model(nsim=10)
+    result = model.run()
+    calls: list[tuple[list[str], Path | None]] = []
+
+    def fake_run(command, **kwargs):
+        calls.append((list(command), kwargs.get("cwd")))
+        if "--version" in command:
+            return subprocess.CompletedProcess(command, 0, "9.9.9\n", "")
+        return subprocess.CompletedProcess(command, 3, "", "pandoc failed to render")
+
+    monkeypatch.setattr("skrisk.reporting.shutil.which", lambda *_: "/fake/quarto")
+    monkeypatch.setattr("skrisk.reporting.subprocess.run", fake_run)
+    output_dir = tmp_path / "failed-render"
+    with pytest.raises(RuntimeError) as exc_info:
+        render_report(model, result, output_dir)
+    message = str(exc_info.value)
+    assert "exit code 3" in message
+    assert "pandoc failed to render" in message
+    assert not output_dir.exists()
+    render_call = next(call for call in calls if "render" in call[0])
+    assert "--no-execute" in render_call[0]
+    assert "--output-dir" in render_call[0]
+    assert render_call[1] is not None
+    assert render_call[1] != tmp_path
+
+
+def test_quarto_overwrite_guard_rejects_non_empty_output_directory(tmp_path):
+    model = _model(nsim=10)
+    result = model.run()
+    output_dir = tmp_path / "existing"
+    output_dir.mkdir()
+    (output_dir / "old.txt").write_text("keep", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="not empty"):
+        render_report(model, result, output_dir, overwrite=False)
+    assert (output_dir / "old.txt").read_text(encoding="utf-8") == "keep"

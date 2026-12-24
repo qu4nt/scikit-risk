@@ -1,0 +1,43 @@
+# Provenance and reproducibility
+
+| Field | Value |
+| --- | --- |
+| Model hash | 39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3 |
+| Hash kind | canonical |
+| Model format version | 1 |
+| Seed | 42 |
+| Seed fingerprint | 6d4630f3b8607bb0ede258ac198b512e |
+| Simulations (nsim) | 2000 |
+| Sampling method | monte_carlo |
+| RNG scheme version | 1 |
+| Result checksum | 50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77 |
+| Manifest version | 1 |
+| Manifest file | manifest.json |
+| Manifest SHA-256 | 7745724fa215d144434dfc599e67879b04b044c41ed875d3252a38004fc2d61b |
+
+: Run provenance and deterministic checksums. {#tbl-provenance}
+
+## Environment
+
+- Python: CPython 3.15.3
+- Platform: Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44
+
+| Package | Version |
+| --- | --- |
+| PyYAML | 6.0.5 |
+| jsonschema | 4.26.0 |
+| matplotlib | 3.11.2 |
+| networkx | 3.7 |
+| numpy | 2.5.5 |
+| pandas | 3.1.2 |
+| scikit-risk | 0.1.0 |
+| scipy | 1.18.1 |
+
+: Recorded Python package versions. {#tbl-environment-packages}
+
+## Input data provenance
+
+*No external input-data files were recorded.*
+
+
+The full run manifest is available as [manifest.json](manifest.json).

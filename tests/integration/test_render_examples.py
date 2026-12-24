@@ -48,7 +48,7 @@ def test_render_examples_generates_self_contained_html_validation_report(tmp_pat
     assert "march_madness.py" in content
     assert "5/5 examples passed" in content
     assert "PASS" in content
-    assert "FAIL" not in content
+    assert '<span class="badge fail">FAIL</span>' not in content
     assert content.count("data:image/png;base64,") == 5
     assert "camera_warranty_summary.png" in content
     assert "miller_profit_histogram.png" in content

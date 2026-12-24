@@ -28,6 +28,13 @@ from .exceptions import InvalidParameterError
 from .export import samples_dataframe
 from .fit import DEFAULT_CANDIDATES, FitResults, fit_distributions
 from .model import Model
+from .reporting import (
+    ReportArtifacts,
+    _preflight_report_render,
+    load_report_bundle,
+    render_report,
+    render_report_bundle,
+)
 from .reproducibility import (
     _strict_json_value,
     write_run_manifest,
@@ -50,6 +57,7 @@ __all__ = [
     "initialize_model_file",
     "run_fit",
     "run_model_file",
+    "run_report",
     "run_scenario_comparison",
     "run_sensitivity_analysis",
     "validate_model_path",
@@ -578,6 +586,163 @@ def run_model_file(
         result=result,
         summary_frame=summary_frame,
         model_path=source,
+    )
+
+
+def run_report(
+    model_path: str | Path | None = None,
+    *,
+    output_dir: str | Path,
+    bundle_path: str | Path | None = None,
+    formats: Sequence[str] | str | None = None,
+    seed: Any = None,
+    nsim: int | None = None,
+    sampler: str | None = None,
+    chunk_size: int | None = None,
+    workers: int | None = None,
+    template_dir: str | Path | None = None,
+    brand_file: str | Path | Mapping[str, Any] | None = None,
+    pdf_engine: str | None = None,
+    include_sensitivity: bool = True,
+    include_figures: bool = True,
+    keep_source: bool = False,
+    overwrite: bool = True,
+    quarto: str | Path | None = None,
+    timeout: float = 300.0,
+) -> ReportArtifacts:
+    """Run a model (or load a bundle) and render a Quarto report.
+
+    When ``model_path`` is supplied the model is simulated once with the
+    requested seed/nsim/sampling options and the resulting precomputed result
+    is rendered using :func:`skrisk.reporting.render_report`. When
+    ``bundle_path`` is supplied an existing ``report.json`` bundle is rendered
+    without running a simulation. All requested formats (``html``, ``pdf``,
+    ``docx`` or ``all``) are rendered from one staged project.
+
+    Parameters
+    ----------
+    model_path : path-like, optional
+        YAML model file to load and run.
+    output_dir : path-like
+        Explicit output directory for bundle and rendered artifacts.
+    bundle_path : path-like, optional
+        Existing report bundle (``report.json``) to render without a model.
+    formats : str or sequence of str, optional
+        Output formats: ``html``, ``pdf``, ``docx`` or ``all``. Defaults to
+        ``html``; PDF uses Quarto's Typst engine unless ``pdf_engine`` selects
+        LaTeX.
+    seed, nsim, sampler, chunk_size, workers : optional
+        Simulation overrides used when ``model_path`` is supplied.
+    template_dir : path-like, optional
+        Custom Quarto template directory.
+    brand_file : path-like or mapping, optional
+        Brand YAML file or mapping copied as ``brand.yml`` in the staging
+        project.
+    pdf_engine : str, optional
+        PDF engine: ``typst`` (default), ``latex`` or an explicit LaTeX engine.
+    include_sensitivity, include_figures : bool, default True
+        Include local sensitivity tables and figures in the report bundle.
+    keep_source : bool, default False
+        Copy the staged Quarto source project to ``output_dir/quarto-source``.
+    overwrite : bool, default True
+        If false, fail when ``output_dir`` is non-empty.
+    quarto : path-like, optional
+        Explicit Quarto executable path.
+    timeout : float, default 300.0
+        Timeout in seconds for each Quarto render invocation.
+
+    Returns
+    -------
+    ReportArtifacts
+        Paths to the bundle, figures and rendered report(s), plus Quarto
+        version and command metadata.
+    """
+    if model_path is None and bundle_path is None:
+        raise InvalidParameterError("Specify either model_path or bundle_path.")
+    if model_path is not None and bundle_path is not None:
+        raise InvalidParameterError(
+            "Specify either model_path or bundle_path, not both."
+        )
+    model_source: Path | None = None
+    bundle_source: Path | None = None
+    model: Model | None = None
+    bundle = None
+    if bundle_path is not None:
+        if any(item is not None for item in (seed, nsim, sampler, chunk_size, workers)):
+            raise InvalidParameterError(
+                "Simulation options cannot be combined with bundle_path."
+            )
+        bundle_source = Path(bundle_path).expanduser()
+        bundle = load_report_bundle(bundle_source)
+    else:
+        assert model_path is not None
+        model_source = _normalize_model_path(model_path)
+        if not model_source.is_file():
+            raise FileNotFoundError(f"Model file not found: {model_source}")
+        if sampler is not None:
+            normalize_sampler(sampler)
+        if nsim is not None and (isinstance(nsim, bool) or int(nsim) <= 0):
+            raise ValueError("nsim must be a positive integer.")
+        if chunk_size is not None and (
+            isinstance(chunk_size, bool) or int(chunk_size) <= 0
+        ):
+            raise ValueError("chunk_size must be a positive integer.")
+        if workers is not None and (isinstance(workers, bool) or int(workers) <= 0):
+            raise ValueError("workers must be a positive integer.")
+        model = load_model(model_source)
+    (
+        output_path,
+        format_names,
+        engine,
+        _executable,
+        _version,
+        template_path,
+        brand_source,
+    ) = _preflight_report_render(
+        output_dir,
+        format_value=None,
+        formats_value=formats,
+        pdf_engine=pdf_engine,
+        template_dir=template_dir,
+        brand_file=brand_file,
+        quarto=quarto,
+        overwrite=overwrite,
+    )
+    if bundle is not None:
+        return render_report_bundle(
+            bundle,
+            output_path,
+            template_dir=template_path,
+            brand_file=brand_source,
+            formats=format_names,
+            pdf_engine=engine,
+            quarto=quarto,
+            timeout=timeout,
+            overwrite=overwrite,
+            keep_source=keep_source,
+        )
+    assert model is not None
+    result = model.run(
+        seed=seed,
+        nsim=nsim,
+        sampling=sampler,
+        chunk_size=chunk_size,
+        workers=workers,
+    )
+    return render_report(
+        model,
+        result,
+        output_path,
+        template_dir=template_path,
+        brand_file=brand_source,
+        formats=format_names,
+        pdf_engine=engine,
+        quarto=quarto,
+        timeout=timeout,
+        overwrite=overwrite,
+        keep_source=keep_source,
+        include_sensitivity=include_sensitivity,
+        include_figures=include_figures,
     )
 
 

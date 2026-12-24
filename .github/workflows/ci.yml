@@ -100,8 +100,15 @@ jobs:
         with:
           version: "1.11.9"
 
-      - name: Verify Quarto CLI
-        run: quarto --version
+      - name: Install Typst CLI
+        uses: typst-community/setup-typst@v5.3.3
+        with:
+          typst-version: "0.15.1"
+
+      - name: Verify Quarto and Typst CLIs
+        run: |
+          quarto --version
+          typst --version
 
       - name: Install locked dependencies
         run: uv sync --locked
@@ -109,6 +116,7 @@ jobs:
       - name: Run Quarto report smoke tests
         env:
           SKRISK_REQUIRE_QUARTO: "1"
+          SKRISK_REQUIRE_TYPST: "1"
         run: uv run pytest tests/integration/test_quarto_report.py -q
 
   build:

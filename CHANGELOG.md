@@ -21,6 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Quarto HTML/PDF/DOCX report rendering (P4-02): Python `formats`
+  (`html`, `pdf`, `docx`, comma-separated or `all`) and `pdf_engine`
+  (`typst` default, optional `latex`/xelatex/lualatex/tectonic) options,
+  `brand_file` overrides, single staged multi-format render with
+  deterministic `SOURCE_DATE_EPOCH`, Quarto version validation
+  (`>= 1.6.0`), missing-Typst guidance, report bundle metadata/bibliography
+  sections, self-contained HTML/offline figures, embedded DOCX/PDF figures and
+  tables, `skrisk report` CLI (model or `--bundle` input, `--format`,
+  `--template`, `--brand`, `--json`) and `skrisk.services.run_report`;
+  Typst installation in the Quarto CI smoke job and integration coverage for
+  HTML, PDF and DOCX outputs.
 - v2 `Model` API with topological single-pass evaluation, cycle/dependency
   validation, deterministic repeated runs, `SimulationResult` and a quickstart
   example (`examples/model_quickstart.py`).

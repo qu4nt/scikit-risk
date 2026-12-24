@@ -1294,7 +1294,11 @@ def load_run_manifest(source: Any) -> dict[str, Any]:
     elif isinstance(source, (str, os.PathLike)):
         raw = os.fspath(source)
         candidate = Path(raw).expanduser()
-        if candidate.is_file():
+        try:
+            is_file = candidate.is_file()
+        except OSError:
+            is_file = False
+        if is_file:
             try:
                 manifest = json.loads(candidate.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError) as exc:

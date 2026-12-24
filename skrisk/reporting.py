@@ -1577,7 +1577,11 @@ def load_report_bundle(source: Any) -> ReportBundle:
             return ReportBundle.from_json(source)
         raw = os.fspath(source)
         candidate = Path(raw).expanduser()
-        if candidate.is_file():
+        try:
+            is_file = candidate.is_file()
+        except OSError:
+            is_file = False
+        if is_file:
             source_path = candidate.resolve()
             try:
                 text = candidate.read_text(encoding="utf-8")

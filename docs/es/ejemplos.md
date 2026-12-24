@@ -109,6 +109,27 @@ normales, campeón, finalistas y semifinalistas.
 - **Licencia y cita:** ejercicio fuente de Albright, Winston & Zappe (2010),
   ejemplo 16.11, §16.5.2, p. 1039; implementación bajo BSD-3-Clause.
 
+## Manuscrito académico de ejemplo
+
+[![Vista previa del manuscrito académico Miller](../assets/manuscripts/miller-manuscript-preview.png)](../assets/manuscripts/miller-manuscript.html)
+
+Manuscrito académico generado a partir del modelo de referencia de Miller con
+la plantilla Quarto académica: título y resumen, introducción, métodos con
+procedencia del modelo, resultados con referencias cruzadas a tablas y figuras,
+discusión, conclusiones, apéndices de reproducibilidad y bibliografía `.bib`
+con claves de cita.
+
+- **Descargas:** [manuscrito HTML](../assets/manuscripts/miller-manuscript.html) ·
+  [manuscrito PDF](../assets/manuscripts/miller-manuscript.pdf) ·
+  [manuscrito DOCX](../assets/manuscripts/miller-manuscript.docx)
+- **Código fuente:** [generador de ejemplo](https://github.com/qu4nt/scikit-risk/blob/main/examples/manuscripts/generate_miller_manuscript.py) ·
+  [bundle del manuscrito](https://github.com/qu4nt/scikit-risk/tree/main/examples/manuscripts/miller)
+- **Modo ejecutable opcional:** `uv sync --extra execute` y
+  `uv run skrisk report examples/models/miller.yaml --output out/manuscript --audience academic --execute`
+  ejecuta el modelo mediante un kernel de Jupyter en el entorno uv del proyecto.
+  El modo predeterminado solo usa artefactos precalculados y nunca ejecuta
+  código. Consulte la [guía de informes en inglés](../guides/reporting.md#academic-manuscripts).
+
 ## Licencia y regeneración
 
 Los ejemplos y artefactos generados están bajo BSD-3-Clause. Los ejemplos de

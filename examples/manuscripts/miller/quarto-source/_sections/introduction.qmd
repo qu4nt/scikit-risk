@@ -1,0 +1,8 @@
+# Introduction
+
+We evaluate the profit distribution of Miller's fixed contract bid under uncertain competitor bids, project cost and bid-preparation cost, and quantify downside risk and the main value drivers.
+The analysis covers the reference Miller contract-bidding model with fixed inputs, stochastic competitor bids, project cost and bid preparation cost, plus three precomputed scenarios.
+
+Prior methodological literature and model sources are cited in the bibliography [@albright2010; @scikitrisk2026].
+
+The Methods section documents the model specification, simulation design and provenance. The Results section reports summary statistics, tail risk, sensitivity and scenario evidence with cross-referenced tables and figures. Discussion and Conclusions interpret the findings; reproducible appendices record provenance, environment and model details.

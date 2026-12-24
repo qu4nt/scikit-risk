@@ -1,0 +1,7 @@
+# Conclusions
+
+This manuscript presents a reproducible simulation workflow linking model specification, numerical results, sensitivity and provenance. The reported distributions and tail-risk measures should be interpreted together with the assumptions and limitations in the Methods section.
+
+Model provenance is summarized in @tbl-academic-methods-provenance and Appendix A (@tbl-academic-appendix-provenance). The recorded model hash is `39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3` and the result checksum is `50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77`.
+
+Relevant sources and software citations are [@albright2010; @scikitrisk2026].

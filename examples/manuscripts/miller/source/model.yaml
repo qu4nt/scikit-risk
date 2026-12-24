@@ -1,0 +1,102 @@
+format_version: 1
+metadata:
+  name: miller-bidding
+  title: Miller Contract Bidding Model
+  authors:
+    - S. Christian Albright
+    - Wayne L. Winston
+    - Christopher J. Zappe
+  description: >-
+    Reference Miller contract-bidding simulation with a random number of
+    competing triangular bids and a row-wise win/loss calculation.
+  assumptions:
+    - The number of competing bids is Binomial(4, 0.5).
+    - Each competitor bid is a triangular multiple of the reference bid.
+    - Project cost and bid-preparation cost are independent triangular draws.
+  citations:
+    - >-
+      Albright, Winston & Zappe (2010), Data Analysis and Decision Making
+      with Microsoft Excel, 4th ed., Miller bidding example.
+seed: 42
+nsim: 2000
+sampling: monte_carlo
+inputs:
+  base_bid:
+    value: 10000
+    description: Reference project bid
+  param_competitors:
+    value:
+      left: 0.9
+      mode: 1.3
+      right: 1.8
+    description: Triangular multipliers for competitor bids
+  my_bid:
+    value: 10500
+    description: Miller's bid
+distributions:
+  num_competitors:
+    type: binomial
+    parameters:
+      n: 4
+      p: 0.5
+    description: Number of competing bids
+  project_cost:
+    type: triangular
+    parameters:
+      left: 9000
+      mode: 10000
+      right: 15000
+    description: Cost to complete the project
+  bid_cost:
+    type: triangular
+    parameters:
+      left: 300
+      mode: 350
+      right: 500
+    description: Cost to prepare the bid
+operations:
+  competing_bids:
+    operation: competing_bids
+    inputs:
+      param_competitors: param_competitors
+      num_competitors: num_competitors
+      base_bid: base_bid
+    rowwise: true
+    description: Competing bids (ragged per simulation)
+  win_contract:
+    operation: beats_competing_bids
+    inputs:
+      competing_bids: competing_bids
+      my_bid: my_bid
+    rowwise: true
+    description: Whether Miller wins the contract
+outputs:
+  profit:
+    expression: win_contract * (my_bid - project_cost) - bid_cost
+    description: Profit for Miller's bid
+scenarios:
+  base:
+    description: Base-case bid
+    weight: 1.0
+  high_bid:
+    description: Aggressive bid
+    inputs:
+      my_bid: 11500
+    weight: 1.0
+  costlier_project:
+    description: Higher project cost with its own seed
+    distributions:
+      project_cost:
+        mode: 12000
+    settings:
+      seed: 7
+      nsim: 1000
+report:
+  formats:
+    - html
+  include_plots: true
+  include_manifest: true
+  sections:
+    - summary
+    - assumptions
+    - results

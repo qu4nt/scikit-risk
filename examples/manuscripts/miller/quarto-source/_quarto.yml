@@ -1,0 +1,42 @@
+project:
+  type: default
+  output-dir: _output
+
+brand: brand.yml
+bibliography: references.bib
+reference-section-title: References
+link-citations: true
+lang: en
+jupyter: python3
+
+execute:
+  enabled: false
+  cache: false
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    code-overflow: wrap
+  typst:
+    toc: true
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+  pdf:
+    pdf-engine: xelatex
+    toc: true
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+  docx:
+    toc: true
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top

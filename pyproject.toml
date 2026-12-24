@@ -54,6 +54,7 @@ dependencies = [
 plot = ["seaborn"]
 report = ["SnakeMD", "seaborn"]
 jupyter = ["jupyterlab"]
+execute = ["ipykernel", "nbclient", "nbformat"]
 excel = ["openpyxl>=3.1"]
 xlsx = ["openpyxl>=3.1"]
 parquet = ["pyarrow>=14.0"]
@@ -92,6 +93,7 @@ skrisk = [
     "schemas/*.json",
     "py.typed",
     "templates/quarto/report/*",
+  "templates/quarto/academic/*",
 ]
 
 [tool.ruff]

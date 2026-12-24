@@ -657,11 +657,33 @@ def report_command(
         "--template-dir",
         help="Custom Quarto template directory (copy via copy_report_template).",
     ),
+    report_template: str | None = typer.Option(
+        None,
+        "--report-template",
+        help=(
+            "Packaged Quarto template: report (default) or academic. "
+            "--audience academic also selects the academic manuscript template."
+        ),
+    ),
     brand_file: Path | None = typer.Option(
         None,
         "--brand",
         "--brand-file",
         help="Custom Quarto brand YAML file copied as brand.yml in staging.",
+    ),
+    csl: Path | None = typer.Option(
+        None,
+        "--csl",
+        help="Citation Style Language (.csl) file for citeproc bibliography styling.",
+    ),
+    execute: bool = typer.Option(
+        False,
+        "--execute/--no-execute",
+        help=(
+            "Opt-in executable academic manuscript mode: runs the model through "
+            "a Jupyter kernel in the project uv environment (default: precomputed, "
+            "no code execution)."
+        ),
     ),
     pdf_engine: str = typer.Option(
         "typst",
@@ -703,17 +725,19 @@ def report_command(
     audience: str | None = typer.Option(
         None,
         "--audience",
-        help="Report preset: consulting (default) or technical.",
+        help="Report preset: consulting (default), technical or academic.",
     ),
     sections: str | None = typer.Option(
         None,
         "--sections",
         help=(
-            "Comma-separated report sections (or all), overriding --audience: "
-            "cover, executive_summary, scope_methodology, assumptions, "
-            "data_provenance, distributions, correlations, convergence, "
-            "summary, risk_metrics, sensitivity, scenarios, figures, "
-            "provenance, appendices, bibliography."
+            "Comma-separated report sections (or all), overriding --audience. "
+            "Consulting sections: cover, executive_summary, scope_methodology, "
+            "assumptions, data_provenance, distributions, correlations, "
+            "convergence, summary, risk_metrics, sensitivity, scenarios, figures, "
+            "provenance, appendices, bibliography; academic sections: "
+            "introduction, methods, results, discussion, conclusions, "
+            "appendices, bibliography."
         ),
     ),
     outputs: str | None = typer.Option(
@@ -777,9 +801,15 @@ def report_command(
     selected with ``--template`` and ``--brand``; generated files are written
     only inside the explicit ``--output`` directory.
 
-    Select consulting (default, includes an executive summary) or technical
-    audience presets with ``--audience``, or override sections explicitly with
-    ``--sections`` (for example ``cover,summary,risk_metrics`` or ``all``).
+    Select consulting (default, includes an executive summary), technical or
+    academic manuscript audience presets with ``--audience``, or override
+    sections explicitly with ``--sections`` (for example
+    ``cover,summary,risk_metrics`` or ``all``). Academic manuscripts use the
+    scholarly template with title/abstract, methods, results, discussion,
+    conclusions, citations/CSL and reproducibility appendices. Executable
+    academic mode is opt-in via ``--execute`` and runs the model through a
+    Jupyter kernel in the project uv environment; default rendering uses
+    precomputed artifacts only and never executes code.
     ``--outputs`` selects output nodes when running MODEL;
     ``--stoplight-thresholds`` adds Green/Yellow/Red risk probability bands.
     Branding (logo, colors, typography, contact, footer) can be customized with
@@ -840,8 +870,11 @@ def report_command(
                 chunk_size=chunk_size,
                 workers=workers,
                 template_dir=template_dir,
+                template=report_template,
                 brand_file=brand_file,
+                csl=csl,
                 pdf_engine=pdf_engine,
+                executable=execute,
                 include_sensitivity=include_sensitivity,
                 include_figures=include_figures,
                 keep_source=keep_source,
@@ -872,6 +905,7 @@ def report_command(
         "bundle": str(bundle_path) if bundle_path is not None else None,
         "layout": report_contract.get("layout"),
         "branding": report_contract.get("branding"),
+        "executable": execute,
         **artifacts.to_dict(),
     }
     if json_output:
@@ -1061,7 +1095,7 @@ def export_command(
     audience: str | None = typer.Option(
         None,
         "--audience",
-        help="Report preset: consulting (default) or technical.",
+        help="Report preset: consulting (default), technical or academic.",
     ),
     sections: str | None = typer.Option(
         None,

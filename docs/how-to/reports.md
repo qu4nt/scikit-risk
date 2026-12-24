@@ -18,6 +18,14 @@ external `typst` binary on `PATH`. LaTeX is optional and can be selected with
 `--pdf-engine latex` or `xelatex`/`lualatex`/`tectonic`. Missing tools produce an
 actionable `FileNotFoundError`/`RuntimeError`; no silent fallback is attempted.
 
+Typst is a single lightweight binary well suited to routine reports and
+manuscripts, but it is not a LaTeX distribution: custom `.cls` files, TeX
+packages and complex journal LaTeX macros require `--pdf-engine latex` (or an
+explicit engine such as `xelatex`/`lualatex`/`tectonic`) and a TeX
+installation. HTML and DOCX rendering do not need either PDF engine. See
+[PDF engines: Typst vs LaTeX](../guides/reporting.md#pdf-engines-typst-vs-latex)
+for the full comparison and limitations.
+
 ## Render from Python
 
 ```python
@@ -60,11 +68,14 @@ Useful options:
 | Option | Purpose |
 | --- | --- |
 | `--format` / `--formats` | `html`, `pdf`, `docx`, comma-separated, or `all`. |
-| `--audience` | `consulting` (default, includes executive summary) or `technical` (omits it). |
-| `--sections` | Explicit ordered section IDs (for example `cover,summary,risk_metrics`) or `all`. |
+| `--audience` | `consulting` (default, includes executive summary), `technical` (omits it) or `academic` (scholarly manuscript template). |
+| `--report-template` | Packaged template name: `report` (default) or `academic` (`--audience academic` also selects it). |
+| `--sections` | Explicit ordered section IDs (for example `cover,summary,risk_metrics`, or academic `introduction,methods,results`) or `all`. |
 | `--outputs` | Restrict tables/figures to selected output nodes. |
-| `--template` | Custom Quarto template directory (`copy_report_template`). |
+| `--template` | Custom Quarto template directory (`copy_report_template(..., template='report' or 'academic')`). |
 | `--brand` | Brand YAML file (logo, colors, typography, contact, footer, classification). |
+| `--csl` | Citation Style Language `.csl` file for bibliography styling. |
+| `--execute/--no-execute` | Opt-in executable academic mode through a Jupyter kernel in the project uv environment (default off; never runs during default rendering). |
 | `--bundle` | Render an existing `report.json` without re-running a simulation. |
 | `--sensitivity/--no-sensitivity`, `--figures/--no-figures` | Control optional tables/figures. |
 | `--overwrite/--no-overwrite` | Protect existing output directories. |
@@ -75,6 +86,68 @@ For an existing bundle:
 uv run skrisk report --bundle out/miller-report/report.json \
   --output out/miller-report-html --format html --json
 ```
+
+## Render an academic manuscript
+
+Use the scholarly template for a citable manuscript with title/abstract,
+Methods, Results, Discussion, Conclusions, cross-referenced figures/tables,
+bibliography and reproducibility appendices:
+
+```python
+from skrisk import load_model, render_report
+
+model = load_model("examples/models/miller.yaml")
+result = model.run(seed=42, nsim=2_000)
+
+artifacts = render_report(
+    model,
+    result,
+    "out/miller-manuscript",
+    audience="academic",
+    template="academic",
+    formats=("html", "pdf", "docx"),
+    metadata={"abstract": "A reproducible Monte Carlo manuscript."},
+    bibliography="references.bib",  # .bib file or structured entries
+    csl="styles/numeric.csl",  # optional CSL style
+    keep_source=True,
+)
+```
+
+Or from the CLI:
+
+```bash
+uv run skrisk report examples/models/miller.yaml \
+  --output out/miller-manuscript \
+  --audience academic --format html,pdf,docx \
+  --csl styles/numeric.csl --keep-source
+```
+
+The committed sample manuscript from the Miller reference model is available
+as [HTML](../assets/manuscripts/miller-manuscript.html),
+[PDF](../assets/manuscripts/miller-manuscript.pdf) and
+[DOCX](../assets/manuscripts/miller-manuscript.docx); see the
+[academic manuscript example](../examples.md#academic-manuscript-example) and
+the generator source
+[`examples/manuscripts/generate_miller_manuscript.py`](https://github.com/qu4nt/scikit-risk/blob/main/examples/manuscripts/generate_miller_manuscript.py).
+
+**Executable mode is opt-in.** Default rendering uses `--no-execute` and
+precomputed artifacts only. To run the model in the project uv environment
+through a Jupyter kernel and verify its manifest/result checksum in the
+manuscript appendix:
+
+```bash
+uv sync --extra execute
+uv run skrisk report examples/models/miller.yaml \
+  --output out/miller-manuscript-executable \
+  --audience academic --format html --execute
+```
+
+Executable mode requires a portable model and the optional `execute` extra
+(`ipykernel`, `nbclient`, `nbformat`). Prefer fresh execution for audit runs;
+`freeze: auto`/cache options in a custom template are for iterative writing and
+should be cleared before final verification. See the
+[reporting guide](../guides/reporting.md#executable-academic-mode-opt-in) for
+caching guidance and limitations.
 
 ## Custom templates and branding
 
@@ -108,8 +181,11 @@ The default consulting report includes cover/branding, executive summary,
 scope and methodology, assumptions and limitations, data provenance,
 distributions, correlations, convergence diagnostics, results summary, risk
 metrics/stoplight, sensitivity/tornado, scenario comparison, figures,
-provenance, appendices and references. Missing optional metrics degrade to
-explicit placeholders instead of failing the render.
+provenance, appendices and references. The academic manuscript template
+includes a title/abstract block, introduction, methods, results, discussion,
+conclusions, computational reproducibility appendix and citeproc bibliography.
+Missing optional metrics degrade to explicit placeholders instead of failing
+the render.
 
 The output directory contains `report.<format>`, `report.json`, `manifest.json`,
 `references.bib`, `figures/` and optional `quarto-source/`. See the complete

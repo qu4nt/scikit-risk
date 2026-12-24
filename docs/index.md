@@ -23,8 +23,8 @@ consulting workflows.
 - [API Reference](api.md) — complete Python API rendered from source
   docstrings with `mkdocstrings`.
 - [Examples gallery](examples.md) — runnable reference models with published
-  Quarto HTML/PDF reference reports, previews, source bundles, citations and
-  interpretation notes.
+  Quarto HTML/PDF reference reports, an academic manuscript example, previews,
+  source bundles, citations and interpretation notes.
 - [Contributing to the documentation](contributing.md) — local
   `uv run zensical serve` workflow, Diátaxis structure, offline/LLM search and
   versioned Pages deployment.
@@ -59,7 +59,7 @@ consulting workflows.
   manifests.
 - [Guides: report bundles and Quarto reports](guides/reporting.md) —
   versioned report data contract from models/results/manifests, packaged
-  Quarto templates, consulting/technical section presets, executive-ready
+  Quarto templates, consulting/technical/academic section presets, executive-ready
   content with placeholders, logo/colors/typography/contact/footer branding,
   headless HTML/PDF/DOCX rendering with Typst or optional LaTeX,
   CLI/bundle rendering and bibliography/provenance documentation.

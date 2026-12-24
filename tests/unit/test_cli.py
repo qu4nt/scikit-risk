@@ -583,6 +583,9 @@ def test_cli_report_help_documents_formats_templates_and_options():
     for option in (
         "--format",
         "--template",
+        "--report-template",
+        "--csl",
+        "--execute",
         "--brand",
         "--bundle",
         "--output",

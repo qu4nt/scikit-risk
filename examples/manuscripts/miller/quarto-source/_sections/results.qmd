@@ -1,0 +1,57 @@
+# Results
+
+@tbl-academic-summary summarizes the simulated output distributions and uncertainty intervals.
+
+| Output | N | Mean | Std. dev. | Mean CI lower | Mean CI upper | Median | P05 | P95 | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| profit | 2000 | -1151.5088 | 1281.2982 | -1200.7472 | -1102.2705 | -814.43017 | -3639.3024 | 525.56763 | true |
+
+: Summary statistics for simulated outputs. Source: SimulationResult summary statistics. {#tbl-academic-summary}
+
+
+## Tail risk
+
+@tbl-academic-risk reports Value at Risk (VaR) and Conditional Value at Risk (CVaR).
+
+| Output | Label | Tail | Mean | Std. dev. | var_90 | var_95 | cvar_90 | cvar_95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| profit | profit | upper | -1151.5088 | 1281.2982 | 274.46191 | 525.56763 | 566.98267 | 738.57223 |
+
+: Tail risk metrics for simulated outputs. Source: SimulationResult risk metrics. {#tbl-academic-risk}
+
+
+## Sensitivity analysis
+
+@tbl-academic-sensitivity reports local sensitivity measures for model factors.
+
+| Factor | Output | Role | Spearman | Pearson | Variance contribution | Conditional swing |
+| --- | --- | --- | --- | --- | --- | --- |
+| num_competitors | profit | random | 0.028876735 | 0.027061881 | 0.0013596349 | 104.57122 |
+| project_cost | profit | random | -0.9123693 | -0.91793909 | 0.84369166 | -3895.4469 |
+| bid_cost | profit | random | -0.045070963 | -0.025347689 | 0.00052582746 | -141.56942 |
+
+: Local sensitivity measures. Source: SensitivityResult derived from SimulationResult samples. {#tbl-academic-sensitivity}
+
+
+## Scenario analysis
+
+@tbl-academic-scenarios compares precomputed scenarios.
+
+| Scenario | Output | Mean | Std. dev. | P05 | P95 | Converged |
+| --- | --- | --- | --- | --- | --- | --- |
+| base | profit | -1153.163 | 1296.1347 | -3707.8417 | 511.18428 | true |
+| high_bid | profit | -289.99291 | 1159.2464 | -2612.7533 | 1454.5408 | true |
+| costlier_project | profit | -1718.6821 | 1197.2613 | -3722.5309 | 114.38613 | true |
+
+: Precomputed scenario comparison. Source: ScenarioComparison summary records. {#tbl-academic-scenarios}
+
+
+## Figures
+
+@fig-profit_histogram shows profit distribution.
+
+![Simulated distribution of 'profit' from 2000 observations. Source: SimulationResult values.](figures/profit_histogram.png){#fig-profit_histogram fig-alt="Simulated distribution of 'profit' from 2000 observations." width=90%}
+
+@fig-profit_tornado shows profit sensitivity.
+
+![Sensitivity tornado chart for 'profit'. Source: SensitivityResult from SimulationResult values.](figures/profit_tornado.png){#fig-profit_tornado fig-alt="Sensitivity tornado chart for 'profit'." width=90%}

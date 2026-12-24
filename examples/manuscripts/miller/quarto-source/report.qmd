@@ -1,0 +1,26 @@
+---
+title: "Contract Bidding under Uncertainty: A Reproducible Monte Carlo Manuscript"
+subtitle: "Reference academic manuscript generated from the Miller bidding model"
+author:
+  - "S. Christian Albright"
+  - "Wayne L. Winston"
+  - "Christopher J. Zappe"
+date: "2026-12-23"
+abstract: "This reference manuscript demonstrates a reproducible computational manuscript workflow for the Miller contract-bidding model. We combine Monte Carlo simulation, tail-risk measures, local sensitivity, declared scenarios and deterministic run provenance with a scholarly Quarto template that produces HTML, PDF and DOCX outputs. The simulation records a fixed seed, simulation size, model hash and result checksum so that every manuscript table and figure can be audited and replayed."
+keywords: ["Monte Carlo simulation", "contract bidding", "risk analysis", "reproducible research"]
+lang: "en"
+---
+
+{{< include _sections/introduction.qmd >}}
+
+{{< include _sections/methods.qmd >}}
+
+{{< include _sections/results.qmd >}}
+
+{{< include _sections/discussion.qmd >}}
+
+{{< include _sections/conclusions.qmd >}}
+
+{{< include _sections/appendices.qmd >}}
+
+{{< include _sections/bibliography.qmd >}}

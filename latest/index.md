@@ -11,16 +11,17 @@
 ## Start here
 
 - [Tutorials](<https://qu4nt.github.io/scikit-risk/dev/tutorials/index.html>) — guided, runnable lessons for your first model, distributions, correlations, sensitivity, scenarios and the CLI.
-- [How-to guides](<https://qu4nt.github.io/scikit-risk/dev/how-to/index.html>) — task recipes for fitting distributions, rendering reports, building reproducibility packages and migrating from `RiskProject`.
+- [How-to guides](<https://qu4nt.github.io/scikit-risk/dev/how-to/index.html>) — task recipes for fitting distributions, rendering reports, launching the local UI workbench, building reproducibility packages and migrating from `RiskProject`.
 - [Theory and methods](<https://qu4nt.github.io/scikit-risk/dev/theory/index.html>) — formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence diagnostics.
 - [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) — complete Python API rendered from source docstrings with `mkdocstrings`.
+- [Local UI workbench](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) — optional local-first NiceGUI shell (`uv sync --extra ui`, `uv run skrisk ui`) with localhost-only binding, workspace-confined paths and a UI-independent service layer.
 - [Examples gallery](<https://qu4nt.github.io/scikit-risk/dev/examples.html>) — runnable reference models with published Quarto HTML/PDF reference reports, an academic manuscript example, previews, source bundles, citations and interpretation notes.
 - [Contributing to the documentation](<https://qu4nt.github.io/scikit-risk/dev/contributing.html>) — local `uv run zensical serve` workflow, Diátaxis structure, offline/LLM search and versioned Pages deployment.
 
 ## Core documentation
 
 - [Public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>) — stable top-level import surface, typing/docstring guarantees, convenience helpers and the semantic-versioning/deprecation policy.
-- [Command-line interface](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) — `skrisk` commands (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema`, `replay`), Rich progress/tables, stable exit codes, JSON/CSV automation, shared service layer and consulting/academic workflows.
+- [Command-line interface](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) — `skrisk` commands (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema`, `replay`, `ui`), Rich progress/tables, stable exit codes, JSON/CSV automation, shared service layer and consulting/academic workflows.
 - [Migrating from RiskProject](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) — legacy compatibility shim, behavior differences/removals and a complete Miller bidding before/after walkthrough.
 - [Guides: row-wise operations and ragged values](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) — when and how to use per-observation callables and deterministic row RNGs.
 - [Guides: portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) — versioned YAML model format, generated JSON Schema, safe loading, reference model files and migration hooks.
@@ -36,7 +37,7 @@
 - [Guides: scenarios and sweeps](<https://qu4nt.github.io/scikit-risk/dev/guides/scenarios.html>) — named scenario overrides, weights, deterministic scenario comparison tables, CDF/stoplight and dominance views, parameter sweeps and Miller bid-sweep workflow.
 - [Guides: backtesting and calibration](<https://qu4nt.github.io/scikit-risk/dev/guides/calibration.html>) — simulated vs observed summary/quantile comparisons, PIT and calibration checks, KS/Anderson-Darling/discrete tests, CRPS/log score, warnings and interpretation limits.
 - [Guides: parallel and chunked execution](<https://qu4nt.github.io/scikit-risk/dev/guides/parallel-execution.html>) — process-based chunk workers, deterministic streams, progress/cancellation, BLAS thread limits, platform behavior and performance/memory benchmarks.
-- [Architecture decisions](<https://qu4nt.github.io/scikit-risk/dev/adr/index.html>) — ADRs covering architecture, RNG, model format, API policy, documentation/reporting and development tooling.
+- [Architecture decisions](<https://qu4nt.github.io/scikit-risk/dev/adr/index.html>) — ADRs covering architecture, RNG, model format, API policy, documentation/reporting, development tooling and the local-first NiceGUI UI architecture.
 - [Español](<https://qu4nt.github.io/scikit-risk/dev/es/index.html>) — documentación para usuarios en español.
 - [Contributing](<https://github.com/qu4nt/scikit-risk/blob/main/CONTRIBUTING.md>) — development workflow, tests, linting and documentation commands.
 

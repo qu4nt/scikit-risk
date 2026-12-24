@@ -585,6 +585,8 @@
       
         
       
+        
+      
     
     
     
@@ -680,6 +682,33 @@
     
   
   Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
 
     
   </span>
@@ -1328,6 +1357,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#skrisk-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>skrisk ui</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#skrisk-export" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1936,6 +1976,8 @@
       
         
       
+        
+      
     
     
     
@@ -2139,6 +2181,33 @@
     
   
   0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
 
     
   </span>
@@ -2582,6 +2651,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#skrisk-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>skrisk ui</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#skrisk-export" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2731,6 +2811,8 @@
       
         
       
+        
+      
     
     
     
@@ -2780,6 +2862,7 @@
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span>--output<span class="w"> </span>results/report<span class="w"> </span>--format<span class="w"> </span>html,pdf,docx
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>examples/models/miller.yaml<span class="w"> </span>--output<span class="w"> </span>dist/miller-reproducibility.zip<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/run/manifest.json
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui<span class="w">   </span><span class="c1"># after: uv sync --extra ui</span>
 </code></pre></div>
 <p>The analytics commands (<code>sensitivity</code>, <code>fit</code>, <code>scenarios</code>, <code>report</code>, <code>export</code>)
 reuse the Python API implementations through <code>skrisk.services</code> and support the
@@ -3135,17 +3218,38 @@ contains <code>status</code>, <code>model</code>/<code>bundle</code> input, <cod
 <code>output_dir</code>, <code>rendered</code> format → path map, <code>report_json</code>, <code>manifest_path</code>,
 <code>bibliography_path</code>, <code>figures</code>, optional <code>project_dir</code>, <code>quarto_version</code>,
 <code>command</code>, <code>commands</code> and <code>executable</code>.</p>
+<h3 id="skrisk-ui"><code>skrisk ui</code><a class="headerlink" href="#skrisk-ui" title="Permanent link">&para;</a></h3>
+<p>Launch the optional local-first NiceGUI application shell. Install the UI
+dependencies first:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui
+</code></pre></div>
+<p>The server binds to <code>127.0.0.1</code> (port <code>8080</code>) by default and opens the default
+browser tab. Options: <code>--host HOST</code>; <code>--port PORT</code> (1–65535); <code>--allow-remote</code>
+(explicit opt-in required for non-loopback hosts such as <code>0.0.0.0</code>, with a
+warning because the local app has no authentication); <code>--workspace DIR</code>
+(paths entered in the UI are confined to this directory; default current
+working directory); <code>--show/--no-show</code>; and <code>--reload/--no-reload</code>.
+Non-loopback binding without <code>--allow-remote</code> exits with a usage error. Missing
+NiceGUI returns exit code <code>1</code> with guidance to run <code>uv sync --extra ui</code>.</p>
+<p>The shell provides Home, Model (open/validate), Run, Results and Export pages.
+All model/simulation/summary/export operations delegate to the shared
+application service layer in <code>skrisk.services</code> and unsafe paths (traversal,
+URLs, control characters, paths escaping the workspace or symlinks, unexpected
+suffixes, oversized models) are rejected with error notifications. See
+<a href="../how-to/ui.html">Launch the local UI workbench</a> and
+<a href="../adr/0007-ui-architecture.html">ADR 0007</a>.</p>
 <h3 id="skrisk-export"><code>skrisk export</code><a class="headerlink" href="#skrisk-export" title="Permanent link">&para;</a></h3>
 <p>Create a self-contained academic reproducibility package archive (<code>.zip</code>,
 <code>.tar</code> or <code>.tar.gz</code>) from a model in one command:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span>--output<span class="w"> </span>dist/miller-reproducibility.zip<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span>--format<span class="w"> </span>html,pdf<span class="w"> </span>--json
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1"># Fast archive without Quarto, TAR.GZ container, explicit overwrite guard</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">  </span>--output<span class="w"> </span>dist/miller-reproducibility.tar.gz<span class="w"> </span>--no-report<span class="w"> </span>--archive-format<span class="w"> </span>tar.gz
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="c1"># Existing archives require --overwrite to be replaced.</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span>--output<span class="w"> </span>dist/miller-reproducibility.zip<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span>--format<span class="w"> </span>html,pdf<span class="w"> </span>--json
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="c1"># Fast archive without Quarto, TAR.GZ container, explicit overwrite guard</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span>--output<span class="w"> </span>dist/miller-reproducibility.tar.gz<span class="w"> </span>--no-report<span class="w"> </span>--archive-format<span class="w"> </span>tar.gz
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="c1"># Existing archives require --overwrite to be replaced.</span>
 </code></pre></div>
 <p>Options: <code>MODEL</code> or <code>--model PATH</code>; required <code>--output/-o PATH</code> (archive path
 or existing directory receiving <code>&lt;model-slug&gt;-reproducibility.&lt;ext&gt;</code>);
@@ -3179,20 +3283,20 @@ from the run manifest. <code>--json</code> output includes <code>status</code>, 
 <h3 id="skrisk-schema"><code>skrisk schema</code><a class="headerlink" href="#skrisk-schema" title="Permanent link">&para;</a></h3>
 <p>Print or write the generated model format JSON Schema (same behavior as the
 Python <code>model_schema</code>/<code>model_schema_json</code> helpers):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--compact
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--json
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--output<span class="w"> </span>build/model-v1.schema.json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--compact
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--json
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--output<span class="w"> </span>build/model-v1.schema.json
 </code></pre></div>
 <h3 id="skrisk-replay"><code>skrisk replay</code><a class="headerlink" href="#skrisk-replay" title="Permanent link">&para;</a></h3>
 <p>Replay a run manifest produced by <code>skrisk run</code> (or <code>SimulationResult.write_manifest</code>)
 and verify model/result checksums, with optional strict environment checks:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json<span class="w"> </span>--model<span class="w"> </span>model.yaml
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json<span class="w"> </span>--strict-environment
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json<span class="w"> </span>--json
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json<span class="w"> </span>--no-verify
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json<span class="w"> </span>--model<span class="w"> </span>model.yaml
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json<span class="w"> </span>--strict-environment
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json<span class="w"> </span>--json
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/model/manifest.json<span class="w"> </span>--no-verify
 </code></pre></div>
 <p>See the <a href="reproducibility.html">reproducibility guide</a> for manifest fields,
 verification semantics and mismatch diagnostics.</p>
@@ -3223,37 +3327,37 @@ Programmatic users can also call the service functions directly when they want
 the same artifact layout without Rich output.</p>
 <h2 id="consulting-and-academic-workflows">Consulting and academic workflows<a class="headerlink" href="#consulting-and-academic-workflows" title="Permanent link">&para;</a></h2>
 <p>Copy-paste workflow for a consulting pricing engagement:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># 1. Fit a demand distribution from historical observations</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>fit<span class="w"> </span>data/demand_history.csv<span class="w"> </span>--column<span class="w"> </span>units<span class="w"> </span>--candidates<span class="w"> </span>normal,gamma,lognormal<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span>--output<span class="w"> </span>results/fit<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>results/fit.json
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="c1"># 2. Validate and run the pricing model with a recorded manifest</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>models/pricing.yaml
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--output<span class="w"> </span>results/pricing<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">10000</span><span class="w"> </span>--sampler<span class="w"> </span>latin_hypercube
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="c1"># 3. Compare conservative/base/aggressive scenarios</span>
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>scenarios<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">10000</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">  </span>--output<span class="w"> </span>results/scenarios<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>results/scenarios.json
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>
-<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="c1"># 4. Identify value drivers and global factors</span>
-<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--method<span class="w"> </span>sobol<span class="w"> </span>--nsim<span class="w"> </span><span class="m">256</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">  </span>--output<span class="w"> </span>results/sobol
-<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--method<span class="w"> </span><span class="nb">local</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a><span class="w">  </span>--output<span class="w"> </span>results/local-sensitivity
-<a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>
-<a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a><span class="c1"># 5. Render consulting deliverables in HTML, PDF and DOCX</span>
-<a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--output<span class="w"> </span>results/pricing-report<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a><span class="w">  </span>--format<span class="w"> </span>html,pdf,docx<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">10000</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a><span class="w">  </span>--audience<span class="w"> </span>consulting<span class="w"> </span>--stoplight-thresholds<span class="w"> </span><span class="m">0</span>,500
-<a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>
-<a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a><span class="c1"># 6. Export a self-contained reproducibility package (report + provenance + citations)</span>
-<a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>models/pricing.yaml<span class="w"> </span>--output<span class="w"> </span>dist/pricing-reproducibility.zip<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">10000</span><span class="w"> </span>--format<span class="w"> </span>html,pdf<span class="w"> </span>--overwrite
-<a id="__codelineno-12-28" name="__codelineno-12-28" href="#__codelineno-12-28"></a>
-<a id="__codelineno-12-29" name="__codelineno-12-29" href="#__codelineno-12-29"></a><span class="c1"># 7. Archive and verify the deterministic run manifest before delivery</span>
-<a id="__codelineno-12-30" name="__codelineno-12-30" href="#__codelineno-12-30"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/pricing/manifest.json<span class="w"> </span>--strict-environment<span class="w"> </span>--json<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-12-31" name="__codelineno-12-31" href="#__codelineno-12-31"></a><span class="w">  </span>&gt;<span class="w"> </span>results/pricing/replay-verification.json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># 1. Fit a demand distribution from historical observations</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>fit<span class="w"> </span>data/demand_history.csv<span class="w"> </span>--column<span class="w"> </span>units<span class="w"> </span>--candidates<span class="w"> </span>normal,gamma,lognormal<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span>--output<span class="w"> </span>results/fit<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>results/fit.json
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="c1"># 2. Validate and run the pricing model with a recorded manifest</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>models/pricing.yaml
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--output<span class="w"> </span>results/pricing<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">10000</span><span class="w"> </span>--sampler<span class="w"> </span>latin_hypercube
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="c1"># 3. Compare conservative/base/aggressive scenarios</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>scenarios<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">10000</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="w">  </span>--output<span class="w"> </span>results/scenarios<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>results/scenarios.json
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="c1"># 4. Identify value drivers and global factors</span>
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--method<span class="w"> </span>sobol<span class="w"> </span>--nsim<span class="w"> </span><span class="m">256</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="w">  </span>--output<span class="w"> </span>results/sobol
+<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--method<span class="w"> </span><span class="nb">local</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a><span class="w">  </span>--output<span class="w"> </span>results/local-sensitivity
+<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>
+<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a><span class="c1"># 5. Render consulting deliverables in HTML, PDF and DOCX</span>
+<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>models/pricing.yaml<span class="w"> </span>--output<span class="w"> </span>results/pricing-report<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a><span class="w">  </span>--format<span class="w"> </span>html,pdf,docx<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">10000</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a><span class="w">  </span>--audience<span class="w"> </span>consulting<span class="w"> </span>--stoplight-thresholds<span class="w"> </span><span class="m">0</span>,500
+<a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>
+<a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a><span class="c1"># 6. Export a self-contained reproducibility package (report + provenance + citations)</span>
+<a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>models/pricing.yaml<span class="w"> </span>--output<span class="w"> </span>dist/pricing-reproducibility.zip<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-27" name="__codelineno-13-27" href="#__codelineno-13-27"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">10000</span><span class="w"> </span>--format<span class="w"> </span>html,pdf<span class="w"> </span>--overwrite
+<a id="__codelineno-13-28" name="__codelineno-13-28" href="#__codelineno-13-28"></a>
+<a id="__codelineno-13-29" name="__codelineno-13-29" href="#__codelineno-13-29"></a><span class="c1"># 7. Archive and verify the deterministic run manifest before delivery</span>
+<a id="__codelineno-13-30" name="__codelineno-13-30" href="#__codelineno-13-30"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>results/pricing/manifest.json<span class="w"> </span>--strict-environment<span class="w"> </span>--json<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-31" name="__codelineno-13-31" href="#__codelineno-13-31"></a><span class="w">  </span>&gt;<span class="w"> </span>results/pricing/replay-verification.json
 </code></pre></div>
 <p>For an academic replication package, archive:</p>
 <ol>

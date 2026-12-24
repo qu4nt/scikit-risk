@@ -21,6 +21,7 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 - [Migrate from RiskProject](<https://qu4nt.github.io/scikit-risk/dev/how-to/migrating-from-riskproject.md>)
 - [Render reports](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.md>)
 - [Build reproducibility packages](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.md>)
+- [Launch the local UI workbench](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.md>)
 
 ## Theory and methods
 

@@ -9623,7 +9623,53 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `ProgressCallback = Callable[[Any], None]`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'FitArtifacts', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'distribution_catalog', 'initialize_model_file', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'validate_model_path']`
+## `_MODEL_SUFFIXES = ('.yaml', '.yml')`
+
+## `_SAFE_PATH_SCHEME_RE = re.compile('^[A-Za-z][A-Za-z0-9+.-]*://')`
+
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'FitArtifacts', 'ModelDocument', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'distribution_catalog', 'initialize_model_file', 'open_model_file', 'resolve_safe_path', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+
+## `ApplicationService`
+
+UI-independent application facade for local workspaces.
+
+The service combines the shared model validation, simulation, summary and export functions used by the CLI with workspace-confined path validation for GUI/application callers. NiceGUI handlers only invoke these methods and format their results; no simulation or analytics logic lives in the UI layer.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `workspace_root` | `str or Path` | Directory that confines all model/input/output paths opened through this service. Defaults to the current working directory and is created when missing. | `None` |
+
+### `workspace_root = root.resolve()`
+
+### `__init__(workspace_root=None)`
+
+### `export(path, *, output_path, **options)`
+
+Export a reproducibility package for a workspace model.
+
+`options` are forwarded to :func:`run_export` (for example `seed`, `nsim`, `include_report`, `report_formats` or `overwrite`). Both the model path and archive target are confined to the service workspace.
+
+### `open_model(path, *, max_bytes=10 * 1024 * 1024)`
+
+Open and validate a model path confined to the workspace.
+
+### `resolve_path(path, *, must_exist=False, expect=None, allowed_suffixes=None, max_bytes=None)`
+
+Resolve a path inside this service's workspace safely.
+
+### `run_model(path, *, output_dir, seed=None, nsim=None, sampler=None, manifest_path=None, chunk_size=None, workers=None, progress=None)`
+
+Run a workspace model and write artifacts inside the workspace.
+
+### `summarize(result, *, nodes=None, confidence_levels=(0.95,), risk_tail='upper', include_sensitivity=True, sensitivity=None, labels=None, units=None)`
+
+Summarize a completed result using shared analytics services.
+
+### `validate_model(path)`
+
+Validate a model path confined to the workspace without raising on model validation errors.
 
 ## `FitArtifacts`
 
@@ -10023,6 +10069,51 @@ Returns:
 | --- | --- |
 | `ValidationReport` | Report containing collected `errors` and `warnings`. Use `report.raise_for_errors()` to raise the most specific `SkriskError` subclass for the errors. |
 
+## `ModelDocument`
+
+Opened portable model document and its validated metadata.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `path` | `Path` | Resolved model file path inside the application workspace. |
+| `model` | `Model` | Validated model object ready for simulation. |
+| `validation` | `ValidationReport` | Validation report for the model file. |
+| `metadata` | `dict` | JSON-safe copy of model metadata. |
+| `model_hash` | `str` | Canonical model hash. |
+| `format_version` | `int` | Model format version. |
+| `schema_version` | `int` | Model schema version. |
+| `nodes` | `tuple of str` | Model node names in declaration order. |
+| `outputs` | `tuple of str` | Declared output node names. |
+| `size_bytes` | `int` | Model file size in bytes. |
+
+### `format_version`
+
+### `metadata`
+
+### `model`
+
+### `model_hash`
+
+### `nodes`
+
+### `outputs`
+
+### `path`
+
+### `schema_version`
+
+### `size_bytes`
+
+### `validation`
+
+### `__init__(path, model, validation, metadata, model_hash, format_version, schema_version, nodes, outputs, size_bytes)`
+
+### `to_dict()`
+
+Return a JSON-safe summary of the opened model.
+
 ## `Normal`
 
 Bases: `Distribution`
@@ -10129,6 +10220,59 @@ Alias for :attr:`archive_path`.
 ### `to_dict()`
 
 Return a strict JSON-friendly description of the exported package.
+
+## `ResultSummary`
+
+UI-independent summary of a completed simulation result.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `result` | `SimulationResult` | Original simulation result object. |
+| `summary` | `tuple of dict` | JSON-safe summary-statistics records for selected output nodes. |
+| `risk_metrics` | `tuple of dict` | JSON-safe VaR/CVaR records for selected output nodes. |
+| `sensitivity` | `tuple of dict` | JSON-safe local sensitivity records (empty when disabled). |
+| `manifest` | `dict` | Run manifest captured for the result. |
+| `metadata` | `dict` | JSON-safe result metadata. |
+
+### `manifest`
+
+### `metadata`
+
+### `model_hash`
+
+Model hash recorded in the manifest.
+
+### `nsim`
+
+Simulation count recorded in the manifest.
+
+### `outputs`
+
+Output node names included in this result.
+
+### `result`
+
+### `result_checksum`
+
+Result checksum recorded in the manifest.
+
+### `risk_metrics`
+
+### `seed`
+
+Simulation seed recorded in the manifest.
+
+### `sensitivity`
+
+### `summary`
+
+### `__init__(result, summary, risk_metrics, sensitivity, manifest, metadata)`
+
+### `to_dict()`
+
+Return a JSON-safe summary payload for UI/CLI presentation.
 
 ## `RunArtifacts`
 
@@ -11063,6 +11207,31 @@ Returns:
 
 Normalize `None`, a method string or a mapping into a :class:`Sampler`.
 
+## `open_model_file(path, *, workspace_root=None, max_bytes=10 * 1024 * 1024)`
+
+Open and validate a portable YAML model for application services.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `path` | `str or Path` | YAML model path. Relative paths resolve against `workspace_root` when provided; unsafe paths are rejected by :func:`resolve_safe_path`. | *required* |
+| `workspace_root` | `str or Path` | Workspace directory confining the model path. | `None` |
+| `max_bytes` | `int` | Maximum allowed model file size in bytes (default 10 MiB). | `10 * 1024 * 1024` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDocument` | Validated model, metadata, hash, node/output names and validation report. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `(FileNotFoundError, IsADirectoryError, InvalidParameterError)` | For missing, non-file or unsafe paths. |
+| `(ModelSchemaError, ModelValidationError)` | If the model fails loading/validation. |
+
 ## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
 
 Build and render a Quarto report from a precomputed simulation result.
@@ -11149,6 +11318,29 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `ReportArtifacts` | Paths to the bundle, figures and rendered documents for every format, plus Quarto version and command metadata. |
+
+## `resolve_safe_path(path, *, workspace_root=None, must_exist=False, expect=None, allowed_suffixes=None, max_bytes=None)`
+
+Resolve a local path safely, optionally confined to a workspace root.
+
+Unsafe path forms (empty paths, control characters, URLs, `..` traversal components, paths escaping the workspace root, unexpected file suffixes or oversized files) raise :class:`~skrisk.exceptions.InvalidParameterError` or the corresponding filesystem error. Symlinks are resolved before checking workspace confinement.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `path` | `str or Path` | Local path to resolve. Relative paths are resolved against `workspace_root` when supplied, otherwise the current directory. | *required* |
+| `workspace_root` | `str or Path` | Existing directory that confines the resolved path. When omitted only structural traversal/URL checks apply. | `None` |
+| `must_exist` | `bool` | Require the resolved path to exist. | `False` |
+| `expect` | `('file', 'directory')` | Require the resolved path to be a file or directory. | `"file"` |
+| `allowed_suffixes` | `sequence of str` | Allowed case-insensitive filename endings (checked before existence for output paths). | `None` |
+| `max_bytes` | `int` | Maximum size for an existing file. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `Path` | Resolved absolute path. |
 
 ## `run_export(model_path, *, output_path=None, output_dir=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, brand_file=None, pdf_engine=None, include_sensitivity=True, include_figures=True, include_report=True, report_formats=None, archive_format=None, include_samples=True, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, input_data_files=None, lockfile_path=None, overwrite=False, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
@@ -11429,6 +11621,35 @@ Returns:
 | --- | --- |
 | `SobolResult` | Mapping of factor names to :class:`SobolIndex` estimates, plus convergence checkpoints, warnings and DataFrame/JSON serialization. |
 
+## `summarize_result(result, *, nodes=None, confidence_levels=(0.95,), risk_tail='upper', include_sensitivity=True, sensitivity=None, labels=None, units=None)`
+
+Summarize a precomputed result without running a simulation.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `result` | `SimulationResult` | Completed simulation result to summarize. | *required* |
+| `nodes` | `str or sequence of str` | Output nodes to summarize. Defaults to the result's declared outputs (or all result nodes when no outputs are declared). | `None` |
+| `confidence_levels` | `float or sequence of float` | Confidence levels for VaR/CVaR metrics. | `(0.95,)` |
+| `risk_tail` | `('upper', 'lower')` | Tail used for risk metrics. | `"upper"` |
+| `include_sensitivity` | `bool` | Derive local sensitivity records for each summarized output when `sensitivity` is not supplied. | `True` |
+| `sensitivity` | `SensitivityResult or sequence of mappings` | Precomputed sensitivity result or records to include instead of deriving local sensitivity. | `None` |
+| `labels` | `mapping` | Display labels and units forwarded to analytics functions. | `None` |
+| `units` | `mapping` | Display labels and units forwarded to analytics functions. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ResultSummary` | JSON-safe summary, risk, sensitivity, manifest and metadata payload. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `InvalidParameterError` | If `result` is not a simulation result or inputs are invalid. |
+
 ## `tornado_data(result, output, factors=None, *, low_quantile=DEFAULT_LOW_QUANTILE, high_quantile=DEFAULT_HIGH_QUANTILE, quantiles=None, include_intermediate=False, labels=None, units=None)`
 
 Build tornado-chart-ready low/high quantile swing data.
@@ -11458,6 +11679,118 @@ Returns:
 ## `write_run_manifest(source, path, *, indent=2)`
 
 Write a run manifest as JSON and return the written path.
+
+## Optional local UI workbench
+
+Optional local-first NiceGUI application shell for scikit-risk.
+
+The UI package is an optional presentation layer. Importing :mod:`skrisk.ui` does not require NiceGUI until the application or launcher is used; install the optional dependencies with `uv sync --extra ui`.
+
+## `DEFAULT_UI_HOST = '127.0.0.1'`
+
+## `DEFAULT_UI_PORT = 8080`
+
+## ``_NICEGUI_GUIDANCE = "NiceGUI is required for `skrisk ui`. Install the optional UI extra with `uv sync --extra ui` (or `pip install 'scikit-risk[ui]'`) and try again."``
+
+## `__all__ = ['DEFAULT_UI_HOST', 'DEFAULT_UI_PORT', 'UiBindingError', 'UiDependencyError', 'build_ui', 'ensure_available', 'is_available', 'is_loopback_host', 'launch_ui', 'resolve_bind_address']`
+
+## `InvalidParameterError`
+
+Bases: `ModelValidationError`
+
+Raised when distribution parameters or operation arguments are invalid.
+
+## `UiBindingError`
+
+Bases: `InvalidParameterError`
+
+Raised when a UI server host binding is invalid or unsafe.
+
+## `UiDependencyError`
+
+Bases: `RuntimeError`
+
+Raised when the optional NiceGUI UI dependencies are unavailable.
+
+## `_require_nicegui()`
+
+## `build_ui(workspace_root=None, *, service=None, state=None)`
+
+Build and register the NiceGUI application shell pages.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `workspace_root` | `str or Path` | Workspace directory confining model/input/output paths. Defaults to the current working directory. | `None` |
+| `service` | `ApplicationService` | Preconfigured application service instance. When omitted a service is created for `workspace_root`. | `None` |
+| `state` | `UIState` | Prebuilt shell state object (primarily for tests/embedding). | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `UIState` | Shared application shell state. |
+
+## `ensure_available()`
+
+Raise :class:`UiDependencyError` with install guidance if NiceGUI is absent.
+
+## `is_available()`
+
+Return whether the optional NiceGUI dependency is importable.
+
+## `is_loopback_host(host)`
+
+Return whether `host` is a local loopback address or hostname.
+
+## `launch_ui(*, host=None, port=DEFAULT_UI_PORT, allow_remote=False, workspace_root=None, service=None, show=True, reload=False, title='scikit-risk · Monte Carlo workbench')`
+
+Launch the local NiceGUI application shell.
+
+The server binds to `127.0.0.1` by default. Non-loopback hosts require `allow_remote=True` explicitly.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `host` | `str` | Bind host; defaults to `"127.0.0.1"`. | `None` |
+| `port` | `int` | TCP port in the range 1–65535. | `8080` |
+| `allow_remote` | `bool` | Explicit opt-in for exposing the app on non-loopback interfaces. | `False` |
+| `workspace_root` | `str or Path` | Workspace directory confining UI file operations. | `None` |
+| `service` | `ApplicationService` | Optional prebuilt application service instance. | `None` |
+| `show` | `bool` | Automatically open the default browser tab. | `True` |
+| `reload` | `bool` | Enable NiceGUI auto-reload (normally disabled for the CLI). | `False` |
+| `title` | `str` | Browser/page title prefix. | `'scikit-risk · Monte Carlo workbench'` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `UIState` | The shell state after server shutdown (useful for embedding/tests). |
+
+## `resolve_bind_address(host=None, *, allow_remote=False)`
+
+Validate a UI bind host, defaulting to local loopback only.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `host` | `str` | Bind host name or IP address. Defaults to `"127.0.0.1"`. | `None` |
+| `allow_remote` | `bool` | Explicit opt-in required for non-loopback bind addresses such as `0.0.0.0` or a LAN interface address. | `False` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `str` | Normalized host string suitable for `ui.run(host=...)`. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `UiBindingError` | If `host` is malformed or non-loopback without `allow_remote=True`. |
 
 ## Exceptions
 

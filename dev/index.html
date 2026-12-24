@@ -672,6 +672,8 @@
       
         
       
+        
+      
     
     
     
@@ -767,6 +769,33 @@
     
   
   Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
 
     
   </span>
@@ -1805,6 +1834,8 @@
       
         
       
+        
+      
     
     
     
@@ -2008,6 +2039,33 @@
     
   
   0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
 
     
   </span>
@@ -2426,13 +2484,16 @@ and <a href="adr/index.html">architecture decisions</a> for the planned directio
 <li><a href="tutorials/index.html">Tutorials</a> — guided, runnable lessons for your first
   model, distributions, correlations, sensitivity, scenarios and the CLI.</li>
 <li><a href="how-to/index.html">How-to guides</a> — task recipes for fitting distributions,
-  rendering reports, building reproducibility packages and migrating from
-  <code>RiskProject</code>.</li>
+  rendering reports, launching the local UI workbench, building reproducibility
+  packages and migrating from <code>RiskProject</code>.</li>
 <li><a href="theory/index.html">Theory and methods</a> — formulas, assumptions, limitations
   and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and
   convergence diagnostics.</li>
 <li><a href="api.html">API Reference</a> — complete Python API rendered from source
   docstrings with <code>mkdocstrings</code>.</li>
+<li><a href="how-to/ui.html">Local UI workbench</a> — optional local-first NiceGUI shell
+  (<code>uv sync --extra ui</code>, <code>uv run skrisk ui</code>) with localhost-only binding,
+  workspace-confined paths and a UI-independent service layer.</li>
 <li><a href="examples.html">Examples gallery</a> — runnable reference models with published
   Quarto HTML/PDF reference reports, an academic manuscript example, previews,
   source bundles, citations and interpretation notes.</li>
@@ -2447,8 +2508,8 @@ and <a href="adr/index.html">architecture decisions</a> for the planned directio
   semantic-versioning/deprecation policy.</li>
 <li><a href="guides/cli.html">Command-line interface</a> — <code>skrisk</code> commands (<code>init</code>,
   <code>validate</code>, <code>run</code>, <code>list-distributions</code>, <code>sensitivity</code>, <code>fit</code>, <code>scenarios</code>,
-  <code>report</code>, <code>export</code>, <code>schema</code>, <code>replay</code>), Rich progress/tables, stable exit
-  codes, JSON/CSV automation, shared service layer and consulting/academic
+  <code>report</code>, <code>export</code>, <code>schema</code>, <code>replay</code>, <code>ui</code>), Rich progress/tables, stable
+  exit codes, JSON/CSV automation, shared service layer and consulting/academic
   workflows.</li>
 <li><a href="guides/migrating-from-riskproject.html">Migrating from RiskProject</a> — legacy
   compatibility shim, behavior differences/removals and a complete Miller
@@ -2505,7 +2566,8 @@ and <a href="adr/index.html">architecture decisions</a> for the planned directio
   process-based chunk workers, deterministic streams, progress/cancellation,
   BLAS thread limits, platform behavior and performance/memory benchmarks.</li>
 <li><a href="adr/index.html">Architecture decisions</a> — ADRs covering architecture, RNG,
-  model format, API policy, documentation/reporting and development tooling.</li>
+  model format, API policy, documentation/reporting, development tooling and
+  the local-first NiceGUI UI architecture.</li>
 <li><a href="es/index.html">Español</a> — documentación para usuarios en español.</li>
 <li><a href="https://github.com/qu4nt/scikit-risk/blob/main/CONTRIBUTING.md">Contributing</a>
   — development workflow, tests, linting and documentation commands.</li>

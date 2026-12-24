@@ -75,6 +75,20 @@ Requirements: Quarto ≥ 1.6 and Typst for PDF rendering. Refreshing preview ima
 
 The sample academic manuscript is generated separately with `examples/manuscripts/generate_miller_manuscript.py --output-dir examples/manuscripts/miller --seed 42 --nsim 2000 --formats html,pdf,docx`; its downloadable copies live under `docs/assets/manuscripts/`. Live executable manuscript tests in CI require the optional `execute` extra (`uv sync --extra execute`), while default report rendering never executes code or requires Jupyter.
 
+## Local UI workbench
+
+The optional NiceGUI workbench lives in `skrisk/ui/` and depends on the `ui` extra (`uv sync --extra ui`). UI handlers must call `skrisk.services` (`ApplicationService`, `open_model_file`, `validate_model_path`, `run_model_file`, `summarize_result`, `run_export`) rather than duplicating simulation, analytics or path-policy logic. Workspace path validation rejects traversal, URLs, paths escaping the workspace root/symlinks and unexpected suffixes in the service layer. The server binds to `127.0.0.1` by default; non-loopback binding requires `--allow-remote` and a warning.
+
+Run the UI-independent service tests and NiceGUI fixture shell tests with:
+
+```
+uv run pytest tests/unit/test_ui_services.py
+uv sync --extra ui
+uv run pytest tests/ui
+```
+
+The CI `ui` job installs the `ui` extra and runs both suites. Base installs and the default CLI/reporting workflows remain independent of NiceGUI.
+
 ## Versioned deployment
 
 `.github/workflows/docs.yml` builds the site and deploys the generated artifact through the official GitHub Pages actions (`configure-pages`, `upload-pages-artifact`, `deploy-pages`). The workflow keeps a versioned store in the `docs-versions` branch using the Zensical-compatible `mike` fork:

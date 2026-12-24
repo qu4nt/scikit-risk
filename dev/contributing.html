@@ -24,7 +24,7 @@
         
       
       
-        <link rel="prev" href="./adr/0006-development-tooling.html">
+        <link rel="prev" href="./adr/0007-ui-architecture.html">
       
       
         <link rel="next" href="./es/index.html">
@@ -583,6 +583,8 @@
       
         
       
+        
+      
     
     
     
@@ -678,6 +680,33 @@
     
   
   Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
 
     
   </span>
@@ -1716,6 +1745,8 @@
       
         
       
+        
+      
     
     
     
@@ -1931,6 +1962,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -2042,6 +2100,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Reference report artifacts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-ui-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local UI workbench
       </span>
     </span>
   </a>
@@ -2408,6 +2477,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#local-ui-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local UI workbench
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#versioned-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2586,6 +2666,22 @@ its downloadable copies live under <code>docs/assets/manuscripts/</code>. Live e
 manuscript tests in CI require the optional <code>execute</code> extra
 (<code>uv sync --extra execute</code>), while default report rendering never executes
 code or requires Jupyter.</p>
+<h2 id="local-ui-workbench">Local UI workbench<a class="headerlink" href="#local-ui-workbench" title="Permanent link">&para;</a></h2>
+<p>The optional NiceGUI workbench lives in <code>skrisk/ui/</code> and depends on the <code>ui</code>
+extra (<code>uv sync --extra ui</code>). UI handlers must call <code>skrisk.services</code>
+(<code>ApplicationService</code>, <code>open_model_file</code>, <code>validate_model_path</code>,
+<code>run_model_file</code>, <code>summarize_result</code>, <code>run_export</code>) rather than duplicating
+simulation, analytics or path-policy logic. Workspace path validation rejects
+traversal, URLs, paths escaping the workspace root/symlinks and unexpected
+suffixes in the service layer. The server binds to <code>127.0.0.1</code> by default;
+non-loopback binding requires <code>--allow-remote</code> and a warning.</p>
+<p>Run the UI-independent service tests and NiceGUI fixture shell tests with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/unit/test_ui_services.py
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/ui
+</code></pre></div>
+<p>The CI <code>ui</code> job installs the <code>ui</code> extra and runs both suites. Base installs and
+the default CLI/reporting workflows remain independent of NiceGUI.</p>
 <h2 id="versioned-deployment">Versioned deployment<a class="headerlink" href="#versioned-deployment" title="Permanent link">&para;</a></h2>
 <p><code>.github/workflows/docs.yml</code> builds the site and deploys the generated artifact
 through the official GitHub Pages actions (<code>configure-pages</code>,
@@ -2608,27 +2704,27 @@ in the <code>docs-versions</code> branch using the Zensical-compatible <code>mik
    <strong>Settings → Environments → github-pages → Deployment branches and tags →
    add tag rule <code>v*</code></strong> (or use the API):</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>gh<span class="w"> </span>api<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>repos/qu4nt/scikit-risk/environments/github-pages/deployment-branch-policies<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">name</span><span class="o">=</span><span class="s1">'v*'</span><span class="w"> </span>-f<span class="w"> </span><span class="nv">type</span><span class="o">=</span>tag
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gh<span class="w"> </span>api<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>repos/qu4nt/scikit-risk/environments/github-pages/deployment-branch-policies<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>-f<span class="w"> </span><span class="nv">name</span><span class="o">=</span><span class="s1">'v*'</span><span class="w"> </span>-f<span class="w"> </span><span class="nv">type</span><span class="o">=</span>tag
 </code></pre></div>
 <ol>
 <li>Trigger the workflow from <code>main</code> or push a <code>v*</code> tag:</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>docs.yml<span class="w"> </span>--ref<span class="w"> </span>main
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>gh<span class="w"> </span>run<span class="w"> </span>list<span class="w"> </span>--workflow<span class="o">=</span>docs.yml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>docs.yml<span class="w"> </span>--ref<span class="w"> </span>main
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>gh<span class="w"> </span>run<span class="w"> </span>list<span class="w"> </span>--workflow<span class="o">=</span>docs.yml
 </code></pre></div>
 <p>The version selector lists <code>latest</code>/<code>dev</code>, <code>stable</code> and released version
 directories. Pages are served under <code>/latest/</code> (main development), <code>/stable/</code>
 (release alias) and <code>/vX.Y.Z/</code>; the site root redirects to the configured
 default through <code>versions.json</code>. To reproduce a release build locally with the
 mike fork installed, set <code>MIKE_DOCS_VERSION</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">MIKE_DOCS_VERSION</span><span class="o">=</span>dev<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nv">MIKE_DOCS_VERSION</span><span class="o">=</span>dev<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
 </code></pre></div>
 <h2 id="documentation-checks-in-ci">Documentation checks in CI<a class="headerlink" href="#documentation-checks-in-ci" title="Permanent link">&para;</a></h2>
 <p>The <code>docs</code> job in <code>.github/workflows/ci.yml</code> runs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>docs
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>uv<span class="w"> </span>run<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>docs
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>uv<span class="w"> </span>run<span class="w"> </span>zensical<span class="w"> </span>build<span class="w"> </span>--strict
 </code></pre></div>
 <p>The deployment workflow repeats the strict build before uploading <code>site/</code>.
 Broken internal links, invalid plugin configuration, missing nav files and
@@ -2672,7 +2768,7 @@ warnings fail the build.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="./adr/0006-development-tooling.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 0006 Development tooling">
+          <a href="./adr/0007-ui-architecture.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 0007 UI architecture">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -2682,7 +2778,7 @@ warnings fail the build.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                0006 Development tooling
+                0007 UI architecture
               </div>
             </div>
           </a>

@@ -786,6 +786,7 @@ How-to guides are goal-oriented recipes for specific tasks. They assume some fam
 | --- | --- |
 | Fit a probability distribution to observed data | [Fit distributions](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>) |
 | Build and customize a Quarto report | [Render reports](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>) |
+| Launch the local NiceGUI workbench and inspect models/results | [Launch the local UI workbench](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) |
 | Archive a run and verify deterministic replay | [Build reproducibility packages](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.html>) |
 | Move a legacy model to the v2 API | [Migrate from RiskProject](<https://qu4nt.github.io/scikit-risk/dev/how-to/migrating-from-riskproject.html>) |
 
@@ -793,6 +794,7 @@ How-to guides are goal-oriented recipes for specific tasks. They assume some fam
 
 The longer reference-style guides cover individual subsystems in depth:
 
+- [Local UI workbench (NiceGUI)](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>)
 - [Portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>)
 - [Data import and result export](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>)
 - [Correlated inputs](<https://qu4nt.github.io/scikit-risk/dev/guides/correlated-inputs.html>)
@@ -1138,6 +1140,79 @@ The packaged manifest records `"model": {"path": "../model/model.yaml"}`, so rep
 - [Run manifests and deterministic replay](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>)
 - [Theory: Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>)
 - [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>): `skrisk.reproducibility`
+
+# Launch the local UI workbench
+
+`skrisk ui` starts a local-first [NiceGUI](<https://nicegui.io/>) application shell for opening and validating models, running simulations, inspecting summaries and exporting reproducibility packages. The UI is an optional extra and delegates all model, simulation, summary and export work to the shared application service layer in `skrisk.services`.
+
+## Install and launch
+
+Install the optional UI dependencies into the project environment:
+
+```
+uv sync --extra ui
+```
+
+Launch the app with the default localhost-only binding:
+
+```
+uv run skrisk ui
+```
+
+The shell starts at `http://127.0.0.1:8080` and opens the default browser tab. Stop it cleanly with `Ctrl+C`. If NiceGUI is not installed, `skrisk ui` exits with guidance to run `uv sync --extra ui` (or install `scikit-risk[ui]`).
+
+Useful options:
+
+| Option | Purpose |
+| --- | --- |
+| `--host HOST` | Bind address; defaults to `127.0.0.1` (localhost only). |
+| `--port PORT` | TCP port (default `8080`, range `1`–`65535`). |
+| `--allow-remote` | Explicit opt-in required for non-loopback bind addresses such as `0.0.0.0` or a LAN IP. |
+| `--workspace DIR` | Workspace directory confining model and output paths (default: current working directory). |
+| `--show/--no-show` | Open the browser tab automatically (default on). |
+| `--reload/--no-reload` | Enable NiceGUI auto-reload for UI development (default off). |
+
+The local app has **no authentication**. Non-loopback hosts are refused unless `--allow-remote` is supplied explicitly, and a warning is printed when remote binding is enabled. Only expose it on trusted networks and never on a public interface:
+
+```
+# Refused: remote host without explicit opt-in
+uv run skrisk ui --host 0.0.0.0
+
+# Explicit opt-in (prints a warning; use only on a trusted network)
+uv run skrisk ui --host 0.0.0.0 --allow-remote --port 9123
+
+# Headless launch for automation or testing
+uv run skrisk ui --host 127.0.0.1 --port 9123 --no-show
+```
+
+## Pages and workflow
+
+- **Home** — workspace summary, current model/latest run status and workflow shortcuts.
+- **Model** — enter a workspace-relative YAML model path, open/inspect its metadata, hash, nodes and outputs, or validate it without running.
+- **Run** — choose model path, workspace-relative output directory, seed and simulation count; the result checksum and summary table are shown in place.
+- **Results** — summary statistics, tail-risk metrics and local sensitivity drivers from the latest completed run.
+- **Export** — create a reproducibility package archive inside the workspace (Quarto report inclusion is opt-in from the form).
+
+All paths entered in the UI are confined to the workspace directory by the application service. Empty paths, control characters, URLs (`file://`, `http://`, etc.), `..` traversal components, paths or symlinks escaping the workspace root, unexpected model suffixes and oversized model files are rejected with an error notification. UI event handlers only call the service layer and render returned data; simulation and analytics logic lives in `skrisk.services`.
+
+## Architecture and testing
+
+The UI stack choice, alternatives and layer boundaries are recorded in [ADR 0007](<https://qu4nt.github.io/scikit-risk/dev/adr/0007-ui-architecture.html>). The `skrisk.ui` package is the NiceGUI presentation layer; `skrisk.services.ApplicationService`, `open_model_file`, `validate_model_path`, `run_model_file`, `summarize_result` and `run_export` are shared by the CLI and UI. A documented escape hatch allows isolated custom Vue/JS components (for example a future graph canvas) when Python NiceGUI elements are insufficient.
+
+Service-layer tests run without NiceGUI:
+
+```
+uv run pytest tests/unit/test_ui_services.py
+```
+
+NiceGUI pytest fixtures (`nicegui.testing.user_plugin` with `tests/ui/main.py`) render the shell pages and simulate typing, clicks and error notifications:
+
+```
+uv sync --extra ui
+uv run pytest tests/ui
+```
+
+The UI job in CI installs `--extra ui` and runs these tests. The base install and default CLI/reporting workflows remain independent of NiceGUI.
 
 # Theory and methods
 
@@ -1727,6 +1802,7 @@ uv run skrisk scenarios model.yaml --output results/scenarios
 uv run skrisk report examples/models/miller.yaml --output results/report --format html,pdf,docx
 uv run skrisk export examples/models/miller.yaml --output dist/miller-reproducibility.zip --seed 42 --nsim 2000
 uv run skrisk replay results/run/manifest.json
+uv run skrisk ui   # after: uv sync --extra ui
 ```
 
 The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`, `export`) reuse the Python API implementations through `skrisk.services` and support the same consistent flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
@@ -1957,6 +2033,19 @@ Outputs written inside the explicit directory:
 | `quarto-source/` | Optional staged project source when `--keep-source` is used (including `model.yaml` in executable mode). |
 
 Quarto is an external binary (minimum version `1.6.0`) and is not installed by `uv`; install it from [https://quarto.org/docs/get-started/](<https://quarto.org/docs/get-started/>) and put it on PATH or use `--quarto`. PDF with the default Typst engine also requires the external `typst` CLI from [https://github.com/typst/typst/releases](<https://github.com/typst/typst/releases>); LaTeX is optional via `--pdf-engine`. Missing tools, too-old Quarto versions, invalid formats/engines, missing templates/brands and invalid output paths return exit code `1` with actionable messages (or `--json` error payloads). `--json` output contains `status`, `model`/`bundle` input, `layout`, `branding`, `output_dir`, `rendered` format → path map, `report_json`, `manifest_path`, `bibliography_path`, `figures`, optional `project_dir`, `quarto_version`, `command`, `commands` and `executable`.
+
+### `skrisk ui`
+
+Launch the optional local-first NiceGUI application shell. Install the UI dependencies first:
+
+```
+uv sync --extra ui
+uv run skrisk ui
+```
+
+The server binds to `127.0.0.1` (port `8080`) by default and opens the default browser tab. Options: `--host HOST`; `--port PORT` (1–65535); `--allow-remote` (explicit opt-in required for non-loopback hosts such as `0.0.0.0`, with a warning because the local app has no authentication); `--workspace DIR` (paths entered in the UI are confined to this directory; default current working directory); `--show/--no-show`; and `--reload/--no-reload`. Non-loopback binding without `--allow-remote` exits with a usage error. Missing NiceGUI returns exit code `1` with guidance to run `uv sync --extra ui`.
+
+The shell provides Home, Model (open/validate), Run, Results and Export pages. All model/simulation/summary/export operations delegate to the shared application service layer in `skrisk.services` and unsafe paths (traversal, URLs, control characters, paths escaping the workspace or symlinks, unexpected suffixes, oversized models) are rejected with error notifications. See [Launch the local UI workbench](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) and [ADR 0007](<https://qu4nt.github.io/scikit-risk/dev/adr/0007-ui-architecture.html>).
 
 ### `skrisk export`
 
@@ -3034,7 +3123,7 @@ The top-level package is organized into these functional groups:
 | Validation and exceptions | `ValidationIssue`, `ValidationReport`, `SkriskError`, `ModelValidationError`, `CycleError`, `InvalidParameterError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionError`, `ExpressionSyntaxError`, `UnsafeExpressionError`, `UnknownVariableError`, `SerializationError`, `ModelSchemaError`, `ReplayMismatchError`, `SimulationCancelled` |
 | Legacy compatibility | `RiskProject` (deprecated compatibility shim; see the [migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>)) |
 
-The reference documentation also documents the public modules that implement these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`, `skrisk.distributions`, `skrisk.sampling`, `skrisk.rng`, `skrisk.operations`, `skrisk.expressions`, `skrisk.correlations`, `skrisk.analytics`, `skrisk.sensitivity`, `skrisk.sobol`, `skrisk.calibration`, `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`, `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`, `skrisk.data`, `skrisk.export`, `skrisk.reporting`, `skrisk.benchmarks`, `skrisk.base`, `skrisk.services` (shared CLI/Python service functions) and `skrisk.utils` (legacy helpers). Compatibility modules `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration re-exports) remain available as stable aliases. CLI usage is available through `python -m skrisk` / the `skrisk` console script (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay` commands); see the [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
+The reference documentation also documents the public modules that implement these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`, `skrisk.distributions`, `skrisk.sampling`, `skrisk.rng`, `skrisk.operations`, `skrisk.expressions`, `skrisk.correlations`, `skrisk.analytics`, `skrisk.sensitivity`, `skrisk.sobol`, `skrisk.calibration`, `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`, `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`, `skrisk.data`, `skrisk.export`, `skrisk.reporting`, `skrisk.benchmarks`, `skrisk.base`, `skrisk.services` (shared CLI/Python service functions, including `ApplicationService`, `open_model_file`, `resolve_safe_path` and `summarize_result`), optional `skrisk.ui` (NiceGUI presentation layer) and `skrisk.utils` (legacy helpers). Compatibility modules `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration re-exports) remain available as stable aliases. CLI usage is available through `python -m skrisk` / the `skrisk` console script (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay` commands); see the [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
 
 ### Convenience helpers
 
@@ -14504,7 +14593,53 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `ProgressCallback = Callable[[Any], None]`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'FitArtifacts', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'distribution_catalog', 'initialize_model_file', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'validate_model_path']`
+## `_MODEL_SUFFIXES = ('.yaml', '.yml')`
+
+## `_SAFE_PATH_SCHEME_RE = re.compile('^[A-Za-z][A-Za-z0-9+.-]*://')`
+
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'FitArtifacts', 'ModelDocument', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'distribution_catalog', 'initialize_model_file', 'open_model_file', 'resolve_safe_path', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+
+## `ApplicationService`
+
+UI-independent application facade for local workspaces.
+
+The service combines the shared model validation, simulation, summary and export functions used by the CLI with workspace-confined path validation for GUI/application callers. NiceGUI handlers only invoke these methods and format their results; no simulation or analytics logic lives in the UI layer.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `workspace_root` | `str or Path` | Directory that confines all model/input/output paths opened through this service. Defaults to the current working directory and is created when missing. | `None` |
+
+### `workspace_root = root.resolve()`
+
+### `__init__(workspace_root=None)`
+
+### `export(path, *, output_path, **options)`
+
+Export a reproducibility package for a workspace model.
+
+`options` are forwarded to :func:`run_export` (for example `seed`, `nsim`, `include_report`, `report_formats` or `overwrite`). Both the model path and archive target are confined to the service workspace.
+
+### `open_model(path, *, max_bytes=10 * 1024 * 1024)`
+
+Open and validate a model path confined to the workspace.
+
+### `resolve_path(path, *, must_exist=False, expect=None, allowed_suffixes=None, max_bytes=None)`
+
+Resolve a path inside this service's workspace safely.
+
+### `run_model(path, *, output_dir, seed=None, nsim=None, sampler=None, manifest_path=None, chunk_size=None, workers=None, progress=None)`
+
+Run a workspace model and write artifacts inside the workspace.
+
+### `summarize(result, *, nodes=None, confidence_levels=(0.95,), risk_tail='upper', include_sensitivity=True, sensitivity=None, labels=None, units=None)`
+
+Summarize a completed result using shared analytics services.
+
+### `validate_model(path)`
+
+Validate a model path confined to the workspace without raising on model validation errors.
 
 ## `FitArtifacts`
 
@@ -14904,6 +15039,51 @@ Returns:
 | --- | --- |
 | `ValidationReport` | Report containing collected `errors` and `warnings`. Use `report.raise_for_errors()` to raise the most specific `SkriskError` subclass for the errors. |
 
+## `ModelDocument`
+
+Opened portable model document and its validated metadata.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `path` | `Path` | Resolved model file path inside the application workspace. |
+| `model` | `Model` | Validated model object ready for simulation. |
+| `validation` | `ValidationReport` | Validation report for the model file. |
+| `metadata` | `dict` | JSON-safe copy of model metadata. |
+| `model_hash` | `str` | Canonical model hash. |
+| `format_version` | `int` | Model format version. |
+| `schema_version` | `int` | Model schema version. |
+| `nodes` | `tuple of str` | Model node names in declaration order. |
+| `outputs` | `tuple of str` | Declared output node names. |
+| `size_bytes` | `int` | Model file size in bytes. |
+
+### `format_version`
+
+### `metadata`
+
+### `model`
+
+### `model_hash`
+
+### `nodes`
+
+### `outputs`
+
+### `path`
+
+### `schema_version`
+
+### `size_bytes`
+
+### `validation`
+
+### `__init__(path, model, validation, metadata, model_hash, format_version, schema_version, nodes, outputs, size_bytes)`
+
+### `to_dict()`
+
+Return a JSON-safe summary of the opened model.
+
 ## `Normal`
 
 Bases: `Distribution`
@@ -15010,6 +15190,59 @@ Alias for :attr:`archive_path`.
 ### `to_dict()`
 
 Return a strict JSON-friendly description of the exported package.
+
+## `ResultSummary`
+
+UI-independent summary of a completed simulation result.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `result` | `SimulationResult` | Original simulation result object. |
+| `summary` | `tuple of dict` | JSON-safe summary-statistics records for selected output nodes. |
+| `risk_metrics` | `tuple of dict` | JSON-safe VaR/CVaR records for selected output nodes. |
+| `sensitivity` | `tuple of dict` | JSON-safe local sensitivity records (empty when disabled). |
+| `manifest` | `dict` | Run manifest captured for the result. |
+| `metadata` | `dict` | JSON-safe result metadata. |
+
+### `manifest`
+
+### `metadata`
+
+### `model_hash`
+
+Model hash recorded in the manifest.
+
+### `nsim`
+
+Simulation count recorded in the manifest.
+
+### `outputs`
+
+Output node names included in this result.
+
+### `result`
+
+### `result_checksum`
+
+Result checksum recorded in the manifest.
+
+### `risk_metrics`
+
+### `seed`
+
+Simulation seed recorded in the manifest.
+
+### `sensitivity`
+
+### `summary`
+
+### `__init__(result, summary, risk_metrics, sensitivity, manifest, metadata)`
+
+### `to_dict()`
+
+Return a JSON-safe summary payload for UI/CLI presentation.
 
 ## `RunArtifacts`
 
@@ -15944,6 +16177,31 @@ Returns:
 
 Normalize `None`, a method string or a mapping into a :class:`Sampler`.
 
+## `open_model_file(path, *, workspace_root=None, max_bytes=10 * 1024 * 1024)`
+
+Open and validate a portable YAML model for application services.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `path` | `str or Path` | YAML model path. Relative paths resolve against `workspace_root` when provided; unsafe paths are rejected by :func:`resolve_safe_path`. | *required* |
+| `workspace_root` | `str or Path` | Workspace directory confining the model path. | `None` |
+| `max_bytes` | `int` | Maximum allowed model file size in bytes (default 10 MiB). | `10 * 1024 * 1024` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDocument` | Validated model, metadata, hash, node/output names and validation report. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `(FileNotFoundError, IsADirectoryError, InvalidParameterError)` | For missing, non-file or unsafe paths. |
+| `(ModelSchemaError, ModelValidationError)` | If the model fails loading/validation. |
+
 ## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
 
 Build and render a Quarto report from a precomputed simulation result.
@@ -16030,6 +16288,29 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `ReportArtifacts` | Paths to the bundle, figures and rendered documents for every format, plus Quarto version and command metadata. |
+
+## `resolve_safe_path(path, *, workspace_root=None, must_exist=False, expect=None, allowed_suffixes=None, max_bytes=None)`
+
+Resolve a local path safely, optionally confined to a workspace root.
+
+Unsafe path forms (empty paths, control characters, URLs, `..` traversal components, paths escaping the workspace root, unexpected file suffixes or oversized files) raise :class:`~skrisk.exceptions.InvalidParameterError` or the corresponding filesystem error. Symlinks are resolved before checking workspace confinement.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `path` | `str or Path` | Local path to resolve. Relative paths are resolved against `workspace_root` when supplied, otherwise the current directory. | *required* |
+| `workspace_root` | `str or Path` | Existing directory that confines the resolved path. When omitted only structural traversal/URL checks apply. | `None` |
+| `must_exist` | `bool` | Require the resolved path to exist. | `False` |
+| `expect` | `('file', 'directory')` | Require the resolved path to be a file or directory. | `"file"` |
+| `allowed_suffixes` | `sequence of str` | Allowed case-insensitive filename endings (checked before existence for output paths). | `None` |
+| `max_bytes` | `int` | Maximum size for an existing file. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `Path` | Resolved absolute path. |
 
 ## `run_export(model_path, *, output_path=None, output_dir=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, brand_file=None, pdf_engine=None, include_sensitivity=True, include_figures=True, include_report=True, report_formats=None, archive_format=None, include_samples=True, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, input_data_files=None, lockfile_path=None, overwrite=False, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
@@ -16310,6 +16591,35 @@ Returns:
 | --- | --- |
 | `SobolResult` | Mapping of factor names to :class:`SobolIndex` estimates, plus convergence checkpoints, warnings and DataFrame/JSON serialization. |
 
+## `summarize_result(result, *, nodes=None, confidence_levels=(0.95,), risk_tail='upper', include_sensitivity=True, sensitivity=None, labels=None, units=None)`
+
+Summarize a precomputed result without running a simulation.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `result` | `SimulationResult` | Completed simulation result to summarize. | *required* |
+| `nodes` | `str or sequence of str` | Output nodes to summarize. Defaults to the result's declared outputs (or all result nodes when no outputs are declared). | `None` |
+| `confidence_levels` | `float or sequence of float` | Confidence levels for VaR/CVaR metrics. | `(0.95,)` |
+| `risk_tail` | `('upper', 'lower')` | Tail used for risk metrics. | `"upper"` |
+| `include_sensitivity` | `bool` | Derive local sensitivity records for each summarized output when `sensitivity` is not supplied. | `True` |
+| `sensitivity` | `SensitivityResult or sequence of mappings` | Precomputed sensitivity result or records to include instead of deriving local sensitivity. | `None` |
+| `labels` | `mapping` | Display labels and units forwarded to analytics functions. | `None` |
+| `units` | `mapping` | Display labels and units forwarded to analytics functions. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ResultSummary` | JSON-safe summary, risk, sensitivity, manifest and metadata payload. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `InvalidParameterError` | If `result` is not a simulation result or inputs are invalid. |
+
 ## `tornado_data(result, output, factors=None, *, low_quantile=DEFAULT_LOW_QUANTILE, high_quantile=DEFAULT_HIGH_QUANTILE, quantiles=None, include_intermediate=False, labels=None, units=None)`
 
 Build tornado-chart-ready low/high quantile swing data.
@@ -16339,6 +16649,118 @@ Returns:
 ## `write_run_manifest(source, path, *, indent=2)`
 
 Write a run manifest as JSON and return the written path.
+
+## Optional local UI workbench
+
+Optional local-first NiceGUI application shell for scikit-risk.
+
+The UI package is an optional presentation layer. Importing :mod:`skrisk.ui` does not require NiceGUI until the application or launcher is used; install the optional dependencies with `uv sync --extra ui`.
+
+## `DEFAULT_UI_HOST = '127.0.0.1'`
+
+## `DEFAULT_UI_PORT = 8080`
+
+## ``_NICEGUI_GUIDANCE = "NiceGUI is required for `skrisk ui`. Install the optional UI extra with `uv sync --extra ui` (or `pip install 'scikit-risk[ui]'`) and try again."``
+
+## `__all__ = ['DEFAULT_UI_HOST', 'DEFAULT_UI_PORT', 'UiBindingError', 'UiDependencyError', 'build_ui', 'ensure_available', 'is_available', 'is_loopback_host', 'launch_ui', 'resolve_bind_address']`
+
+## `InvalidParameterError`
+
+Bases: `ModelValidationError`
+
+Raised when distribution parameters or operation arguments are invalid.
+
+## `UiBindingError`
+
+Bases: `InvalidParameterError`
+
+Raised when a UI server host binding is invalid or unsafe.
+
+## `UiDependencyError`
+
+Bases: `RuntimeError`
+
+Raised when the optional NiceGUI UI dependencies are unavailable.
+
+## `_require_nicegui()`
+
+## `build_ui(workspace_root=None, *, service=None, state=None)`
+
+Build and register the NiceGUI application shell pages.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `workspace_root` | `str or Path` | Workspace directory confining model/input/output paths. Defaults to the current working directory. | `None` |
+| `service` | `ApplicationService` | Preconfigured application service instance. When omitted a service is created for `workspace_root`. | `None` |
+| `state` | `UIState` | Prebuilt shell state object (primarily for tests/embedding). | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `UIState` | Shared application shell state. |
+
+## `ensure_available()`
+
+Raise :class:`UiDependencyError` with install guidance if NiceGUI is absent.
+
+## `is_available()`
+
+Return whether the optional NiceGUI dependency is importable.
+
+## `is_loopback_host(host)`
+
+Return whether `host` is a local loopback address or hostname.
+
+## `launch_ui(*, host=None, port=DEFAULT_UI_PORT, allow_remote=False, workspace_root=None, service=None, show=True, reload=False, title='scikit-risk · Monte Carlo workbench')`
+
+Launch the local NiceGUI application shell.
+
+The server binds to `127.0.0.1` by default. Non-loopback hosts require `allow_remote=True` explicitly.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `host` | `str` | Bind host; defaults to `"127.0.0.1"`. | `None` |
+| `port` | `int` | TCP port in the range 1–65535. | `8080` |
+| `allow_remote` | `bool` | Explicit opt-in for exposing the app on non-loopback interfaces. | `False` |
+| `workspace_root` | `str or Path` | Workspace directory confining UI file operations. | `None` |
+| `service` | `ApplicationService` | Optional prebuilt application service instance. | `None` |
+| `show` | `bool` | Automatically open the default browser tab. | `True` |
+| `reload` | `bool` | Enable NiceGUI auto-reload (normally disabled for the CLI). | `False` |
+| `title` | `str` | Browser/page title prefix. | `'scikit-risk · Monte Carlo workbench'` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `UIState` | The shell state after server shutdown (useful for embedding/tests). |
+
+## `resolve_bind_address(host=None, *, allow_remote=False)`
+
+Validate a UI bind host, defaulting to local loopback only.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `host` | `str` | Bind host name or IP address. Defaults to `"127.0.0.1"`. | `None` |
+| `allow_remote` | `bool` | Explicit opt-in required for non-loopback bind addresses such as `0.0.0.0` or a LAN interface address. | `False` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `str` | Normalized host string suitable for `ui.run(host=...)`. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `UiBindingError` | If `host` is malformed or non-loopback without `allow_remote=True`. |
 
 ## Exceptions
 
@@ -16823,6 +17245,20 @@ Requirements: Quarto ≥ 1.6 and Typst for PDF rendering. Refreshing preview ima
 
 The sample academic manuscript is generated separately with `examples/manuscripts/generate_miller_manuscript.py --output-dir examples/manuscripts/miller --seed 42 --nsim 2000 --formats html,pdf,docx`; its downloadable copies live under `docs/assets/manuscripts/`. Live executable manuscript tests in CI require the optional `execute` extra (`uv sync --extra execute`), while default report rendering never executes code or requires Jupyter.
 
+## Local UI workbench
+
+The optional NiceGUI workbench lives in `skrisk/ui/` and depends on the `ui` extra (`uv sync --extra ui`). UI handlers must call `skrisk.services` (`ApplicationService`, `open_model_file`, `validate_model_path`, `run_model_file`, `summarize_result`, `run_export`) rather than duplicating simulation, analytics or path-policy logic. Workspace path validation rejects traversal, URLs, paths escaping the workspace root/symlinks and unexpected suffixes in the service layer. The server binds to `127.0.0.1` by default; non-loopback binding requires `--allow-remote` and a warning.
+
+Run the UI-independent service tests and NiceGUI fixture shell tests with:
+
+```
+uv run pytest tests/unit/test_ui_services.py
+uv sync --extra ui
+uv run pytest tests/ui
+```
+
+The CI `ui` job installs the `ui` extra and runs both suites. Base installs and the default CLI/reporting workflows remain independent of NiceGUI.
+
 ## Versioned deployment
 
 `.github/workflows/docs.yml` builds the site and deploys the generated artifact through the official GitHub Pages actions (`configure-pages`, `upload-pages-artifact`, `deploy-pages`). The workflow keeps a versioned store in the `docs-versions` branch using the Zensical-compatible `mike` fork:
@@ -16881,16 +17317,17 @@ The deployment workflow repeats the strict build before uploading `site/`. Broke
 ## Start here
 
 - [Tutorials](<https://qu4nt.github.io/scikit-risk/dev/tutorials/index.html>) — guided, runnable lessons for your first model, distributions, correlations, sensitivity, scenarios and the CLI.
-- [How-to guides](<https://qu4nt.github.io/scikit-risk/dev/how-to/index.html>) — task recipes for fitting distributions, rendering reports, building reproducibility packages and migrating from `RiskProject`.
+- [How-to guides](<https://qu4nt.github.io/scikit-risk/dev/how-to/index.html>) — task recipes for fitting distributions, rendering reports, launching the local UI workbench, building reproducibility packages and migrating from `RiskProject`.
 - [Theory and methods](<https://qu4nt.github.io/scikit-risk/dev/theory/index.html>) — formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence diagnostics.
 - [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) — complete Python API rendered from source docstrings with `mkdocstrings`.
+- [Local UI workbench](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) — optional local-first NiceGUI shell (`uv sync --extra ui`, `uv run skrisk ui`) with localhost-only binding, workspace-confined paths and a UI-independent service layer.
 - [Examples gallery](<https://qu4nt.github.io/scikit-risk/dev/examples.html>) — runnable reference models with published Quarto HTML/PDF reference reports, an academic manuscript example, previews, source bundles, citations and interpretation notes.
 - [Contributing to the documentation](<https://qu4nt.github.io/scikit-risk/dev/contributing.html>) — local `uv run zensical serve` workflow, Diátaxis structure, offline/LLM search and versioned Pages deployment.
 
 ## Core documentation
 
 - [Public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>) — stable top-level import surface, typing/docstring guarantees, convenience helpers and the semantic-versioning/deprecation policy.
-- [Command-line interface](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) — `skrisk` commands (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema`, `replay`), Rich progress/tables, stable exit codes, JSON/CSV automation, shared service layer and consulting/academic workflows.
+- [Command-line interface](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) — `skrisk` commands (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema`, `replay`, `ui`), Rich progress/tables, stable exit codes, JSON/CSV automation, shared service layer and consulting/academic workflows.
 - [Migrating from RiskProject](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) — legacy compatibility shim, behavior differences/removals and a complete Miller bidding before/after walkthrough.
 - [Guides: row-wise operations and ragged values](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) — when and how to use per-observation callables and deterministic row RNGs.
 - [Guides: portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) — versioned YAML model format, generated JSON Schema, safe loading, reference model files and migration hooks.
@@ -16906,7 +17343,7 @@ The deployment workflow repeats the strict build before uploading `site/`. Broke
 - [Guides: scenarios and sweeps](<https://qu4nt.github.io/scikit-risk/dev/guides/scenarios.html>) — named scenario overrides, weights, deterministic scenario comparison tables, CDF/stoplight and dominance views, parameter sweeps and Miller bid-sweep workflow.
 - [Guides: backtesting and calibration](<https://qu4nt.github.io/scikit-risk/dev/guides/calibration.html>) — simulated vs observed summary/quantile comparisons, PIT and calibration checks, KS/Anderson-Darling/discrete tests, CRPS/log score, warnings and interpretation limits.
 - [Guides: parallel and chunked execution](<https://qu4nt.github.io/scikit-risk/dev/guides/parallel-execution.html>) — process-based chunk workers, deterministic streams, progress/cancellation, BLAS thread limits, platform behavior and performance/memory benchmarks.
-- [Architecture decisions](<https://qu4nt.github.io/scikit-risk/dev/adr/index.html>) — ADRs covering architecture, RNG, model format, API policy, documentation/reporting and development tooling.
+- [Architecture decisions](<https://qu4nt.github.io/scikit-risk/dev/adr/index.html>) — ADRs covering architecture, RNG, model format, API policy, documentation/reporting, development tooling and the local-first NiceGUI UI architecture.
 - [Español](<https://qu4nt.github.io/scikit-risk/dev/es/index.html>) — documentación para usuarios en español.
 - [Contributing](<https://github.com/qu4nt/scikit-risk/blob/main/CONTRIBUTING.md>) — development workflow, tests, linting and documentation commands.
 

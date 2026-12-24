@@ -19,6 +19,9 @@
         <loc>https://qu4nt.github.io/scikit-risk/dev/adr/0006-development-tooling.html</loc>
       </url>
       <url>
+        <loc>https://qu4nt.github.io/scikit-risk/dev/adr/0007-ui-architecture.html</loc>
+      </url>
+      <url>
         <loc>https://qu4nt.github.io/scikit-risk/dev/adr/index.html</loc>
       </url>
       <url>
@@ -122,6 +125,9 @@
       </url>
       <url>
         <loc>https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.html</loc>
+      </url>
+      <url>
+        <loc>https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html</loc>
       </url>
       <url>
         <loc>https://qu4nt.github.io/scikit-risk/dev/index.html</loc>

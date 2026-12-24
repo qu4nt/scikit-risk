@@ -16,6 +16,7 @@ uv run skrisk scenarios model.yaml --output results/scenarios
 uv run skrisk report examples/models/miller.yaml --output results/report --format html,pdf,docx
 uv run skrisk export examples/models/miller.yaml --output dist/miller-reproducibility.zip --seed 42 --nsim 2000
 uv run skrisk replay results/run/manifest.json
+uv run skrisk ui   # after: uv sync --extra ui
 ```
 
 The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`, `export`) reuse the Python API implementations through `skrisk.services` and support the same consistent flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
@@ -246,6 +247,19 @@ Outputs written inside the explicit directory:
 | `quarto-source/` | Optional staged project source when `--keep-source` is used (including `model.yaml` in executable mode). |
 
 Quarto is an external binary (minimum version `1.6.0`) and is not installed by `uv`; install it from [https://quarto.org/docs/get-started/](<https://quarto.org/docs/get-started/>) and put it on PATH or use `--quarto`. PDF with the default Typst engine also requires the external `typst` CLI from [https://github.com/typst/typst/releases](<https://github.com/typst/typst/releases>); LaTeX is optional via `--pdf-engine`. Missing tools, too-old Quarto versions, invalid formats/engines, missing templates/brands and invalid output paths return exit code `1` with actionable messages (or `--json` error payloads). `--json` output contains `status`, `model`/`bundle` input, `layout`, `branding`, `output_dir`, `rendered` format → path map, `report_json`, `manifest_path`, `bibliography_path`, `figures`, optional `project_dir`, `quarto_version`, `command`, `commands` and `executable`.
+
+### `skrisk ui`
+
+Launch the optional local-first NiceGUI application shell. Install the UI dependencies first:
+
+```
+uv sync --extra ui
+uv run skrisk ui
+```
+
+The server binds to `127.0.0.1` (port `8080`) by default and opens the default browser tab. Options: `--host HOST`; `--port PORT` (1–65535); `--allow-remote` (explicit opt-in required for non-loopback hosts such as `0.0.0.0`, with a warning because the local app has no authentication); `--workspace DIR` (paths entered in the UI are confined to this directory; default current working directory); `--show/--no-show`; and `--reload/--no-reload`. Non-loopback binding without `--allow-remote` exits with a usage error. Missing NiceGUI returns exit code `1` with guidance to run `uv sync --extra ui`.
+
+The shell provides Home, Model (open/validate), Run, Results and Export pages. All model/simulation/summary/export operations delegate to the shared application service layer in `skrisk.services` and unsafe paths (traversal, URLs, control characters, paths escaping the workspace or symlinks, unexpected suffixes, oversized models) are rejected with error notifications. See [Launch the local UI workbench](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) and [ADR 0007](<https://qu4nt.github.io/scikit-risk/dev/adr/0007-ui-architecture.html>).
 
 ### `skrisk export`
 

@@ -8,6 +8,7 @@ How-to guides are goal-oriented recipes for specific tasks. They assume some fam
 | --- | --- |
 | Fit a probability distribution to observed data | [Fit distributions](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>) |
 | Build and customize a Quarto report | [Render reports](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>) |
+| Launch the local NiceGUI workbench and inspect models/results | [Launch the local UI workbench](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) |
 | Archive a run and verify deterministic replay | [Build reproducibility packages](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.html>) |
 | Move a legacy model to the v2 API | [Migrate from RiskProject](<https://qu4nt.github.io/scikit-risk/dev/how-to/migrating-from-riskproject.html>) |
 
@@ -15,6 +16,7 @@ How-to guides are goal-oriented recipes for specific tasks. They assume some fam
 
 The longer reference-style guides cover individual subsystems in depth:
 
+- [Local UI workbench (NiceGUI)](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>)
 - [Portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>)
 - [Data import and result export](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>)
 - [Correlated inputs](<https://qu4nt.github.io/scikit-risk/dev/guides/correlated-inputs.html>)

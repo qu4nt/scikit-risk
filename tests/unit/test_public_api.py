@@ -43,6 +43,7 @@ PUBLIC_MODULES = (
     "scenarios",
     "schema",
     "sensitivity",
+    "services",
     "sobol",
     "utils",
     "validation",

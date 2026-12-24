@@ -74,6 +74,7 @@ Funding = "https://python.org/psf/"
 [dependency-groups]
 dev = [
     "pre-commit",
+    "pypdf>=7.4.2",
     "pytest",
     "pytest-cov",
     "ruff",

@@ -406,9 +406,11 @@ def test_report_template_copy_and_preflight_validation(tmp_path):
     qmd = (template_dir / "report.qmd").read_text(encoding="utf-8")
     assert "%%SKRISK_TITLE%%" in qmd
     assert "{{< include _sections/summary.qmd >}}" in qmd
-    assert "enabled: false" in (template_dir / "_quarto.yml").read_text(
-        encoding="utf-8"
-    )
+    quarto_yml = (template_dir / "_quarto.yml").read_text(encoding="utf-8")
+    assert "enabled: false" in quarto_yml
+    assert "typst:" in quarto_yml
+    assert "pdf:" in quarto_yml
+    assert "docx:" in quarto_yml
     with pytest.raises(FileExistsError, match="not empty"):
         copy_report_template(template_dir)
     copy_report_template(template_dir, overwrite=True)
@@ -424,7 +426,7 @@ def test_report_template_copy_and_preflight_validation(tmp_path):
     with pytest.raises(NotADirectoryError, match="not a directory"):
         render_report(model, result, existing_file)
     with pytest.raises(InvalidParameterError, match="Unsupported report format"):
-        render_report(model, result, tmp_path / "out-format", format="pdf")
+        render_report(model, result, tmp_path / "out-format", format="rtf")
     with pytest.raises(FileNotFoundError, match="template directory not found"):
         render_report(
             model,
@@ -496,3 +498,79 @@ def test_quarto_overwrite_guard_rejects_non_empty_output_directory(tmp_path):
     with pytest.raises(FileExistsError, match="not empty"):
         render_report(model, result, output_dir, overwrite=False)
     assert (output_dir / "old.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_report_format_pdf_engine_brand_and_version_validation(tmp_path, monkeypatch):
+    model = _model(nsim=10)
+    result = model.run()
+    with pytest.raises(InvalidParameterError, match="either format or formats"):
+        render_report(model, result, tmp_path / "both", format="html", formats="pdf")
+    with pytest.raises(InvalidParameterError, match="Unsupported report format"):
+        render_report(model, result, tmp_path / "bad-format", format="markdown")
+    with pytest.raises(InvalidParameterError, match="Unsupported PDF engine"):
+        render_report(model, result, tmp_path / "bad-engine", pdf_engine="chrome")
+    with pytest.raises(FileNotFoundError, match="brand file not found"):
+        render_report(
+            model,
+            result,
+            tmp_path / "missing-brand",
+            brand_file=tmp_path / "missing-brand.yml",
+        )
+    brand_dir = tmp_path / "brand-dir"
+    brand_dir.mkdir()
+    with pytest.raises(NotADirectoryError, match="not a file"):
+        render_report(model, result, tmp_path / "brand-dir-out", brand_file=brand_dir)
+
+    # Default PDF requires the external Typst CLI.
+    monkeypatch.setattr(
+        "skrisk.reporting.shutil.which",
+        lambda name: "/fake/quarto" if str(name) == "quarto" else None,
+    )
+    monkeypatch.setattr(
+        "skrisk.reporting.subprocess.run",
+        lambda command, **kwargs: subprocess.CompletedProcess(
+            command, 0, "9.9.9\n", ""
+        ),
+    )
+    output_dir = tmp_path / "missing-typst"
+    with pytest.raises(FileNotFoundError) as exc_info:
+        render_report(model, result, output_dir, formats="pdf")
+    message = str(exc_info.value)
+    assert "typst" in message.lower()
+    assert "external" in message
+    assert "not installed by uv" in message
+    assert not output_dir.exists()
+
+    # Missing brand/typst errors are checked before Quarto render; validate
+    # version compatibility before any staging or simulation work.
+    versions = iter(["1.5.2", "not-a-version", "9.9.9"])
+    monkeypatch.setattr(
+        "skrisk.reporting.subprocess.run",
+        lambda command, **kwargs: subprocess.CompletedProcess(
+            command, 0, next(versions) + "\n", ""
+        ),
+    )
+    with pytest.raises(RuntimeError, match="too old"):
+        render_report(model, result, tmp_path / "old-quarto")
+    assert not (tmp_path / "old-quarto").exists()
+    with pytest.raises(RuntimeError, match="Could not parse Quarto version"):
+        render_report(model, result, tmp_path / "unparseable-quarto")
+
+
+def test_run_report_service_input_validation(tmp_path):
+    from skrisk.services import run_report
+
+    with pytest.raises(InvalidParameterError, match="model_path or bundle_path"):
+        run_report(output_dir=tmp_path / "out")
+    with pytest.raises(InvalidParameterError, match="not both"):
+        run_report(
+            tmp_path / "model.yaml",
+            output_dir=tmp_path / "out",
+            bundle_path=tmp_path / "report.json",
+        )
+    with pytest.raises(InvalidParameterError, match="bundle_path"):
+        run_report(
+            output_dir=tmp_path / "out",
+            bundle_path=tmp_path / "report.json",
+            seed=1,
+        )

@@ -47,6 +47,7 @@ def test_cli_help_lists_documented_core_commands():
         "sensitivity",
         "fit",
         "scenarios",
+        "report",
     ):
         assert command in output
     assert "Exit codes" in output
@@ -544,3 +545,125 @@ def test_cli_subprocess_module_and_console_script_entrypoints(tmp_path):
     )
     assert replay_result.returncode == EXIT_OK, replay_result.stderr
     assert json.loads(replay_result.stdout)["verified"] is True
+
+
+def _write_report_model(path: Path) -> None:
+    path.write_text(
+        """
+format_version: 1
+metadata:
+  title: CLI Report Test
+  authors:
+    - Tester
+distributions:
+  x:
+    type: normal
+    parameters:
+      mu: 0
+      sigma: 1
+outputs:
+  profit:
+    expression: x * 10
+""".lstrip(),
+        encoding="utf-8",
+    )
+
+
+def test_cli_report_help_documents_formats_templates_and_options():
+    result = _runner().invoke(app, ["report", "--help"])
+    assert result.exit_code == EXIT_OK
+    output = result.output
+    for token in (
+        "html",
+        "pdf",
+        "docx",
+        "typst",
+        "latex",
+        "--format",
+        "--template",
+        "--brand",
+        "--bundle",
+        "--output",
+        "--pdf-engine",
+    ):
+        assert token in output
+
+
+def test_cli_report_error_paths(tmp_path, monkeypatch):
+    runner = _runner()
+    model_path = tmp_path / "model.yaml"
+    _write_report_model(model_path)
+    output_dir = tmp_path / "report-out"
+
+    missing_output = runner.invoke(app, ["report", str(model_path), "--json"])
+    assert missing_output.exit_code == EXIT_USAGE
+    assert "output" in json.loads(missing_output.stdout)["error"]
+
+    missing_model = runner.invoke(
+        app, ["report", "--output", str(output_dir), "--json"]
+    )
+    assert missing_model.exit_code == EXIT_USAGE
+    assert "model" in json.loads(missing_model.stdout)["error"].lower()
+
+    both = runner.invoke(
+        app,
+        [
+            "report",
+            str(model_path),
+            "--bundle",
+            str(tmp_path / "report.json"),
+            "--output",
+            str(output_dir),
+            "--json",
+        ],
+    )
+    assert both.exit_code == EXIT_USAGE
+    assert "not both" in json.loads(both.stdout)["error"]
+
+    bad_format = runner.invoke(
+        app,
+        [
+            "report",
+            str(model_path),
+            "--output",
+            str(output_dir),
+            "--format",
+            "rtf",
+            "--json",
+        ],
+    )
+    assert bad_format.exit_code == EXIT_ERROR
+    assert "Unsupported report format" in json.loads(bad_format.stdout)["error"]
+    assert not output_dir.exists()
+
+    missing_bundle = runner.invoke(
+        app,
+        [
+            "report",
+            "--bundle",
+            str(tmp_path / "missing-report.json"),
+            "--output",
+            str(output_dir),
+            "--json",
+        ],
+    )
+    assert missing_bundle.exit_code == EXIT_ERROR
+    assert "Report bundle file not found" in json.loads(missing_bundle.stdout)["error"]
+
+    def no_quarto(*args, **kwargs):
+        raise FileNotFoundError("The 'quarto' CLI was not found. Install Quarto.")
+
+    monkeypatch.setattr("skrisk.reporting.find_quarto", no_quarto)
+    missing_quarto = runner.invoke(
+        app,
+        [
+            "report",
+            str(model_path),
+            "--output",
+            str(output_dir),
+            "--json",
+        ],
+    )
+    assert missing_quarto.exit_code == EXIT_ERROR
+    assert "quarto" in json.loads(missing_quarto.stdout)["error"].lower()
+    assert not output_dir.exists()

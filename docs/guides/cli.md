@@ -13,8 +13,15 @@ uv run skrisk validate model.yaml
 uv run skrisk run model.yaml --output results/run --seed 42 --nsim 2000
 uv run skrisk list-distributions
 uv run skrisk schema --compact
+uv run skrisk sensitivity model.yaml --output results/sensitivity
+uv run skrisk fit historical.csv --column value --output results/fit
+uv run skrisk scenarios model.yaml --output results/scenarios
 uv run skrisk replay results/run/manifest.json
 ```
+
+The analytics commands (`sensitivity`, `fit`, `scenarios`) reuse the Python
+API implementations through `skrisk.services` and support the same consistent
+flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
 
 Every command supports `--json` where meaningful for scripts, CI and
 consulting pipelines. JSON mode writes strict JSON to stdout and suppresses
@@ -126,6 +133,129 @@ uv run skrisk list-distributions
 uv run skrisk list-distributions --json
 ```
 
+### `skrisk sensitivity`
+
+Run local sensitivity, tornado data or global Sobol sensitivity analysis on a
+model output without writing Python:
+
+```bash
+# Local Spearman/Pearson/SRC/variance-contribution sensitivity (default)
+uv run skrisk sensitivity model.yaml --output results/sensitivity
+
+# Quantile tornado data
+uv run skrisk sensitivity model.yaml --method tornado --nsim 2000
+
+# Global Saltelli/Jansen Sobol indices with a deterministic Sobol design
+uv run skrisk sensitivity model.yaml --method sobol --nsim 256 --seed 42 \
+  --sampler sobol --output results/sobol
+
+# Machine-readable stdout and explicit CSV export
+uv run skrisk sensitivity model.yaml --json
+uv run skrisk sensitivity model.yaml --factors demand,cost --csv results/sensitivity.csv
+```
+
+Options:
+
+- `MODEL` or `--model PATH`: YAML model file;
+- `--method {local,tornado,sobol}` (default `local`; aliases `sensitivity` and
+  `global` are accepted by the service);
+- `--output-node` / `--node` / `--target`: node to analyze (defaults to the
+  single model output; required when the model has multiple outputs);
+- `--factors`: comma-separated factor node names (defaults to the library
+  selection);
+- `--include-intermediate`: include intermediate formula/operation ancestors
+  for local/tornado analysis;
+- `--seed`, `--nsim`, `--sampler`/`--sampling`: simulation/design overrides;
+  local/tornado default to the model settings and `nsim`; Sobol defaults to
+  `--nsim 1024` and `--sampler sobol`;
+- `--output DIR` (alias `--output-dir`/`-o`): writes `sensitivity.json` and
+  `sensitivity.csv` (with `files` paths recorded in the payload);
+- `--csv PATH`: write the table to an explicit CSV path;
+- `--json`: print the structured result payload to stdout.
+
+Structured JSON contains `status`, `method`, `output`, `factors`, `results`
+(factor-keyed metric mapping), `records` (row list), `config`, `warnings`,
+model identity, and for local runs `r_squared`/`result_checksum`/simulation
+settings; Sobol runs include `nsim`, `n_evaluations`, `sampling_method`,
+`scramble`, `mean`, `variance`, `convergence` and `manifest`. CSV tables mirror
+the corresponding `SensitivityResult`, `TornadoResult` or `SobolResult`
+DataFrame views.
+
+### `skrisk fit`
+
+Fit and rank candidate distributions from a CSV/TSV or JSON sample file:
+
+```bash
+# Fit the API default candidate set to a named CSV column
+uv run skrisk fit historical.csv --column value --output results/fit
+
+# Choose candidates and method, emit JSON to stdout
+uv run skrisk fit historical.csv --column value --candidates normal,gamma,lognormal \
+  --method mle --seed 42 --json
+
+# Headerless single-column CSV, moment estimation, CSV export only
+uv run skrisk fit observations.csv --no-header --candidates normal,lognormal \
+  --method moments --csv results/fit.csv
+
+# JSON data and fixed Binomial n
+uv run skrisk fit counts.json --column claim_count --candidates binomial \
+  --fixed-parameters '{"n": 10}' --json
+```
+
+Options: `DATA` or `--data/--input PATH`; `--column/-c` (required when the file
+has multiple columns; a single column or a `value` column is auto-selected);
+`--candidates/--candidate/--distributions/--distribution` comma-separated names
+(defaults to `DEFAULT_CANDIDATES`); `--method mle|moments` (default `mle`);
+`--seed` for
+deterministic Anderson-Darling Monte Carlo p-values; `--n-mc-samples` (default
+`199`); `--fixed-parameters` JSON object; `--header/--no-header`;
+`--delimiter`; `--output DIR` writing `fit.json` and `fit.csv`; `--csv PATH`;
+`--json`.
+
+Fitted results are sorted by ascending AIC. JSON contains `best`,
+`results` (list of `FitResult.to_dict()` entries including parameters,
+standard errors, log-likelihood, AIC/BIC and KS/Anderson-Darling/chi-square
+goodness-of-fit), `warnings`, input metadata and optional `files`. CSV columns
+include `distribution`, `method`, `n_observations`, `log_likelihood`, `aic`,
+`bic`, goodness-of-fit statistics/p-values, parameter/standard-error JSON and
+warnings.
+
+### `skrisk scenarios`
+
+Run and compare scenarios declared in a portable model file, or supplied in a
+JSON/YAML scenario file:
+
+```bash
+# Run declared scenarios and export tables + manifest
+uv run skrisk scenarios examples/models/miller.yaml --nsim 2000 --seed 42 \
+  --output results/scenarios
+
+# Compare explicit scenario definitions
+uv run skrisk scenarios model.yaml --scenarios scenarios.yaml --nsim 2000 \
+  --json
+
+# Save the comparison table to a custom CSV and manifest path
+uv run skrisk scenarios model.yaml --output results/scenarios \
+  --manifest results/scenarios/audit-manifest.json \
+  --csv results/scenarios/summary.csv
+```
+
+Options: `MODEL` or `--model PATH`; `--scenarios PATH` (JSON/YAML scenario
+definitions; defaults to the model's `scenarios` section); `--seed`, `--nsim`,
+`--sampler`/`--sampling`; `--chunk-size`, `--workers`; `--output/-o DIR`
+writing `scenarios.json`, `scenarios.csv` and `manifest.json`;
+`--manifest PATH` overriding the manifest path; `--csv PATH` overriding the
+summary CSV; `--json`.
+
+JSON contains `scenario_names`, `scenarios`, `weights`,
+`normalized_weights`, `outputs`, `config`, `warnings`, `summary` records
+(`scenario`, `node` and summary statistics), `runs` (seed, `nsim`, sampler,
+weights, checksums and each run manifest), aggregate `result_checksum`, model
+identity and optional `files`. The written scenario manifest uses
+`kind: "skrisk.scenario-manifest"`; its individual entries under `runs` are
+full run manifests that can be saved and verified with `skrisk replay` (the
+aggregate manifest itself directs users to replay individual scenario runs).
+
 ### `skrisk schema`
 
 Print or write the generated model format JSON Schema (same behavior as the
@@ -166,9 +296,61 @@ rather than duplicating logic:
 - `run_model_file` — call `load_model` and `Model.run`, write result artifacts
   and the manifest via `result.run_manifest`/`write_run_manifest`;
 - `distribution_catalog` — inspect the same distribution registry used by
-  `Model.add_distribution`.
+  `Model.add_distribution`;
+- `run_sensitivity_analysis` — call `sensitivity_analysis`, `tornado_data` or
+  `sobol_indices` after running the model;
+- `run_fit` — read sample data and call `fit_distributions`;
+- `run_scenario_comparison` — load declared/explicit scenarios and call
+  `run_scenarios`, writing summary tables and the scenario manifest.
 
-This keeps `skrisk run`, `skrisk validate`, `python -m skrisk` and Python API
-calls consistent for model files, validation errors, sampling and
-manifests. Programmatic users can also call `skrisk.services.run_model_file`
-directly when they want the same artifact layout without Rich output.
+This keeps `skrisk run`, `skrisk validate`, analytics/fitting/scenarios,
+`python -m skrisk` and Python API calls consistent for model files,
+validation errors, simulation/design settings, exports and manifests.
+Programmatic users can also call the service functions directly when they want
+the same artifact layout without Rich output.
+
+## Consulting and academic workflows
+
+Copy-paste workflow for a consulting pricing engagement:
+
+```bash
+# 1. Fit a demand distribution from historical observations
+uv run skrisk fit data/demand_history.csv --column units --candidates normal,gamma,lognormal \
+  --output results/fit --json > results/fit.json
+
+# 2. Validate and run the pricing model with a recorded manifest
+uv run skrisk validate models/pricing.yaml
+uv run skrisk run models/pricing.yaml --output results/pricing \
+  --seed 42 --nsim 10000 --sampler latin_hypercube
+
+# 3. Compare conservative/base/aggressive scenarios
+uv run skrisk scenarios models/pricing.yaml --seed 42 --nsim 10000 \
+  --output results/scenarios --json > results/scenarios.json
+
+# 4. Identify value drivers and global factors
+uv run skrisk sensitivity models/pricing.yaml --method sobol --nsim 256 --seed 42 \
+  --output results/sobol
+uv run skrisk sensitivity models/pricing.yaml --method local \
+  --output results/local-sensitivity
+
+# 5. Archive and verify the deterministic run manifest before delivery
+uv run skrisk replay results/pricing/manifest.json --strict-environment --json \
+  > results/pricing/replay-verification.json
+```
+
+For an academic replication package, archive:
+
+1. the portable model YAML (and optional scenario definitions file);
+2. `results/fit/fit.json` + `fit.csv` with the input data file and its column;
+3. `run/manifest.json`, `results.json`, `summary.csv`, `samples.csv`;
+4. `scenarios/scenarios.json`, `scenarios.csv`, `manifest.json` (plus individual
+   `runs` manifests when scenario-level replay verification is required);
+5. `sensitivity/sensitivity.json` + `sensitivity.csv` (or Sobol outputs) with
+   the recorded `--seed`, `--nsim` and `--sampler`;
+6. the replay verification report and the pinned environment/`uv.lock`.
+
+All structured JSON/CSV outputs use stable sorted JSON keys (strict JSON, no
+NaN/Infinity) and explicit file paths so scripts and CI can consume them
+without parsing Rich tables. Errors return exit code `1` (or `2` for usage
+errors) with readable diagnostics in stderr or a JSON error object containing
+`status`, `error` and optional node/path `issues`.

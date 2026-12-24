@@ -120,12 +120,21 @@ available through `replay_manifest()` / `model.replay()` and
 and [run manifests and deterministic replay guide](https://qu4nt.github.io/scikit-risk/guides/reproducibility/)
 for details.
 
-Print the generated model format JSON Schema with:
+Use the CLI for scaffolding, validation, simulation, schema output and replay
+verification:
 
 ```bash
-uv run skrisk schema
+uv run skrisk --help
+uv run skrisk init model.yaml
+uv run skrisk validate model.yaml
+uv run skrisk run model.yaml --output out/model --seed 42 --nsim 2000
+uv run skrisk list-distributions --json
 uv run skrisk schema --output build/model-v1.schema.json
+uv run skrisk replay out/model/manifest.json
 ```
+
+See the [CLI guide](https://qu4nt.github.io/scikit-risk/guides/cli/) for
+commands, exit codes, Rich progress and JSON automation output.
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:

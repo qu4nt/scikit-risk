@@ -45,7 +45,9 @@ dependencies = [
     "numpy",
     "pandas",
     "pyyaml>=6.0",
+    "rich>=15.0.0",
     "scipy",
+    "typer>=0.29.5",
 ]
 
 [project.optional-dependencies]

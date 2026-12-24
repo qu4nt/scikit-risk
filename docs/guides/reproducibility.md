@@ -9,6 +9,15 @@ packages, consulting audit trails and regression testing.
 
 ## Emitting a manifest
 
+The CLI can run a model file and write the manifest plus result artifacts to
+an explicit output directory:
+
+```bash
+uv run skrisk run examples/models/miller.yaml \
+  --output results/miller-run --seed 42 --nsim 2000
+uv run skrisk replay results/miller-run/manifest.json --strict-environment
+```
+
 ```python
 from skrisk import load_model, replay_manifest
 

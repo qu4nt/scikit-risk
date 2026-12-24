@@ -222,6 +222,17 @@ uv run skrisk schema --compact
 uv run skrisk schema --output build/model-v1.schema.json
 ```
 
+The CLI also scaffolds, validates and runs portable model files:
+
+```bash
+uv run skrisk init model.yaml
+uv run skrisk validate model.yaml
+uv run skrisk run model.yaml --output out/model --seed 42 --nsim 2000
+```
+
+See the [CLI guide](cli.md) for commands, Rich/JSON output, exit codes,
+artifacts and the shared `skrisk.services` layer.
+
 The checked-in schema is verified in CI with:
 
 ```bash

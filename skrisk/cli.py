@@ -1,9 +1,10 @@
 """Command-line interface for scikit-risk.
 
 The CLI is built with Typer and Rich and delegates model scaffolding,
-validation, simulation, manifest writing and registry inspection to the shared
-service layer in :mod:`skrisk.services`. Commands support both human-friendly
-Rich output and non-interactive ``--json`` output for scripts and CI.
+validation, simulation, manifest writing, registry inspection, sensitivity,
+fitting and scenario comparison to the shared service layer in
+:mod:`skrisk.services`. Commands support both human-friendly Rich output and
+non-interactive ``--json``/CSV output for scripts and CI.
 
 Stable exit codes:
 
@@ -17,7 +18,8 @@ from __future__ import annotations
 import json
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -38,10 +40,16 @@ from .reproducibility import replay_manifest
 from .schema import MODEL_FORMAT_VERSION, model_schema, model_schema_json
 from .services import (
     DEFAULT_MODEL_FILENAME,
+    FitArtifacts,
     RunArtifacts,
+    ScenarioArtifacts,
+    SensitivityArtifacts,
     distribution_catalog,
     initialize_model_file,
+    run_fit,
     run_model_file,
+    run_scenario_comparison,
+    run_sensitivity_analysis,
     validate_model_path,
 )
 from .validation import ValidationIssue
@@ -148,6 +156,46 @@ def _parse_seed(value: str | None) -> int | str | None:
     if _INTEGER_SEED_RE.match(stripped):
         return int(stripped)
     return value
+
+
+def _resolve_model_argument(
+    model: Path | None,
+    model_option: Path | None,
+    *,
+    json_output: bool,
+) -> Path:
+    if model is None and model_option is None:
+        _fail(
+            "A model file is required (MODEL or --model).",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    if model is not None and model_option is not None and model != model_option:
+        _fail(
+            "Specify either positional MODEL or --model, not both.",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    selected = model_option or model
+    assert selected is not None
+    return selected
+
+
+def _format_number(value: Any, *, digits: int = 4) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = float(value)
+        if number != number or number in (float("inf"), float("-inf")):
+            return "-"
+        return f"{number:,.{digits}g}"
+    return str(value)
+
+
+def _status_context(message: str, enabled: bool) -> Any:
+    if not enabled:
+        return nullcontext()
+    return Console(stderr=True).status(message, spinner="dots")
 
 
 def _render_summary_table(frame: Any, *, title: str) -> Table:
@@ -567,6 +615,543 @@ def run_command(
                 title="Output summary",
             )
         )
+
+
+def _render_sensitivity_table(artifacts: SensitivityArtifacts) -> Table:
+    frame = artifacts.table
+    table = Table(
+        title=f"{artifacts.method.title()} sensitivity: {artifacts.output_node}",
+        show_lines=False,
+    )
+    if artifacts.method == "sobol":
+        columns = [
+            ("factor", "Factor", False),
+            ("first_order", "S1", True),
+            ("total_effect", "ST", True),
+            ("interaction_effect", "Interaction", True),
+            ("first_order_std_error", "S1 SE", True),
+            ("total_effect_std_error", "ST SE", True),
+        ]
+    elif artifacts.method == "tornado":
+        columns = [
+            ("factor", "Factor", False),
+            ("role", "Role", False),
+            ("output_low", "Output low", True),
+            ("output_high", "Output high", True),
+            ("swing", "Swing", True),
+            ("absolute_swing", "Abs swing", True),
+            ("rank", "Rank", True),
+        ]
+    else:
+        columns = [
+            ("factor", "Factor", False),
+            ("role", "Role", False),
+            ("spearman", "Spearman", True),
+            ("pearson", "Pearson", True),
+            ("src", "SRC", True),
+            ("contribution_to_variance", "Variance contrib", True),
+            ("conditional_expectation_swing", "Cond. swing", True),
+        ]
+    for key, label, _ in columns:
+        table.add_column(
+            label,
+            justify="right" if key not in {"factor", "role"} else "left",
+        )
+    for _, row in frame.iterrows():
+        values: list[str] = []
+        for key, _, numeric in columns:
+            value = row.get(key)
+            values.append(
+                _format_number(value)
+                if numeric
+                else str(value if value is not None else "-")
+            )
+        table.add_row(*values)
+    return table
+
+
+def _render_fit_table(artifacts: FitArtifacts) -> Table:
+    table = Table(title="Distribution fitting results", show_lines=False)
+    table.add_column("Distribution", style="cyan", no_wrap=True)
+    table.add_column("Method")
+    table.add_column("Parameters")
+    table.add_column("AIC", justify="right")
+    table.add_column("BIC", justify="right")
+    table.add_column("KS p", justify="right")
+    table.add_column("AD p", justify="right")
+    table.add_column("Chi2 p", justify="right")
+    for result in artifacts.results:
+        parameters = ", ".join(
+            f"{name}={_format_number(value)}"
+            for name, value in result.parameters.items()
+        )
+        table.add_row(
+            result.distribution,
+            result.method,
+            parameters,
+            _format_number(result.aic),
+            _format_number(result.bic),
+            _format_number(result.ks_pvalue),
+            _format_number(result.anderson_darling_pvalue),
+            _format_number(result.chi_square_pvalue),
+        )
+    return table
+
+
+def _render_scenarios_table(artifacts: ScenarioArtifacts) -> Table:
+    frame = artifacts.summary_frame
+    table = Table(title="Scenario comparison", show_lines=False)
+    selected = [
+        ("scenario", "Scenario", False),
+        ("node", "Node", False),
+        ("mean", "Mean", True),
+        ("median", "Median", True),
+        ("p05", "P05", True),
+        ("p95", "P95", True),
+    ]
+    available = set(frame.columns)
+    columns = [item for item in selected if item[0] in available]
+    if not columns:
+        columns = [
+            ("scenario", "Scenario", False),
+            ("node", "Node", False),
+        ]
+    for key, label, numeric in columns:
+        table.add_column(
+            label,
+            justify="right" if numeric else "left",
+            no_wrap=not numeric,
+        )
+    for index, row in frame.iterrows():
+        values: list[str] = []
+        for key, _, numeric in columns:
+            value = row.get(key)
+            if value is None and isinstance(index, tuple):
+                if key == "scenario" and len(index) > 0:
+                    value = index[0]
+                elif key == "node" and len(index) > 1:
+                    value = index[1]
+            values.append(
+                _format_number(value)
+                if numeric
+                else str(value if value is not None else "-")
+            )
+        table.add_row(*values)
+    return table
+
+
+@app.command("sensitivity")
+def sensitivity_command(
+    model: Path | None = typer.Argument(
+        None,
+        help="YAML model file to analyze (or pass --model).",
+    ),
+    model_option: Path | None = typer.Option(
+        None,
+        "--model",
+        help="YAML model file to analyze (alternative to positional MODEL).",
+    ),
+    output_node: str | None = typer.Option(
+        None,
+        "--output-node",
+        "--node",
+        "--target",
+        help="Output/node to analyze (defaults to the single model output).",
+    ),
+    method: str = typer.Option(
+        "local",
+        "--method",
+        help="Sensitivity method: local, tornado or sobol.",
+    ),
+    factors_text: str | None = typer.Option(
+        None,
+        "--factors",
+        "--factor",
+        help="Comma-separated factor node names (defaults to API selection).",
+    ),
+    include_intermediate: bool = typer.Option(
+        False,
+        "--include-intermediate",
+        help="Include intermediate formula/operation ancestors as factors.",
+    ),
+    seed_text: str | None = typer.Option(
+        None,
+        "--seed",
+        help="Seed override (integer or string).",
+    ),
+    nsim: int | None = typer.Option(
+        None,
+        "--nsim",
+        min=1,
+        help="Simulation count (Sobol defaults to 1024 when omitted).",
+    ),
+    sampler: str | None = typer.Option(
+        None,
+        "--sampler",
+        "--sampling",
+        help="Sampling strategy (local/tornado use model default; Sobol uses sobol).",
+    ),
+    output_dir: Path | None = typer.Option(
+        None,
+        "--output",
+        "--output-dir",
+        "-o",
+        help="Write sensitivity.json and sensitivity.csv to this directory.",
+    ),
+    csv_path: Path | None = typer.Option(
+        None,
+        "--csv",
+        help="Write the sensitivity table to an explicit CSV path.",
+    ),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Emit the structured analysis result as JSON.",
+    ),
+) -> None:
+    """Run local, tornado or global Sobol sensitivity analysis on a model.
+
+    Uses the same simulation, sensitivity and Sobol services as the Python API.
+    ``--output DIR`` writes ``sensitivity.json`` and ``sensitivity.csv``;
+    ``--csv PATH`` writes an explicit CSV table; ``--json`` prints the
+    structured payload to stdout.
+    """
+    model_path = _resolve_model_argument(
+        model,
+        model_option,
+        json_output=json_output,
+    )
+    seed = _parse_seed(seed_text)
+    status_enabled = not json_output
+    try:
+        with _status_context(
+            f"Running {method} sensitivity analysis...",
+            status_enabled,
+        ):
+            artifacts = run_sensitivity_analysis(
+                model_path,
+                output_node=output_node,
+                method=method,
+                seed=seed,
+                nsim=nsim,
+                sampler=sampler,
+                factors=factors_text,
+                include_intermediate=include_intermediate,
+                output_dir=output_dir,
+                csv_path=csv_path,
+            )
+    except ModelSchemaError as exc:
+        _fail(
+            str(exc),
+            json_output=json_output,
+            exit_code=EXIT_ERROR,
+            issues=exc.issues,
+        )
+    except Exception as exc:
+        if isinstance(exc, typer.Exit):
+            raise
+        _fail(str(exc), json_output=json_output, exit_code=EXIT_ERROR)
+    if json_output:
+        _write_json(artifacts.payload)
+        return
+    console = _console()
+    console.print(_render_sensitivity_table(artifacts))
+    if artifacts.method == "local" and artifacts.payload.get("r_squared") is not None:
+        console.print(
+            f"Regression R^2: {_format_number(artifacts.payload['r_squared'])}",
+            markup=False,
+        )
+    for warning in artifacts.payload.get("warnings") or []:
+        console.print(f"Warning: {warning}", style="yellow", markup=False)
+    if artifacts.json_path is not None:
+        console.print(f"Wrote JSON: {artifacts.json_path}", markup=False)
+    if artifacts.csv_path is not None:
+        console.print(f"Wrote CSV: {artifacts.csv_path}", markup=False)
+
+
+@app.command("fit")
+def fit_command(
+    data: Path | None = typer.Argument(
+        None,
+        help="CSV/TSV/JSON sample data file.",
+    ),
+    data_option: Path | None = typer.Option(
+        None,
+        "--data",
+        "--input",
+        help="Sample data file (alternative to positional DATA).",
+    ),
+    column: str | None = typer.Option(
+        None,
+        "--column",
+        "-c",
+        help="Column to fit when the data file has multiple columns.",
+    ),
+    candidates_text: str | None = typer.Option(
+        None,
+        "--candidates",
+        "--candidate",
+        "--distributions",
+        "--distribution",
+        "-d",
+        help="Comma-separated candidate distributions (default: API default set).",
+    ),
+    method: str = typer.Option(
+        "mle",
+        "--method",
+        help="Estimation method: mle or moments.",
+    ),
+    seed: int | None = typer.Option(
+        None,
+        "--seed",
+        help="Seed for deterministic Anderson-Darling Monte Carlo p-values.",
+    ),
+    n_mc_samples: int = typer.Option(
+        199,
+        "--n-mc-samples",
+        min=0,
+        help="Monte Carlo samples for Anderson-Darling p-values.",
+    ),
+    fixed_parameters_text: str | None = typer.Option(
+        None,
+        "--fixed-parameters",
+        help='JSON object of fixed distribution parameters (for example {\\"n\\": 10}).',
+    ),
+    header: bool | None = typer.Option(
+        None,
+        "--header/--no-header",
+        help="Whether a CSV file has a header row (auto-detected when omitted).",
+    ),
+    delimiter: str = typer.Option(
+        ",",
+        "--delimiter",
+        help="CSV delimiter.",
+    ),
+    output_dir: Path | None = typer.Option(
+        None,
+        "--output",
+        "--output-dir",
+        "-o",
+        help="Write fit.json and fit.csv to this directory.",
+    ),
+    csv_path: Path | None = typer.Option(
+        None,
+        "--csv",
+        help="Write the fit comparison table to an explicit CSV path.",
+    ),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Emit the structured fitting result as JSON.",
+    ),
+) -> None:
+    """Fit candidate distributions to observed sample data.
+
+    Reads a numeric column from CSV/TSV or JSON data, ranks candidates by AIC
+    using :func:`skrisk.fit.fit_distributions`, and can export ``fit.json`` and
+    ``fit.csv`` with ``--output DIR`` (or ``--csv PATH``).
+    """
+    if data is None and data_option is None:
+        _fail(
+            "A data file is required (DATA or --data).",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    if data is not None and data_option is not None and data != data_option:
+        _fail(
+            "Specify either positional DATA or --data/--input, not both.",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    data_path = data_option or data
+    assert data_path is not None
+    fixed_parameters: dict[str, Any] | None = None
+    if fixed_parameters_text is not None:
+        try:
+            parsed = json.loads(fixed_parameters_text)
+        except json.JSONDecodeError as exc:
+            _fail(
+                f"--fixed-parameters must be a JSON object: {exc}",
+                json_output=json_output,
+                exit_code=EXIT_ERROR,
+            )
+        if not isinstance(parsed, Mapping):
+            _fail(
+                "--fixed-parameters must be a JSON object.",
+                json_output=json_output,
+                exit_code=EXIT_ERROR,
+            )
+        fixed_parameters = dict(parsed)
+    try:
+        with _status_context("Fitting candidate distributions...", not json_output):
+            artifacts = run_fit(
+                data_path,
+                column=column,
+                candidates=candidates_text,
+                method=method,
+                seed=seed,
+                n_mc_samples=n_mc_samples,
+                fixed_parameters=fixed_parameters,
+                header=header,
+                delimiter=delimiter,
+                output_dir=output_dir,
+                csv_path=csv_path,
+            )
+    except Exception as exc:
+        if isinstance(exc, typer.Exit):
+            raise
+        _fail(str(exc), json_output=json_output, exit_code=EXIT_ERROR)
+    if json_output:
+        _write_json(artifacts.payload)
+        return
+    console = _console()
+    console.print(_render_fit_table(artifacts))
+    if artifacts.results.best is not None:
+        best = artifacts.results.best
+        console.print(
+            f"Best fit by AIC: {best.distribution} (AIC {best.aic:,.4g})",
+            style="green",
+            markup=False,
+        )
+    for warning in artifacts.results.warnings:
+        console.print(f"Warning: {warning}", style="yellow", markup=False)
+    if artifacts.json_path is not None:
+        console.print(f"Wrote JSON: {artifacts.json_path}", markup=False)
+    if artifacts.csv_path is not None:
+        console.print(f"Wrote CSV: {artifacts.csv_path}", markup=False)
+
+
+@app.command("scenarios")
+def scenarios_command(
+    model: Path | None = typer.Argument(
+        None,
+        help="YAML model file to run scenarios for (or pass --model).",
+    ),
+    model_option: Path | None = typer.Option(
+        None,
+        "--model",
+        help="YAML model file (alternative to positional MODEL).",
+    ),
+    scenarios_file: Path | None = typer.Option(
+        None,
+        "--scenarios",
+        help="JSON/YAML scenario definitions (defaults to model declared scenarios).",
+    ),
+    seed_text: str | None = typer.Option(
+        None,
+        "--seed",
+        help="Seed override (integer or string).",
+    ),
+    nsim: int | None = typer.Option(
+        None,
+        "--nsim",
+        min=1,
+        help="Simulation count override.",
+    ),
+    sampler: str | None = typer.Option(
+        None,
+        "--sampler",
+        "--sampling",
+        help="Sampling strategy override.",
+    ),
+    chunk_size: int | None = typer.Option(
+        None,
+        "--chunk-size",
+        min=1,
+        help="Observations per chunk.",
+    ),
+    workers: int = typer.Option(
+        1,
+        "--workers",
+        min=1,
+        help="Worker processes for independent chunks.",
+    ),
+    output_dir: Path | None = typer.Option(
+        None,
+        "--output",
+        "--output-dir",
+        "-o",
+        help="Write scenarios.json, scenarios.csv and manifest.json here.",
+    ),
+    manifest_path: Path | None = typer.Option(
+        None,
+        "--manifest",
+        "--manifest-path",
+        help="Explicit scenario manifest path (default: OUTPUT/manifest.json).",
+    ),
+    csv_path: Path | None = typer.Option(
+        None,
+        "--csv",
+        help="Write the summary comparison table to an explicit CSV path.",
+    ),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Emit the structured scenario comparison result as JSON.",
+    ),
+) -> None:
+    """Run named scenarios declared in a model or scenarios file and compare.
+
+    Writes ``scenarios.json``, ``scenarios.csv`` and a verifiable scenario
+    ``manifest.json`` when ``--output DIR`` is supplied. Uses the same
+    :func:`skrisk.scenarios.run_scenarios` service as the Python API.
+    """
+    model_path = _resolve_model_argument(
+        model,
+        model_option,
+        json_output=json_output,
+    )
+    seed = _parse_seed(seed_text)
+    try:
+        with _status_context("Running scenario comparison...", not json_output):
+            artifacts = run_scenario_comparison(
+                model_path,
+                scenarios_path=scenarios_file,
+                seed=seed,
+                nsim=nsim,
+                sampler=sampler,
+                chunk_size=chunk_size,
+                workers=workers,
+                output_dir=output_dir,
+                manifest_path=manifest_path,
+                csv_path=csv_path,
+            )
+    except ModelSchemaError as exc:
+        _fail(
+            str(exc),
+            json_output=json_output,
+            exit_code=EXIT_ERROR,
+            issues=exc.issues,
+        )
+    except Exception as exc:
+        if isinstance(exc, typer.Exit):
+            raise
+        _fail(str(exc), json_output=json_output, exit_code=EXIT_ERROR)
+    if json_output:
+        _write_json(artifacts.payload)
+        return
+    console = _console()
+    weights_text = ", ".join(
+        f"{name}={entry.weight:g}" for name, entry in artifacts.comparison.runs.items()
+    )
+    normalized_text = ", ".join(
+        f"{name}={entry.normalized_weight:g}"
+        for name, entry in artifacts.comparison.runs.items()
+    )
+    console.print("Weights: " + weights_text, markup=False)
+    console.print("Normalized weights: " + normalized_text, markup=False)
+    console.print(_render_scenarios_table(artifacts))
+    for warning in artifacts.comparison.warnings:
+        console.print(f"Warning: {warning}", style="yellow", markup=False)
+    if artifacts.json_path is not None:
+        console.print(f"Wrote JSON: {artifacts.json_path}", markup=False)
+    if artifacts.csv_path is not None:
+        console.print(f"Wrote CSV: {artifacts.csv_path}", markup=False)
+    if artifacts.manifest_path is not None:
+        console.print(f"Wrote manifest: {artifacts.manifest_path}", markup=False)
+
+
+app.command("compare", hidden=True)(scenarios_command)
 
 
 @app.command("schema")

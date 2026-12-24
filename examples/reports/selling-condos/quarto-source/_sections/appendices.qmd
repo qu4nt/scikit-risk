@@ -1,0 +1,77 @@
+# Appendices
+
+## Appendix A — Execution environment
+
+- Python: CPython 3.15.3
+- Platform: Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44
+
+| Package | Version |
+| --- | --- |
+| PyYAML | 6.0.5 |
+| jsonschema | 4.26.0 |
+| matplotlib | 3.11.2 |
+| networkx | 3.7 |
+| numpy | 2.5.5 |
+| pandas | 3.1.2 |
+| scikit-risk | 0.1.0 |
+| scipy | 1.18.1 |
+
+: Recorded Python package versions. Source: Run manifest environment snapshot. {#tbl-environment-packages}
+
+
+## Appendix B — Simulation configuration
+
+| Setting | Value |
+| --- | --- |
+| chunk_count | 1 |
+| chunk_size | 5000 |
+| effective_workers | 1 |
+| memory_limit_bytes | — |
+| nsim | 5000 |
+| parallel_execution | false |
+| requested_chunk_size | — |
+| rng_scheme_version | 1 |
+| sampling | method=monte_carlo |
+| sampling_method | monte_carlo |
+| seed | 42 |
+| worker_start_method | — |
+| workers | 1 |
+
+: Recorded simulation run configuration. Source: Run manifest run_config. {#tbl-run-config}
+
+
+## Appendix C — Model node inventory
+
+| Node | Type | Distribution / expression / operation | Inputs | Description |
+| --- | --- | --- | --- | --- |
+| condos_to_sell | input | — | — | Number of condos available to sell |
+| condo_price | input | — | — | Price per condo |
+| commission_rate | input | — | — | Commission rate per condo sale |
+| monthly_marketing_maintenance_cost | input | — | — | Monthly marketing and maintenance cost per unsold condo |
+| bonus_if_half_sold_year1 | input | — | — | Bonus at end of year 1 if at least half are sold |
+| extra_bonus_if_all_sold_year2 | input | — | — | Extra bonus at end of year 2 if all condos are sold |
+| monthly_discount_rate | input | — | — | Monthly discount rate for cash flows |
+| mean_monthly_demand | input | — | — | Mean monthly Poisson demand for condos |
+| horizon_months | input | — | — | Number of months simulated |
+| commission_per_sale | operation | condo_price * commission_rate | condo_price=condo_price, commission_rate=commission_rate | Commission received per condo sale |
+| year1_sales_threshold | operation | condos_to_sell / 2 | condos_to_sell=condos_to_sell | Sales needed by month 12 for the first bonus |
+| monthly_demands | operation | — | mean_monthly_demand=mean_monthly_demand, horizon_months=horizon_months | Independent Poisson monthly demand draws |
+| condo_path | operation | — | monthly_demands=monthly_demands, condos_to_sell=condos_to_sell, commission_per_sale=commission_per_sale, monthly_marketing_maintenance_cost=monthly_marketing_maintenance_cost, bonus_if_half_sold_year1=bonus_if_half_sold_year1, extra_bonus_if_all_sold_year2=extra_bonus_if_all_sold_year2, monthly_discount_rate=monthly_discount_rate, year1_sales_threshold=year1_sales_threshold | Condo sales, bonuses and discounted cash flows for one path |
+| months_to_sell_out | output | — | condo_path | Number of months required to sell all condos |
+| year1_bonus | operation | — | condo_path | Bonus received at the end of year 1 |
+| year2_bonus | operation | — | condo_path | Bonus received at the end of year 2 |
+| npv_operations | operation | — | condo_path | NPV of sales commissions minus maintenance costs |
+| npv_bonuses | operation | — | condo_path | NPV of bonuses received |
+| total_bonus | output | year1_bonus + year2_bonus | year1_bonus=year1_bonus, year2_bonus=year2_bonus | Total bonus earned across both years |
+| npv | output | npv_operations + npv_bonuses | npv_operations=npv_operations, npv_bonuses=npv_bonuses | NPV of all cash flows including bonuses |
+
+: Model node inventory. Source: Model definition and SimulationResult node metadata. {#tbl-node-inventory}
+
+
+## Appendix D — Contact and report information
+
+| Field | Value |
+| --- | --- |
+| Footer | Generated with scikit-risk. |
+
+: Branding contact and footer information. Source: Report branding configuration. {#tbl-contact}

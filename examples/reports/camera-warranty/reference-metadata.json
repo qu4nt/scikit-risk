@@ -1,0 +1,70 @@
+{
+  "artifacts": {
+    "figures/npv_of_profit_histogram.png": "f574b5f32f51aa804bda19a3eb6f0f71cb0054be642b53dbd80227423f622a0d",
+    "figures/npv_of_profit_tornado.png": "761dda8cc101c5e443fca019bddac936eb2606446ae020f7534affb900920401",
+    "logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+    "manifest.json": "8ed43b2883a5720053552ffec0c7bd92be542e0319691a5580f4021758a7a4e7",
+    "preview.png": "057e95592c04448f5e8db76254ac3456fc4cfaf231b2ac2078357a4aad8791b6",
+    "quarto-source/_quarto.yml": "b7390e151ba469f71c016a829f48fcc93180adc8a1fa423bf26119d21eac9b96",
+    "quarto-source/_sections/appendices.qmd": "976d135ac0d3cc756bbc2bfb51f923d71139a2af30b90da45de3cdcd057a4b9e",
+    "quarto-source/_sections/assumptions.qmd": "c92bb5cd4e8343089fdd3d8b3be6ab778b32a6dd91a1f74eceaac1c25b6a7338",
+    "quarto-source/_sections/bibliography.qmd": "8fa610156a04acb524e8c3096584c481067ad778e40cec37cd2ca6ad77a4bdd7",
+    "quarto-source/_sections/convergence.qmd": "c2e2a3d9ce41032dde3a4e30dbd4047c7813f4923b89db47075eb1255da51b2b",
+    "quarto-source/_sections/correlations.qmd": "0ecc00cd4b9a12bcf66162d84d21964ecca990f6cc253fa14ab974173979c1df",
+    "quarto-source/_sections/cover.qmd": "36bb5f48a0b2c056baba63700245158cbd0a7afced32d3fecb79d2e7ffe0627c",
+    "quarto-source/_sections/data_provenance.qmd": "13b015e324a3b4f5b8be97d5b83524d050a74e90533362adc2d6e4044055ed44",
+    "quarto-source/_sections/distributions.qmd": "72f2ac48d92d0d405f1dd8481637ebf38647eebf61c6db6d35e0b1290ca9ad31",
+    "quarto-source/_sections/executive_summary.qmd": "193820b30b41a7267198dc42d2ff18a146a4d5a1ca432f0233b1c67f6b64df0a",
+    "quarto-source/_sections/figures.qmd": "90fec966c06876764513a38bf814169f94994ba61f7585e003eba45e89b10909",
+    "quarto-source/_sections/overview.qmd": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarto-source/_sections/provenance.qmd": "3635d9115753a497e49930884fcbef55580ab5eed28de6a7cbb9e91a68cefa7e",
+    "quarto-source/_sections/risk_metrics.qmd": "918991d2e3950b4c05b9102373a2daf7ca5fe3f7a8c48fb0ee31bc877d12bd5a",
+    "quarto-source/_sections/scenarios.qmd": "f1d43d5e73c0e7ab7d7b35def877e659b12e1962b8f6684935841eb0cf5d3d65",
+    "quarto-source/_sections/scope_methodology.qmd": "a07be2a4e74c2abbf03bbd8d46afa2c0c5bf6d93f427c7542195d570be4e7bc2",
+    "quarto-source/_sections/sensitivity.qmd": "34fbd4d6addb247e6148fcfa25160b180f39b5953663ed7704dd38b6b970649c",
+    "quarto-source/_sections/summary.qmd": "37301164644ecb5a5a12cf5655acbf947caf604eb0ebfeb1d834d8cb2177ea17",
+    "quarto-source/brand.yml": "8ccaea74204d956a24c0776f8166b3187c50c9e206fda59623511e3fbd266071",
+    "quarto-source/figures/npv_of_profit_histogram.png": "f574b5f32f51aa804bda19a3eb6f0f71cb0054be642b53dbd80227423f622a0d",
+    "quarto-source/figures/npv_of_profit_tornado.png": "761dda8cc101c5e443fca019bddac936eb2606446ae020f7534affb900920401",
+    "quarto-source/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+    "quarto-source/manifest.json": "8ed43b2883a5720053552ffec0c7bd92be542e0319691a5580f4021758a7a4e7",
+    "quarto-source/references.bib": "02af74236916f6f6b2d2044597f7863a90886f5c210e6c1625f537b07e0353f5",
+    "quarto-source/report.json": "8065b6382a3caa342db15620d71b965620b6d16a8767a095658c413388ac8f45",
+    "quarto-source/report.qmd": "6fcafc06bfb19333adf56f490c94053e82565e1468bad0112a278737dcba5ffe",
+    "quarto-source/styles.css": "ac5c31b17555ff2abf0ba8380a96e0474913252350b3a1521df894a764ed9df0",
+    "references.bib": "02af74236916f6f6b2d2044597f7863a90886f5c210e6c1625f537b07e0353f5",
+    "report.json": "8065b6382a3caa342db15620d71b965620b6d16a8767a095658c413388ac8f45",
+    "report.pdf": "c93dd68dcda05aa71318cf87afed8144e04313dd1a59c28cbda7b6a7fdd07d6b",
+    "source/camera_warranty.py": "8860b9ab3fa8a039a0e89161d8ae1ae2917db93f56942032678e7fba3cb069ee"
+  },
+  "citations": [
+    "scikit-risk maintainers (2026). Camera warranty cost model example."
+  ],
+  "description": "Camera warranty claims with Gamma lifetime and lognormal replacement cost.",
+  "docs_assets": {
+    "docs/assets/reports/camera-warranty-report.pdf": "c93dd68dcda05aa71318cf87afed8144e04313dd1a59c28cbda7b6a7fdd07d6b"
+  },
+  "format_version": 1,
+  "formats": [
+    "pdf"
+  ],
+  "kind": "skrisk.reference-report",
+  "license": "BSD-3-Clause",
+  "manifest_version": 1,
+  "model_hash": "a7ff7a4ed477464b0a6d380e6835ab9651084042a5ef8ac44512686e94395a09",
+  "nsim": 5000,
+  "preview": {
+    "path": "docs/assets/reports/camera-warranty-report-preview.png",
+    "scheme": "pdf-first-page",
+    "sha256": "057e95592c04448f5e8db76254ac3456fc4cfaf231b2ac2078357a4aad8791b6"
+  },
+  "reference_timestamp": "2026-12-23T00:00:00.000000Z",
+  "report_kind": "skrisk.report-bundle",
+  "result_checksum": "35829371ae7ec84da161c77a4909498a44f2d5f891a85eb39b4fbbdbe7ab294d",
+  "sampling_method": "monte_carlo",
+  "seed": 42,
+  "slug": "camera-warranty",
+  "source": "examples/camera_warranty.py",
+  "source_kind": "python",
+  "title": "Camera Warranty Cost Model"
+}

@@ -1,0 +1,14 @@
+# Assumptions and limitations
+
+## Assumptions
+
+- The investor contributes $1,000 at the beginning of each of 40 years.
+- Portfolio weights are rebalanced annually to fixed T-bill, T-bond and stock weights.
+- Historical years 1946-2007 are drawn with replacement using damped weights (0.98).
+
+## Limitations
+
+*No limitations were specified in the model/report metadata.*
+
+
+*Source: Model and report metadata.*

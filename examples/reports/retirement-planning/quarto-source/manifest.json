@@ -1,0 +1,253 @@
+{
+  "arguments": [],
+  "chunking": {
+    "chunk_count": 1,
+    "chunk_size": 5000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "command": {
+    "arguments": [],
+    "argv": [
+      "generate_reference_reports.py"
+    ],
+    "name": "generate_reference_reports.py"
+  },
+  "created_at": "2026-12-23T00:00:00.000000Z",
+  "environment": {
+    "format": "skrisk-environment-v1",
+    "lockfile": {
+      "algorithm": "sha256",
+      "hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2",
+      "path": "uv.lock",
+      "present": true
+    },
+    "packages": {
+      "PyYAML": "6.0.5",
+      "jsonschema": "4.26.0",
+      "matplotlib": "3.11.2",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-risk": "0.1.0",
+      "scipy": "1.18.1"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "platform": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+      "release": "7.3.8-1-cachyos",
+      "system": "Linux",
+      "version": "#1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 16:10:49 +0000"
+    },
+    "platform_string": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+    "python": {
+      "executable_name": "python",
+      "full_version": "3.15.3",
+      "implementation": "CPython",
+      "version": "3.15.3",
+      "version_info": [
+        3,
+        15,
+        3
+      ]
+    },
+    "python_version": "3.15.3",
+    "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+  },
+  "input_data": {
+    "algorithm": "sha256",
+    "files": {},
+    "hashes": {
+      "annual_investment": "4250638e192f9a123203e510b554639f0912688ad6ccdb3de696ba913112612a",
+      "damping_factor": "b8cbc38948375ba9789be4c7b4da56d790594cd5f488169fee62dd03cf39c9c3",
+      "historical_inflation": "8a88309d43196f2e75cc7aa7e798ffef397154f6e173bcb2e2a006a7ef748151",
+      "historical_stocks": "0fd89fbf90b3c035390c5afa6b2cd7eca5c95d39c00f6f8a402b67844deb46df",
+      "historical_t_bills": "9f39fc676f3775aed11706825d93d43ec5db2d7a6a43e0dcb054d77f33426ff1",
+      "historical_t_bonds": "62287f208ba29e9f2369f5bf797dbae30078b135ce66feb5d3e1f9fb98cfa764",
+      "historical_years": "a2f63210b0d5a3c381fddd5fec3b0967a8827fb354f8b07493d881ba63299ee3",
+      "planning_horizon": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+      "weight_stocks": "1e9d7c27c8bbc8ddf0055c93e064a62fa995d177fee28cc8fa949bc8a4db06f4",
+      "weight_t_bills": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310",
+      "weight_t_bonds": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+    }
+  },
+  "input_data_hashes": {
+    "annual_investment": "4250638e192f9a123203e510b554639f0912688ad6ccdb3de696ba913112612a",
+    "damping_factor": "b8cbc38948375ba9789be4c7b4da56d790594cd5f488169fee62dd03cf39c9c3",
+    "historical_inflation": "8a88309d43196f2e75cc7aa7e798ffef397154f6e173bcb2e2a006a7ef748151",
+    "historical_stocks": "0fd89fbf90b3c035390c5afa6b2cd7eca5c95d39c00f6f8a402b67844deb46df",
+    "historical_t_bills": "9f39fc676f3775aed11706825d93d43ec5db2d7a6a43e0dcb054d77f33426ff1",
+    "historical_t_bonds": "62287f208ba29e9f2369f5bf797dbae30078b135ce66feb5d3e1f9fb98cfa764",
+    "historical_years": "a2f63210b0d5a3c381fddd5fec3b0967a8827fb354f8b07493d881ba63299ee3",
+    "planning_horizon": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+    "weight_stocks": "1e9d7c27c8bbc8ddf0055c93e064a62fa995d177fee28cc8fa949bc8a4db06f4",
+    "weight_t_bills": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310",
+    "weight_t_bonds": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+  },
+  "input_hashes": {
+    "annual_investment": "4250638e192f9a123203e510b554639f0912688ad6ccdb3de696ba913112612a",
+    "damping_factor": "b8cbc38948375ba9789be4c7b4da56d790594cd5f488169fee62dd03cf39c9c3",
+    "historical_inflation": "8a88309d43196f2e75cc7aa7e798ffef397154f6e173bcb2e2a006a7ef748151",
+    "historical_stocks": "0fd89fbf90b3c035390c5afa6b2cd7eca5c95d39c00f6f8a402b67844deb46df",
+    "historical_t_bills": "9f39fc676f3775aed11706825d93d43ec5db2d7a6a43e0dcb054d77f33426ff1",
+    "historical_t_bonds": "62287f208ba29e9f2369f5bf797dbae30078b135ce66feb5d3e1f9fb98cfa764",
+    "historical_years": "a2f63210b0d5a3c381fddd5fec3b0967a8827fb354f8b07493d881ba63299ee3",
+    "planning_horizon": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+    "weight_stocks": "1e9d7c27c8bbc8ddf0055c93e064a62fa995d177fee28cc8fa949bc8a4db06f4",
+    "weight_t_bills": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310",
+    "weight_t_bonds": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+  },
+  "kind": "skrisk.run-manifest",
+  "manifest_version": 1,
+  "metadata": {
+    "description": "Investing for Retirement (Albright, Winston & Zappe, 4th ed., Example 16.6): damped historical scenarios and real retirement wealth",
+    "name": "investing-for-retirement"
+  },
+  "model": {
+    "format_version": 1,
+    "hash": "ccc1487d70dbd23409f1dc30c6839a45177da1c558b964c402a0f6aaac8f49ca",
+    "hash_algorithm": "sha256",
+    "hash_kind": "runtime",
+    "path": "examples/retirement_planning.py",
+    "portable": false,
+    "schema_version": 1
+  },
+  "model_format_version": 1,
+  "model_hash": "ccc1487d70dbd23409f1dc30c6839a45177da1c558b964c402a0f6aaac8f49ca",
+  "nsim": 5000,
+  "outputs": [
+    "final_cash_today"
+  ],
+  "packages": {
+    "PyYAML": "6.0.5",
+    "jsonschema": "4.26.0",
+    "matplotlib": "3.11.2",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-risk": "0.1.0",
+    "scipy": "1.18.1"
+  },
+  "python_version": "3.15.3",
+  "result": {
+    "checksums": {
+      "algorithm": "sha256",
+      "format": "skrisk-result-v1",
+      "nodes": {
+        "annual_investment": "b52eb6ea1a5b7eef8cb3f33da9560425f77d1250359e7705424a9e7c13f49447",
+        "damping_factor": "4eb214d7d3ceb956eba07882e92b6543b2043f45d63a559edac5b505245d8111",
+        "final_cash_today": "aab2a9641efbac2f02432aa4dc1095d3799a5e2561536dfc6ca8b8450c42126f",
+        "final_deflator": "5cf645ba0f0dc32a385d17996a057cf6c6b7bcd8b7ec3fcef6b301042c26768e",
+        "historical_inflation": "277208203444fb3480b50ac7cd8c3b0b23a6b1242d33ac211796de639dc3c03d",
+        "historical_stocks": "7327bb234cea52c02152ff8be058f52847e9450f934e7f841356c59d24e0f538",
+        "historical_t_bills": "eb2830d7b7b6d70f2b43edd3784ed0af4e996f81fc7f748d62ed999a493ee1f5",
+        "historical_t_bonds": "b71fdff3c3b91a922ee2e6cdb0eb410e2417c455d74fccfce9f2a28b34826c68",
+        "historical_years": "1001f2f8abfa0633173dc1d1d3cbf902ca06f83f59ecbab16d3262e906b9a425",
+        "nominal_cash": "95bb5fc514e625951fd29af796adfc0e7a18187863949f6a7c63c9197dca460a",
+        "planning_horizon": "358df2ffff7f244d95acdd7586ce6c6f6e634c724f05c6cc399ef840dfe7cbf5",
+        "scenario_years": "32d12b31ecd21c13a41ea5694aac3c809acf2291e6ae77b46f3d613e139b6d38",
+        "total_contributions": "9f77b7d3a3f81d4e4e36a21e8bfb9c6d1995bbd7025afa96522754006e3c81ce",
+        "weight_stocks": "4c82473b3eb10fc0a40f6145c8cb9901f9a0fd69b40511a20d5b8ba9e44d37c2",
+        "weight_t_bills": "9ddc7c57cb8ea4f1e4ef3c01e08a15a4477132997c204c53c2f261727fccf5dc",
+        "weight_t_bonds": "9ddc7c57cb8ea4f1e4ef3c01e08a15a4477132997c204c53c2f261727fccf5dc"
+      },
+      "outputs": {
+        "final_cash_today": "aab2a9641efbac2f02432aa4dc1095d3799a5e2561536dfc6ca8b8450c42126f"
+      },
+      "overall": "bfeda2a4299dc65faac9ee80c6349aad0bb160fc4ea5388c813170c19d4427ff"
+    },
+    "metadata": {
+      "description": "Investing for Retirement (Albright, Winston & Zappe, 4th ed., Example 16.6): damped historical scenarios and real retirement wealth",
+      "name": "investing-for-retirement"
+    },
+    "nodes": [
+      "historical_years",
+      "historical_t_bills",
+      "historical_t_bonds",
+      "historical_stocks",
+      "historical_inflation",
+      "damping_factor",
+      "planning_horizon",
+      "annual_investment",
+      "weight_t_bills",
+      "weight_t_bonds",
+      "weight_stocks",
+      "scenario_years",
+      "nominal_cash",
+      "final_deflator",
+      "total_contributions",
+      "final_cash_today"
+    ],
+    "outputs": [
+      "final_cash_today"
+    ]
+  },
+  "result_checksum": "bfeda2a4299dc65faac9ee80c6349aad0bb160fc4ea5388c813170c19d4427ff",
+  "result_checksums": {
+    "algorithm": "sha256",
+    "format": "skrisk-result-v1",
+    "nodes": {
+      "annual_investment": "b52eb6ea1a5b7eef8cb3f33da9560425f77d1250359e7705424a9e7c13f49447",
+      "damping_factor": "4eb214d7d3ceb956eba07882e92b6543b2043f45d63a559edac5b505245d8111",
+      "final_cash_today": "aab2a9641efbac2f02432aa4dc1095d3799a5e2561536dfc6ca8b8450c42126f",
+      "final_deflator": "5cf645ba0f0dc32a385d17996a057cf6c6b7bcd8b7ec3fcef6b301042c26768e",
+      "historical_inflation": "277208203444fb3480b50ac7cd8c3b0b23a6b1242d33ac211796de639dc3c03d",
+      "historical_stocks": "7327bb234cea52c02152ff8be058f52847e9450f934e7f841356c59d24e0f538",
+      "historical_t_bills": "eb2830d7b7b6d70f2b43edd3784ed0af4e996f81fc7f748d62ed999a493ee1f5",
+      "historical_t_bonds": "b71fdff3c3b91a922ee2e6cdb0eb410e2417c455d74fccfce9f2a28b34826c68",
+      "historical_years": "1001f2f8abfa0633173dc1d1d3cbf902ca06f83f59ecbab16d3262e906b9a425",
+      "nominal_cash": "95bb5fc514e625951fd29af796adfc0e7a18187863949f6a7c63c9197dca460a",
+      "planning_horizon": "358df2ffff7f244d95acdd7586ce6c6f6e634c724f05c6cc399ef840dfe7cbf5",
+      "scenario_years": "32d12b31ecd21c13a41ea5694aac3c809acf2291e6ae77b46f3d613e139b6d38",
+      "total_contributions": "9f77b7d3a3f81d4e4e36a21e8bfb9c6d1995bbd7025afa96522754006e3c81ce",
+      "weight_stocks": "4c82473b3eb10fc0a40f6145c8cb9901f9a0fd69b40511a20d5b8ba9e44d37c2",
+      "weight_t_bills": "9ddc7c57cb8ea4f1e4ef3c01e08a15a4477132997c204c53c2f261727fccf5dc",
+      "weight_t_bonds": "9ddc7c57cb8ea4f1e4ef3c01e08a15a4477132997c204c53c2f261727fccf5dc"
+    },
+    "outputs": {
+      "final_cash_today": "aab2a9641efbac2f02432aa4dc1095d3799a5e2561536dfc6ca8b8450c42126f"
+    },
+    "overall": "bfeda2a4299dc65faac9ee80c6349aad0bb160fc4ea5388c813170c19d4427ff"
+  },
+  "rng_scheme_version": "1",
+  "run_config": {
+    "chunk_count": 1,
+    "chunk_size": 5000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "nsim": 5000,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "rng_scheme_version": "1",
+    "sampling": {
+      "method": "monte_carlo"
+    },
+    "sampling_method": "monte_carlo",
+    "seed": 42,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "sampler": "monte_carlo",
+  "sampling": {
+    "method": "monte_carlo"
+  },
+  "sampling_method": "monte_carlo",
+  "schema_version": 1,
+  "seed": 42,
+  "seed_encoding": {
+    "type": "int",
+    "value": 42
+  },
+  "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e",
+  "timestamps": {
+    "completed_at": "2026-12-23T00:00:00.000000Z",
+    "duration_seconds": 0.0,
+    "manifest_created_at": "2026-12-23T00:00:00.000000Z",
+    "started_at": "2026-12-23T00:00:00.000000Z"
+  },
+  "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+}

@@ -1,0 +1,15 @@
+# Assumptions and limitations
+
+## Assumptions
+
+- 120 condos are available at $300,000 each with a 10% commission.
+- Monthly demand is independent Poisson with mean 5.
+- Marketing and maintenance costs $800 per unsold condo per month.
+- Year-1 and year-2 bonuses are awarded at the textbook thresholds.
+
+## Limitations
+
+*No limitations were specified in the model/report metadata.*
+
+
+*Source: Model and report metadata.*

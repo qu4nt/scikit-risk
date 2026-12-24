@@ -1,0 +1,70 @@
+{
+  "artifacts": {
+    "figures/final_cash_today_histogram.png": "83090001593da98bba924ebf2431a7ad8c0de32ef9d78a491c3c1f51e09aaaed",
+    "figures/final_cash_today_tornado.png": "76b12597da50edb15243b1fd48d986da54639e540638f0f2565abbee7bc0202f",
+    "logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+    "manifest.json": "7ef555df50b572766b3d7b46a23127733a64c5c120b94c79d478dd43ce71c3c4",
+    "preview.png": "af6840185bed86d427f6838e0e61244bdaec8946191a56a62d53c0f95b003e54",
+    "quarto-source/_quarto.yml": "b7390e151ba469f71c016a829f48fcc93180adc8a1fa423bf26119d21eac9b96",
+    "quarto-source/_sections/appendices.qmd": "f81f086e118f3261f7b053d6a81d9a929dde12d50b5a4b306939d3fa62d3087c",
+    "quarto-source/_sections/assumptions.qmd": "c37dcdfa3a3c195900deaa4c906f67abc125ba13ef72e21a0efaaba8b89d2ca0",
+    "quarto-source/_sections/bibliography.qmd": "eb3ae97281cb6ce5904fee2854f52d2946b2d977d7e3bcccb7e9d0d013eac574",
+    "quarto-source/_sections/convergence.qmd": "057e91c04cf94c81af9cf1f7a9a6270afc072a61bc10f4d65a256c3cc2f0fdae",
+    "quarto-source/_sections/correlations.qmd": "0ecc00cd4b9a12bcf66162d84d21964ecca990f6cc253fa14ab974173979c1df",
+    "quarto-source/_sections/cover.qmd": "0a2cd69b85b972801f6a051099b15f24c96e0affff1d9f0de48be9df56c9b5f2",
+    "quarto-source/_sections/data_provenance.qmd": "a2581c69ccdc479a732efb2d6d31c5fbb49c143e12d7022ecf4fd5a043bac1c4",
+    "quarto-source/_sections/distributions.qmd": "77715c3f6320c6d77739211706c669f908b0a0d993c92821440e871465f628fe",
+    "quarto-source/_sections/executive_summary.qmd": "ca5d244d984d597d558d2911b4686689aa2b0be5c0e507a8a35e6f77aadd751f",
+    "quarto-source/_sections/figures.qmd": "9bac497c78d8645fcc583d573e92350d6a3e0392d84495152c47ebd77bc305df",
+    "quarto-source/_sections/overview.qmd": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarto-source/_sections/provenance.qmd": "3fc7670f6255332ba9c189017ff2a7c1753b2cc1dca072b3ae7df0462f59caba",
+    "quarto-source/_sections/risk_metrics.qmd": "eb01186989d354760b9ce2a87d68ea2ba4ad65a7a0d4fa9631ba675841e6ebbd",
+    "quarto-source/_sections/scenarios.qmd": "f1d43d5e73c0e7ab7d7b35def877e659b12e1962b8f6684935841eb0cf5d3d65",
+    "quarto-source/_sections/scope_methodology.qmd": "04a6e2d78ab90ea0e3cf0266521268936106f7dac21344f1da17afab62b70acd",
+    "quarto-source/_sections/sensitivity.qmd": "4363b626f9d63c9f1beb77400a7169423374e341001f0d8c75127887d671be91",
+    "quarto-source/_sections/summary.qmd": "35ea0b5ce18e5388f9d9133ec7c319c1f5dfdba1c20ffb1eb000f0d040c82f57",
+    "quarto-source/brand.yml": "8ccaea74204d956a24c0776f8166b3187c50c9e206fda59623511e3fbd266071",
+    "quarto-source/figures/final_cash_today_histogram.png": "83090001593da98bba924ebf2431a7ad8c0de32ef9d78a491c3c1f51e09aaaed",
+    "quarto-source/figures/final_cash_today_tornado.png": "76b12597da50edb15243b1fd48d986da54639e540638f0f2565abbee7bc0202f",
+    "quarto-source/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+    "quarto-source/manifest.json": "7ef555df50b572766b3d7b46a23127733a64c5c120b94c79d478dd43ce71c3c4",
+    "quarto-source/references.bib": "6f001cd97a6b1064ac6512eeadee446b4bad5e5a9ee1ef807a01ea55a8d8c66e",
+    "quarto-source/report.json": "e83da46f67c4e6ed14ee47d8118acd7d57f4d9421f5c8be62787461085f758ed",
+    "quarto-source/report.qmd": "8d617fed0bcaafb0eda383f304d1b0285982d36fcb94888143748c044f0cbe95",
+    "quarto-source/styles.css": "ac5c31b17555ff2abf0ba8380a96e0474913252350b3a1521df894a764ed9df0",
+    "references.bib": "6f001cd97a6b1064ac6512eeadee446b4bad5e5a9ee1ef807a01ea55a8d8c66e",
+    "report.json": "e83da46f67c4e6ed14ee47d8118acd7d57f4d9421f5c8be62787461085f758ed",
+    "report.pdf": "3e630f69e6005b1f08cc8389a94a42935f047e31975fbc8ef33a8f789ae45b84",
+    "source/retirement_planning.py": "bcd48cb0d0824c5072d7f64014bc421ebd6900e1b1a999a94aa1e96a32645b95"
+  },
+  "citations": [
+    "Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making with Microsoft Excel (4th ed.). South-Western/Cengage Learning. Example 16.6, §16.3.3, p. 1014; Figures 16.19-16.20, pp. 1015-1016."
+  ],
+  "description": "Investing for Retirement (Albright, Winston & Zappe, 4th ed., Example 16.6): damped historical scenarios and real retirement wealth.",
+  "docs_assets": {
+    "docs/assets/reports/retirement-planning-report.pdf": "3e630f69e6005b1f08cc8389a94a42935f047e31975fbc8ef33a8f789ae45b84"
+  },
+  "format_version": 1,
+  "formats": [
+    "pdf"
+  ],
+  "kind": "skrisk.reference-report",
+  "license": "BSD-3-Clause",
+  "manifest_version": 1,
+  "model_hash": "ccc1487d70dbd23409f1dc30c6839a45177da1c558b964c402a0f6aaac8f49ca",
+  "nsim": 5000,
+  "preview": {
+    "path": "docs/assets/reports/retirement-planning-report-preview.png",
+    "scheme": "pdf-first-page",
+    "sha256": "af6840185bed86d427f6838e0e61244bdaec8946191a56a62d53c0f95b003e54"
+  },
+  "reference_timestamp": "2026-12-23T00:00:00.000000Z",
+  "report_kind": "skrisk.report-bundle",
+  "result_checksum": "bfeda2a4299dc65faac9ee80c6349aad0bb160fc4ea5388c813170c19d4427ff",
+  "sampling_method": "monte_carlo",
+  "seed": 42,
+  "slug": "retirement-planning",
+  "source": "examples/retirement_planning.py",
+  "source_kind": "python",
+  "title": "Investing for Retirement (Textbook §16.6)"
+}

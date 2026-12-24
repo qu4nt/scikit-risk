@@ -1,0 +1,14 @@
+# Convergence diagnostics
+
+| Node | Method | Valid N | Batches | Batch size | Mean std. error | Relative CI half-width | ESS | Tolerance | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| champion_index | batch_means | 5000 | 50 | 100 | 0.24942972 | 0.02516557 | 5000 | 0.1 | true |
+| finalist_1_index | batch_means | 5000 | 50 | 100 | 0.12638741 | 0.028009655 | 5000 | 0.1 | true |
+| finalist_2_index | batch_means | 5000 | 50 | 100 | 0.17892441 | 0.035320903 | 3237.0168 | 0.1 | true |
+| semifinalist_1_index | batch_means | 5000 | 50 | 100 | 0.078933447 | 0.026650128 | 5000 | 0.1 | true |
+| semifinalist_2_index | batch_means | 5000 | 50 | 100 | 0.075552523 | 0.028226485 | 5000 | 0.1 | true |
+| semifinalist_3_index | batch_means | 5000 | 50 | 100 | 0.071553953 | 0.026963154 | 5000 | 0.1 | true |
+| semifinalist_4_index | batch_means | 5000 | 50 | 100 | 0.095966559 | 0.033121565 | 3681.1781 | 0.1 | true |
+| champion_rating_advantage | batch_means | 5000 | 50 | 100 | 0.020569276 | 0.01849892 | 5000 | 0.1 | true |
+
+: Convergence diagnostics for reported outputs. Source: SimulationResult summary convergence diagnostics. {#tbl-convergence}

@@ -1,0 +1,9 @@
+# Convergence diagnostics
+
+| Node | Method | Valid N | Batches | Batch size | Mean std. error | Relative CI half-width | ESS | Tolerance | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| months_to_sell_out | batch_means | 5000 | 50 | 100 | 0.027113985 | 0.024596342 | 5000 | 0.1 | true |
+| total_bonus | batch_means | 5000 | 50 | 100 | 4290.5915 | 0.027555944 | 5000 | 0.1 | true |
+| npv | batch_means | 5000 | 50 | 100 | 3826.1318 | 0.027046894 | 5000 | 0.1 | true |
+
+: Convergence diagnostics for reported outputs. Source: SimulationResult summary convergence diagnostics. {#tbl-convergence}

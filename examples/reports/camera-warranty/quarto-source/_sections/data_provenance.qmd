@@ -1,0 +1,21 @@
+# Data provenance
+
+## Model input hashes
+
+| Input / distribution | SHA-256 hash |
+| --- | --- |
+| cost_for_customer | 4be16a72e08338e0738c684559d233f98409cb02558a1805094700e286e33866 |
+| discount_rate | 36819111cffb9e1e90eb1fb7c0c29b56a1bc148d41478af66a3de0e5486bb688 |
+| lifetime_of_camera | ceafd4adf8b513f3430f0bed3ed010d06172a53509e1865ddaf1aac827ea99e6 |
+| replacement_cost | 50c5463d1ea5da1325b32948caad6f0370ded0a4f508ab5646b1039af0a14692 |
+| warranty_period | a416ea84421fa7e1351582da48235bac88380a337ec5cb5a9239dc7d57908b4b |
+
+: Deterministic input and distribution hashes. Source: Run manifest input_data.hashes. {#tbl-input-hashes}
+
+
+## External input files
+
+*No external input-data files were recorded in the manifest.*
+
+
+*Source: RunManifest input_data provenance.*

@@ -1,0 +1,72 @@
+{
+  "artifacts": {
+    "figures/months_to_sell_out_histogram.png": "f639ab63c898dddaf2ad886670b718080a59071be168b5fa77c4f001e10504c1",
+    "figures/npv_histogram.png": "1a6bbf3b9cf46dce45644c6223c9926b7f7b077a1582c8c1c036c3a8b14fc678",
+    "figures/total_bonus_histogram.png": "13088b2bad5a98cedbcad2a43b7bed9a4616c5030ecba34ad09ad08df97b21a2",
+    "logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+    "manifest.json": "a991d38dc4d525bb5c4e716ad078168e1d62c1f462c2eb055315bc2910f110e1",
+    "preview.png": "0761d30c5baa85890369e877129b5c010a68c05cd7ab99bdc787c6cdda352a2f",
+    "quarto-source/_quarto.yml": "b7390e151ba469f71c016a829f48fcc93180adc8a1fa423bf26119d21eac9b96",
+    "quarto-source/_sections/appendices.qmd": "0e315cfbac510a3fc31a2d3ccf54aa9e94df723413a836570679d0eef70e26a0",
+    "quarto-source/_sections/assumptions.qmd": "112c5328d06998e877000d063d021cb573e4d9e2ba589f3587e26562a6609b45",
+    "quarto-source/_sections/bibliography.qmd": "b51cf282b7ccd72d5847fe0c44908c5295ae0ff5478a0e45d1592918924875ae",
+    "quarto-source/_sections/convergence.qmd": "f6b4ea162a5c27177b485e5464ee94e889c4010c7cc10887294ef3c8ee896294",
+    "quarto-source/_sections/correlations.qmd": "0ecc00cd4b9a12bcf66162d84d21964ecca990f6cc253fa14ab974173979c1df",
+    "quarto-source/_sections/cover.qmd": "0a2cd69b85b972801f6a051099b15f24c96e0affff1d9f0de48be9df56c9b5f2",
+    "quarto-source/_sections/data_provenance.qmd": "13a6060ddebed3d6cb539e02a12f1a099bcd73143112bfb3d316952bbbd62a3f",
+    "quarto-source/_sections/distributions.qmd": "7186cbc27d5f09626526aae3479c676b988296d1d986c27858c72ba493f9581d",
+    "quarto-source/_sections/executive_summary.qmd": "21cf7c3ae9a309469d1837e97d030772f50a2703d98cfc7cd93bfa759d615eed",
+    "quarto-source/_sections/figures.qmd": "901076cc9e8ce59a1cf48aa7c4206050daf351b30ff9ed8da5f0e74dcfa83e20",
+    "quarto-source/_sections/overview.qmd": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarto-source/_sections/provenance.qmd": "ef9f3c53655c280a0e12fa76bbbae089b3fd57868967956afc85d1ae46d970d6",
+    "quarto-source/_sections/risk_metrics.qmd": "8350633434f6c4b2bd5523c53cb84f75774736640c6ac5acf835bfa83df37467",
+    "quarto-source/_sections/scenarios.qmd": "f1d43d5e73c0e7ab7d7b35def877e659b12e1962b8f6684935841eb0cf5d3d65",
+    "quarto-source/_sections/scope_methodology.qmd": "b909e5e7a912ad9a5c92b96e86e6a9209885187a9a1ebd2994ae0887a250552d",
+    "quarto-source/_sections/sensitivity.qmd": "bb5331a0d3f094bc2556bebe7722c349017a099e991740a42783fad8041f8eb7",
+    "quarto-source/_sections/summary.qmd": "0c8498e33bc38aa58942657f877d642f6abbdd42335b475671d2038e7b27a94a",
+    "quarto-source/brand.yml": "8ccaea74204d956a24c0776f8166b3187c50c9e206fda59623511e3fbd266071",
+    "quarto-source/figures/months_to_sell_out_histogram.png": "f639ab63c898dddaf2ad886670b718080a59071be168b5fa77c4f001e10504c1",
+    "quarto-source/figures/npv_histogram.png": "1a6bbf3b9cf46dce45644c6223c9926b7f7b077a1582c8c1c036c3a8b14fc678",
+    "quarto-source/figures/total_bonus_histogram.png": "13088b2bad5a98cedbcad2a43b7bed9a4616c5030ecba34ad09ad08df97b21a2",
+    "quarto-source/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+    "quarto-source/manifest.json": "a991d38dc4d525bb5c4e716ad078168e1d62c1f462c2eb055315bc2910f110e1",
+    "quarto-source/references.bib": "8431d06425e7687e03bc6a46a445b2b5a5862f16b09495b25c4852db1f04d015",
+    "quarto-source/report.json": "39af0033c6f5443218ef9a5533f114f36ab4b31d13c9645b2c34a4a4a580e293",
+    "quarto-source/report.qmd": "9660b63477ec8a5d2adef5c2976cd660d9b5f7c60a74e4a2292d6f84374ac2ca",
+    "quarto-source/styles.css": "ac5c31b17555ff2abf0ba8380a96e0474913252350b3a1521df894a764ed9df0",
+    "references.bib": "8431d06425e7687e03bc6a46a445b2b5a5862f16b09495b25c4852db1f04d015",
+    "report.json": "39af0033c6f5443218ef9a5533f114f36ab4b31d13c9645b2c34a4a4a580e293",
+    "report.pdf": "94161a92894855f33ec92dc0d439b378431f102d2c06d6cad38363a5aad4e3ec",
+    "source/selling_condos.py": "37e0c3107e74747c0423517edbcd15ce51cbb5a353602e94e887f07a0b0347a5"
+  },
+  "citations": [
+    "Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making with Microsoft Excel (4th ed.). South-Western/Cengage Learning. Example 16.9, §16.4.2, p. 1030; Figures 16.34-16.38, pp. 1031-1034."
+  ],
+  "description": "Selling Condos at Blackstone Development (Albright, Winston & Zappe, 4th ed., Example 16.9): Poisson monthly sales, all-or-nothing bonuses and discounted cash flows.",
+  "docs_assets": {
+    "docs/assets/reports/selling-condos-report.pdf": "94161a92894855f33ec92dc0d439b378431f102d2c06d6cad38363a5aad4e3ec"
+  },
+  "format_version": 1,
+  "formats": [
+    "pdf"
+  ],
+  "kind": "skrisk.reference-report",
+  "license": "BSD-3-Clause",
+  "manifest_version": 1,
+  "model_hash": "18b0e8893bf2ae1db93906325121167083da2e2cc6b75d9234abdf39c4b261fb",
+  "nsim": 5000,
+  "preview": {
+    "path": "docs/assets/reports/selling-condos-report-preview.png",
+    "scheme": "pdf-first-page",
+    "sha256": "0761d30c5baa85890369e877129b5c010a68c05cd7ab99bdc787c6cdda352a2f"
+  },
+  "reference_timestamp": "2026-12-23T00:00:00.000000Z",
+  "report_kind": "skrisk.report-bundle",
+  "result_checksum": "8cae21c0bcf56b7e8310a3c767547d5b5552c609104d32253225d0d63c7457d9",
+  "sampling_method": "monte_carlo",
+  "seed": 42,
+  "slug": "selling-condos",
+  "source": "examples/selling_condos.py",
+  "source_kind": "python",
+  "title": "Selling Condos at Blackstone Development (Textbook §16.9)"
+}

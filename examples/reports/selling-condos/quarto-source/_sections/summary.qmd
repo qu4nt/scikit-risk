@@ -1,0 +1,11 @@
+# Results summary
+
+## Summary statistics
+
+| Node | Kind | N | Mean | Std. dev. | Mean CI lower | Mean CI upper | Median | P05 | P95 | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| months_to_sell_out | discrete | 5000 | 24.4726 | 2.2152722 | 24.418112 | 24.527088 | 24 | 21 | 28 | true |
+| total_bonus | continuous | 5000 | 366520 | 312900.42 | 357897.73 | 375142.27 | 500000 | 0 | 700000 | true |
+| npv | continuous | 5000 | 2395241.3 | 284280.32 | 2387552.4 | 2402930.2 | 2436923.4 | 1981277.5 | 2888166.9 | true |
+
+: Monte Carlo summary statistics and convergence status. Source: SimulationResult summary statistics. {#tbl-summary}

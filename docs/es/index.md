@@ -28,6 +28,7 @@ La documentación principal está en inglés y se organiza siguiendo Diátaxis:
 [galería de ejemplos](../examples.md). La navegación en español se mantiene de
 forma explícita; no se utiliza traducción automática.
 
+- [Galería de ejemplos y informes de referencia](ejemplos.md)
 - [Instalación de Scikit-Risk](instalacion.md)
 - [Cómo contribuir](contribuir.md)
 - [Cómo funciona Scikit-Risk](funcionamiento.md)

@@ -1,0 +1,15 @@
+# Sensitivity and tornado
+
+## Sensitivity measures
+
+| Factor | Output | Role | Spearman | Pearson | SRC | Variance contribution | Conditional swing | R² |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| lifetime_of_camera | npv_of_profit | random | 0.67751019 | 0.53267628 | 0.53295833 | 0.28389426 | 162.07841 | 0.29356689 |
+| replacement_cost | npv_of_profit | random | -0.038978754 | -0.097594104 | -0.099110795 | 0.0096726292 | -20.192816 | 0.29356689 |
+
+: Local sensitivity measures for model factors. Source: SensitivityResult derived from SimulationResult samples. {#tbl-sensitivity}
+
+
+## Tornado charts
+
+![Sensitivity tornado chart for 'npv_of_profit'. Source: SensitivityResult from SimulationResult values.](figures/npv_of_profit_tornado.png){#fig-npv_of_profit_tornado fig-alt="Sensitivity tornado chart for 'npv_of_profit'." width=90%}

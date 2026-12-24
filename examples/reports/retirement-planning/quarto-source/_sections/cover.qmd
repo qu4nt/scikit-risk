@@ -1,0 +1,18 @@
+::: {.report-cover}
+
+![](logo.png){width=18% fig-alt="scikit-risk logo"}
+
+**scikit-risk**
+
+| Field | Value |
+| --- | --- |
+| Prepared by | S. Christian Albright, Wayne L. Winston, Christopher J. Zappe |
+
+: Report cover information. Source: Model metadata and report branding configuration. {#tbl-cover}
+
+
+::: {.report-footer}
+Generated with scikit-risk.
+:::
+
+:::

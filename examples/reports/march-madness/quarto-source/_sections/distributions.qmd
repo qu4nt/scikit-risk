@@ -1,0 +1,17 @@
+# Model specification
+
+## Inputs
+
+| Node | Value | Description |
+| --- | --- | --- |
+| team_names | Pittsburgh; East Tenn. St.; Oklahoma St.; Tennessee; Florida St.; Wisconsin; Xavier; Portland St.; UCLA; VCU; Villanova; American; Texas; Minnesota; Duke; Binghamton; North Carolina; Radford; LSU; Butler; Illinois; Western Ky.; Gonzaga; Akron; Arizona St.; Temple; Syracuse; Stephen F. Austin; Clemson; Michigan; Oklahoma; Morgan St.; Louisville; Morehead St.; Ohio St.; Siena; Utah; Arizona; Wake Forest; Cleveland St.; West Virginia; Dayton; Kansas; North Dakota St.; Boston College; USC; Michigan St.; Robert Morris; UConn; Chattanooga; BYU; Texas A&M; Purdue; Northern Iowa; Washington; Mississippi St.; Marquette; Utah St.; Missouri; Cornell; California; Maryland; Memphis; Cal St. Northridge | Team names in 2009 bracket order (64 teams) |
+| team_ratings | 92.78; 73.94; 85.04; 83.73; 85.35; 84.78; 86.19; 76.37; 87.83; 79.97; 88.23; 75.64; 85.15; 84.52; 92.2; 72.73; 93.48; 72.19; 83.59; 84.47; 87.2; 77.9; 89.31; 80.25; 87.26; 82.19; 88.04; 77.27; 86.95; 83.54; 89.35; 73.46; 90.99; 70.95; 85.41; 81.76; 85.04; 82.85; 88.23; 80.92; 88.39; 81.64; 88.46; 80.06; 82.69; 84.47; 89.44; 74.11; 92.38; 70.47; 86.37; 82.89; 87.77; 79.59; 86.96; 80.69; 86.41; 83.59; 89.62; 75.45; 84.85; 82.67; 92.11; 74.66 | Pre-tournament Sagarin ratings in bracket order |
+| team_count | 64 | Number of teams in the tournament field |
+| spread_sd | 10 | Standard deviation of the Normal point differential |
+
+: Deterministic model inputs. Source: Model metadata and SimulationResult node metadata. {#tbl-inputs}
+
+
+## Distributions
+
+*No stochastic distributions were declared.*

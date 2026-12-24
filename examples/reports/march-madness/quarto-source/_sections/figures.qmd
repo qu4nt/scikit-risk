@@ -1,0 +1,17 @@
+# Figures
+
+![Simulated distribution of 'champion_index' from 5000 observations. Source: SimulationResult values.](figures/champion_index_histogram.png){#fig-champion_index_histogram fig-alt="Simulated distribution of 'champion_index' from 5000 observations." width=90%}
+
+![Simulated distribution of 'finalist_1_index' from 5000 observations. Source: SimulationResult values.](figures/finalist_1_index_histogram.png){#fig-finalist_1_index_histogram fig-alt="Simulated distribution of 'finalist_1_index' from 5000 observations." width=90%}
+
+![Simulated distribution of 'finalist_2_index' from 5000 observations. Source: SimulationResult values.](figures/finalist_2_index_histogram.png){#fig-finalist_2_index_histogram fig-alt="Simulated distribution of 'finalist_2_index' from 5000 observations." width=90%}
+
+![Simulated distribution of 'semifinalist_1_index' from 5000 observations. Source: SimulationResult values.](figures/semifinalist_1_index_histogram.png){#fig-semifinalist_1_index_histogram fig-alt="Simulated distribution of 'semifinalist_1_index' from 5000 observations." width=90%}
+
+![Simulated distribution of 'semifinalist_2_index' from 5000 observations. Source: SimulationResult values.](figures/semifinalist_2_index_histogram.png){#fig-semifinalist_2_index_histogram fig-alt="Simulated distribution of 'semifinalist_2_index' from 5000 observations." width=90%}
+
+![Simulated distribution of 'semifinalist_3_index' from 5000 observations. Source: SimulationResult values.](figures/semifinalist_3_index_histogram.png){#fig-semifinalist_3_index_histogram fig-alt="Simulated distribution of 'semifinalist_3_index' from 5000 observations." width=90%}
+
+![Simulated distribution of 'semifinalist_4_index' from 5000 observations. Source: SimulationResult values.](figures/semifinalist_4_index_histogram.png){#fig-semifinalist_4_index_histogram fig-alt="Simulated distribution of 'semifinalist_4_index' from 5000 observations." width=90%}
+
+![Simulated distribution of 'champion_rating_advantage' from 5000 observations. Source: SimulationResult values.](figures/champion_rating_advantage_histogram.png){#fig-champion_rating_advantage_histogram fig-alt="Simulated distribution of 'champion_rating_advantage' from 5000 observations." width=90%}

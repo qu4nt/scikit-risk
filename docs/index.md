@@ -22,8 +22,9 @@ consulting workflows.
   convergence diagnostics.
 - [API Reference](api.md) — complete Python API rendered from source
   docstrings with `mkdocstrings`.
-- [Examples gallery](examples.md) — runnable reference models and the
-  downloadable rendered Quarto reference report.
+- [Examples gallery](examples.md) — runnable reference models with published
+  Quarto HTML/PDF reference reports, previews, source bundles, citations and
+  interpretation notes.
 - [Contributing to the documentation](contributing.md) — local
   `uv run zensical serve` workflow, Diátaxis structure, offline/LLM search and
   versioned Pages deployment.

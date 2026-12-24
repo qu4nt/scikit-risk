@@ -1,0 +1,41 @@
+---
+title: "March Madness (Textbook §16.11)"
+subtitle: ""
+author:
+  - "S. Christian Albright"
+  - "Wayne L. Winston"
+  - "Christopher J. Zappe"
+date: ""
+---
+
+{{< include _sections/cover.qmd >}}
+
+{{< include _sections/executive_summary.qmd >}}
+
+{{< include _sections/scope_methodology.qmd >}}
+
+{{< include _sections/assumptions.qmd >}}
+
+{{< include _sections/data_provenance.qmd >}}
+
+{{< include _sections/distributions.qmd >}}
+
+{{< include _sections/correlations.qmd >}}
+
+{{< include _sections/convergence.qmd >}}
+
+{{< include _sections/summary.qmd >}}
+
+{{< include _sections/risk_metrics.qmd >}}
+
+{{< include _sections/sensitivity.qmd >}}
+
+{{< include _sections/scenarios.qmd >}}
+
+{{< include _sections/figures.qmd >}}
+
+{{< include _sections/provenance.qmd >}}
+
+{{< include _sections/appendices.qmd >}}
+
+{{< include _sections/bibliography.qmd >}}

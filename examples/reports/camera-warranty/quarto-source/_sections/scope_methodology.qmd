@@ -1,0 +1,20 @@
+# Scope and methodology
+
+This report covers the scope and simulated results of Camera Warranty Cost Model, focusing on npv_of_profit. Camera warranty claims with Gamma lifetime and lognormal replacement cost.
+
+## Methodology
+
+The analysis uses 5000 simulated observations generated with monte_carlo sampling (seed 42, RNG scheme version 1). Risk metrics are evaluated on the lower tail at 90%, 95% confidence.
+
+| Setting | Value |
+| --- | --- |
+| Model hash | a7ff7a4ed477464b0a6d380e6835ab9651084042a5ef8ac44512686e94395a09 |
+| Simulations (nsim) | 5000 |
+| Seed | 42 |
+| Sampling method | monte_carlo |
+| RNG scheme version | 1 |
+| Correlation groups | 0 |
+| Risk tail | lower |
+| Risk confidence levels | 90%, 95% |
+
+: Simulation and analysis configuration. Source: Run manifest, report configuration and model definition. {#tbl-methodology}

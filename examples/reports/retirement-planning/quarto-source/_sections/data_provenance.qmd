@@ -1,0 +1,27 @@
+# Data provenance
+
+## Model input hashes
+
+| Input / distribution | SHA-256 hash |
+| --- | --- |
+| annual_investment | 4250638e192f9a123203e510b554639f0912688ad6ccdb3de696ba913112612a |
+| damping_factor | b8cbc38948375ba9789be4c7b4da56d790594cd5f488169fee62dd03cf39c9c3 |
+| historical_inflation | 8a88309d43196f2e75cc7aa7e798ffef397154f6e173bcb2e2a006a7ef748151 |
+| historical_stocks | 0fd89fbf90b3c035390c5afa6b2cd7eca5c95d39c00f6f8a402b67844deb46df |
+| historical_t_bills | 9f39fc676f3775aed11706825d93d43ec5db2d7a6a43e0dcb054d77f33426ff1 |
+| historical_t_bonds | 62287f208ba29e9f2369f5bf797dbae30078b135ce66feb5d3e1f9fb98cfa764 |
+| historical_years | a2f63210b0d5a3c381fddd5fec3b0967a8827fb354f8b07493d881ba63299ee3 |
+| planning_horizon | d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103 |
+| weight_stocks | 1e9d7c27c8bbc8ddf0055c93e064a62fa995d177fee28cc8fa949bc8a4db06f4 |
+| weight_t_bills | 14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310 |
+| weight_t_bonds | 14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310 |
+
+: Deterministic input and distribution hashes. Source: Run manifest input_data.hashes. {#tbl-input-hashes}
+
+
+## External input files
+
+*No external input-data files were recorded in the manifest.*
+
+
+*Source: RunManifest input_data provenance.*

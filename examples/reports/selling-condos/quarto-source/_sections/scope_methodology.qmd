@@ -1,0 +1,20 @@
+# Scope and methodology
+
+This report covers the scope and simulated results of Selling Condos at Blackstone Development (Textbook §16.9), focusing on months_to_sell_out, total_bonus, npv. Selling Condos at Blackstone Development (Albright, Winston & Zappe, 4th ed., Example 16.9): Poisson monthly sales, all-or-nothing bonuses and discounted cash flows.
+
+## Methodology
+
+The analysis uses 5000 simulated observations generated with monte_carlo sampling (seed 42, RNG scheme version 1). Risk metrics are evaluated on the lower tail at 90%, 95% confidence.
+
+| Setting | Value |
+| --- | --- |
+| Model hash | 18b0e8893bf2ae1db93906325121167083da2e2cc6b75d9234abdf39c4b261fb |
+| Simulations (nsim) | 5000 |
+| Seed | 42 |
+| Sampling method | monte_carlo |
+| RNG scheme version | 1 |
+| Correlation groups | 0 |
+| Risk tail | lower |
+| Risk confidence levels | 90%, 95% |
+
+: Simulation and analysis configuration. Source: Run manifest, report configuration and model definition. {#tbl-methodology}

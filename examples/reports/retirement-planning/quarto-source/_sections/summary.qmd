@@ -1,0 +1,9 @@
+# Results summary
+
+## Summary statistics
+
+| Node | Kind | N | Mean | Std. dev. | Mean CI lower | Mean CI upper | Median | P05 | P95 | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| final_cash_today | continuous | 5000 | 157336.35 | 122072.39 | 154381.15 | 160291.55 | 122469.89 | 40011.798 | 385340.85 | true |
+
+: Monte Carlo summary statistics and convergence status. Source: SimulationResult summary statistics. {#tbl-summary}

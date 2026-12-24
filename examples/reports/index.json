@@ -1,0 +1,154 @@
+{
+  "format_version": 1,
+  "kind": "skrisk.reference-report-catalog",
+  "reference_timestamp": "2026-12-23T00:00:00.000000Z",
+  "reports": [
+    {
+      "citations": [
+        "Albright, Winston & Zappe (2010), Data Analysis and Decision Making with Microsoft Excel, 4th ed., Miller bidding example."
+      ],
+      "description": "Reference Miller contract-bidding simulation with a random number of competing triangular bids and a row-wise win/loss calculation.",
+      "docs_assets": {
+        "docs/assets/reports/miller-report.html": "7c1bd8ae5c5230688f3dd0666085b98f0b51964064115f12c759dc47e283df46",
+        "docs/assets/reports/miller-report.pdf": "32ffbb8ac53143817c709eefe664f65ea671572922a4896600e7e2a15fc46fd9"
+      },
+      "formats": [
+        "html",
+        "pdf"
+      ],
+      "license": "BSD-3-Clause",
+      "model_hash": "39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3",
+      "nsim": 2000,
+      "preview": {
+        "path": "docs/assets/reports/miller-report-preview.png",
+        "scheme": "pdf-first-page",
+        "sha256": "fd6b129f052296f7db98508fdba556544773f35d314cca52b19a4ad357c38b4c"
+      },
+      "quarto_source": "examples/reports/miller/quarto-source",
+      "reference_metadata": "examples/reports/miller/reference-metadata.json",
+      "report_dir": "examples/reports/miller",
+      "result_checksum": "50d1825f9c40c5afdaca9be652d7df9c19ad68f9b88b585a5f60a1a484465a77",
+      "seed": 42,
+      "slug": "miller",
+      "source": "examples/models/miller.yaml",
+      "source_kind": "yaml",
+      "title": "Miller Contract Bidding Model"
+    },
+    {
+      "citations": [
+        "scikit-risk maintainers (2026). Camera warranty cost model example."
+      ],
+      "description": "Camera warranty claims with Gamma lifetime and lognormal replacement cost.",
+      "docs_assets": {
+        "docs/assets/reports/camera-warranty-report.pdf": "c93dd68dcda05aa71318cf87afed8144e04313dd1a59c28cbda7b6a7fdd07d6b"
+      },
+      "formats": [
+        "pdf"
+      ],
+      "license": "BSD-3-Clause",
+      "model_hash": "a7ff7a4ed477464b0a6d380e6835ab9651084042a5ef8ac44512686e94395a09",
+      "nsim": 5000,
+      "preview": {
+        "path": "docs/assets/reports/camera-warranty-report-preview.png",
+        "scheme": "pdf-first-page",
+        "sha256": "057e95592c04448f5e8db76254ac3456fc4cfaf231b2ac2078357a4aad8791b6"
+      },
+      "quarto_source": "examples/reports/camera-warranty/quarto-source",
+      "reference_metadata": "examples/reports/camera-warranty/reference-metadata.json",
+      "report_dir": "examples/reports/camera-warranty",
+      "result_checksum": "35829371ae7ec84da161c77a4909498a44f2d5f891a85eb39b4fbbdbe7ab294d",
+      "seed": 42,
+      "slug": "camera-warranty",
+      "source": "examples/camera_warranty.py",
+      "source_kind": "python",
+      "title": "Camera Warranty Cost Model"
+    },
+    {
+      "citations": [
+        "Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making with Microsoft Excel (4th ed.). South-Western/Cengage Learning. Example 16.6, §16.3.3, p. 1014; Figures 16.19-16.20, pp. 1015-1016."
+      ],
+      "description": "Investing for Retirement (Albright, Winston & Zappe, 4th ed., Example 16.6): damped historical scenarios and real retirement wealth.",
+      "docs_assets": {
+        "docs/assets/reports/retirement-planning-report.pdf": "3e630f69e6005b1f08cc8389a94a42935f047e31975fbc8ef33a8f789ae45b84"
+      },
+      "formats": [
+        "pdf"
+      ],
+      "license": "BSD-3-Clause",
+      "model_hash": "ccc1487d70dbd23409f1dc30c6839a45177da1c558b964c402a0f6aaac8f49ca",
+      "nsim": 5000,
+      "preview": {
+        "path": "docs/assets/reports/retirement-planning-report-preview.png",
+        "scheme": "pdf-first-page",
+        "sha256": "af6840185bed86d427f6838e0e61244bdaec8946191a56a62d53c0f95b003e54"
+      },
+      "quarto_source": "examples/reports/retirement-planning/quarto-source",
+      "reference_metadata": "examples/reports/retirement-planning/reference-metadata.json",
+      "report_dir": "examples/reports/retirement-planning",
+      "result_checksum": "bfeda2a4299dc65faac9ee80c6349aad0bb160fc4ea5388c813170c19d4427ff",
+      "seed": 42,
+      "slug": "retirement-planning",
+      "source": "examples/retirement_planning.py",
+      "source_kind": "python",
+      "title": "Investing for Retirement (Textbook §16.6)"
+    },
+    {
+      "citations": [
+        "Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making with Microsoft Excel (4th ed.). South-Western/Cengage Learning. Example 16.9, §16.4.2, p. 1030; Figures 16.34-16.38, pp. 1031-1034."
+      ],
+      "description": "Selling Condos at Blackstone Development (Albright, Winston & Zappe, 4th ed., Example 16.9): Poisson monthly sales, all-or-nothing bonuses and discounted cash flows.",
+      "docs_assets": {
+        "docs/assets/reports/selling-condos-report.pdf": "94161a92894855f33ec92dc0d439b378431f102d2c06d6cad38363a5aad4e3ec"
+      },
+      "formats": [
+        "pdf"
+      ],
+      "license": "BSD-3-Clause",
+      "model_hash": "18b0e8893bf2ae1db93906325121167083da2e2cc6b75d9234abdf39c4b261fb",
+      "nsim": 5000,
+      "preview": {
+        "path": "docs/assets/reports/selling-condos-report-preview.png",
+        "scheme": "pdf-first-page",
+        "sha256": "0761d30c5baa85890369e877129b5c010a68c05cd7ab99bdc787c6cdda352a2f"
+      },
+      "quarto_source": "examples/reports/selling-condos/quarto-source",
+      "reference_metadata": "examples/reports/selling-condos/reference-metadata.json",
+      "report_dir": "examples/reports/selling-condos",
+      "result_checksum": "8cae21c0bcf56b7e8310a3c767547d5b5552c609104d32253225d0d63c7457d9",
+      "seed": 42,
+      "slug": "selling-condos",
+      "source": "examples/selling_condos.py",
+      "source_kind": "python",
+      "title": "Selling Condos at Blackstone Development (Textbook §16.9)"
+    },
+    {
+      "citations": [
+        "Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making with Microsoft Excel (4th ed.). South-Western/Cengage Learning. Example 16.11, §16.5.2, p. 1039; Figures 16.40-16.42, pp. 1041-1043."
+      ],
+      "description": "March Madness (Albright, Winston & Zappe, 4th ed., Example 16.11): 64-team NCAA tournament simulation with Normal point spreads and champion/finalist/semifinalist tallies.",
+      "docs_assets": {
+        "docs/assets/reports/march-madness-report.pdf": "4e6318c32ecd3431a3b53a59ebe1043b803e7ec5659c08888c243165731450f3"
+      },
+      "formats": [
+        "pdf"
+      ],
+      "license": "BSD-3-Clause",
+      "model_hash": "77cf206abaa90d9d90e2b95ad9a8c58522cc37324dec1f353572435a0b3e4584",
+      "nsim": 5000,
+      "preview": {
+        "path": "docs/assets/reports/march-madness-report-preview.png",
+        "scheme": "pdf-first-page",
+        "sha256": "976bf18dd72c053c9ec9c8467f28b042b052359255b35fb6ccaf57cbd37776c3"
+      },
+      "quarto_source": "examples/reports/march-madness/quarto-source",
+      "reference_metadata": "examples/reports/march-madness/reference-metadata.json",
+      "report_dir": "examples/reports/march-madness",
+      "result_checksum": "b2b9a8687c2a3a401f55b5b0a5f04c2b2ddee87eca594017ced5d130a27b45ed",
+      "seed": 42,
+      "slug": "march-madness",
+      "source": "examples/march_madness.py",
+      "source_kind": "python",
+      "title": "March Madness (Textbook §16.11)"
+    }
+  ]
+}

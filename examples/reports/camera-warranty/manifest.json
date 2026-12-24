@@ -1,0 +1,217 @@
+{
+  "arguments": [],
+  "chunking": {
+    "chunk_count": 1,
+    "chunk_size": 5000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "command": {
+    "arguments": [],
+    "argv": [
+      "generate_reference_reports.py"
+    ],
+    "name": "generate_reference_reports.py"
+  },
+  "created_at": "2026-12-23T00:00:00.000000Z",
+  "environment": {
+    "format": "skrisk-environment-v1",
+    "lockfile": {
+      "algorithm": "sha256",
+      "hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2",
+      "path": "uv.lock",
+      "present": true
+    },
+    "packages": {
+      "PyYAML": "6.0.5",
+      "jsonschema": "4.26.0",
+      "matplotlib": "3.11.2",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-risk": "0.1.0",
+      "scipy": "1.18.1"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "platform": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+      "release": "7.3.8-1-cachyos",
+      "system": "Linux",
+      "version": "#1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 16:10:49 +0000"
+    },
+    "platform_string": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+    "python": {
+      "executable_name": "python",
+      "full_version": "3.15.3",
+      "implementation": "CPython",
+      "version": "3.15.3",
+      "version_info": [
+        3,
+        15,
+        3
+      ]
+    },
+    "python_version": "3.15.3",
+    "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+  },
+  "input_data": {
+    "algorithm": "sha256",
+    "files": {},
+    "hashes": {
+      "cost_for_customer": "4be16a72e08338e0738c684559d233f98409cb02558a1805094700e286e33866",
+      "discount_rate": "36819111cffb9e1e90eb1fb7c0c29b56a1bc148d41478af66a3de0e5486bb688",
+      "lifetime_of_camera": "ceafd4adf8b513f3430f0bed3ed010d06172a53509e1865ddaf1aac827ea99e6",
+      "replacement_cost": "50c5463d1ea5da1325b32948caad6f0370ded0a4f508ab5646b1039af0a14692",
+      "warranty_period": "a416ea84421fa7e1351582da48235bac88380a337ec5cb5a9239dc7d57908b4b"
+    }
+  },
+  "input_data_hashes": {
+    "cost_for_customer": "4be16a72e08338e0738c684559d233f98409cb02558a1805094700e286e33866",
+    "discount_rate": "36819111cffb9e1e90eb1fb7c0c29b56a1bc148d41478af66a3de0e5486bb688",
+    "lifetime_of_camera": "ceafd4adf8b513f3430f0bed3ed010d06172a53509e1865ddaf1aac827ea99e6",
+    "replacement_cost": "50c5463d1ea5da1325b32948caad6f0370ded0a4f508ab5646b1039af0a14692",
+    "warranty_period": "a416ea84421fa7e1351582da48235bac88380a337ec5cb5a9239dc7d57908b4b"
+  },
+  "input_hashes": {
+    "cost_for_customer": "4be16a72e08338e0738c684559d233f98409cb02558a1805094700e286e33866",
+    "discount_rate": "36819111cffb9e1e90eb1fb7c0c29b56a1bc148d41478af66a3de0e5486bb688",
+    "lifetime_of_camera": "ceafd4adf8b513f3430f0bed3ed010d06172a53509e1865ddaf1aac827ea99e6",
+    "replacement_cost": "50c5463d1ea5da1325b32948caad6f0370ded0a4f508ab5646b1039af0a14692",
+    "warranty_period": "a416ea84421fa7e1351582da48235bac88380a337ec5cb5a9239dc7d57908b4b"
+  },
+  "kind": "skrisk.run-manifest",
+  "manifest_version": 1,
+  "metadata": {
+    "description": "Camera warranty claims with gamma lifetime and lognormal replacement cost",
+    "name": "camera-warranty"
+  },
+  "model": {
+    "format_version": 1,
+    "hash": "a7ff7a4ed477464b0a6d380e6835ab9651084042a5ef8ac44512686e94395a09",
+    "hash_algorithm": "sha256",
+    "hash_kind": "canonical",
+    "path": "examples/camera_warranty.py",
+    "portable": true,
+    "schema_version": 1
+  },
+  "model_format_version": 1,
+  "model_hash": "a7ff7a4ed477464b0a6d380e6835ab9651084042a5ef8ac44512686e94395a09",
+  "nsim": 5000,
+  "outputs": [
+    "npv_of_profit"
+  ],
+  "packages": {
+    "PyYAML": "6.0.5",
+    "jsonschema": "4.26.0",
+    "matplotlib": "3.11.2",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-risk": "0.1.0",
+    "scipy": "1.18.1"
+  },
+  "python_version": "3.15.3",
+  "result": {
+    "checksums": {
+      "algorithm": "sha256",
+      "format": "skrisk-result-v1",
+      "nodes": {
+        "cost_for_customer": "3b6474c47662fdd6f0672202aae4dd9452fe475c2154d7e6e353c6782d5daee3",
+        "cost_to_company": "af59a46369efccdf371496734cd66080ae9ddb315720220384a8a7f3c9bc17a8",
+        "discount_rate": "d1af7d9f37aa44327e33b1f478cf59e29efa9dd731fb539643954496a6d5a2ba",
+        "discounted_cost": "a07c33b91584886ab5c56630ec9c8936e52e3875cdcd98e6c83edb76b0d347d9",
+        "failures_within_warranty": "2df2463ab92cf0285ab36e8c35fb1b9f05db61b8b6e617baf2cd5dd3a70b70e2",
+        "lifetime_of_camera": "61be7e72f17e3696054bab48f909e7c6930f6decdfcbe88aa6160b73ba60dfca",
+        "npv_of_profit": "9ca34b34dfa0bfe576f74372faddcce099e61d814dae15598cefdf7bc506539d",
+        "replacement_cost": "36361d474cbe9720d3589b4f9238840517d60e97ec44d1be82f8b174945b9145",
+        "time_of_failure": "193027ee63ab6d62dd4ae3bdc9ecac7d4582bba86ebd3e694ed3603b3135d17f",
+        "warranty_period": "82fc1b32068f1909c582e03f741866b7b55c355dbe86fda88dcf67fed15f50ec"
+      },
+      "outputs": {
+        "npv_of_profit": "9ca34b34dfa0bfe576f74372faddcce099e61d814dae15598cefdf7bc506539d"
+      },
+      "overall": "35829371ae7ec84da161c77a4909498a44f2d5f891a85eb39b4fbbdbe7ab294d"
+    },
+    "metadata": {
+      "description": "Camera warranty claims with gamma lifetime and lognormal replacement cost",
+      "name": "camera-warranty"
+    },
+    "nodes": [
+      "warranty_period",
+      "discount_rate",
+      "cost_for_customer",
+      "lifetime_of_camera",
+      "replacement_cost",
+      "failures_within_warranty",
+      "time_of_failure",
+      "cost_to_company",
+      "discounted_cost",
+      "npv_of_profit"
+    ],
+    "outputs": [
+      "npv_of_profit"
+    ]
+  },
+  "result_checksum": "35829371ae7ec84da161c77a4909498a44f2d5f891a85eb39b4fbbdbe7ab294d",
+  "result_checksums": {
+    "algorithm": "sha256",
+    "format": "skrisk-result-v1",
+    "nodes": {
+      "cost_for_customer": "3b6474c47662fdd6f0672202aae4dd9452fe475c2154d7e6e353c6782d5daee3",
+      "cost_to_company": "af59a46369efccdf371496734cd66080ae9ddb315720220384a8a7f3c9bc17a8",
+      "discount_rate": "d1af7d9f37aa44327e33b1f478cf59e29efa9dd731fb539643954496a6d5a2ba",
+      "discounted_cost": "a07c33b91584886ab5c56630ec9c8936e52e3875cdcd98e6c83edb76b0d347d9",
+      "failures_within_warranty": "2df2463ab92cf0285ab36e8c35fb1b9f05db61b8b6e617baf2cd5dd3a70b70e2",
+      "lifetime_of_camera": "61be7e72f17e3696054bab48f909e7c6930f6decdfcbe88aa6160b73ba60dfca",
+      "npv_of_profit": "9ca34b34dfa0bfe576f74372faddcce099e61d814dae15598cefdf7bc506539d",
+      "replacement_cost": "36361d474cbe9720d3589b4f9238840517d60e97ec44d1be82f8b174945b9145",
+      "time_of_failure": "193027ee63ab6d62dd4ae3bdc9ecac7d4582bba86ebd3e694ed3603b3135d17f",
+      "warranty_period": "82fc1b32068f1909c582e03f741866b7b55c355dbe86fda88dcf67fed15f50ec"
+    },
+    "outputs": {
+      "npv_of_profit": "9ca34b34dfa0bfe576f74372faddcce099e61d814dae15598cefdf7bc506539d"
+    },
+    "overall": "35829371ae7ec84da161c77a4909498a44f2d5f891a85eb39b4fbbdbe7ab294d"
+  },
+  "rng_scheme_version": "1",
+  "run_config": {
+    "chunk_count": 1,
+    "chunk_size": 5000,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "nsim": 5000,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "rng_scheme_version": "1",
+    "sampling": {
+      "method": "monte_carlo"
+    },
+    "sampling_method": "monte_carlo",
+    "seed": 42,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "sampler": "monte_carlo",
+  "sampling": {
+    "method": "monte_carlo"
+  },
+  "sampling_method": "monte_carlo",
+  "schema_version": 1,
+  "seed": 42,
+  "seed_encoding": {
+    "type": "int",
+    "value": 42
+  },
+  "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e",
+  "timestamps": {
+    "completed_at": "2026-12-23T00:00:00.000000Z",
+    "duration_seconds": 0.0,
+    "manifest_created_at": "2026-12-23T00:00:00.000000Z",
+    "started_at": "2026-12-23T00:00:00.000000Z"
+  },
+  "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+}

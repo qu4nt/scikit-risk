@@ -1,0 +1,7 @@
+# Figures
+
+![Simulated distribution of 'months_to_sell_out' from 5000 observations. Source: SimulationResult values.](figures/months_to_sell_out_histogram.png){#fig-months_to_sell_out_histogram fig-alt="Simulated distribution of 'months_to_sell_out' from 5000 observations." width=90%}
+
+![Simulated distribution of 'total_bonus' from 5000 observations. Source: SimulationResult values.](figures/total_bonus_histogram.png){#fig-total_bonus_histogram fig-alt="Simulated distribution of 'total_bonus' from 5000 observations." width=90%}
+
+![Simulated distribution of 'npv' from 5000 observations. Source: SimulationResult values.](figures/npv_histogram.png){#fig-npv_histogram fig-alt="Simulated distribution of 'npv' from 5000 observations." width=90%}

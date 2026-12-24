@@ -1,0 +1,25 @@
+# Data provenance
+
+## Model input hashes
+
+| Input / distribution | SHA-256 hash |
+| --- | --- |
+| bonus_if_half_sold_year1 | adaac0ba7cba1042a51f816a67bb540c73757a62fc3c98f19c1775876d06cd37 |
+| commission_rate | 14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310 |
+| condo_price | 7ee20aa8e97af738ba27ac9e408bee30d48cac9e56d2c472b5d6ddee34010e7e |
+| condos_to_sell | 2abaca4911e68fa9bfbf3482ee797fd5b9045b841fdff7253557c5fe15de6477 |
+| extra_bonus_if_all_sold_year2 | 31169cc3c218ea1fd41d6448d2db756c34114d359390fef922d60118b4cc30dc |
+| horizon_months | d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103 |
+| mean_monthly_demand | a19a1584344c1f3783bff51524a5a4b86f2cc09356c9dbfb6af9cd236e314362 |
+| monthly_discount_rate | 6e8117e55f1abda149d87d12743e6dac6e0d116d6050a895ba3bf59faa36a5f1 |
+| monthly_marketing_maintenance_cost | 1cc2116f6570d13cd1d3e09892b8afd6dc709b8b1c08f8e4c35eece3ec019299 |
+
+: Deterministic input and distribution hashes. Source: Run manifest input_data.hashes. {#tbl-input-hashes}
+
+
+## External input files
+
+*No external input-data files were recorded in the manifest.*
+
+
+*Source: RunManifest input_data provenance.*

@@ -934,3 +934,30 @@ def test_cli_export_miller_reproducibility_package_with_report(tmp_path):
     assert replay_payload["result_checksum_actual"] == result_checksum
     assert replay_payload["result_checksum_expected"] == result_checksum
     assert replay_payload["environment_matches"] is True
+
+
+def test_reference_reports_generator_check():
+    _require_quarto()
+    if shutil.which("typst") is None:
+        if os.environ.get("SKRISK_REQUIRE_TYPST") == "1":
+            pytest.fail(
+                "SKRISK_REQUIRE_TYPST=1 but the Typst CLI is not installed.",
+                pytrace=False,
+            )
+        pytest.skip("Typst is required to verify PDF reference report artifacts.")
+    repo_root = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "scripts" / "generate_reference_reports.py"),
+            "--check",
+            "--only",
+            "miller",
+        ],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "OK miller" in result.stdout

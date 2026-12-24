@@ -1,0 +1,14 @@
+# Assumptions and limitations
+
+## Assumptions
+
+- The 64-team 2009 NCAA field is simulated through 63 single-elimination games.
+- Each game point differential is Normal with mean equal to the Sagarin rating difference and standard deviation 10.
+- Game outcomes are conditionally independent given the fixed pre-tournament ratings.
+
+## Limitations
+
+*No limitations were specified in the model/report metadata.*
+
+
+*Source: Model and report metadata.*

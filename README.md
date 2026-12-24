@@ -161,8 +161,8 @@ DOCX, see the [reporting guide](https://qu4nt.github.io/scikit-risk/latest/guide
 The documentation site includes [tutorials](https://qu4nt.github.io/scikit-risk/latest/tutorials/index.html),
 [theory and methods](https://qu4nt.github.io/scikit-risk/latest/theory/index.html), an
 [API reference](https://qu4nt.github.io/scikit-risk/latest/api.html) and an
-[examples gallery](https://qu4nt.github.io/scikit-risk/latest/examples.html) with a
-downloadable rendered Miller report.
+[examples gallery](https://qu4nt.github.io/scikit-risk/latest/examples.html) with
+downloadable rendered Miller, camera warranty and textbook reference reports.
 For deterministic manifests, replay verification and one-command academic
 reproducibility packages (`skrisk export`), see the
 [reproducibility guide](https://qu4nt.github.io/scikit-risk/latest/guides/reproducibility.html).

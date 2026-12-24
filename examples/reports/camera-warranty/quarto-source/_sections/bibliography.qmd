@@ -1,0 +1,3 @@
+# References
+
+- scikit-risk maintainers (2026). Camera warranty cost model example.

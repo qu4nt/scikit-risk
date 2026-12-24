@@ -294,7 +294,22 @@ Options: `MODEL` or `--model PATH` (simulates once with `--seed`, `--nsim`,
 `typst`); `--template`/`--template-dir DIR`; `--brand`/`--brand-file FILE`;
 `--sensitivity/--no-sensitivity`; `--figures/--no-figures`;
 `--overwrite/--no-overwrite`; `--keep-source`; `--quarto PATH`;
-`--timeout SECONDS`; and `--json`.
+`--timeout SECONDS`; `--audience consulting|technical`;
+`--sections SECTIONS` (comma-separated section IDs or `all`);
+`--outputs NODES` (comma-separated output nodes for model runs);
+`--stoplight-thresholds THRESHOLDS` (comma-separated numeric cut points);
+`--stoplight-tail upper|lower`; and `--json`.
+
+The default `consulting` audience includes the full consulting-grade section
+set (cover, executive summary, scope/methodology, assumptions, data
+provenance, distributions, correlations, convergence diagnostics, results
+summary, risk metrics/stoplight, sensitivity/tornado, scenarios, figures,
+provenance, appendices and references). `technical` omits the executive summary
+by default. Custom sections can be selected with `--sections`; missing optional
+tables/metrics (stoplight thresholds, sensitivity, scenarios, figures, external
+input files) render explicit placeholders. Branding (logo, colors, typography,
+contact, footer, classification) can be changed via `--brand FILE` and/or a
+custom template directory via `--template DIR` without editing Python code.
 
 Outputs written inside the explicit directory:
 
@@ -314,9 +329,10 @@ external `typst` CLI from <https://github.com/typst/typst/releases>; LaTeX is
 optional via `--pdf-engine`. Missing tools, too-old Quarto versions, invalid
 formats/engines, missing templates/brands and invalid output paths return exit
 code `1` with actionable messages (or `--json` error payloads). `--json` output
-contains `status`, `model`/`bundle` input, `output_dir`, `rendered` format →
-path map, `report_json`, `manifest_path`, `bibliography_path`, `figures`,
-optional `project_dir`, `quarto_version`, `command` and `commands`.
+contains `status`, `model`/`bundle` input, `layout`, `branding`,
+`output_dir`, `rendered` format → path map, `report_json`, `manifest_path`,
+`bibliography_path`, `figures`, optional `project_dir`, `quarto_version`,
+`command` and `commands`.
 
 ### `skrisk schema`
 
@@ -400,7 +416,8 @@ uv run skrisk sensitivity models/pricing.yaml --method local \
 
 # 5. Render consulting deliverables in HTML, PDF and DOCX
 uv run skrisk report models/pricing.yaml --output results/pricing-report \
-  --format html,pdf,docx --seed 42 --nsim 10000
+  --format html,pdf,docx --seed 42 --nsim 10000 \
+  --audience consulting --stoplight-thresholds 0,500
 
 # 6. Archive and verify the deterministic run manifest before delivery
 uv run skrisk replay results/pricing/manifest.json --strict-environment --json \

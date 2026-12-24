@@ -113,6 +113,14 @@ Portable YAML reference models are available in [`examples/models/`](examples/mo
 - [`examples/models/correlated_scenarios.yaml`](examples/models/correlated_scenarios.yaml)
   — truncated distributions, correlation matrix, scenarios and report settings.
 
+A complete generated consulting-style report for the Miller reference model
+(logo/branding, executive summary, methodology, assumptions, provenance,
+convergence, summary, risk metrics/stoplight, sensitivity/tornado, scenarios,
+figures, appendices and references) is available at
+[`examples/reports/miller/report.html`](examples/reports/miller/report.html),
+with its versioned bundle in `report.json` and editable Quarto source in
+`quarto-source/`.
+
 Models carry validated provenance metadata and expose a deterministic canonical
 hash (`model.model_hash`, `model.canonical_hash()`, or the
 `canonical_model_hash`/`model_hash` helpers) that is stable across YAML key and
@@ -146,9 +154,9 @@ commands, exit codes, Rich progress and JSON automation output. For loading
 validated CSV/XLSX inputs with manifest-compatible hashes and exporting tidy
 CSV/Parquet results, see the
 [data import and result export guide](https://qu4nt.github.io/scikit-risk/guides/data-import-export/).
-For versioned report data bundles and headless Quarto rendering to HTML, PDF
-(Typst by default, LaTeX optional) and DOCX, see
-the [reporting guide](https://qu4nt.github.io/scikit-risk/guides/reporting/).
+For versioned report data bundles, consulting-grade sections/branding and
+headless Quarto rendering to HTML, PDF (Typst by default, LaTeX optional) and
+DOCX, see the [reporting guide](https://qu4nt.github.io/scikit-risk/guides/reporting/).
 
 Render all examples into a self-contained HTML validation report (with stdout,
 status and embedded plots) using:

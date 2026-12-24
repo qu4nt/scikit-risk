@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Consulting-grade report content and branding templates (P4-03):
+  reusable Quarto sections for cover, executive summary, scope/methodology,
+  assumptions/limitations, data provenance, distributions, correlations,
+  convergence diagnostics, results summary, risk metrics/stoplight,
+  sensitivity/tornado, scenario comparison, figures, provenance, appendices
+  and references; `audience="consulting"|"technical"` presets and explicit
+  ordered `sections` selection (`all`/aliases) plus `outputs` selection and
+  `stoplight_thresholds`; configurable branding via `brand.yml`/`brand_file`
+  (`report.logo`, colors, typography, contact, footer, classification) with
+  packaged scikit-risk logo/red-orange-navy/Source Sans Pro-style theme and
+  automatic logo staging; optional-section placeholders; parsed-HTML/JSON
+  component tests and refreshed Miller reference consulting report example;
+  CLI `--audience`, `--sections`, `--outputs` and stoplight options.
 - Quarto HTML/PDF/DOCX report rendering (P4-02): Python `formats`
   (`html`, `pdf`, `docx`, comma-separated or `all`) and `pdf_engine`
   (`typst` default, optional `latex`/xelatex/lualatex/tectonic) options,

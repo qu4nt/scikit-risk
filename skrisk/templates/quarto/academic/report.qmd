@@ -1,0 +1,26 @@
+---
+title: "%%SKRISK_TITLE%%"
+subtitle: "%%SKRISK_SUBTITLE%%"
+author:
+%%SKRISK_AUTHORS_YAML%%
+date: "%%SKRISK_DATE%%"
+abstract: "%%SKRISK_ABSTRACT%%"
+keywords: [%%SKRISK_KEYWORDS%%]
+lang: "%%SKRISK_LANG%%"
+---
+
+%%SKRISK_SECTIONS_START%%
+{{< include _sections/introduction.qmd >}}
+
+{{< include _sections/methods.qmd >}}
+
+{{< include _sections/results.qmd >}}
+
+{{< include _sections/discussion.qmd >}}
+
+{{< include _sections/conclusions.qmd >}}
+
+{{< include _sections/appendices.qmd >}}
+
+{{< include _sections/bibliography.qmd >}}
+%%SKRISK_SECTIONS_END%%

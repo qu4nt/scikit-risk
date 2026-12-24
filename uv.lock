@@ -3265,6 +3265,11 @@ arrow = [
 excel = [
     { name = "openpyxl" },
 ]
+execute = [
+    { name = "ipykernel" },
+    { name = "nbclient" },
+    { name = "nbformat" },
+]
 jupyter = [
     { name = "jupyterlab" },
 ]
@@ -3297,9 +3302,12 @@ docs = [
 
 [package.metadata]
 requires-dist = [
+    { name = "ipykernel", marker = "extra == 'execute'" },
     { name = "jsonschema", specifier = ">=4.18" },
     { name = "jupyterlab", marker = "extra == 'jupyter'" },
     { name = "matplotlib" },
+    { name = "nbclient", marker = "extra == 'execute'" },
+    { name = "nbformat", marker = "extra == 'execute'" },
     { name = "networkx" },
     { name = "numpy" },
     { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1" },
@@ -3315,7 +3323,7 @@ requires-dist = [
     { name = "snakemd", marker = "extra == 'report'" },
     { name = "typer", specifier = ">=0.29.5" },
 ]
-provides-extras = ["plot", "report", "jupyter", "excel", "xlsx", "parquet", "arrow", "ui"]
+provides-extras = ["plot", "report", "jupyter", "execute", "excel", "xlsx", "parquet", "arrow", "ui"]
 
 [package.metadata.requires-dev]
 dev = [

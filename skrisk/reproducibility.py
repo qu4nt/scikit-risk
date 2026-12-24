@@ -3009,11 +3009,15 @@ def _pkg_build_citations(
         import yaml
     except Exception as exc:  # pragma: no cover - PyYAML is a core dependency
         raise RuntimeError("PyYAML is required to write CITATION.cff.") from exc
+    manifest_metadata = manifest.get("metadata")
     normalized = _normalize_metadata(
         model,
         result,
         metadata=metadata,
         assumptions=None,
+        manifest_metadata=(
+            manifest_metadata if isinstance(manifest_metadata, Mapping) else None
+        ),
     )
     safe_metadata = sanitize_manifest_data(_strict_json_value(normalized))
     bibliography_section = sanitize_manifest_data(

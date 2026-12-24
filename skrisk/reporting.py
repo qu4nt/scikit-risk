@@ -19,11 +19,13 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -42,12 +44,14 @@ from .exceptions import InvalidParameterError, SerializationError
 from .reproducibility import _strict_json_value, load_run_manifest
 
 __all__ = [
+    "ACADEMIC_REPORT_SECTION_IDS",
     "MIN_QUARTO_VERSION",
     "REPORT_AUDIENCE_PRESETS",
     "REPORT_BUNDLE_FILENAME",
     "REPORT_BUNDLE_KIND",
     "REPORT_BUNDLE_VERSION",
     "REPORT_SECTION_IDS",
+    "REPORT_TEMPLATE_NAMES",
     "SUPPORTED_REPORT_FORMATS",
     "ReportArtifacts",
     "ReportBundle",
@@ -66,7 +70,12 @@ REPORT_BUNDLE_VERSION = 1
 REPORT_BUNDLE_FILENAME = "report.json"
 _REPORT_MANIFEST_FILENAME = "manifest.json"
 _REPORT_BIBLIOGRAPHY_FILENAME = "references.bib"
-_TEMPLATE_RESOURCE = ("templates", "quarto", "report")
+_REPORT_CSL_FILENAME = "citation-style.csl"
+_TEMPLATE_RESOURCES = {
+    "report": ("templates", "quarto", "report"),
+    "academic": ("templates", "quarto", "academic"),
+}
+REPORT_TEMPLATE_NAMES = ("report", "academic")
 _REQUIRED_CONTRACT_SECTIONS = (
     "kind",
     "format_version",
@@ -99,11 +108,21 @@ REPORT_SECTION_IDS = (
     "appendices",
     "bibliography",
 )
+ACADEMIC_REPORT_SECTION_IDS = (
+    "introduction",
+    "methods",
+    "results",
+    "discussion",
+    "conclusions",
+    "appendices",
+    "bibliography",
+)
 REPORT_AUDIENCE_PRESETS = {
     "consulting": REPORT_SECTION_IDS,
     "technical": tuple(
         section for section in REPORT_SECTION_IDS if section != "executive_summary"
     ),
+    "academic": ACADEMIC_REPORT_SECTION_IDS,
 }
 _SECTION_FILES = {
     "cover": "cover.qmd",
@@ -122,6 +141,11 @@ _SECTION_FILES = {
     "provenance": "provenance.qmd",
     "appendices": "appendices.qmd",
     "bibliography": "bibliography.qmd",
+    "introduction": "introduction.qmd",
+    "methods": "methods.qmd",
+    "results": "results.qmd",
+    "discussion": "discussion.qmd",
+    "conclusions": "conclusions.qmd",
 }
 _SECTION_ALIASES = {
     "cover": "cover",
@@ -159,6 +183,21 @@ _SECTION_ALIASES = {
     "bibliography": "bibliography",
     "references": "bibliography",
     "citations": "bibliography",
+}
+_ACADEMIC_SECTION_ALIASES = {
+    **_SECTION_ALIASES,
+    "introduction": "introduction",
+    "intro": "introduction",
+    "background": "introduction",
+    "methods": "methods",
+    "methodology": "methods",
+    "method": "methods",
+    "results": "results",
+    "result": "results",
+    "findings": "results",
+    "discussion": "discussion",
+    "conclusions": "conclusions",
+    "conclusion": "conclusions",
 }
 _QUARTO_BRAND_KEYS = {"meta", "logo", "color", "typography", "defaults"}
 _DEFAULT_BRANDING: dict[str, Any] = {
@@ -203,6 +242,12 @@ _TYPST_INSTALL_GUIDANCE = (
     "CLI, which is not installed by uv or pip. Install Typst from "
     "https://github.com/typst/typst/releases and ensure 'typst' is on PATH, "
     "or pass pdf_engine='latex' with a LaTeX installation."
+)
+_JUPYTER_INSTALL_GUIDANCE = (
+    "Executable academic manuscript rendering requires a Jupyter kernel in the "
+    "active project Python environment (ipykernel and the jupyter executable). "
+    "Install the opt-in extra with 'uv sync --extra execute' (or 'uv add "
+    "ipykernel') and run the render from 'uv run ...'."
 )
 
 
@@ -452,8 +497,11 @@ def _normalize_metadata(
     *,
     metadata: Mapping[str, Any] | None,
     assumptions: Sequence[str] | str | None,
+    manifest_metadata: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     merged: dict[str, Any] = {}
+    if isinstance(manifest_metadata, Mapping):
+        merged.update(copy.deepcopy(dict(manifest_metadata)))
     model_metadata = getattr(model, "metadata", None)
     if isinstance(model_metadata, Mapping):
         merged.update(copy.deepcopy(dict(model_metadata)))
@@ -678,15 +726,53 @@ def _normalize_contract_branding(
     return _strict_json_value(merged)
 
 
+def _normalize_template_name(template: str | None) -> str:
+    if template is None:
+        return "report"
+    if not isinstance(template, str) or not template.strip():
+        raise InvalidParameterError("template must be 'report' or 'academic'.")
+    normalized = template.strip().lower()
+    aliases = {
+        "default": "report",
+        "consulting": "report",
+        "report": "report",
+        "academic": "academic",
+        "manuscript": "academic",
+    }
+    resolved = aliases.get(normalized)
+    if resolved is None:
+        raise InvalidParameterError(
+            f"Unsupported report template {template!r}; choose from report or academic."
+        )
+    return resolved
+
+
+def _resolve_template_selection(
+    template: str | None,
+    audience: str | None,
+) -> tuple[str, str | None]:
+    if template is None:
+        if isinstance(audience, str) and audience.strip().lower() == "academic":
+            return "academic", audience
+        return "report", audience
+    template_kind = _normalize_template_name(template)
+    if template_kind == "academic" and audience is None:
+        return template_kind, "academic"
+    return template_kind, audience
+
+
 def _normalize_audience(audience: str | None) -> str:
     if audience is None:
         return "consulting"
     if not isinstance(audience, str) or not audience.strip():
-        raise InvalidParameterError("audience must be 'consulting' or 'technical'.")
+        raise InvalidParameterError(
+            "audience must be 'consulting', 'technical' or 'academic'."
+        )
     normalized = audience.strip().lower()
     if normalized not in REPORT_AUDIENCE_PRESETS:
         raise InvalidParameterError(
-            f"Unknown report audience {audience!r}; choose from consulting or technical."
+            f"Unknown report audience {audience!r}; choose from consulting, "
+            "technical or academic."
         )
     return normalized
 
@@ -708,6 +794,12 @@ def _normalize_sections(
         raise InvalidParameterError(
             "sections must be a string or sequence of section names."
         )
+    aliases = _ACADEMIC_SECTION_ALIASES if audience == "academic" else _SECTION_ALIASES
+    available = (
+        ACADEMIC_REPORT_SECTION_IDS
+        if audience == "academic"
+        else tuple(dict.fromkeys((*REPORT_SECTION_IDS, *ACADEMIC_REPORT_SECTION_IDS)))
+    )
     selected: list[str] = []
     for item in raw_items:
         for token in str(item).split(","):
@@ -715,15 +807,15 @@ def _normalize_sections(
             if not normalized:
                 continue
             if normalized in {"all", "*"}:
-                for section in REPORT_SECTION_IDS:
+                for section in REPORT_AUDIENCE_PRESETS[audience]:
                     if section not in selected:
                         selected.append(section)
                 continue
-            canonical = _SECTION_ALIASES.get(normalized)
+            canonical = aliases.get(normalized)
             if canonical is None:
                 raise InvalidParameterError(
                     f"Unknown report section {token.strip()!r}; available sections: "
-                    + ", ".join(REPORT_SECTION_IDS)
+                    + ", ".join(available)
                 )
             if canonical not in selected:
                 selected.append(canonical)
@@ -738,11 +830,16 @@ def _normalize_layout(
 ) -> dict[str, Any]:
     normalized_audience = _normalize_audience(audience)
     normalized_sections = _normalize_sections(sections, audience=normalized_audience)
+    available_sections = (
+        ACADEMIC_REPORT_SECTION_IDS
+        if normalized_audience == "academic"
+        else REPORT_SECTION_IDS
+    )
     return {
         "audience": normalized_audience,
         "preset": normalized_audience if sections is None else None,
         "sections": list(normalized_sections),
-        "available_sections": list(REPORT_SECTION_IDS),
+        "available_sections": list(available_sections),
     }
 
 
@@ -1346,6 +1443,45 @@ def _build_bibliography(
     }
 
 
+def _load_csl(
+    source: str | os.PathLike[str] | Mapping[str, Any] | None,
+) -> dict[str, str] | None:
+    if source is None:
+        return None
+    if isinstance(source, Mapping):
+        content = source.get("content")
+        if content is None:
+            content = source.get("csl")
+        if not isinstance(content, str) or not content.strip():
+            raise InvalidParameterError(
+                "CSL mapping must provide non-empty 'content' text."
+            )
+        filename = source.get("file") or _REPORT_CSL_FILENAME
+        if not isinstance(filename, str) or not filename.strip():
+            raise InvalidParameterError("CSL mapping 'file' must be a non-empty name.")
+        if Path(filename).suffix.lower() != ".csl":
+            filename = _REPORT_CSL_FILENAME
+        return {"file": Path(filename).name, "content": content}
+    if isinstance(source, (str, os.PathLike)):
+        raw = os.fspath(source)
+        if not isinstance(raw, str) or not raw.strip():
+            raise InvalidParameterError("csl path must be non-empty.")
+        candidate = Path(raw).expanduser()
+        if not candidate.is_file():
+            raise FileNotFoundError(f"CSL style file not found: {candidate}")
+        if candidate.suffix.lower() != ".csl":
+            raise InvalidParameterError(
+                f"CSL style file must use the .csl extension: {candidate}"
+            )
+        return {
+            "file": _REPORT_CSL_FILENAME,
+            "content": candidate.read_text(encoding="utf-8"),
+        }
+    raise InvalidParameterError(
+        "csl must be a .csl file path or mapping with 'content'."
+    )
+
+
 def _bibtex_from_bibliography(bibliography: Mapping[str, Any]) -> str:
     entries = bibliography.get("entries") or []
     chunks = [
@@ -1763,6 +1899,7 @@ def build_report_bundle(
     metadata: Mapping[str, Any] | None = None,
     assumptions: Sequence[str] | str | None = None,
     bibliography: Any | None = None,
+    csl: str | os.PathLike[str] | Mapping[str, Any] | None = None,
     sensitivity: Any | None = None,
     scenarios: Any | None = None,
     include_sensitivity: bool = True,
@@ -1804,7 +1941,11 @@ def build_report_bundle(
         Bibliography source. A ``.bib`` file is parsed and retained, strings
         become citation entries, mappings/sequences provide structured entries
         or entries with ``id``, ``title``, ``authors`` and ``year`` fields.
-        Defaults to ``model.metadata["citations"]``.
+        Defaults to citations merged from the model, result and run-manifest
+        metadata.
+    csl : path-like or mapping, optional
+        Optional Citation Style Language (``.csl``) style file staged as
+        ``citation-style.csl`` and recorded in the bibliography contract.
     sensitivity : SensitivityResult, sequence or mapping, optional
         Precomputed local sensitivity results. When omitted and
         ``include_sensitivity=True``, local sensitivity is derived from the
@@ -1829,10 +1970,12 @@ def build_report_bundle(
         Keyword options forwarded to ``result.summary()``.
     figure_format : {"png", "svg", "pdf"}, default "png"
         Figure file format descriptor extension.
-    audience : {"consulting", "technical"}, optional
+    audience : {"consulting", "technical", "academic"}, optional
         Section preset used when ``sections`` is not supplied. Defaults to
         consulting (all sections including the executive summary); technical
-        omits the executive summary.
+        omits the executive summary; academic selects the scholarly manuscript
+        sections (introduction, methods, results, discussion, conclusions,
+        appendices, bibliography).
     sections : str or sequence of str, optional
         Explicit ordered section selection overriding ``audience``. Accepts
         canonical IDs, ``-``/``_`` aliases, comma-separated strings or
@@ -1871,14 +2014,18 @@ def build_report_bundle(
     layout = _normalize_layout(audience, sections)
     selected_outputs = _resolve_report_outputs(result, outputs)
     layout["outputs"] = list(selected_outputs)
+    manifest_data = _manifest_from_result_or_input(result, manifest)
+    manifest_metadata = manifest_data.get("metadata")
     merged_metadata = _normalize_metadata(
         model,
         result,
         metadata=metadata,
         assumptions=assumptions,
+        manifest_metadata=(
+            manifest_metadata if isinstance(manifest_metadata, Mapping) else None
+        ),
     )
     branding_section = _normalize_contract_branding(model, merged_metadata, branding)
-    manifest_data = _manifest_from_result_or_input(result, manifest)
     model_provenance = (
         manifest_data.get("model")
         if isinstance(manifest_data.get("model"), Mapping)
@@ -1975,6 +2122,9 @@ def build_report_bundle(
     bibliography_section = _strict_json_value(
         _build_bibliography(merged_metadata, bibliography)
     )
+    csl_section = _load_csl(csl)
+    if csl_section is not None:
+        bibliography_section["csl"] = csl_section
     figures = _build_figures(
         result,
         summary_records,
@@ -2065,6 +2215,7 @@ def build_report_bundle(
         {
             "result": result,
             "sensitivity": sensitivity_runtime,
+            "model": model,
         },
     )
     return bundle
@@ -2182,28 +2333,36 @@ def _validate_brand_source(
     )
 
 
-def _copy_template(template_dir: str | Path | None, destination: Path) -> None:
+def _copy_template(
+    template_dir: str | Path | None,
+    destination: Path,
+    *,
+    template: str = "report",
+) -> None:
     source = _validate_template_dir(template_dir)
     if source is not None:
         shutil.copytree(source, destination, dirs_exist_ok=True)
         return
+    template_kind = _normalize_template_name(template)
     resource = resource_files("skrisk")
-    for part in _TEMPLATE_RESOURCE:
+    for part in _TEMPLATE_RESOURCES[template_kind]:
         resource = resource.joinpath(part)
     try:
         _copy_traversable(resource, destination)
     except FileNotFoundError as exc:
         raise FileNotFoundError(
-            "Packaged Quarto report template is missing; reinstall scikit-risk."
+            f"Packaged Quarto {template_kind!r} template is missing; "
+            "reinstall scikit-risk."
         ) from exc
 
 
 def copy_report_template(
     destination: str | Path,
     *,
+    template: str = "report",
     overwrite: bool = False,
 ) -> Path:
-    """Copy the packaged Quarto report template to an explicit directory.
+    """Copy a packaged Quarto report template to an explicit directory.
 
     Parameters
     ----------
@@ -2212,6 +2371,12 @@ def copy_report_template(
         the extension point for customizing ``_quarto.yml``, ``brand.yml``,
         ``styles.css`` or ``report.qmd`` before passing the directory as
         ``template_dir`` to :func:`render_report`.
+    template : {"report", "academic"}, default "report"
+        Packaged template to copy. ``"academic"`` copies the scholarly
+        manuscript template with abstract, methods, results, discussion,
+        conclusions, appendix and bibliography structure. Aliases
+        ``"default"``/``"consulting"`` map to ``"report"`` and
+        ``"manuscript"`` maps to ``"academic"``.
     overwrite : bool, default False
         Allow copying into a non-empty existing directory.
 
@@ -2220,11 +2385,12 @@ def copy_report_template(
     pathlib.Path
         The destination directory containing the copied template.
     """
+    template_kind = _normalize_template_name(template)
     target = _validate_output_directory(
         destination, overwrite=overwrite, label="destination"
     )
     target.mkdir(parents=True, exist_ok=True)
-    _copy_template(None, target)
+    _copy_template(None, target, template=template_kind)
     return target
 
 
@@ -2389,6 +2555,30 @@ def _render_figure(
     )
 
 
+def _materialize_csl(
+    bibliography: Mapping[str, Any],
+    target_root: Path,
+) -> Path | None:
+    csl = bibliography.get("csl")
+    if csl is None:
+        return None
+    if not isinstance(csl, Mapping):
+        raise SerializationError("Report bibliography 'csl' entry must be an object.")
+    content = csl.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise SerializationError("Report bibliography CSL content must be text.")
+    filename = csl.get("file") or _REPORT_CSL_FILENAME
+    if not isinstance(filename, str) or not filename.strip():
+        raise SerializationError("Report bibliography CSL file name must be text.")
+    safe_name = Path(filename).name
+    if Path(safe_name).suffix.lower() != ".csl":
+        safe_name = _REPORT_CSL_FILENAME
+    target = _safe_relative_path(target_root, safe_name)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8", newline="\n")
+    return target
+
+
 def _materialize_bundle(
     bundle: ReportBundle,
     target_root: Path,
@@ -2416,6 +2606,7 @@ def _materialize_bundle(
         encoding="utf-8",
         newline="\n",
     )
+    _materialize_csl(bibliography, target_root)
     result_obj = result if result is not None else bundle._runtime.get("result")
     sensitivity_runtime = bundle._runtime.get("sensitivity") or {}
     if not isinstance(sensitivity_runtime, Mapping):
@@ -2639,6 +2830,7 @@ def _preflight_report_render(
     brand_file: str | Path | Mapping[str, Any] | None,
     quarto: str | Path | None,
     overwrite: bool,
+    run_executable: bool = False,
 ) -> tuple[
     Path,
     tuple[str, ...],
@@ -2653,6 +2845,8 @@ def _preflight_report_render(
     engine = _normalize_pdf_engine(pdf_engine)
     template_path = _validate_template_dir(template_dir)
     brand_source = _validate_brand_source(brand_file)
+    if run_executable:
+        _require_jupyter_kernel()
     executable = find_quarto(quarto)
     version = _validate_quarto_version(_version_for_executable(executable))
     if "pdf" in format_names and engine == "typst":
@@ -3829,6 +4023,785 @@ def _format_section_bibliography(data: Mapping[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _academic_abstract_text(data: Mapping[str, Any]) -> str:
+    metadata = data.get("metadata") or {}
+    raw = metadata.get("raw") if isinstance(metadata.get("raw"), Mapping) else {}
+    for candidate in (
+        raw.get("abstract") if isinstance(raw, Mapping) else None,
+        metadata.get("executive_summary"),
+        metadata.get("description"),
+    ):
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate.strip()
+    title = metadata.get("title") or "this model"
+    outputs = (data.get("run") or {}).get("outputs") or []
+    output_text = ", ".join(str(item) for item in outputs) or "key outputs"
+    return (
+        f"This manuscript reports a reproducible Monte Carlo analysis of {title}, "
+        f"summarizing {output_text}, risk measures and model provenance."
+    )
+
+
+def _academic_keywords(data: Mapping[str, Any]) -> list[str]:
+    metadata = data.get("metadata") or {}
+    return [str(item) for item in metadata.get("keywords") or [] if str(item).strip()]
+
+
+def _academic_citation_marker(data: Mapping[str, Any]) -> str:
+    bibliography = data.get("bibliography") or {}
+    entries = bibliography.get("entries") or []
+    keys: list[str] = []
+    for entry in entries:
+        if not isinstance(entry, Mapping):
+            continue
+        key = str(entry.get("id") or "").strip()
+        if not key or key in keys:
+            continue
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]*", key):
+            keys.append(key)
+        if len(keys) >= 3:
+            break
+    if not keys:
+        return ""
+    return "[" + "; ".join(f"@{key}" for key in keys) + "]"
+
+
+def _academic_figure_id(figure: Mapping[str, Any]) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]+", "-", str(figure.get("id") or "figure")).strip("-")
+
+
+def _format_section_academic_introduction(data: Mapping[str, Any]) -> str:
+    metadata = data.get("metadata") or {}
+    lines = ["# Introduction", ""]
+    paragraphs: list[str] = []
+    objective = metadata.get("objective")
+    scope = metadata.get("scope")
+    description = metadata.get("description")
+    if objective:
+        paragraphs.append(str(objective))
+    if scope:
+        paragraphs.append(str(scope))
+    if not paragraphs and description:
+        paragraphs.append(str(description))
+    if not paragraphs:
+        title = metadata.get("title") or "this model"
+        paragraphs.append(
+            f"This manuscript evaluates {title} with a transparent Monte Carlo "
+            "simulation and reproducible reporting workflow."
+        )
+    lines.extend(paragraphs)
+    lines.append("")
+    citation_marker = _academic_citation_marker(data)
+    if citation_marker:
+        lines.extend(
+            [
+                "Prior methodological literature and model sources are cited in "
+                f"the bibliography {citation_marker}.",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "The Methods section documents the model specification, simulation "
+            "design and provenance. The Results section reports summary statistics, "
+            "tail risk, sensitivity and scenario evidence with cross-referenced "
+            "tables and figures. Discussion and Conclusions interpret the findings; "
+            "reproducible appendices record provenance, environment and model details.",
+            "",
+        ]
+    )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_academic_methods(data: Mapping[str, Any]) -> str:
+    metadata = data.get("metadata") or {}
+    run = data.get("run") or {}
+    tables = data.get("tables") or {}
+    analysis = data.get("analysis") or {}
+    provenance = data.get("provenance") or {}
+    lines = ["# Methods", ""]
+    methodology = metadata.get("methodology")
+    title = metadata.get("title") or "the model"
+    if methodology:
+        lines.extend([str(methodology), ""])
+    else:
+        sampling = run.get("sampling_method") or "Monte Carlo"
+        lines.extend(
+            [
+                f"We analyse {title} using {sampling} sampling of "
+                f"{run.get('nsim', 'a configured number of')} observations "
+                f"(seed {run.get('seed')}). The simulation design and reproducible "
+                "software environment are recorded below.",
+                "",
+            ]
+        )
+    lines.extend(["## Model specification", ""])
+    inputs = tables.get("inputs") or []
+    if inputs:
+        rows = [
+            [item.get("node"), item.get("value"), item.get("description")]
+            for item in inputs
+            if isinstance(item, Mapping)
+        ]
+        lines.append(
+            _markdown_table(
+                ["Input", "Value", "Description"],
+                rows,
+                caption="Deterministic model inputs",
+                label="tbl-academic-inputs",
+                source="Model metadata and SimulationResult node metadata",
+            )
+        )
+    else:
+        lines.append(_placeholder("No deterministic inputs were declared."))
+    lines.append("")
+    distributions = tables.get("distributions") or []
+    if distributions:
+        rows = [
+            [
+                item.get("label") or item.get("node"),
+                item.get("distribution"),
+                item.get("parameters"),
+                item.get("truncation"),
+                item.get("description"),
+            ]
+            for item in distributions
+            if isinstance(item, Mapping)
+        ]
+        lines.append(
+            _markdown_table(
+                ["Node", "Distribution", "Parameters", "Truncation", "Description"],
+                rows,
+                caption="Stochastic model distributions",
+                label="tbl-academic-distributions",
+                source="Model definition and SimulationResult node metadata",
+            )
+        )
+    else:
+        lines.append(_placeholder("No stochastic distributions were declared."))
+    lines.extend(["", "## Assumptions and limitations", ""])
+    assumptions = metadata.get("assumptions") or []
+    if assumptions:
+        lines.extend(f"- {item}" for item in assumptions)
+    else:
+        lines.append(_placeholder("No model assumptions were provided."))
+    limitations = metadata.get("limitations") or []
+    if limitations:
+        lines.extend(["", "Limitations:", ""])
+        lines.extend(f"- {item}" for item in limitations)
+    lines.extend(["", "## Simulation design and provenance", ""])
+    risk_config = analysis.get("risk_metrics") if isinstance(analysis, Mapping) else {}
+    levels = (
+        risk_config.get("confidence_levels")
+        if isinstance(risk_config, Mapping)
+        else None
+    )
+    levels_text = (
+        ", ".join(f"{_confidence_suffix(level)}%" for level in levels)
+        if isinstance(levels, Sequence)
+        and not isinstance(levels, (str, bytes))
+        and levels
+        else "configured"
+    )
+    tail = (
+        str(risk_config.get("tail"))
+        if isinstance(risk_config, Mapping) and risk_config.get("tail")
+        else "upper"
+    )
+    generated = (
+        f"The analysis draws {run.get('nsim', 'a configured number of')} "
+        f"simulated observations with {run.get('sampling_method') or 'Monte Carlo'} "
+        f"sampling (seed {run.get('seed')}, RNG scheme version "
+        f"{run.get('rng_scheme_version') or 'unknown'}). Risk metrics use the "
+        f"{tail} tail at {levels_text} confidence."
+    )
+    lines.extend([generated, ""])
+    rows = [
+        ["Model hash", provenance.get("model_hash")],
+        ["Hash kind", (data.get("model") or {}).get("hash_kind")],
+        ["Model format version", (data.get("model") or {}).get("format_version")],
+        ["Seed", run.get("seed")],
+        ["Seed fingerprint", run.get("seed_fingerprint")],
+        ["Simulations (nsim)", run.get("nsim")],
+        ["Sampling method", run.get("sampling_method")],
+        ["RNG scheme version", run.get("rng_scheme_version")],
+        ["Result checksum", provenance.get("result_checksum")],
+        ["Manifest version", provenance.get("manifest_version")],
+        ["Manifest SHA-256", provenance.get("manifest_sha256")],
+    ]
+    lines.append(
+        _markdown_table(
+            ["Field", "Value"],
+            [[key, value] for key, value in rows if value is not None],
+            caption="Model provenance and run identity for this manuscript",
+            label="tbl-academic-methods-provenance",
+            source="Model provenance, RunManifest and result checksums",
+        )
+    )
+    lines.extend(["", "## Convergence diagnostics", ""])
+    convergence = tables.get("convergence") or []
+    if convergence:
+        rows = [
+            [
+                record.get("node"),
+                record.get("method"),
+                record.get("valid_count"),
+                record.get("n_batches"),
+                record.get("effective_sample_size"),
+                record.get("relative_ci_half_width"),
+                record.get("tolerance"),
+                record.get("converged"),
+            ]
+            for record in convergence
+            if isinstance(record, Mapping)
+        ]
+        lines.append(
+            _markdown_table(
+                [
+                    "Output",
+                    "Method",
+                    "Valid N",
+                    "Batches",
+                    "ESS",
+                    "Relative CI half-width",
+                    "Tolerance",
+                    "Converged",
+                ],
+                rows,
+                caption="Convergence diagnostics for reported outputs",
+                label="tbl-academic-convergence",
+                source="SimulationResult summary convergence diagnostics",
+            )
+        )
+    else:
+        lines.append(_placeholder("No convergence diagnostics were available."))
+    input_data = provenance.get("input_data")
+    input_data = input_data if isinstance(input_data, Mapping) else {}
+    hashes = input_data.get("hashes")
+    if isinstance(hashes, Mapping) and hashes:
+        lines.extend(["", "## Data provenance", ""])
+        lines.append(
+            _markdown_table(
+                ["Input / distribution", "SHA-256 hash"],
+                [[name, hashes.get(name)] for name in sorted(hashes, key=str)],
+                caption="Deterministic input and distribution hashes",
+                label="tbl-academic-input-hashes",
+                source="Run manifest input_data.hashes",
+            )
+        )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_academic_results(data: Mapping[str, Any]) -> str:
+    tables = data.get("tables") or {}
+    summary_records = tables.get("summary") or []
+    risk_records = tables.get("risk_metrics") or []
+    sensitivity_records = tables.get("sensitivity") or []
+    scenario_records = tables.get("scenarios") or []
+    figures = [item for item in data.get("figures") or [] if isinstance(item, Mapping)]
+    lines = ["# Results", ""]
+    if not summary_records:
+        lines.append(_placeholder("No summary statistics were included."))
+    else:
+        lines.extend(
+            [
+                "@tbl-academic-summary summarizes the simulated output "
+                "distributions and uncertainty intervals.",
+                "",
+            ]
+        )
+        rows = [
+            [
+                record.get("node"),
+                record.get("count"),
+                record.get("mean"),
+                record.get("std"),
+                record.get("mean_ci_lower"),
+                record.get("mean_ci_upper"),
+                record.get("median"),
+                _summary_percentile(record, "p05"),
+                _summary_percentile(record, "p95"),
+                record.get("converged"),
+            ]
+            for record in summary_records
+            if isinstance(record, Mapping)
+        ]
+        lines.append(
+            _markdown_table(
+                [
+                    "Output",
+                    "N",
+                    "Mean",
+                    "Std. dev.",
+                    "Mean CI lower",
+                    "Mean CI upper",
+                    "Median",
+                    "P05",
+                    "P95",
+                    "Converged",
+                ],
+                rows,
+                caption="Summary statistics for simulated outputs",
+                label="tbl-academic-summary",
+                source="SimulationResult summary statistics",
+            )
+        )
+    lines.extend(["", "## Tail risk", ""])
+    if risk_records:
+        var_keys = sorted(
+            {
+                str(key)
+                for record in risk_records
+                if isinstance(record, Mapping)
+                for key in record
+                if str(key).startswith("var_")
+            }
+        )
+        cvar_keys = sorted(
+            {
+                str(key)
+                for record in risk_records
+                if isinstance(record, Mapping)
+                for key in record
+                if str(key).startswith("cvar_")
+            }
+        )
+        headers = [
+            "Output",
+            "Label",
+            "Tail",
+            "Mean",
+            "Std. dev.",
+            *var_keys,
+            *cvar_keys,
+        ]
+        rows = [
+            [
+                record.get("node"),
+                record.get("label"),
+                record.get("tail"),
+                record.get("mean"),
+                record.get("std"),
+                *[record.get(key) for key in var_keys],
+                *[record.get(key) for key in cvar_keys],
+            ]
+            for record in risk_records
+            if isinstance(record, Mapping)
+        ]
+        lines.extend(
+            [
+                "@tbl-academic-risk reports Value at Risk (VaR) and "
+                "Conditional Value at Risk (CVaR).",
+                "",
+            ]
+        )
+        lines.append(
+            _markdown_table(
+                headers,
+                rows,
+                caption="Tail risk metrics for simulated outputs",
+                label="tbl-academic-risk",
+                source="SimulationResult risk metrics",
+            )
+        )
+    else:
+        lines.append(_placeholder("No risk metrics were included."))
+    lines.extend(["", "## Sensitivity analysis", ""])
+    if sensitivity_records:
+        rows = [
+            [
+                record.get("factor"),
+                record.get("output"),
+                record.get("role"),
+                record.get("spearman"),
+                record.get("pearson"),
+                record.get("contribution_to_variance"),
+                record.get("conditional_expectation_swing"),
+            ]
+            for record in sensitivity_records
+            if isinstance(record, Mapping)
+        ]
+        lines.extend(
+            [
+                "@tbl-academic-sensitivity reports local sensitivity "
+                "measures for model factors.",
+                "",
+            ]
+        )
+        lines.append(
+            _markdown_table(
+                [
+                    "Factor",
+                    "Output",
+                    "Role",
+                    "Spearman",
+                    "Pearson",
+                    "Variance contribution",
+                    "Conditional swing",
+                ],
+                rows,
+                caption="Local sensitivity measures",
+                label="tbl-academic-sensitivity",
+                source="SensitivityResult derived from SimulationResult samples",
+            )
+        )
+    else:
+        lines.append(_placeholder("No sensitivity results were included."))
+    lines.extend(["", "## Scenario analysis", ""])
+    if scenario_records:
+        rows = [
+            [
+                record.get("scenario"),
+                record.get("node"),
+                record.get("mean"),
+                record.get("std"),
+                record.get("p05"),
+                record.get("p95"),
+                record.get("converged"),
+            ]
+            for record in scenario_records
+            if isinstance(record, Mapping)
+        ]
+        lines.extend(
+            [
+                "@tbl-academic-scenarios compares precomputed scenarios.",
+                "",
+            ]
+        )
+        lines.append(
+            _markdown_table(
+                [
+                    "Scenario",
+                    "Output",
+                    "Mean",
+                    "Std. dev.",
+                    "P05",
+                    "P95",
+                    "Converged",
+                ],
+                rows,
+                caption="Precomputed scenario comparison",
+                label="tbl-academic-scenarios",
+                source="ScenarioComparison summary records",
+            )
+        )
+    else:
+        lines.append(_placeholder("No scenario comparison was included."))
+    lines.extend(["", "## Figures", ""])
+    if figures:
+        for figure in figures:
+            figure_id = _academic_figure_id(figure)
+            caption = str(figure.get("title") or figure.get("caption") or figure_id)
+            lines.extend(
+                [
+                    f"@fig-{figure_id} shows {caption}.",
+                    "",
+                    _figure_markdown(figure),
+                    "",
+                ]
+            )
+    else:
+        lines.append(
+            _placeholder("No distributional figures were generated for these outputs.")
+        )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_academic_discussion(data: Mapping[str, Any]) -> str:
+    metadata = data.get("metadata") or {}
+    tables = data.get("tables") or {}
+    summary_records = [
+        item for item in tables.get("summary") or [] if isinstance(item, Mapping)
+    ]
+    risk_records = [
+        item for item in tables.get("risk_metrics") or [] if isinstance(item, Mapping)
+    ]
+    sensitivity_records = [
+        item for item in tables.get("sensitivity") or [] if isinstance(item, Mapping)
+    ]
+    scenario_records = [
+        item for item in tables.get("scenarios") or [] if isinstance(item, Mapping)
+    ]
+    lines = ["# Discussion", ""]
+    if summary_records:
+        for record in summary_records:
+            node = record.get("node")
+            lines.append(
+                f"For {node}, the simulated mean is {_md_cell(record.get('mean'))} "
+                f"(mean interval {_md_cell(record.get('mean_ci_lower'))} to "
+                f"{_md_cell(record.get('mean_ci_upper'))}) and the median is "
+                f"{_md_cell(record.get('median'))}. The 5th-to-95th percentile range "
+                f"spans {_md_cell(_summary_percentile(record, 'p05'))} to "
+                f"{_md_cell(_summary_percentile(record, 'p95'))}."
+            )
+            lines.append("")
+    risk_by_node = {
+        str(item.get("node")): item for item in risk_records if item.get("node")
+    }
+    for node, record in risk_by_node.items():
+        tail = record.get("tail") or "upper"
+        lines.append(
+            f"The {tail}-tail risk view for {node} highlights the asymmetry between "
+            "central outcomes and adverse extremes reported in @tbl-academic-risk."
+        )
+        break
+    if risk_by_node:
+        lines.append("")
+    ranked = sorted(
+        (item for item in sensitivity_records if item.get("spearman") is not None),
+        key=lambda item: (
+            -abs(float(item.get("spearman") or 0.0)),
+            str(item.get("factor")),
+        ),
+    )
+    if ranked:
+        top = ranked[0]
+        lines.extend(
+            [
+                f"Sensitivity analysis identifies {top.get('factor')} as the leading "
+                f"driver of {top.get('output')} (Spearman correlation "
+                f"{_md_cell(top.get('spearman'))}; @tbl-academic-sensitivity).",
+                "",
+            ]
+        )
+    if scenario_records:
+        scenario_names = sorted(
+            {
+                str(item.get("scenario"))
+                for item in scenario_records
+                if item.get("scenario")
+            }
+        )
+        lines.extend(
+            [
+                "Scenario comparisons illustrate how alternative assumptions shift "
+                f"the output distribution ({', '.join(scenario_names)}; "
+                "@tbl-academic-scenarios).",
+                "",
+            ]
+        )
+    limitations = metadata.get("limitations") or []
+    if limitations:
+        lines.extend(["## Limitations", ""])
+        lines.extend(f"- {item}" for item in limitations)
+        lines.append("")
+    else:
+        lines.extend(
+            [
+                "Interpretation is conditional on the model assumptions and simulated "
+                "input distributions documented in Methods.",
+                "",
+            ]
+        )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_academic_conclusions(data: Mapping[str, Any]) -> str:
+    provenance = data.get("provenance") or {}
+    lines = ["# Conclusions", ""]
+    citation_marker = _academic_citation_marker(data)
+    lines.append(
+        "This manuscript presents a reproducible simulation workflow linking model "
+        "specification, numerical results, sensitivity and provenance. "
+        "The reported distributions and tail-risk measures should be interpreted "
+        "together with the assumptions and limitations in the Methods section."
+    )
+    lines.append("")
+    lines.append(
+        "Model provenance is summarized in @tbl-academic-methods-provenance and "
+        "Appendix A (@tbl-academic-appendix-provenance). "
+        f"The recorded model hash is `{provenance.get('model_hash')}` and the result "
+        f"checksum is `{provenance.get('result_checksum')}`."
+    )
+    if citation_marker:
+        lines.extend(
+            ["", f"Relevant sources and software citations are {citation_marker}."]
+        )
+    lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_academic_execution_block(*, executable: bool) -> str:
+    if executable:
+        return (
+            "The following executable code ran in the project Python environment "
+            "through a Jupyter kernel during rendering. It replays the recorded "
+            "manifest and verifies the model hash and result checksum:\n\n"
+            "```{python}\n"
+            "#| label: skrisk-reproducible-replay\n"
+            "#| echo: true\n"
+            "#| warning: false\n"
+            "#| error: false\n"
+            "import sys\n"
+            "from pathlib import Path\n"
+            "\n"
+            "import skrisk\n"
+            "\n"
+            "result = skrisk.replay_manifest(\n"
+            '    Path("manifest.json"),\n'
+            '    model_path=Path("model.yaml"),\n'
+            "    strict_environment=False,\n"
+            ")\n"
+            "verification = result.replay_verification\n"
+            'print(f"Python executable: {sys.executable}")\n'
+            'print(f"Verified: {verification.verified}")\n'
+            'print(f"Model hash: {verification.model_hash_actual}")\n'
+            'print(f"Result checksum: {verification.result_checksum_actual}")\n'
+            "```\n"
+        )
+    return (
+        "This manuscript was rendered from precomputed result artifacts; no model "
+        "code was executed during rendering. Executable mode is opt-in: render with "
+        "`executable=True` (CLI `skrisk report --execute` with an academic "
+        "manuscript) after installing the optional execute dependencies with "
+        "`uv sync --extra execute` to replay and verify the model through a Jupyter "
+        "kernel in the project uv environment.\n"
+    )
+
+
+def _format_section_academic_appendices(
+    data: Mapping[str, Any],
+    *,
+    executable: bool = False,
+) -> str:
+    provenance = data.get("provenance") or {}
+    run = data.get("run") or {}
+    tables = data.get("tables") or {}
+    lines = ["# Appendices", "", "## Appendix A — Provenance and reproducibility", ""]
+    rows = [
+        ["Model hash", provenance.get("model_hash")],
+        ["Hash kind", (data.get("model") or {}).get("hash_kind")],
+        ["Model format version", (data.get("model") or {}).get("format_version")],
+        ["Seed", run.get("seed")],
+        ["Seed fingerprint", run.get("seed_fingerprint")],
+        ["Simulations (nsim)", run.get("nsim")],
+        ["Sampling method", run.get("sampling_method")],
+        ["RNG scheme version", run.get("rng_scheme_version")],
+        ["Result checksum", provenance.get("result_checksum")],
+        ["Manifest file", provenance.get("manifest_file")],
+        ["Manifest SHA-256", provenance.get("manifest_sha256")],
+    ]
+    lines.append(
+        _markdown_table(
+            ["Field", "Value"],
+            [[key, value] for key, value in rows if value is not None],
+            caption="Complete provenance and deterministic checksums",
+            label="tbl-academic-appendix-provenance",
+            source="Model provenance, RunManifest and result checksums",
+        )
+    )
+    lines.extend(["", "## Appendix B — Execution environment", ""])
+    environment = provenance.get("environment")
+    environment = environment if isinstance(environment, Mapping) else {}
+    if environment:
+        python_info = environment.get("python")
+        platform_info = environment.get("platform")
+        if isinstance(python_info, Mapping):
+            lines.append(
+                f"- Python: {python_info.get('implementation', '')} "
+                f"{python_info.get('version', '')}".rstrip()
+            )
+        if isinstance(platform_info, Mapping):
+            platform_text = (
+                platform_info.get("platform") or platform_info.get("system") or ""
+            )
+            if platform_text:
+                lines.append(f"- Platform: {platform_text}")
+        packages = environment.get("packages")
+        if isinstance(packages, Mapping) and packages:
+            lines.append("")
+            lines.append(
+                _markdown_table(
+                    ["Package", "Version"],
+                    [
+                        [name, version]
+                        for name, version in sorted(
+                            packages.items(), key=lambda item: str(item[0])
+                        )
+                    ],
+                    caption="Recorded Python package versions",
+                    label="tbl-academic-environment",
+                    source="Run manifest environment snapshot",
+                )
+            )
+    else:
+        lines.append(
+            _placeholder("No environment snapshot was recorded in the run manifest.")
+        )
+    lines.extend(["", "## Appendix C — Model node inventory", ""])
+    nodes = tables.get("nodes") or []
+    if nodes:
+        node_rows = []
+        for node in nodes:
+            if not isinstance(node, Mapping):
+                continue
+            logic = (
+                node.get("expression")
+                or node.get("operation")
+                or node.get("distribution")
+            )
+            node_rows.append(
+                [
+                    node.get("node"),
+                    node.get("node_type"),
+                    logic,
+                    node.get("incoming_nodes"),
+                    node.get("description"),
+                ]
+            )
+        lines.append(
+            _markdown_table(
+                [
+                    "Node",
+                    "Type",
+                    "Distribution / expression / operation",
+                    "Inputs",
+                    "Description",
+                ],
+                node_rows,
+                caption="Model node inventory",
+                label="tbl-academic-nodes",
+                source="Model definition and SimulationResult node metadata",
+            )
+        )
+    else:
+        lines.append(_placeholder("No model nodes were recorded."))
+    lines.extend(
+        [
+            "",
+            "## Appendix D — Computational reproducibility",
+            "",
+            _format_academic_execution_block(executable=executable),
+        ]
+    )
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_academic_bibliography(data: Mapping[str, Any]) -> str:
+    bibliography = data.get("bibliography") or {}
+    entries = bibliography.get("entries") or []
+    if entries:
+        # Quarto/Pandoc citeproc renders the bibliography at the end of the
+        # document from references.bib and the in-text citation keys.
+        return ""
+    return (
+        "# References\n\n"
+        "*No bibliography entries were provided. Pass bibliography=... or add "
+        "citations to model metadata.*\n"
+    )
+
+
+_ACADEMIC_SECTION_FORMATTERS = {
+    "introduction": _format_section_academic_introduction,
+    "methods": _format_section_academic_methods,
+    "results": _format_section_academic_results,
+    "discussion": _format_section_academic_discussion,
+    "conclusions": _format_section_academic_conclusions,
+    "appendices": _format_section_academic_appendices,
+    "bibliography": _format_section_academic_bibliography,
+}
+
+
 _SECTION_FORMATTERS = {
     "cover": _format_section_cover,
     "executive_summary": _format_section_executive_summary,
@@ -3849,6 +4822,11 @@ _SECTION_FORMATTERS = {
 }
 
 
+def _is_academic_layout(data: Mapping[str, Any]) -> bool:
+    layout = data.get("layout")
+    return isinstance(layout, Mapping) and str(layout.get("audience")) == "academic"
+
+
 def _selected_sections(data: Mapping[str, Any]) -> tuple[str, ...]:
     layout = data.get("layout")
     if isinstance(layout, Mapping):
@@ -3860,37 +4838,82 @@ def _selected_sections(data: Mapping[str, Any]) -> tuple[str, ...]:
                 str(section)
                 for section in sections
                 if str(section) in _SECTION_FORMATTERS
+                or str(section) in _ACADEMIC_SECTION_FORMATTERS
             )
             if selected:
                 return selected
-    return REPORT_SECTION_IDS
+    return (
+        ACADEMIC_REPORT_SECTION_IDS if _is_academic_layout(data) else REPORT_SECTION_IDS
+    )
 
 
-def _generate_sections(data: Mapping[str, Any]) -> dict[str, str]:
+def _generate_sections(
+    data: Mapping[str, Any],
+    *,
+    executable: bool = False,
+) -> dict[str, str]:
     selected = set(_selected_sections(data))
+    academic = _is_academic_layout(data)
     generated: dict[str, str] = {"overview.qmd": ""}
-    for section_id in REPORT_SECTION_IDS:
+    ordered_ids = list(ACADEMIC_REPORT_SECTION_IDS if academic else REPORT_SECTION_IDS)
+    if academic:
+        for section_id in ACADEMIC_REPORT_SECTION_IDS:
+            if section_id not in ordered_ids:
+                ordered_ids.append(section_id)
+    for section_id in ordered_ids:
         filename = _SECTION_FILES[section_id]
-        if section_id in selected:
-            generated[filename] = _SECTION_FORMATTERS[section_id](data)
-        else:
+        if section_id not in selected:
+            if academic and section_id not in ACADEMIC_REPORT_SECTION_IDS:
+                continue
             generated[filename] = ""
+            continue
+        if academic and section_id in _ACADEMIC_SECTION_FORMATTERS:
+            if section_id == "appendices":
+                generated[filename] = _format_section_academic_appendices(
+                    data, executable=executable
+                )
+            else:
+                generated[filename] = _ACADEMIC_SECTION_FORMATTERS[section_id](data)
+        else:
+            generated[filename] = _SECTION_FORMATTERS[section_id](data)
+    # If an academic manuscript selects an older section (for example
+    # assumptions or data_provenance) ensure its file is materialized too.
+    if academic:
+        for section_id in REPORT_SECTION_IDS:
+            if section_id in selected and section_id not in ordered_ids:
+                generated[_SECTION_FILES[section_id]] = _SECTION_FORMATTERS[section_id](
+                    data
+                )
     return generated
 
 
-def _write_sections(data: Mapping[str, Any], project_dir: Path) -> None:
+def _write_sections(
+    data: Mapping[str, Any],
+    project_dir: Path,
+    *,
+    executable: bool = False,
+) -> None:
     sections_dir = project_dir / "_sections"
     sections_dir.mkdir(parents=True, exist_ok=True)
-    for filename, content in _generate_sections(data).items():
+    for filename, content in _generate_sections(data, executable=executable).items():
         (sections_dir / filename).write_text(content, encoding="utf-8", newline="\n")
 
 
-def _process_report_qmd(path: Path, data: Mapping[str, Any]) -> None:
+def _process_report_qmd(
+    path: Path,
+    data: Mapping[str, Any],
+    *,
+    executable: bool = False,
+) -> None:
+    del executable
     text = path.read_text(encoding="utf-8")
     metadata = data.get("metadata") or {}
     title = str(metadata.get("title") or "Scikit-Risk Report")
     subtitle = str(metadata.get("subtitle") or "")
     date = str(metadata.get("date") or "")
+    abstract = _academic_abstract_text(data)
+    keywords = _academic_keywords(data)
+    language = str(metadata.get("language") or "en")
     authors = metadata.get("authors") or []
     if not authors:
         organization = metadata.get("organization")
@@ -3903,6 +4926,11 @@ def _process_report_qmd(path: Path, data: Mapping[str, Any]) -> None:
         "%%SKRISK_SUBTITLE%%": json.dumps(subtitle, ensure_ascii=False)[1:-1],
         "%%SKRISK_DATE%%": json.dumps(date, ensure_ascii=False)[1:-1],
         "%%SKRISK_AUTHORS_YAML%%": author_lines,
+        "%%SKRISK_ABSTRACT%%": json.dumps(abstract, ensure_ascii=False)[1:-1],
+        "%%SKRISK_KEYWORDS%%": ", ".join(
+            json.dumps(keyword, ensure_ascii=False) for keyword in keywords
+        ),
+        "%%SKRISK_LANG%%": json.dumps(language, ensure_ascii=False)[1:-1],
     }
     for token, value in replacements.items():
         text = text.replace(token, value)
@@ -3969,6 +4997,96 @@ def _source_date_epoch(bundle: ReportBundle) -> str | None:
     return None
 
 
+def _require_jupyter_kernel() -> None:
+    if importlib.util.find_spec("ipykernel") is None or shutil.which("jupyter") is None:
+        raise FileNotFoundError(_JUPYTER_INSTALL_GUIDANCE)
+
+
+def _write_executable_model(
+    project_dir: Path,
+    bundle: ReportBundle,
+    *,
+    model: Any | None = None,
+) -> None:
+    target = project_dir / "model.yaml"
+    candidate = model if model is not None else bundle._runtime.get("model")
+    if candidate is not None:
+        try:
+            from .schema import dumps_model
+
+            text = dumps_model(candidate)
+        except Exception as exc:
+            raise InvalidParameterError(
+                "Executable academic manuscript rendering requires a portable "
+                "model that can be serialized to YAML (for example load_model() "
+                "or a Model built with registered operations)."
+            ) from exc
+        target.write_text(text, encoding="utf-8", newline="\n")
+        return
+    source_path = bundle._source_path
+    candidates: list[Path] = []
+    if source_path is not None:
+        parent = source_path.parent
+        candidates.extend(
+            [
+                parent / "source" / "model.yaml",
+                parent / "model.yaml",
+                parent / "quarto-source" / "model.yaml",
+            ]
+        )
+    for candidate_path in candidates:
+        if candidate_path.is_file():
+            shutil.copyfile(candidate_path, target)
+            return
+    raise InvalidParameterError(
+        "Executable academic manuscript rendering requires a portable model. "
+        "Render with render_report(model, result, ..., executable=True), pass "
+        "model=..., or keep source/model.yaml beside the loaded bundle."
+    )
+
+
+def _update_quarto_project(
+    project_dir: Path,
+    *,
+    executable: bool = False,
+    csl_filename: str | None = None,
+) -> None:
+    if not executable and csl_filename is None:
+        return
+    project_file = project_dir / "_quarto.yml"
+    if not project_file.is_file():
+        return
+    raw = yaml.safe_load(project_file.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, Mapping):
+        raise InvalidParameterError(
+            f"Quarto project file must contain a YAML mapping: {project_file}"
+        )
+    data = copy.deepcopy(dict(raw))
+    if executable:
+        execute_section = data.get("execute")
+        execute_mapping = (
+            copy.deepcopy(dict(execute_section))
+            if isinstance(execute_section, Mapping)
+            else {}
+        )
+        execute_mapping["enabled"] = True
+        execute_mapping.setdefault("cache", False)
+        data["execute"] = execute_mapping
+        data.setdefault("jupyter", "python3")
+    if csl_filename is not None:
+        data["csl"] = csl_filename
+    project_file.write_text(
+        yaml.safe_dump(
+            _strict_json_value(data),
+            sort_keys=False,
+            allow_unicode=True,
+            default_flow_style=False,
+        ),
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
 def _run_quarto_render(
     project_dir: Path,
     *,
@@ -3977,6 +5095,7 @@ def _run_quarto_render(
     pdf_engine: str,
     timeout: float,
     environment: Mapping[str, str] | None = None,
+    run_executable: bool = False,
 ) -> tuple[tuple[str, ...], subprocess.CompletedProcess[str]]:
     if (
         isinstance(timeout, bool)
@@ -3991,7 +5110,7 @@ def _run_quarto_render(
         "report.qmd",
         "--to",
         target,
-        "--no-execute",
+        "--execute" if run_executable else "--no-execute",
         "--no-clean",
         "--output-dir",
         "_output",
@@ -4079,6 +5198,7 @@ def _render_bundle_impl(
     output_path: Path,
     *,
     template_dir: Path | None,
+    template_kind: str,
     brand_file: Path | Mapping[str, Any] | None,
     format_names: tuple[str, ...],
     pdf_engine: str,
@@ -4087,11 +5207,13 @@ def _render_bundle_impl(
     timeout: float,
     keep_source: bool,
     result: Any | None,
+    model: Any | None = None,
+    run_executable: bool = False,
 ) -> ReportArtifacts:
     with tempfile.TemporaryDirectory(prefix="skrisk-report-") as temporary:
         project_dir = Path(temporary) / "project"
         project_dir.mkdir(parents=True, exist_ok=True)
-        _copy_template(template_dir, project_dir)
+        _copy_template(template_dir, project_dir, template=template_kind)
         report_qmd = project_dir / "report.qmd"
         if not report_qmd.is_file():
             raise FileNotFoundError(
@@ -4101,15 +5223,37 @@ def _render_bundle_impl(
         data = copy.deepcopy(bundle.data)
         data["branding"] = effective_branding
         if not isinstance(data.get("layout"), Mapping):
-            data["layout"] = _normalize_layout(None, None)
+            data["layout"] = _normalize_layout(
+                "academic" if template_kind == "academic" else None, None
+            )
         working_bundle = _copy_bundle_with_data(bundle, data)
         _materialize_bundle(working_bundle, project_dir, result=result)
-        _write_sections(working_bundle.data, project_dir)
-        _process_report_qmd(report_qmd, working_bundle.data)
+        if run_executable:
+            _write_executable_model(project_dir, working_bundle, model=model)
+        csl_target = project_dir / _REPORT_CSL_FILENAME
+        bibliography = working_bundle.data.get("bibliography")
+        if isinstance(bibliography, Mapping):
+            csl_meta = bibliography.get("csl")
+            if isinstance(csl_meta, Mapping):
+                candidate = project_dir / str(
+                    csl_meta.get("file") or _REPORT_CSL_FILENAME
+                )
+                if candidate.is_file():
+                    csl_target = candidate
+        csl_filename = csl_target.name if csl_target.is_file() else None
+        _update_quarto_project(
+            project_dir,
+            executable=run_executable,
+            csl_filename=csl_filename,
+        )
+        _write_sections(working_bundle.data, project_dir, executable=run_executable)
+        _process_report_qmd(report_qmd, working_bundle.data, executable=run_executable)
         environment = os.environ.copy()
         source_epoch = _source_date_epoch(working_bundle)
         if source_epoch is not None:
             environment["SOURCE_DATE_EPOCH"] = source_epoch
+        if run_executable:
+            environment["QUARTO_PYTHON"] = sys.executable
         commands: list[tuple[str, ...]] = []
         for format_name in format_names:
             command, _completed = _run_quarto_render(
@@ -4119,6 +5263,7 @@ def _render_bundle_impl(
                 pdf_engine=pdf_engine,
                 timeout=timeout,
                 environment=environment,
+                run_executable=run_executable,
             )
             commands.append(command)
         rendered_stage = project_dir / "_output"
@@ -4149,6 +5294,7 @@ def _render_bundle_impl(
             REPORT_BUNDLE_FILENAME,
             _REPORT_MANIFEST_FILENAME,
             _REPORT_BIBLIOGRAPHY_FILENAME,
+            _REPORT_CSL_FILENAME,
         ):
             source = project_dir / filename
             if source.is_file():
@@ -4193,6 +5339,7 @@ def render_report_bundle(
     output_dir: str | Path,
     *,
     template_dir: str | Path | None = None,
+    template: str | None = None,
     brand_file: str | Path | Mapping[str, Any] | None = None,
     format: str | Sequence[str] | None = None,
     formats: str | Sequence[str] | None = None,
@@ -4202,8 +5349,10 @@ def render_report_bundle(
     overwrite: bool = True,
     keep_source: bool = False,
     result: Any | None = None,
+    model: Any | None = None,
     audience: str | None = None,
     sections: Sequence[str] | str | None = None,
+    executable: bool = False,
 ) -> ReportArtifacts:
     """Render a precomputed report bundle with the external Quarto CLI.
 
@@ -4221,6 +5370,10 @@ def render_report_bundle(
         Explicit output directory for published artifacts.
     template_dir : str or pathlib.Path, optional
         Custom Quarto template directory overriding the packaged template.
+    template : {"report", "academic"}, optional
+        Packaged template name. Defaults to ``report``; ``academic`` selects
+        the scholarly manuscript template (and defaults ``audience`` to
+        ``academic`` when not supplied).
     brand_file : str, pathlib.Path or mapping, optional
         Brand YAML file copied as ``brand.yml`` in the staged project, or a
         brand mapping serialized to YAML. Defaults to the template's file.
@@ -4246,11 +5399,19 @@ def render_report_bundle(
     result : SimulationResult, optional
         Optional result for regenerating figures when rendering a loaded
         bundle without source figure files.
-    audience : {"consulting", "technical"}, optional
+    model : Model, optional
+        Optional portable model used by executable academic mode when rendering
+        a loaded bundle without runtime model state.
+    audience : {"consulting", "technical", "academic"}, optional
         Override the bundle audience preset for this render.
     sections : str or sequence of str, optional
         Explicit ordered section selection overriding the bundle layout for
         this render.
+    executable : bool, default False
+        Opt-in executable academic manuscript mode. Runs the portable model
+        through a Jupyter kernel in the project uv environment, verifies the
+        manifest and requires the optional ``execute`` extra; default rendering
+        always uses ``--no-execute``.
 
     Returns
     -------
@@ -4258,11 +5419,30 @@ def render_report_bundle(
         Paths to the bundle, figures and rendered documents for every format,
         plus Quarto version and command metadata.
     """
+    if template is None and audience is None:
+        bundle_data = bundle if isinstance(bundle, ReportBundle) else bundle
+        if isinstance(bundle_data, ReportBundle):
+            bundle_layout = bundle_data.data.get("layout")
+        elif isinstance(bundle_data, Mapping):
+            bundle_layout = bundle_data.get("layout")
+        else:
+            bundle_layout = None
+        if (
+            isinstance(bundle_layout, Mapping)
+            and str(bundle_layout.get("audience")) == "academic"
+        ):
+            template = "academic"
+    template_kind, audience = _resolve_template_selection(template, audience)
+    if executable and template_kind != "academic":
+        raise InvalidParameterError(
+            "Executable report mode requires the academic manuscript template; "
+            "pass audience='academic' or template='academic'."
+        )
     (
         output_path,
         format_names,
         engine,
-        executable,
+        quarto_executable,
         version,
         template_path,
         brand_source,
@@ -4275,6 +5455,7 @@ def render_report_bundle(
         brand_file=brand_file,
         quarto=quarto,
         overwrite=overwrite,
+        run_executable=executable,
     )
     report_bundle = (
         bundle if isinstance(bundle, ReportBundle) else ReportBundle.from_dict(bundle)
@@ -4288,14 +5469,17 @@ def render_report_bundle(
         report_bundle,
         output_path,
         template_dir=template_path,
+        template_kind=template_kind,
         brand_file=brand_source,
         format_names=format_names,
         pdf_engine=engine,
-        executable=executable,
+        executable=quarto_executable,
         version=version,
         timeout=timeout,
         keep_source=keep_source,
         result=result,
+        model=model,
+        run_executable=executable,
     )
 
 
@@ -4306,6 +5490,7 @@ def render_report(
     *,
     manifest: Mapping[str, Any] | Any | None = None,
     template_dir: str | Path | None = None,
+    template: str | None = None,
     brand_file: str | Path | Mapping[str, Any] | None = None,
     format: str | Sequence[str] | None = None,
     formats: str | Sequence[str] | None = None,
@@ -4317,6 +5502,8 @@ def render_report(
     metadata: Mapping[str, Any] | None = None,
     assumptions: Sequence[str] | str | None = None,
     bibliography: Any | None = None,
+    csl: str | os.PathLike[str] | Mapping[str, Any] | None = None,
+    executable: bool = False,
     sensitivity: Any | None = None,
     scenarios: Any | None = None,
     include_sensitivity: bool = True,
@@ -4357,6 +5544,10 @@ def render_report(
     template_dir : str or pathlib.Path, optional
         Custom Quarto template directory; see
         :func:`copy_report_template` and the reporting guide.
+    template : {"report", "academic"}, optional
+        Packaged template name. Defaults to ``report``; ``academic`` selects
+        the scholarly manuscript template (and defaults ``audience`` to
+        ``academic`` when not supplied).
     brand_file : str, pathlib.Path or mapping, optional
         Brand YAML file or mapping overriding the staged ``brand.yml``.
     format : str, sequence of str or None, optional
@@ -4374,16 +5565,22 @@ def render_report(
         If false, fail before rendering when ``output_dir`` is non-empty.
     keep_source : bool, default False
         Copy the staged Quarto source to ``output_dir/quarto-source``.
-    metadata, assumptions, bibliography, sensitivity, scenarios,
+    metadata, assumptions, bibliography, csl, sensitivity, scenarios,
     include_sensitivity, include_figures, confidence_levels, risk_tail,
     labels, units, summary_options, figure_format, audience, sections,
     outputs, branding, stoplight_thresholds, stoplight_tail,
     stoplight_labels
         Forwarded to :func:`build_report_bundle`. ``audience`` selects the
-        consulting (default) or technical section preset; ``sections``
+        consulting (default), technical or academic section preset; ``sections``
         overrides it with an ordered selection; ``outputs`` restricts tables
         and figures to chosen nodes; ``branding`` supplies programmatic brand
-        overrides; stoplight thresholds add Green/Yellow/Red probability bands.
+        overrides; ``csl`` styles the bibliography; stoplight thresholds add
+        Green/Yellow/Red probability bands.
+    executable : bool, default False
+        Opt-in executable academic manuscript mode. Replays the portable model
+        through a Jupyter kernel in the project uv environment, verifies the
+        manifest and requires the optional ``execute`` extra. Default rendering
+        always uses precomputed results with ``--no-execute``.
 
     Returns
     -------
@@ -4391,11 +5588,17 @@ def render_report(
         Paths to ``report.json``, ``manifest.json``, ``references.bib``,
         figures, rendered reports per format and optional project source.
     """
+    template_kind, audience = _resolve_template_selection(template, audience)
+    if executable and template_kind != "academic":
+        raise InvalidParameterError(
+            "Executable report mode requires the academic manuscript template; "
+            "pass audience='academic' or template='academic'."
+        )
     (
         output_path,
         format_names,
         engine,
-        executable,
+        quarto_executable,
         version,
         template_path,
         brand_source,
@@ -4408,6 +5611,7 @@ def render_report(
         brand_file=brand_file,
         quarto=quarto,
         overwrite=overwrite,
+        run_executable=executable,
     )
     bundle = build_report_bundle(
         model,
@@ -4416,6 +5620,7 @@ def render_report(
         metadata=metadata,
         assumptions=assumptions,
         bibliography=bibliography,
+        csl=csl,
         sensitivity=sensitivity,
         scenarios=scenarios,
         include_sensitivity=include_sensitivity,
@@ -4438,14 +5643,17 @@ def render_report(
         bundle,
         output_path,
         template_dir=template_path,
+        template_kind=template_kind,
         brand_file=brand_source,
         format_names=format_names,
         pdf_engine=engine,
-        executable=executable,
+        executable=quarto_executable,
         version=version,
         timeout=timeout,
         keep_source=keep_source,
         result=None,
+        model=model,
+        run_executable=executable,
     )
 
 

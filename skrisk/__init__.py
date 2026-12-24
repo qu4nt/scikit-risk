@@ -166,12 +166,14 @@ from .operations import (
     register_operation,
 )
 from .reporting import (
+    ACADEMIC_REPORT_SECTION_IDS,
     MIN_QUARTO_VERSION,
     REPORT_AUDIENCE_PRESETS,
     REPORT_BUNDLE_FILENAME,
     REPORT_BUNDLE_KIND,
     REPORT_BUNDLE_VERSION,
     REPORT_SECTION_IDS,
+    REPORT_TEMPLATE_NAMES,
     SUPPORTED_REPORT_FORMATS,
     ReportArtifacts,
     ReportBundle,
@@ -330,6 +332,7 @@ finally:
     del _PackageNotFoundError, _distribution_version
 
 __all__ = [
+    "ACADEMIC_REPORT_SECTION_IDS",
     "BacktestResult",
     "Beta",
     "Binomial",
@@ -391,6 +394,7 @@ __all__ = [
     "REPORT_BUNDLE_KIND",
     "REPORT_BUNDLE_VERSION",
     "REPORT_SECTION_IDS",
+    "REPORT_TEMPLATE_NAMES",
     "REPRODUCIBILITY_PACKAGE_FORMATS",
     "REPRODUCIBILITY_PACKAGE_KIND",
     "REPRODUCIBILITY_PACKAGE_VERSION",

@@ -3,10 +3,18 @@ name: Deploy docs
 on:
   push:
     branches: [main]
+    tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version label to deploy (default: dev)"
+        required: false
+        default: "dev"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -14,13 +22,22 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  DOCS_VERSIONS_BRANCH: docs-versions
+  DOCS_VERSIONS_REMOTE: origin
+  # Zensical-compatible mike fork; pinned release wheel. See docs/contributing.md.
+  MIKE_WHEEL_URL: >-
+    https://github.com/squidfunk/mike/releases/download/2.2.0%2Bzensical-0.1.2/mike-2.2.0%2Bzensical.0.1.2-py3-none-any.whl
+
 jobs:
   build:
     name: Build documentation
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v10.4.2
@@ -33,11 +50,79 @@ jobs:
       - name: Install locked docs dependencies
         run: uv sync --locked --group docs
 
+      - name: Validate strict documentation build
+        run: uv run zensical build --strict
+
+      - name: Install Zensical-compatible mike
+        run: uv pip install --python .venv/bin/python "mike @ ${MIKE_WHEEL_URL}"
+
+      - name: Configure git identity
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch existing versioned docs branch
+        shell: bash
+        run: |
+          if git ls-remote --exit-code --heads "${DOCS_VERSIONS_REMOTE}" "${DOCS_VERSIONS_BRANCH}" >/dev/null 2>&1; then
+            git fetch "${DOCS_VERSIONS_REMOTE}" "${DOCS_VERSIONS_BRANCH}:${DOCS_VERSIONS_BRANCH}"
+          fi
+
+      - name: Determine version labels
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            aliases="stable"
+            default="stable"
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${INPUT_VERSION}" ]]; then
+            version="${INPUT_VERSION}"
+            aliases="latest"
+            default="latest"
+          else
+            version="dev"
+            aliases="latest"
+            default="latest"
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "aliases=${aliases}" >> "${GITHUB_OUTPUT}"
+          echo "default=${default}" >> "${GITHUB_OUTPUT}"
+          echo "Deploying version '${version}' with aliases '${aliases}' (default redirect: ${default})"
+
+      - name: Build and stage versioned docs
+        shell: bash
+        run: |
+          export PATH="${PWD}/.venv/bin:${PATH}"
+          .venv/bin/mike deploy \
+            --branch "${DOCS_VERSIONS_BRANCH}" \
+            --remote "${DOCS_VERSIONS_REMOTE}" \
+            --ignore-remote-status \
+            --update-aliases \
+            --alias-type copy \
+            "${{ steps.version.outputs.version }}" \
+            ${{ steps.version.outputs.aliases }}
+          .venv/bin/mike set-default \
+            --branch "${DOCS_VERSIONS_BRANCH}" \
+            --ignore-remote-status \
+            "${{ steps.version.outputs.default }}"
+
+      - name: Publish versioned docs branch
+        shell: bash
+        run: git push "${DOCS_VERSIONS_REMOTE}" "${DOCS_VERSIONS_BRANCH}"
+
+      - name: Extract Pages artifact from versioned branch
+        shell: bash
+        run: |
+          rm -rf site
+          mkdir -p site
+          git archive "${DOCS_VERSIONS_BRANCH}" | tar -x -C site
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
-
-      - name: Build documentation
-        run: uv run zensical build --strict
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

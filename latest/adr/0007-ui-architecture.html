@@ -25,7 +25,7 @@
         <link rel="prev" href="./0006-development-tooling.html">
       
       
-        <link rel="next" href="../contributing.html">
+        <link rel="next" href="./0008-dag-canvas-spike.html">
       
       
         
@@ -1747,6 +1747,8 @@
       
         
       
+        
+      
     
     
     
@@ -2097,6 +2099,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2549,6 +2578,8 @@
       
         
       
+        
+      
     
     
     
@@ -2589,8 +2620,11 @@
   and background simulation cancellation are planned for follow-up P5 issues).</li>
 <li>Confirm whether a future desktop-native window (<code>pywebview</code>) should be
   offered as an additional optional extra; the browser UI remains the default.</li>
-<li>Confirm the long-term native Vue graph-canvas component choice (Vue Flow vs
-  Cytoscape.js) during the P5-03 graph-editor spike.</li>
+<li>~~Confirm the long-term native Vue graph-canvas component choice (Vue Flow vs
+  Cytoscape.js) during the P5-03 graph-editor spike.~~ Resolved in
+  <a href="0008-dag-canvas-spike.html">ADR 0008</a>: the MVP embeds a local custom Vue/SVG
+  read-only DAG preview with Python/NiceGUI node forms; Vue Flow or Cytoscape.js
+  remains a future option for full drag-editing.</li>
 </ul>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>The library, CLI and reporting pipeline are Python-first, local-first and
@@ -2661,14 +2695,15 @@ the layer boundaries.</p>
 <p><strong>Escape hatch for custom frontend components.</strong></p>
 </li>
 <li>Custom Vue/JS is allowed only for components that genuinely need rich
-     browser interactions beyond NiceGUI/Python elements (for example the
-     future node-graph/DAG canvas). Components stay isolated under
-     <code>skrisk/ui/</code> and communicate through explicit element props/events or the
-     service boundary; they never bypass validation or call simulation logic
-     directly.</li>
+     browser interactions beyond NiceGUI/Python elements. Components stay
+     isolated under <code>skrisk/ui/</code> and communicate through explicit element
+     props/events or the service boundary; they never bypass validation or call
+     simulation logic directly.</li>
 <li>
-<p>The MVP favours a structured node list/forms plus read-only visualizations
-     over a full graph editor until a graph component is validated.</p>
+<p>P5-03 added <code>skrisk.ui.dag_canvas.DagCanvas</code> (<code>dag_canvas.js</code>), the
+     custom Vue/SVG read-only DAG preview, alongside structured node forms and
+     the undoable service-layer model editor. The spike outcome and rationale
+     are recorded in <a href="0008-dag-canvas-spike.html">ADR 0008</a>.</p>
 </li>
 <li>
 <p><strong>Testing and documentation.</strong></p>
@@ -2802,13 +2837,13 @@ the layer boundaries.</p>
         
         
           
-          <a href="../contributing.html" class="md-footer__link md-footer__link--next" aria-label="Next: Contributing">
+          <a href="./0008-dag-canvas-spike.html" class="md-footer__link md-footer__link--next" aria-label="Next: 0008 DAG canvas spike">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Contributing
+                0008 DAG canvas spike
               </div>
             </div>
             <div class="md-footer__button md-icon">

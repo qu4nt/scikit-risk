@@ -9621,13 +9621,19 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `DISTRIBUTION_REGISTRY = MappingProxyType(_REGISTRY)`
 
+## `OPERATION_REGISTRY = MappingProxyType(_REGISTRY)`
+
 ## `ProgressCallback = Callable[[Any], None]`
+
+## `_MODEL_NODE_TYPES = ('input', 'distribution', 'formula', 'operation', 'output')`
 
 ## `_MODEL_SUFFIXES = ('.yaml', '.yml')`
 
+## `_NODE_NAME_RE = re.compile('^[A-Za-z_][A-Za-z0-9_]*$')`
+
 ## `_SAFE_PATH_SCHEME_RE = re.compile('^[A-Za-z][A-Za-z0-9+.-]*://')`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'FitArtifacts', 'ModelDocument', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'create_model_document', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'import_model_document', 'initialize_model_file', 'list_model_templates', 'list_workspace_models', 'metadata_editor_fields', 'open_model_file', 'render_model_yaml', 'resolve_safe_path', 'save_model_document', 'update_model_metadata', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'FitArtifacts', 'FormulaValidation', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_graph', 'create_model_document', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'operation_catalog', 'parse_model_node_value', 'remove_model_node', 'rename_model_node', 'render_model_yaml', 'replace_model_node', 'resolve_safe_path', 'save_model_document', 'update_model_metadata', 'validate_formula_expression', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -9645,9 +9651,17 @@ Parameters:
 
 ### `__init__(workspace_root=None)`
 
+### `add_model_node(model, *, name, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
+
+Return a cloned draft model with a new node.
+
 ### `create_model(template='starter', *, path=None, name=None, title=None)`
 
 Create an unsaved in-memory model draft from a known template.
+
+### `distribution_catalog()`
+
+Return metadata for registered distributions.
 
 ### `duplicate_model(model_or_document, target_path, *, overwrite=False)`
 
@@ -9667,6 +9681,10 @@ Serialize a model to YAML text for an explicit browser download.
 
 Validate and load an uploaded YAML model without saving it.
 
+### `list_model_nodes(model)`
+
+Return editable node views for an in-memory model.
+
 ### `list_model_templates()`
 
 Return available starter and reference model templates.
@@ -9675,9 +9693,33 @@ Return available starter and reference model templates.
 
 List recent YAML models in the service workspace.
 
+### `model_graph(model, report=None)`
+
+Build a read-only auto-laid-out DAG preview payload.
+
+### `model_node(model, name)`
+
+Return one editable node view.
+
 ### `open_model(path, *, max_bytes=10 * 1024 * 1024)`
 
 Open and validate a model path confined to the workspace.
+
+### `operation_catalog()`
+
+Return metadata for registered operations.
+
+### `remove_model_node(model, name)`
+
+Return a cloned draft model with a node removed.
+
+### `rename_model_node(model, old_name, new_name)`
+
+Return a cloned draft model with a node renamed.
+
+### `replace_model_node(model, name, *, new_name=None, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
+
+Return a cloned draft model with a reconfigured/renamed node.
 
 ### `resolve_path(path, *, must_exist=False, expect=None, allowed_suffixes=None, max_bytes=None)`
 
@@ -9699,6 +9741,10 @@ Summarize a completed result using shared analytics services.
 
 Return a cloned model with edited metadata fields.
 
+### `validate_formula(model, expression, *, input_mapping=None, node_name=None)`
+
+Validate a safe formula expression and references.
+
 ### `validate_model(path)`
 
 Validate a model path confined to the workspace without raising on model validation errors.
@@ -9710,6 +9756,99 @@ Validate an in-memory edited model graph and schema.
 ### `validate_model_text(data)`
 
 Validate uploaded YAML model content without writing files.
+
+## `Distribution`
+
+Base class for immutable distribution specifications.
+
+### `inverse_cdf_sampling = True`
+
+### `is_truncated`
+
+Whether either truncation bound is set.
+
+### `kind = ''`
+
+### `parameters`
+
+Distribution parameters (excluding truncation bounds).
+
+### `__post_init__()`
+
+### `cdf(x)`
+
+Cumulative distribution function (truncated when truncated).
+
+### `from_dict(data)`
+
+Reconstruct a distribution specification from `to_dict` data.
+
+### `mean()`
+
+Expected value (of the truncated distribution when truncated).
+
+### `pdf(x)`
+
+Probability density/mass function (truncated/normalized when truncated).
+
+### `pmf(x)`
+
+Probability mass function alias (for discrete distributions).
+
+### `ppf(q)`
+
+Inverse cumulative distribution function (truncated when truncated).
+
+### `sample(rng, size)`
+
+Draw `size` i.i.d. samples using `rng`.
+
+Truncated distributions use inverse-CDF sampling when `inverse_cdf_sampling` is true, falling back to rejection sampling for custom distributions that disable it.
+
+### `std()`
+
+Standard deviation.
+
+### `support()`
+
+Return the effective support `(lower, upper)` including truncation.
+
+### `to_dict()`
+
+Serialize the distribution specification to a plain dictionary.
+
+### `truncated(lower=None, upper=None)`
+
+Return a copy with the given truncation bounds (`None` clears).
+
+### `variance()`
+
+Variance (of the truncated distribution when truncated).
+
+## `ExpressionError`
+
+Bases: `ModelValidationError`
+
+Base class for safe expression DSL errors.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `expression` | `str or None` | Source expression text that caused the error. |
+| `position` | `int or None` | 1-based character position of the error in `expression` when known. |
+
+### `expression = expression`
+
+### `position = position`
+
+### `__init__(message, *, expression=None, position=None)`
+
+## `ExpressionSyntaxError`
+
+Bases: `ExpressionError`
+
+Raised when an expression cannot be parsed.
 
 ## `FitArtifacts`
 
@@ -9772,6 +9911,26 @@ Best result by AIC, or `None` when no candidate fit.
 ### `to_dict()`
 
 Return a JSON-friendly dictionary with results and warnings.
+
+## `FormulaValidation`
+
+Result of validating a safe formula expression in isolation.
+
+### `errors = ()`
+
+### `expression`
+
+### `is_valid`
+
+Whether the formula compiles and references valid inputs.
+
+### `variables = ()`
+
+### `__init__(expression, variables=(), errors=())`
+
+### `to_dict()`
+
+Return a JSON-safe validation summary.
 
 ## `InvalidParameterError`
 
@@ -10154,6 +10313,154 @@ Attributes:
 
 Return a JSON-safe summary of the opened model.
 
+## `ModelEditHistory`
+
+Bounded undo/redo stack of independent model snapshots.
+
+### `can_redo`
+
+### `can_undo`
+
+### `current`
+
+Return an independent clone of the current model snapshot.
+
+### `max_entries = max_entries`
+
+### `redo_depth`
+
+### `redo_label`
+
+### `undo_depth`
+
+### `undo_label`
+
+### `__init__(model=None, *, max_entries=100)`
+
+### `apply(model, *, label)`
+
+Record a new model edit and return an independent current clone.
+
+### `redo()`
+
+Reapply the last undone snapshot and return it.
+
+### `replace_current(model)`
+
+Update the current snapshot without recording an undo entry.
+
+### `reset(model)`
+
+Replace the current snapshot and clear both histories.
+
+### `undo()`
+
+Restore the previous snapshot and return it.
+
+## `ModelGraph`
+
+Auto-laid-out DAG preview payload with validation annotations.
+
+### `edges`
+
+### `error_count = 0`
+
+### `has_cycle = False`
+
+### `height`
+
+### `nodes`
+
+### `warning_count = 0`
+
+### `width`
+
+### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False)`
+
+### `to_dict()`
+
+## `ModelGraphEdge`
+
+One dependency edge in the auto-laid-out DAG preview.
+
+### `cycle = False`
+
+### `id`
+
+### `invalid = False`
+
+### `label = ''`
+
+### `source`
+
+### `target`
+
+### `__init__(id, source, target, label='', invalid=False, cycle=False)`
+
+### `to_dict()`
+
+## `ModelGraphNode`
+
+One node positioned in the auto-laid-out DAG preview.
+
+### `description = ''`
+
+### `has_error = False`
+
+### `has_warning = False`
+
+### `id`
+
+### `is_missing = False`
+
+### `issue_codes = ()`
+
+### `name`
+
+### `node_type`
+
+### `x = 0.0`
+
+### `y = 0.0`
+
+### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False)`
+
+### `to_dict()`
+
+## `ModelNodeView`
+
+Editable view of one model node for forms and graph rendering.
+
+### `dependencies = ()`
+
+### `description = ''`
+
+### `distribution_type = None`
+
+### `expression = None`
+
+### `inputs = None`
+
+### `name`
+
+### `node_type`
+
+### `operation = None`
+
+### `parameters = dataclasses.field(default_factory=dict)`
+
+### `rowwise = False`
+
+### `truncation = dataclasses.field(default_factory=dict)`
+
+### `value = None`
+
+### `__init__(name, node_type, description='', value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, rowwise=False, dependencies=())`
+
+### `to_dict()`
+
+Return a JSON-safe summary for UI payloads and tests.
+
 ## `ModelSchemaError`
 
 Bases: `SerializationError`
@@ -10202,6 +10509,14 @@ Attributes:
 ### `to_dict()`
 
 Return a JSON-safe template summary.
+
+## `ModelValidationError`
+
+Bases: `SkriskError`, `ValueError`
+
+Raised when a model definition is invalid.
+
+When raised from :meth:`skrisk.model.Model.run`, the exception may carry the collected :class:`skrisk.validation.ValidationReport` on its `report` attribute.
 
 ## `ModelWorkspaceEntry`
 
@@ -10439,6 +10754,40 @@ Attributes:
 ### `summary_path`
 
 ### `__init__(output_dir, manifest_path, results_path, summary_path, samples_path, manifest, results_payload, result, summary_frame, model_path)`
+
+## `Scenario`
+
+A named set of deterministic model overrides and optional weight.
+
+### `description = ''`
+
+### `distributions = field(default_factory=dict)`
+
+### `from_mapping = from_dict`
+
+### `inputs = field(default_factory=dict)`
+
+### `metadata = field(default_factory=dict)`
+
+### `name`
+
+### `overrides = field(default_factory=dict)`
+
+### `settings = field(default_factory=dict)`
+
+### `weight = 1.0`
+
+### `__init__(name, inputs=dict(), distributions=dict(), settings=dict(), weight=1.0, description='', metadata=dict(), overrides=dict())`
+
+### `__post_init__()`
+
+### `from_dict(data, *, name=None)`
+
+Construct a scenario from :meth:`to_dict`-style data.
+
+### `to_dict()`
+
+Serialize the scenario to a JSON-friendly mapping.
 
 ## `ScenarioArtifacts`
 
@@ -10699,6 +11048,12 @@ Attributes:
 ### `table`
 
 ### `__init__(method, output_node, payload, result, table, output_dir=None, json_path=None, csv_path=None)`
+
+## `SerializationError`
+
+Bases: `SkriskError`
+
+Raised when saving or loading a model fails.
 
 ## `SimulationResult`
 
@@ -11089,6 +11444,40 @@ Return a violin plot Figure for one node or a sequence of nodes.
 
 Write the run manifest as JSON to `path` and return the path.
 
+## `UnsafeExpressionError`
+
+Bases: `ExpressionError`
+
+Raised when an expression uses disallowed syntax or functions.
+
+## `ValidationIssue`
+
+A single validation error or warning.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `code` | `str` | Machine-readable issue category (for example `"cycle"` or `"invalid_parameter"`). |
+| `message` | `str` | Actionable human-readable description including node context. |
+| `node` | `str or None` | Name of the node related to the issue, when applicable. |
+| `severity` | `{'error', 'warning'}` | Severity of the issue. |
+| `path` | `str or None` | Document path for model-file/schema issues (for example `distributions.project_cost.parameters.left`). |
+
+### `code`
+
+### `message`
+
+### `node = None`
+
+### `path = None`
+
+### `severity = 'error'`
+
+### `__init__(code, message, node=None, severity='error', path=None)`
+
+### `__str__()`
+
 ## `ValidationReport`
 
 Collected errors and warnings from :meth:`skrisk.model.Model.validate`.
@@ -11136,11 +11525,19 @@ Build the most specific exception for the collected errors.
 
 Returns `None` when there are no errors. A single error category maps to a specific exception class (for example `CycleError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionSyntaxError` or `InvalidParameterError`); mixed errors produce a `ModelValidationError` containing all messages.
 
+## `_build_node_spec(*, name, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
+
+## `_cycle_edges(model)`
+
+## `_distribution_view(spec)`
+
 ## `_document_from_model(model, path, *, validation=None, size_bytes=None)`
 
 ## `_extract_model(model_or_document, *, action)`
 
 ## `_fit_table(results)`
+
+## `_is_expression_spec(spec)`
 
 ## `_load_scenarios_file(path)`
 
@@ -11148,9 +11545,19 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_model_summary(model, source)`
 
+## `_node_dependencies(spec)`
+
+## `_node_issue_map(report)`
+
+## `_node_view_from_spec(name, spec)`
+
 ## `_normalize_layout(audience, sections)`
 
 ## `_normalize_model_path(path)`
+
+## `_normalize_node_desc(value)`
+
+## `_normalize_node_inputs(inputs, *, expression)`
 
 ## `_optional_float(value)`
 
@@ -11164,9 +11571,15 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_reference_models_dir()`
 
+## `_rename_expression_spec(spec, old, new)`
+
+## `_rename_node_references(model, old, new)`
+
 ## `_resolve_output_node(model, output_node)`
 
 ## `_resolve_template_selection(template, audience)`
+
+## `_rewrite_expression_variables(source, old, new)`
 
 ## `_sample_frame(result)`
 
@@ -11176,9 +11589,23 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 Recursively enforce strict JSON values (no NaN/Infinity, str keys).
 
+## `_validate_editor_node_name(name)`
+
 ## `_write_csv_frame(path, frame)`
 
 ## `_write_json_file(path, payload)`
+
+## `add_model_node(model, *, name, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
+
+Return a cloned model with a new configured node (draft-safe).
+
+## `build_model_graph(model, report=None)`
+
+Build a deterministic read-only DAG preview with auto-layout positions.
+
+## `compile_expression(source)`
+
+Parse and validate an expression, returning an :class:`Expression`.
 
 ## `create_model_document(template='starter', *, path=None, workspace_root=None, name=None, title=None)`
 
@@ -11274,6 +11701,30 @@ Failed/incompatible candidates are skipped and recorded in `FitResults.warnings`
 
 Parameters are estimates from finite samples; with a few thousand synthetic observations, parameters are typically recovered within a few percent of their generating values (tested with explicit tolerances).
 
+## `format_model_node_value(value)`
+
+Format an input/parameter value as JSON text for editor forms.
+
+## `get_distribution(name, parameters=None, *, lower=None, upper=None)`
+
+Create a validated distribution specification from a registry name.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `name` | `str` | Registered distribution name (for example `"normal"` or `"pert"`). | *required* |
+| `parameters` | `mapping of str to Any` | Distribution-specific parameters. | `None` |
+| `lower` | `float` | Optional truncation bounds. | `None` |
+| `upper` | `float` | Optional truncation bounds. | `None` |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `UnknownDistributionError` | If `name` is not registered. |
+| `InvalidParameterError` | If parameters or truncation bounds are invalid. |
+
 ## `import_model_document(data, filename, *, workspace_root=None, target_path=None)`
 
 Validate and load uploaded YAML model content without writing files.
@@ -11303,6 +11754,10 @@ Raises:
 | --- | --- |
 | `FileExistsError` | If `path` exists and `force` is false. |
 | `IsADirectoryError` | If `path` points to an existing directory. |
+
+## `list_model_nodes(model)`
+
+Return editable views of every node in declaration order.
 
 ## `list_model_templates()`
 
@@ -11388,6 +11843,14 @@ Returns:
 | --- | --- |
 | `dict of str to str` | Values for `title`, `description`, `authors`, `assumptions` and `citations`. List fields are newline-separated. |
 
+## `model_node_dependents(model, name)`
+
+Return node names that currently reference `name`.
+
+## `model_node_view(model, name)`
+
+Return an editable view of one model node.
+
 ## `model_to_dict(model)`
 
 Serialize a model to the versioned portable model dictionary.
@@ -11420,6 +11883,28 @@ Raises:
 | --- | --- |
 | `(FileNotFoundError, IsADirectoryError, InvalidParameterError)` | For missing, non-file or unsafe paths. |
 | `(ModelSchemaError, ModelValidationError)` | If the model fails loading/validation. |
+
+## `operation_catalog()`
+
+Return metadata for every registered operation for editor forms.
+
+## `operation_name(value)`
+
+Return the registered name for a callable/spec/name, when available.
+
+## `parse_model_node_value(text)`
+
+Parse a JSON/YAML scalar, list or mapping value from editor text.
+
+## `remove_model_node(model, name)`
+
+Return a cloned model with one node removed.
+
+Dependent references are intentionally left in place so validation can highlight invalid edges until the user updates the dependent nodes.
+
+## `rename_model_node(model, old_name, new_name)`
+
+Return a cloned model with a node renamed and references updated.
 
 ## `render_model_yaml(model)`
 
@@ -11511,6 +11996,10 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `ReportArtifacts` | Paths to the bundle, figures and rendered documents for every format, plus Quarto version and command metadata. |
+
+## `replace_model_node(model, name, *, new_name=None, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
+
+Return a cloned model with one node reconfigured and optionally renamed.
 
 ## `resolve_safe_path(path, *, workspace_root=None, must_exist=False, expect=None, allowed_suffixes=None, max_bytes=None)`
 
@@ -11877,6 +12366,10 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `Model` | Edited clone; the original model is unchanged. |
+
+## `validate_formula_expression(model, expression, *, input_mapping=None, node_name=None)`
+
+Validate a safe formula and its variable references without mutation.
 
 ## `validate_model_dict(data)`
 

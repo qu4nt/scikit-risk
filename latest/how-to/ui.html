@@ -793,6 +793,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#model-structure-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model structure editor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1846,6 +1857,8 @@
       
         
       
+        
+      
     
     
     
@@ -2076,6 +2089,33 @@
     
   
   0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
 
     
   </span>
@@ -2441,6 +2481,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#model-structure-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model structure editor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2651,17 +2702,22 @@ interface:</p>
   shortcuts.</li>
 <li><strong>Model workspace</strong> — browse recent YAML models in the workspace, create a
   draft from the starter or reference templates, open a workspace-relative or
-  uploaded YAML model, and inspect/edit metadata. The metadata editor covers
-  title, description, authors, assumptions and citations while preserving
-  nodes, settings, scenarios and any other metadata keys on save. Use
-  <strong>Validate model</strong> to refresh the node/path-level validation panel, <strong>Save
-  model</strong> to write the YAML file explicitly, <strong>Duplicate model</strong> to copy it to
-  another workspace path, <strong>Export YAML</strong> to download it in the browser, or
-  <strong>Discard changes</strong> to revert metadata edits. Creating, opening, importing
-  and export-download actions do not write model files; only explicit Save
-  and Duplicate actions write inside the workspace. Unsaved changes are marked
-  in the editor and guarded by a confirmation dialog before replacing the
-  current draft or leaving the workspace page.</li>
+  uploaded YAML model, edit metadata and build/edit the model DAG through
+  forms. The metadata editor covers title, description, authors, assumptions
+  and citations while preserving nodes, settings, scenarios and any other
+  metadata keys on save. The <strong>Model structure editor</strong> adds, renames,
+  configures and removes input, distribution, formula, registered-operation
+  and output nodes, including formula validation, variable picking,
+  dependency configuration, cycle/invalid-edge feedback, undo/redo and a
+  read-only auto-layout DAG preview. Use <strong>Validate model</strong> to refresh the
+  node/path-level validation panel, <strong>Save model</strong> to write the YAML file
+  explicitly, <strong>Duplicate model</strong> to copy it to another workspace path,
+  <strong>Export YAML</strong> to download it in the browser, or <strong>Discard changes</strong> to
+  revert edits. Creating, opening, importing and export-download actions do
+  not write model files; only explicit Save and Duplicate actions write
+  inside the workspace. Unsaved changes are marked in the editor and guarded
+  by a confirmation dialog before replacing the current draft or leaving the
+  workspace page.</li>
 <li><strong>Run</strong> — choose model path, workspace-relative output directory, seed and
   simulation count. The model is validated before running: invalid models show
   the validation panel with node/path errors and the run is blocked. Valid runs
@@ -2695,19 +2751,64 @@ analytics logic lives in <code>skrisk.services</code>.</p>
 <li><strong>Validation panel</strong> — shows valid/invalid status, issue counts and each
   error/warning with severity, code, node, document path and actionable message.
   Invalid YAML syntax and model errors are clearly surfaced.</li>
-<li><strong>Unsaved changes</strong> — the editor marks dirty metadata or unsaved drafts and
-  asks for confirmation before replacing/leaving the current model.</li>
+<li><strong>Unsaved changes</strong> — the editor marks dirty metadata, structural edits or
+  unsaved drafts and asks for confirmation before replacing/leaving the
+  current model.</li>
 <li><strong>Duplicate model</strong> and <strong>Export YAML</strong> — duplicate to another workspace file
   or download the edited YAML without writing outside explicit actions.</li>
 </ul>
+<h3 id="model-structure-editor">Model structure editor<a class="headerlink" href="#model-structure-editor" title="Permanent link">&para;</a></h3>
+<p>The Model page includes a form-based DAG editor alongside the YAML workspace
+and metadata editor:</p>
+<ul>
+<li><strong>Nodes</strong> — add or select any input, distribution, formula, registered
+  operation or output node. Configure input values (JSON/YAML scalars, lists
+  or mappings), distribution types/parameters/optional truncation bounds,
+  safe expressions, registered operation input mappings, output definition
+  mode (expression or operation), descriptions and rowwise evaluation.</li>
+<li><strong>Formula editor</strong> — expressions are parsed by the safe AST expression
+  engine. A variable picker lists non-output nodes and inserts node names; an
+  optional <code>variable=node</code> mapping supports aliased inputs. Inline validation
+  shows syntax, unsafe-expression, unknown-variable, output-as-input and
+  self-cycle errors before and after saving a node.</li>
+<li><strong>Dependencies and cycles</strong> — operation input fields select source nodes;
+  formula variables resolve to nodes directly or through the mapping. Cycles,
+  invalid edges, missing references and node-level validation issues update
+  the validation panel and graph live after every structural edit. Removing a
+  referenced node intentionally leaves dependent references invalid so the
+  editor can show actionable fixes.</li>
+<li><strong>Undo/redo</strong> — structural edits record independent model snapshots
+  (bounded history) with toolbar <strong>Undo</strong>/<strong>Redo</strong> controls and keyboard
+  shortcuts <strong>Ctrl+Z</strong> (undo), <strong>Ctrl+Shift+Z</strong> or <strong>Ctrl+Y</strong> (redo). Buttons
+  and graph nodes have accessible labels/focus styling; Tab moves through
+  controls and Enter/Space activates focused buttons and graph nodes.</li>
+<li><strong>DAG preview</strong> — a read-only custom Vue/SVG component auto-lays out the
+  current nodes and dependency edges, highlights errors, warnings, missing
+  references and cycles, and selects a node into the form on click or
+  Enter/Space. The P5-03 spike chose this read-only preview plus structured
+  forms over a full drag-editing graph canvas; the outcome is recorded in
+  <a href="../adr/0008-dag-canvas-spike.html">ADR 0008</a>. The custom component ships as a
+  local JS asset inside <code>skrisk/ui/</code> with no Node build chain or external
+  network dependency.</li>
+<li><strong>Building Miller end-to-end</strong> — starting from the starter template, remove
+  the starter nodes and add <code>base_bid</code>, <code>param_competitors</code> (mapping input),
+  <code>my_bid</code>, <code>num_competitors</code> (binomial), <code>project_cost</code>/<code>bid_cost</code>
+  (triangular), <code>competing_bids</code>/<code>win_contract</code> (registered operations with
+  rowwise enabled and mapped inputs), and <code>profit</code> (output expression) entirely
+  through forms, then save the resulting YAML.</li>
+</ul>
 <h2 id="architecture-and-testing">Architecture and testing<a class="headerlink" href="#architecture-and-testing" title="Permanent link">&para;</a></h2>
 <p>The UI stack choice, alternatives and layer boundaries are recorded in
-<a href="../adr/0007-ui-architecture.html">ADR 0007</a>. The <code>skrisk.ui</code> package is the
-NiceGUI presentation layer; <code>skrisk.services.ApplicationService</code>,
-<code>open_model_file</code>, <code>validate_model_path</code>, <code>run_model_file</code>,
-<code>summarize_result</code> and <code>run_export</code> are shared by the CLI and UI. A documented
-escape hatch allows isolated custom Vue/JS components (for example a future
-graph canvas) when Python NiceGUI elements are insufficient.</p>
+<a href="../adr/0007-ui-architecture.html">ADR 0007</a>, and the DAG canvas component spike
+outcome is recorded in <a href="../adr/0008-dag-canvas-spike.html">ADR 0008</a>. The
+<code>skrisk.ui</code> package is the NiceGUI presentation layer; <code>skrisk.services</code>
+(<code>ApplicationService</code>, <code>open_model_file</code>, <code>validate_model_path</code>,
+<code>run_model_file</code>, <code>summarize_result</code>, <code>run_export</code>, and the model-editor
+services such as <code>add_model_node</code>, <code>replace_model_node</code>, <code>rename_model_node</code>,
+<code>remove_model_node</code>, <code>validate_formula_expression</code>, <code>build_model_graph</code> and
+<code>ModelEditHistory</code>) is shared by the CLI and UI. The documented escape hatch
+allows isolated custom Vue/JS components; <code>DagCanvas</code> is the first such
+component.</p>
 <p>Service-layer tests run without NiceGUI:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/unit/test_ui_services.py
 </code></pre></div>
@@ -2717,10 +2818,14 @@ error notifications:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/ui
 </code></pre></div>
-<p>The UI job in CI installs <code>--extra ui</code> and runs these tests. Browser-flow
-coverage simulates file open/save, template creation, uploads, validation
-errors, export downloads, run blocking and unsaved-changes confirmation. The
-base install and default CLI/reporting workflows remain independent of NiceGUI.</p>
+<p>The UI job in CI installs <code>--extra ui</code> and runs these tests. UI-flow coverage
+simulates file open/save, template creation, uploads, validation errors,
+export downloads, run blocking, unsaved-changes confirmation, form-based node
+editing (add/rename/delete, distributions, operations, outputs), formula/cycle
+validation, undo/redo including keyboard shortcuts, graph node selection via
+the custom component event, and building the full Miller model structure
+through forms. The base install and default CLI/reporting workflows remain
+independent of NiceGUI.</p>
 
 
 

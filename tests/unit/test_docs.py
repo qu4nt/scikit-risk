@@ -261,6 +261,12 @@ def test_ui_architecture_adr_and_workbench_docs():
         "Undo/redo",
         "DAG preview",
         "ADR 0008",
+        "Distribution picker and live preview",
+        "Fitting wizard",
+        "Correlation matrix editor",
+        "PDF/PMF",
+        "positive semidefinite",
+        "run.io_bound",
     ):
         assert expected in workbench or expected in contributing, expected
     dag_adr = (DOCS / "adr" / "0008-dag-canvas-spike.md").read_text(encoding="utf-8")

@@ -145,6 +145,12 @@ _book/
 # NiceGUI local storage and user state
 .nicegui/
 
+# Local simulation, report and reproducibility outputs
+/out/
+/runs/
+/exports/
+/correlated_scenarios.yaml
+
 # OS and editor metadata
 .DS_Store
 Thumbs.db

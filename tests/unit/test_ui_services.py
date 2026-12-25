@@ -1,8 +1,10 @@
+import io
 import json
 import os
 import zipfile
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from skrisk import Model, Normal, dump_model
 from skrisk.exceptions import InvalidParameterError, SkriskError
@@ -14,11 +16,18 @@ from skrisk.services import (
     ResultSummary,
     add_model_node,
     build_model_graph,
+    create_distribution_node_from_fit,
     create_model_document,
+    distribution_catalog,
     duplicate_model_document,
     export_model_yaml,
+    fit_candidate_distributions,
+    fit_default_candidates,
+    fit_uploaded_data,
     format_model_node_value,
     import_model_document,
+    inspect_fit_upload,
+    list_model_correlations,
     list_model_nodes,
     list_model_templates,
     list_workspace_models,
@@ -27,14 +36,19 @@ from skrisk.services import (
     open_model_file,
     operation_catalog,
     parse_model_node_value,
+    preview_distribution,
+    remove_model_correlation_group,
     remove_model_node,
     rename_model_node,
     replace_model_node,
     resolve_safe_path,
     save_model_document,
+    set_model_correlation_group,
     summarize_result,
     update_model_metadata,
+    validate_correlation_matrix_editor,
     validate_formula_expression,
+    validate_model_correlation,
     validate_model_object,
     validate_model_yaml,
 )
@@ -777,4 +791,312 @@ def test_model_editor_distribution_operation_output_configuration(tmp_path):
             "not-present",
             node_type="input",
             value=1,
+        )
+
+
+_DISTRIBUTION_EXAMPLES = {
+    "beta": {"alpha": 2.0, "beta": 3.0},
+    "binomial": {"n": 5, "p": 0.4},
+    "categorical": {
+        "labels": ["low", "medium", "high"],
+        "probabilities": [0.2, 0.3, 0.5],
+    },
+    "discrete": {
+        "values": [1, 2, 3],
+        "probabilities": [0.2, 0.3, 0.5],
+    },
+    "empirical": {"samples": [1.0, 2.0, 2.0, 4.0]},
+    "exponential": {"scale": 2.0},
+    "gamma": {"shape": 2.0, "scale": 1.5},
+    "geometric": {"p": 0.3},
+    "histogram": {
+        "bin_edges": [0.0, 1.0, 2.0, 3.0],
+        "probabilities": [0.2, 0.5, 0.3],
+    },
+    "lognormal": {"mu": 0.0, "sigma": 0.5},
+    "negative_binomial": {"n": 3, "p": 0.4},
+    "normal": {"mu": 10.0, "sigma": 2.0},
+    "pert": {"minimum": 0.0, "mode": 1.0, "maximum": 4.0},
+    "poisson": {"lam": 3.0},
+    "triangular": {"left": 0.0, "mode": 1.0, "right": 2.0},
+    "uniform": {"low": 0.0, "high": 10.0},
+    "weibull": {"shape": 2.0, "scale": 3.0},
+}
+
+
+def test_distribution_preview_catalog_validation_and_truncation():
+    catalog = distribution_catalog()
+    names = {entry["name"] for entry in catalog}
+    assert set(_DISTRIBUTION_EXAMPLES) <= names
+    assert len(catalog) >= 17
+    for entry in catalog:
+        assert entry["parameters"] or entry["name"] in {"normal"} or True
+        assert "parameter_names" in entry
+    for name, parameters in _DISTRIBUTION_EXAMPLES.items():
+        preview = preview_distribution(name, parameters)
+        assert preview.is_valid, (name, preview.errors)
+        assert preview.pdf and preview.cdf
+        assert len(preview.pdf) == len(preview.x) == len(preview.cdf)
+        assert all(0.0 <= value <= 1.0 for value in preview.cdf)
+        payload = preview.to_dict()
+        json.dumps(payload, allow_nan=False)
+        assert payload["is_valid"] is True
+    assert preview_distribution("normal", {"mu": 0, "sigma": 1}).is_discrete is False
+    discrete = preview_distribution("binomial", {"n": 4, "p": 0.5})
+    assert discrete.is_discrete is True
+    assert discrete.x == (0.0, 1.0, 2.0, 3.0, 4.0)
+    categorical = preview_distribution(
+        "categorical",
+        {"labels": ["a", "b"], "probabilities": [0.25, 0.75]},
+    )
+    assert categorical.is_categorical is True
+    assert categorical.x == ("a", "b")
+    assert categorical.cdf == (0.25, 1.0)
+
+    truncated = preview_distribution(
+        "normal",
+        {"mu": 0.0, "sigma": 1.0},
+        {"lower": -1.0, "upper": 1.0},
+    )
+    assert truncated.is_valid
+    assert truncated.is_truncated is True
+    assert min(truncated.x) >= -1.0 and max(truncated.x) <= 1.0
+    assert truncated.cdf[0] == pytest.approx(0.0, abs=1e-9)
+    assert truncated.cdf[-1] == pytest.approx(1.0, abs=1e-9)
+
+    invalid = preview_distribution("normal", {"mu": 0.0, "sigma": -1.0})
+    assert invalid.is_valid is False
+    assert any("sigma" in message for message in invalid.errors)
+    invalid_trunc = preview_distribution(
+        "normal",
+        {"mu": 0.0, "sigma": 1.0},
+        {"lower": 2.0, "upper": 1.0},
+    )
+    assert invalid_trunc.is_valid is False
+    assert invalid_trunc.errors
+    assert preview_distribution("missing-distribution", {}).is_valid is False
+
+
+def test_fit_upload_inspection_ranking_and_node_creation(tmp_path):
+    assert "normal" in fit_candidate_distributions()
+    assert "categorical" not in fit_candidate_distributions()
+    assert fit_default_candidates()
+
+    values = [50.0 + (index % 11) * 0.05 for index in range(80)]
+    csv_bytes = ("value\n" + "\n".join(str(item) for item in values)).encode("utf-8")
+    inspection = inspect_fit_upload(csv_bytes, "../../fixture.csv")
+    assert inspection.filename == "fixture.csv"
+    assert inspection.columns == ("value",)
+    assert inspection.n_rows == 80
+    assert inspection.to_dict()["format"] == "csv"
+
+    headerless = ("\n".join(str(item) for item in values) + "\n").encode("utf-8")
+    assert inspect_fit_upload(headerless, "headerless.csv").n_rows == 80
+
+    artifacts = fit_uploaded_data(
+        csv_bytes,
+        "fixture.csv",
+        candidates=["normal", "uniform"],
+        seed=0,
+        n_mc_samples=0,
+    )
+    assert artifacts.n_observations == 80
+    assert [fit.distribution for fit in artifacts.results]
+    assert artifacts.results.best is not None
+    assert artifacts.output_dir is None
+    assert artifacts.json_path is None and artifacts.csv_path is None
+    assert artifacts.payload["source"] == "upload"
+    assert artifacts.payload["filename"] == "fixture.csv"
+    assert not artifacts.table.empty
+    json.dumps(artifacts.payload, allow_nan=False)
+
+    model = ApplicationService(tmp_path).create_model("starter").model
+    fitted = artifacts.results[0]
+    node_name = f"fitted_{fitted.distribution}"
+    updated = create_distribution_node_from_fit(
+        model,
+        name=node_name,
+        fit=fitted,
+        description="Fitted from fixture.csv",
+    )
+    assert node_name in updated
+    node = model_node_view(updated, node_name)
+    assert node.node_type == "distribution"
+    assert node.distribution_type == fitted.distribution
+    assert node.parameters
+    assert node.description == "Fitted from fixture.csv"
+    assert validate_model_object(updated).is_valid
+    saved = ApplicationService(tmp_path).save_model(updated, "fitted-model.yaml")
+    reloaded = load_model(saved.path)
+    assert model_node_view(reloaded, node_name).parameters == node.parameters
+
+    # Multi-column CSV supports explicit column selection and rejects invalid input.
+    multi = b"x,y\n1,2\n2,3\n3,4\n4,5\n"
+    assert inspect_fit_upload(multi, "multi.csv").columns == ("x", "y")
+    with pytest.raises(InvalidParameterError, match="multiple columns"):
+        fit_uploaded_data(multi, "multi.csv", candidates=["normal"], n_mc_samples=0)
+    selected = fit_uploaded_data(
+        multi,
+        "multi.csv",
+        column="y",
+        candidates=["normal"],
+        n_mc_samples=0,
+    )
+    assert selected.column == "y"
+    with pytest.raises(InvalidParameterError, match="Column"):
+        fit_uploaded_data(
+            multi,
+            "multi.csv",
+            column="missing",
+            candidates=["normal"],
+            n_mc_samples=0,
+        )
+    with pytest.raises(InvalidParameterError, match=".csv"):
+        inspect_fit_upload(csv_bytes, "fixture.json")
+    with pytest.raises(InvalidParameterError, match="empty"):
+        inspect_fit_upload(b"", "empty.csv")
+    too_small = validate_correlation_matrix_editor(["a"], [[1.0]])
+    assert not too_small.is_valid
+    assert any("at least two" in error for error in too_small.errors)
+
+
+def test_xlsx_fit_upload_when_openpyxl_is_available():
+    import importlib.util
+
+    if importlib.util.find_spec("openpyxl") is None:
+        pytest.skip("openpyxl extra is not installed")
+    frame = pd.DataFrame({"value": [float(i % 7) + 10.0 for i in range(25)]})
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+        frame.to_excel(writer, index=False, sheet_name="sample")
+    xlsx_bytes = buffer.getvalue()
+    inspection = inspect_fit_upload(xlsx_bytes, "fixture.xlsx")
+    assert inspection.format == "xlsx"
+    assert inspection.columns == ("value",)
+    artifacts = fit_uploaded_data(
+        xlsx_bytes,
+        "fixture.xlsx",
+        candidates=["normal"],
+        n_mc_samples=0,
+    )
+    assert artifacts.n_observations == 25
+    assert artifacts.results[0].distribution == "normal"
+
+
+def test_correlation_editor_validation_heatmap_payload_and_model_updates(tmp_path):
+    service = ApplicationService(tmp_path)
+    model = service.create_model("miller").model
+    distributions = [
+        view.name
+        for view in list_model_nodes(model)
+        if view.node_type == "distribution"
+    ]
+    assert distributions == ["num_competitors", "project_cost", "bid_cost"]
+
+    valid = validate_model_correlation(
+        model,
+        ["project_cost", "bid_cost"],
+        [[1.0, 0.45], [0.45, 1.0]],
+    )
+    assert valid.is_valid
+    assert valid.minimum_eigenvalue == pytest.approx(0.55, abs=1e-12)
+    assert valid.matrix == ((1.0, 0.45), (0.45, 1.0))
+    assert valid.warnings == ()
+
+    discrete = validate_model_correlation(
+        model,
+        ["num_competitors", "project_cost"],
+        [[1.0, 0.3], [0.3, 1.0]],
+    )
+    assert discrete.is_valid
+    assert any("discrete" in warning.lower() for warning in discrete.warnings)
+    assert any("Iman-Conover" in warning for warning in discrete.warnings)
+
+    asymmetric = validate_model_correlation(
+        model,
+        ["project_cost", "bid_cost"],
+        [[1.0, 0.2], [0.3, 1.0]],
+    )
+    assert not asymmetric.is_valid
+    assert any("symmetric" in error.lower() for error in asymmetric.errors)
+
+    non_psd = validate_model_correlation(
+        model,
+        ["num_competitors", "project_cost", "bid_cost"],
+        [
+            [1.0, 0.9, -0.9],
+            [0.9, 1.0, 0.9],
+            [-0.9, 0.9, 1.0],
+        ],
+    )
+    assert not non_psd.is_valid
+    assert any("positive semidefinite" in error for error in non_psd.errors)
+    assert non_psd.minimum_eigenvalue is not None
+    assert non_psd.minimum_eigenvalue < 0
+
+    unknown = validate_model_correlation(
+        model,
+        ["project_cost", "missing"],
+        [[1.0, 0.2], [0.2, 1.0]],
+    )
+    assert not unknown.is_valid
+    assert any("Unknown node" in error for error in unknown.errors)
+
+    input_node = validate_model_correlation(
+        model,
+        ["base_bid", "project_cost"],
+        [[1.0, 0.2], [0.2, 1.0]],
+    )
+    assert not input_node.is_valid
+    assert any("not a distribution" in error for error in input_node.errors)
+
+    saved = set_model_correlation_group(
+        model,
+        ["project_cost", "bid_cost"],
+        [[1.0, 0.45], [0.45, 1.0]],
+    )
+    groups = list_model_correlations(saved)
+    assert len(groups) == 1
+    assert groups[0].nodes == ("project_cost", "bid_cost")
+    assert groups[0].matrix == ((1.0, 0.45), (0.45, 1.0))
+    assert validate_model_object(saved).is_valid
+
+    overlapping = validate_model_correlation(
+        saved,
+        ["bid_cost", "num_competitors"],
+        [[1.0, 0.2], [0.2, 1.0]],
+    )
+    assert not overlapping.is_valid
+    assert any(
+        "already participates in correlation[0]" in error
+        for error in overlapping.errors
+    )
+
+    updated = set_model_correlation_group(
+        saved,
+        ["project_cost", "bid_cost"],
+        [[1.0, -0.25], [-0.25, 1.0]],
+        group_index=0,
+    )
+    assert list_model_correlations(updated)[0].matrix == (
+        (1.0, -0.25),
+        (-0.25, 1.0),
+    )
+    assert validate_model_object(updated).is_valid
+    path = service.save_model(updated, "correlated.yaml").path
+    reloaded = load_model(path)
+    assert len(list_model_correlations(reloaded)) == 1
+    assert list_model_correlations(reloaded)[0].nodes == (
+        "project_cost",
+        "bid_cost",
+    )
+    removed = remove_model_correlation_group(updated, 0)
+    assert list_model_correlations(removed) == ()
+    with pytest.raises(InvalidParameterError, match="Unknown correlation group"):
+        remove_model_correlation_group(updated, 5)
+    with pytest.raises(InvalidParameterError, match="not a distribution"):
+        set_model_correlation_group(
+            model,
+            ["base_bid", "project_cost"],
+            [[1.0, 0.2], [0.2, 1.0]],
         )

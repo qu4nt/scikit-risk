@@ -9623,6 +9623,8 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `FITTABLE_DISTRIBUTIONS = frozenset({'beta', 'binomial', 'exponential', 'gamma', 'geometric', 'lognormal', 'negative_binomial', 'normal', 'pert', 'poisson', 'triangular', 'uniform', 'weibull'})`
 
+## `MANIFEST_KIND = 'skrisk.run-manifest'`
+
 ## `OPERATION_REGISTRY = MappingProxyType(_REGISTRY)`
 
 ## `ProgressCallback = Callable[[Any], None]`
@@ -9637,7 +9639,7 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_SAFE_PATH_SCHEME_RE = re.compile('^[A-Za-z][A-Za-z0-9+.-]*://')`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_graph', 'create_distribution_node_from_fit', 'create_model_document', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_yaml', 'replace_model_node', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_yaml', 'replace_model_node', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -9658,6 +9660,18 @@ Parameters:
 ### `add_model_node(model, *, name, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
 
 Return a cloned draft model with a new node.
+
+### `build_result_chart(result_or_artifacts, node, kind='histogram', *, threshold=None)`
+
+Render a deterministic PNG chart through the core visualization API.
+
+### `build_result_dashboard(result_or_artifacts, *, outputs=None, selected_output=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None, include_sensitivity=True, include_tornado=True)`
+
+Build dashboard analytics tables/chart data using core APIs.
+
+### `compare_scenarios(model_path, *, scenarios=None, seed=None, nsim=None, sampler=None)`
+
+Run scenario comparison in memory for a workspace model.
 
 ### `create_fitted_distribution_node(model, *, name, fit, description='', truncation=None)`
 
@@ -9684,6 +9698,10 @@ Export a reproducibility package for a workspace model.
 ### `export_model_yaml(model_or_document)`
 
 Serialize a model to YAML text for an explicit browser download.
+
+### `export_result_dashboard(result_or_artifacts, output_dir, *, outputs=None, selected_output=None, chart_kind='histogram', threshold=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None)`
+
+Persist dashboard CSV/PNG artifacts inside the workspace.
 
 ### `fit_candidate_distributions()`
 
@@ -9721,6 +9739,10 @@ Return available starter and reference model templates.
 
 List recent YAML models in the service workspace.
 
+### `list_workspace_runs(*, limit=20)`
+
+List persisted simulation run directories in the service workspace.
+
 ### `model_graph(model, report=None)`
 
 Build a read-only auto-laid-out DAG preview payload.
@@ -9729,9 +9751,17 @@ Build a read-only auto-laid-out DAG preview payload.
 
 Return one editable node view.
 
+### `model_output_names(path)`
+
+Return declared output node names for a workspace model.
+
 ### `open_model(path, *, max_bytes=10 * 1024 * 1024)`
 
 Open and validate a model path confined to the workspace.
+
+### `open_run(output_dir)`
+
+Reopen a persisted run directory confined to the workspace.
 
 ### `operation_catalog()`
 
@@ -9761,9 +9791,17 @@ Return a cloned draft model with a reconfigured/renamed node.
 
 Resolve a path inside this service's workspace safely.
 
+### `result_dashboard_csv(result_or_artifacts, table, *, outputs=None, selected_output=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None)`
+
+Return a canonical CSV string for one dashboard table.
+
 ### `run_model(path, *, output_dir, seed=None, nsim=None, sampler=None, manifest_path=None, chunk_size=None, workers=None, progress=None)`
 
 Run a workspace model and write artifacts inside the workspace.
+
+### `sampling_methods()`
+
+Return canonical sampling strategy names supported by the engine.
 
 ### `save_model(model_or_document, path, *, overwrite=False)`
 
@@ -9822,6 +9860,18 @@ Validation result for a correlation group being edited.
 ### `warnings = ()`
 
 ### `__init__(nodes, matrix=None, errors=(), warnings=(), minimum_eigenvalue=None)`
+
+### `to_dict()`
+
+## `DashboardExportArtifacts`
+
+Files written by :func:`export_result_dashboard`.
+
+### `files`
+
+### `output_dir`
+
+### `__init__(output_dir, files)`
 
 ### `to_dict()`
 
@@ -10895,6 +10945,56 @@ Alias for :attr:`archive_path`.
 
 Return a strict JSON-friendly description of the exported package.
 
+## `ResultChart`
+
+PNG chart rendered through the core Matplotlib visualization API.
+
+### `filename`
+
+### `kind`
+
+### `node`
+
+### `png_bytes`
+
+### `spec`
+
+### `threshold = None`
+
+### `__init__(node, kind, filename, png_bytes, spec, threshold=None)`
+
+### `to_dict(*, include_bytes=False)`
+
+## `ResultDashboard`
+
+Deterministic, UI-independent analytics payload for the results dashboard.
+
+### `convergence`
+
+### `manifest`
+
+### `outputs`
+
+### `risk_metrics`
+
+### `selected_output`
+
+### `sensitivity`
+
+### `stoplight`
+
+### `stoplight_thresholds = ()`
+
+### `summary`
+
+### `tornado`
+
+### `warnings = ()`
+
+### `__init__(outputs, selected_output, manifest, summary, convergence, risk_metrics, stoplight, sensitivity, tornado, stoplight_thresholds=(), warnings=())`
+
+### `to_dict()`
+
 ## `ResultSummary`
 
 UI-independent summary of a completed simulation result.
@@ -10961,11 +11061,14 @@ Attributes:
 | `results_path` | `Path` | Path of the JSON results summary (normally `results.json`). |
 | `summary_path` | `Path` | Path of the CSV summary table (normally `summary.csv`). |
 | `samples_path` | `Path` | Path of the CSV sample table for output nodes (normally `samples.csv`). |
+| `all_samples_path` | `Path or None` | Path of the CSV sample table for all nodes (normally `all_samples.csv`), used when reopening saved runs. |
 | `manifest` | `dict` | In-memory run manifest mapping. |
 | `results_payload` | `dict` | In-memory JSON-safe payload written to `results_path`. |
 | `result` | `SimulationResult` | Simulation result returned by the model run. |
 | `summary_frame` | `DataFrame` | Summary statistics table written to `summary_path`. |
 | `model_path` | `Path` | Source model path that was loaded and executed. |
+
+### `all_samples_path = None`
 
 ### `manifest`
 
@@ -10987,7 +11090,89 @@ Attributes:
 
 ### `summary_path`
 
-### `__init__(output_dir, manifest_path, results_path, summary_path, samples_path, manifest, results_payload, result, summary_frame, model_path)`
+### `__init__(output_dir, manifest_path, results_path, summary_path, samples_path, manifest, results_payload, result, summary_frame, model_path, all_samples_path=None)`
+
+## `RunProgressSnapshot`
+
+Thread-safe snapshot of background simulation progress.
+
+### `chunk_count = 0`
+
+### `chunk_index = -1`
+
+### `completed = 0`
+
+### `fraction = 0.0`
+
+### `message = ''`
+
+### `status = 'idle'`
+
+### `total = 0`
+
+### `__init__(status='idle', completed=0, total=0, fraction=0.0, chunk_index=-1, chunk_count=0, message='')`
+
+### `to_dict()`
+
+## `RunProgressTracker`
+
+Thread-safe progress callback and cancellation token for Model.run.
+
+The tracker is created on the UI/event-loop thread, its :meth:`callback` is invoked from the simulation worker thread after every engine chunk, and a UI timer or async polling loop reads :meth:`snapshot` without blocking the event loop. Calling :meth:`cancel` makes the next progress callback return `False` so the engine raises `SimulationCancelled`.
+
+### `is_cancelled`
+
+### `__init__()`
+
+### `callback(event)`
+
+### `cancel()`
+
+### `mark_cancelled(message='Simulation cancelled.')`
+
+### `mark_completed(message='Simulation completed.')`
+
+### `mark_failed(message)`
+
+### `snapshot()`
+
+### `start(message='Simulation running...')`
+
+## `RunWorkspaceEntry`
+
+A persisted run directory discovered inside the application workspace.
+
+### `manifest_path`
+
+### `model_hash`
+
+### `model_path`
+
+### `modified_at`
+
+### `nsim`
+
+### `output_dir`
+
+### `relative_path`
+
+### `result_checksum`
+
+### `results_path`
+
+### `samples_path`
+
+### `sampling_method`
+
+### `seed`
+
+### `summary_path`
+
+### `title`
+
+### `__init__(relative_path, output_dir, manifest_path, results_path, summary_path, samples_path, seed, nsim, sampling_method, model_hash, result_checksum, model_path, title, modified_at)`
+
+### `to_dict()`
 
 ## `Scenario`
 
@@ -11767,6 +11952,10 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_build_node_spec(*, name, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
 
+## `_compact_convergence_record(node, convergence)`
+
+## `_compact_summary_record(record)`
+
 ## `_cycle_edges(model)`
 
 ## `_distribution_kind_for_spec(spec)`
@@ -11775,13 +11964,19 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_document_from_model(model, path, *, validation=None, size_bytes=None)`
 
+## `_downsample_display_series(values, limit=500)`
+
 ## `_extract_model(model_or_document, *, action)`
+
+## `_extract_result(result_or_artifacts)`
 
 ## `_fit_table(results)`
 
 ## `_is_expression_spec(spec)`
 
 ## `_load_scenarios_file(path)`
+
+## `_manifest_model_path_for_run(manifest, output_dir, *, workspace_root=None)`
 
 ## `_metadata_string_list(value)`
 
@@ -11791,7 +11986,15 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_node_issue_map(report)`
 
+## `_node_value_metadata(value)`
+
+Describe enough type information to reconstruct saved node values.
+
 ## `_node_view_from_spec(name, spec)`
+
+## `_normalize_chart_kind(kind)`
+
+## `_normalize_dashboard_nodes(result, outputs)`
 
 ## `_normalize_layout(audience, sections)`
 
@@ -11803,9 +12006,15 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_normalize_preview_truncation(truncation)`
 
+## `_object_item_hint(item)`
+
 ## `_optional_float(value)`
 
+## `_parse_dashboard_thresholds(value)`
+
 ## `_parse_factors_text(factors)`
+
+## `_parse_sample_cell(value)`
 
 ## `_preflight_report_render(output_dir, *, format_value, formats_value, pdf_engine, template_dir, brand_file, quarto, overwrite, run_executable=False)`
 
@@ -11821,9 +12030,15 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_rename_node_references(model, old, new)`
 
+## `_resolve_default_stoplight_thresholds(result, output)`
+
 ## `_resolve_output_node(model, output_node)`
 
 ## `_resolve_template_selection(template, audience)`
+
+## `_restore_object_item(parsed, hint)`
+
+## `_restore_scalar_metadata(metadata)`
 
 ## `_rewrite_expression_variables(source, old, new)`
 
@@ -11843,6 +12058,10 @@ Recursively enforce strict JSON values (no NaN/Infinity, str keys).
 
 ## `_write_csv_frame(path, frame)`
 
+## `_write_dashboard_csv(path, text)`
+
+Write dashboard CSV text without platform newline translation.
+
 ## `_write_json_file(path, payload)`
 
 ## `add_model_node(model, *, name, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
@@ -11852,6 +12071,14 @@ Return a cloned model with a new configured node (draft-safe).
 ## `build_model_graph(model, report=None)`
 
 Build a deterministic read-only DAG preview with auto-layout positions.
+
+## `build_result_chart(result_or_artifacts, node, kind='histogram', *, threshold=None)`
+
+Render a deterministic PNG chart via the core visualization API.
+
+## `build_result_dashboard(result_or_artifacts, *, outputs=None, selected_output=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None, include_sensitivity=True, include_tornado=True)`
+
+Build deterministic analytics tables/chart data using core APIs.
 
 ## `compile_expression(source)`
 
@@ -11947,6 +12174,10 @@ Returns:
 | --- | --- |
 | `ReproducibilityPackageArtifacts` | Archive path, format, sorted members, checksums, package manifest and warnings. |
 
+## `export_result_dashboard(result_or_artifacts, output_dir, *, workspace_root=None, outputs=None, selected_output=None, chart_kind='histogram', threshold=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None)`
+
+Persist dashboard CSVs and a PNG chart into a workspace directory.
+
 ## `fit_candidate_distributions()`
 
 Return sorted distribution names supported by the fitting API.
@@ -12037,9 +12268,17 @@ Return editable views of every node in declaration order.
 
 Return built-in starter and available reference model templates.
 
+## `list_sampling_methods()`
+
+Return the canonical sampling method names.
+
 ## `list_workspace_models(workspace_root, *, limit=20)`
 
 List recent YAML model files confined to a workspace directory.
+
+## `list_workspace_runs(workspace_root, *, limit=20)`
+
+List persisted run directories containing a run manifest in a workspace.
 
 ## `load_data(source, *, format=None, columns=None, column_mapping=None, sheet_name=0, delimiter=None, encoding='utf-8', header=None, missing='raise', fill_value=None, dtypes=None, required_columns=None, min_rows=0)`
 
@@ -12096,6 +12335,12 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `ReportBundle` | Validated bundle. When loaded from a file, the source directory is remembered so figure files can be copied during re-rendering. |
+
+## `load_run_manifest(source)`
+
+Load and validate the envelope of a JSON run manifest.
+
+`source` may be a path, a text stream, JSON text or an existing mapping. The returned mapping is a deep copy.
 
 ## `loads_model(text)`
 
@@ -12157,6 +12402,12 @@ Raises:
 | --- | --- |
 | `(FileNotFoundError, IsADirectoryError, InvalidParameterError)` | For missing, non-file or unsafe paths. |
 | `(ModelSchemaError, ModelValidationError)` | If the model fails loading/validation. |
+
+## `open_run_artifacts(output_dir, *, workspace_root=None, max_bytes=100 * 1024 * 1024)`
+
+Reopen a persisted run directory without re-running the simulation.
+
+Reconstructs a :class:`SimulationResult` from the saved manifest, results payload and full sample table so results dashboards, sensitivity analysis, charts and exports can be reopened from disk. Runs saved before `all_samples.csv` existed fall back to the output `samples.csv` table.
 
 ## `operation_catalog()`
 
@@ -12305,6 +12556,10 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `Path` | Resolved absolute path. |
+
+## `result_dashboard_csv(result_or_artifacts, table, *, outputs=None, selected_output=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None)`
+
+Return a canonical CSV string for one dashboard table.
 
 ## `run_export(model_path, *, output_path=None, output_dir=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, brand_file=None, pdf_engine=None, include_sensitivity=True, include_figures=True, include_report=True, report_formats=None, archive_format=None, include_samples=True, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, input_data_files=None, lockfile_path=None, overwrite=False, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 

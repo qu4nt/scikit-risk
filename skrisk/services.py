@@ -4905,6 +4905,11 @@ def result_dashboard_csv(
     )
 
 
+def _write_dashboard_csv(path: Path, text: str) -> None:
+    """Write dashboard CSV text without platform newline translation."""
+    path.write_bytes(text.encode("utf-8"))
+
+
 def export_result_dashboard(
     result_or_artifacts: SimulationResult | RunArtifacts,
     output_dir: str | Path,
@@ -4953,7 +4958,7 @@ def export_result_dashboard(
         stoplight_thresholds=stoplight_thresholds,
     )
     summary_path = target / "dashboard-summary.csv"
-    summary_path.write_text(summary_text, encoding="utf-8")
+    _write_dashboard_csv(summary_path, summary_text)
     files[summary_path.name] = summary_path
     risk_text = result_dashboard_csv(
         result,
@@ -4965,7 +4970,7 @@ def export_result_dashboard(
         stoplight_thresholds=stoplight_thresholds,
     )
     risk_path = target / "dashboard-risk-metrics.csv"
-    risk_path.write_text(risk_text, encoding="utf-8")
+    _write_dashboard_csv(risk_path, risk_text)
     files[risk_path.name] = risk_path
     stoplight_text = result_dashboard_csv(
         result,
@@ -4977,20 +4982,20 @@ def export_result_dashboard(
         stoplight_thresholds=stoplight_thresholds,
     )
     stoplight_path = target / "dashboard-stoplight.csv"
-    stoplight_path.write_text(stoplight_text, encoding="utf-8")
+    _write_dashboard_csv(stoplight_path, stoplight_text)
     files[stoplight_path.name] = stoplight_path
     if dashboard.sensitivity:
         sensitivity_path = target / "dashboard-sensitivity.csv"
-        sensitivity_path.write_text(
+        _write_dashboard_csv(
+            sensitivity_path,
             pd.DataFrame(list(dashboard.sensitivity)).to_csv(index=False),
-            encoding="utf-8",
         )
         files[sensitivity_path.name] = sensitivity_path
     if dashboard.tornado:
         tornado_path = target / "dashboard-tornado.csv"
-        tornado_path.write_text(
+        _write_dashboard_csv(
+            tornado_path,
             pd.DataFrame(list(dashboard.tornado)).to_csv(index=False),
-            encoding="utf-8",
         )
         files[tornado_path.name] = tornado_path
     chart_path = target / f"dashboard-{chart.filename}"

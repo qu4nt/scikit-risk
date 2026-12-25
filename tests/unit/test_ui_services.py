@@ -1412,8 +1412,8 @@ def test_saved_run_roundtrip_dashboard_charts_csv_and_exports(tmp_path):
     for name, path in exported.files.items():
         assert path.is_file(), name
         assert path.parent == exported_dir.resolve()
-    assert (exported_dir / "dashboard-summary.csv").read_text(
-        encoding="utf-8"
+    assert (exported_dir / "dashboard-summary.csv").read_bytes().decode(
+        "utf-8"
     ) == result_dashboard_csv(
         reopened,
         "summary",

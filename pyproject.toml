@@ -94,7 +94,8 @@ skrisk = [
     "schemas/*.json",
     "py.typed",
     "templates/quarto/report/*",
-  "templates/quarto/academic/*",
+    "templates/quarto/academic/*",
+    "ui/*.js",
 ]
 
 [tool.ruff]

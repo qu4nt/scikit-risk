@@ -64,8 +64,11 @@ uv run skrisk ui --host 127.0.0.1 --port 9123 --no-show
   metadata keys on save. The **Model structure editor** adds, renames,
   configures and removes input, distribution, formula, registered-operation
   and output nodes, including formula validation, variable picking,
-  dependency configuration, cycle/invalid-edge feedback, undo/redo and a
-  read-only auto-layout DAG preview. Use **Validate model** to refresh the
+  dependency configuration, distribution parameter previews,
+  cycle/invalid-edge feedback, undo/redo and a read-only auto-layout DAG
+  preview. The **Fitting wizard** fits uploaded CSV/TSV/XLSX sample data and
+  creates distribution nodes; the **Correlation matrix editor** edits validated
+  Spearman correlation groups with a heatmap preview. Use **Validate model** to refresh the
   node/path-level validation panel, **Save model** to write the YAML file
   explicitly, **Duplicate model** to copy it to another workspace path,
   **Export YAML** to download it in the browser, or **Discard changes** to
@@ -155,6 +158,63 @@ and metadata editor:
   rowwise enabled and mapped inputs), and `profit` (output expression) entirely
   through forms, then save the resulting YAML.
 
+### Distribution picker and live preview
+
+Selecting or adding a distribution node opens the registry-fed distribution
+picker. All built-in distributions (`normal`, `uniform`, `triangular`, `pert`,
+`lognormal`, `beta`, `gamma`, `weibull`, `exponential`, `binomial`, `poisson`,
+`negative_binomial`, `geometric`, `discrete`, `categorical`, `empirical` and
+`histogram`) have generated parameter inputs from the registry metadata. Values
+accept JSON/YAML scalars, lists or mappings (for example categorical labels and
+probabilities or histogram edges). Continuous distributions expose optional
+lower/upper truncation controls; distributions that do not support numeric
+truncation hide those controls.
+
+Validation feedback updates as you type: invalid parameters, invalid
+truncation bounds and unsupported options appear as inline
+`Distribution error` messages and the preview is withheld. Valid definitions
+show moments, support/truncation status and a live ECharts preview combining
+PDF/PMF and CDF series. Discrete distributions use integer support points and a
+PMF bar series; categorical distributions plot label categories; continuous
+distributions plot a smooth numeric grid. Parameter or truncation edits update
+the preview immediately without writing any files.
+
+### Fitting wizard
+
+The **Fitting wizard** accepts CSV/TSV/TXT and XLSX/XLSM uploads (up to
+10 MiB) in memory; uploaded files are never written into the workspace by the
+wizard. The upload summary reports filename, row count and available columns,
+and multi-column files can select a target column (single-column files and
+`value` columns auto-select). Choose candidate distributions from the fitting
+registry, MLE or method-of-moments estimation, a deterministic seed and the
+Anderson-Darling Monte Carlo sample count, then click **Run fit**.
+
+Fitting runs off the NiceGUI event loop in a worker thread via
+`run.io_bound`, so the UI remains responsive and reports a loading state until
+completion. Results show a ranked
+`FitResult` table (rank, distribution, method, parameters, AIC, BIC, KS/AD
+p-values and fit warnings) plus one-click **Use <distribution> fit** buttons
+that create a distribution node in the current draft model with the fitted
+parameters and recorded provenance/rank/AIC in the node description. Saving
+still follows the explicit **Save model** action; invalid datasets, missing
+columns and failed candidates produce clear error notifications.
+
+### Correlation matrix editor
+
+The **Correlation matrix editor** lists existing model correlation groups and
+lets you select distribution nodes for a new or existing group. The upper
+triangle is editable (mirrored symmetrically) and the diagonal is fixed at 1.
+Every edit recomputes validation: at least two distinct distribution nodes,
+numeric/finite square matrix, symmetry, unit diagonal, entries in `[-1, 1]`
+and positive semidefinite eigenvalues. Errors are shown inline and disable
+**Apply correlation group**. Warnings explain that discrete/empirical/categorical
+marginals use Iman-Conover rank adjustment and that achieved Spearman
+correlations may differ because of ties. A live ECharts heatmap reflects the
+chosen target matrix and node labels. **Apply correlation group** saves the
+group into the current model through the service layer (undoable like other
+structural edits), existing groups can be edited or removed, and saved models
+serialize the correlation groups in YAML.
+
 ## Architecture and testing
 
 The UI stack choice, alternatives and layer boundaries are recorded in
@@ -189,6 +249,9 @@ simulates file open/save, template creation, uploads, validation errors,
 export downloads, run blocking, unsaved-changes confirmation, form-based node
 editing (add/rename/delete, distributions, operations, outputs), formula/cycle
 validation, undo/redo including keyboard shortcuts, graph node selection via
-the custom component event, and building the full Miller model structure
-through forms. The base install and default CLI/reporting workflows remain
-independent of NiceGUI.
+the custom component event, building the full Miller model structure through
+forms, configuring and previewing all built-in distributions with invalid
+parameter/truncation feedback, CSV/XLSX fitting wizard uploads/ranking/node
+creation and off-loop execution, and correlation matrix validation, heatmap
+updates, save/edit/remove flows. The base install and default CLI/reporting
+workflows remain independent of NiceGUI.

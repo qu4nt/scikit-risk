@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import importlib.util
 import inspect
 import io
 import json
@@ -25,11 +26,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import yaml
 
+from .correlations import validate_correlation_matrix
 from .data import load_data
-from .distributions import DISTRIBUTION_REGISTRY, Distribution, Normal, get_distribution
+from .distributions import (
+    DISTRIBUTION_REGISTRY,
+    DiscreteDistribution,
+    Distribution,
+    Normal,
+    get_distribution,
+)
 from .exceptions import (
     ExpressionError,
     ExpressionSyntaxError,
@@ -37,11 +46,18 @@ from .exceptions import (
     ModelSchemaError,
     ModelValidationError,
     SerializationError,
+    UnknownDistributionError,
     UnsafeExpressionError,
 )
 from .export import samples_dataframe
 from .expressions import compile_expression
-from .fit import DEFAULT_CANDIDATES, FitResults, fit_distributions
+from .fit import (
+    DEFAULT_CANDIDATES,
+    FITTABLE_DISTRIBUTIONS,
+    FitResult,
+    FitResults,
+    fit_distributions,
+)
 from .model import Model
 from .operations import OPERATION_REGISTRY, operation_name
 from .reporting import (
@@ -78,8 +94,12 @@ from .validation import ValidationIssue, ValidationReport
 __all__ = [
     "DEFAULT_MODEL_FILENAME",
     "ApplicationService",
+    "CorrelationValidation",
+    "DistributionPreview",
     "FitArtifacts",
+    "FitUploadInspection",
     "FormulaValidation",
+    "ModelCorrelationGroup",
     "ModelDocument",
     "ModelEditHistory",
     "ModelGraph",
@@ -94,13 +114,19 @@ __all__ = [
     "SensitivityArtifacts",
     "add_model_node",
     "build_model_graph",
+    "create_distribution_node_from_fit",
     "create_model_document",
     "distribution_catalog",
     "duplicate_model_document",
     "export_model_yaml",
+    "fit_candidate_distributions",
+    "fit_default_candidates",
+    "fit_uploaded_data",
     "format_model_node_value",
     "import_model_document",
     "initialize_model_file",
+    "inspect_fit_upload",
+    "list_model_correlations",
     "list_model_nodes",
     "list_model_templates",
     "list_workspace_models",
@@ -110,14 +136,19 @@ __all__ = [
     "open_model_file",
     "operation_catalog",
     "parse_model_node_value",
+    "preview_distribution",
+    "remove_model_correlation_group",
     "remove_model_node",
     "rename_model_node",
     "render_model_yaml",
     "replace_model_node",
     "resolve_safe_path",
     "save_model_document",
+    "set_model_correlation_group",
     "update_model_metadata",
+    "validate_correlation_matrix_editor",
     "validate_formula_expression",
+    "validate_model_correlation",
     "validate_model_object",
     "validate_model_yaml",
     "run_export",
@@ -2566,10 +2597,10 @@ def distribution_catalog() -> list[dict[str, Any]]:
         cls = DISTRIBUTION_REGISTRY[name]
         parameters: list[dict[str, Any]] = []
         parameter_names: list[str] = []
-        supports_truncation = False
+        has_truncation_fields = False
         for field in dataclasses.fields(cls):
             if field.name in {"lower", "upper"}:
-                supports_truncation = True
+                has_truncation_fields = True
                 continue
             if field.name == "normalize":
                 continue
@@ -2589,6 +2620,10 @@ def distribution_catalog() -> list[dict[str, Any]]:
                     "default": default,
                 }
             )
+        supports_truncation = bool(
+            has_truncation_fields
+            and cls._validate_truncation is Distribution._validate_truncation
+        )
         description = inspect.getdoc(cls) or ""
         catalog.append(
             {
@@ -2601,6 +2636,917 @@ def distribution_catalog() -> list[dict[str, Any]]:
             }
         )
     return catalog
+
+
+@dataclass(frozen=True)
+class DistributionPreview:
+    """Validated distribution definition and sampled PDF/CDF preview data.
+
+    Attributes
+    ----------
+    distribution_type : str
+        Registry distribution name.
+    parameters : dict
+        Parsed parameters supplied by the caller.
+    truncation : dict
+        Effective lower/upper truncation bounds supplied by the caller.
+    is_valid : bool
+        Whether the definition is valid and preview arrays are populated.
+    errors : tuple of str
+        Validation error messages when ``is_valid`` is false.
+    x : tuple
+        Numeric grid values or categorical labels.
+    pdf : tuple of float
+        Probability density/mass values aligned with ``x``.
+    cdf : tuple of float
+        Cumulative probabilities aligned with ``x``.
+    mean, std : float or None
+        Distribution moments when available.
+    support_lower, support_upper : Any
+        Numeric support bounds or categorical labels.
+    is_discrete, is_categorical, is_truncated : bool
+        Distribution characteristics for chart rendering.
+    """
+
+    distribution_type: str
+    parameters: dict[str, Any] = dataclasses.field(default_factory=dict)
+    truncation: dict[str, float | None] = dataclasses.field(default_factory=dict)
+    is_valid: bool = False
+    errors: tuple[str, ...] = ()
+    x: tuple[Any, ...] = ()
+    pdf: tuple[float, ...] = ()
+    cdf: tuple[float, ...] = ()
+    mean: float | None = None
+    std: float | None = None
+    support_lower: Any = None
+    support_upper: Any = None
+    is_discrete: bool = False
+    is_categorical: bool = False
+    is_truncated: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-safe preview payload for UI and tests."""
+        return _strict_json_value(
+            {
+                "distribution_type": self.distribution_type,
+                "parameters": dict(self.parameters),
+                "truncation": dict(self.truncation),
+                "is_valid": self.is_valid,
+                "errors": list(self.errors),
+                "x": list(self.x),
+                "pdf": list(self.pdf),
+                "cdf": list(self.cdf),
+                "mean": self.mean,
+                "std": self.std,
+                "support_lower": self.support_lower,
+                "support_upper": self.support_upper,
+                "is_discrete": self.is_discrete,
+                "is_categorical": self.is_categorical,
+                "is_truncated": self.is_truncated,
+            }
+        )
+
+
+@dataclass(frozen=True)
+class ModelCorrelationGroup:
+    """One target correlation group stored on a model."""
+
+    index: int
+    nodes: tuple[str, ...]
+    matrix: tuple[tuple[float, ...], ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "index": self.index,
+            "nodes": list(self.nodes),
+            "matrix": [list(row) for row in self.matrix],
+        }
+
+
+@dataclass(frozen=True)
+class CorrelationValidation:
+    """Validation result for a correlation group being edited."""
+
+    nodes: tuple[str, ...]
+    matrix: tuple[tuple[float, ...], ...] | None = None
+    errors: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
+    minimum_eigenvalue: float | None = None
+
+    @property
+    def is_valid(self) -> bool:
+        return not self.errors
+
+    def to_dict(self) -> dict[str, Any]:
+        return _strict_json_value(
+            {
+                "nodes": list(self.nodes),
+                "matrix": [list(row) for row in self.matrix]
+                if self.matrix is not None
+                else None,
+                "errors": list(self.errors),
+                "warnings": list(self.warnings),
+                "minimum_eigenvalue": self.minimum_eigenvalue,
+                "is_valid": self.is_valid,
+            }
+        )
+
+
+@dataclass(frozen=True)
+class FitUploadInspection:
+    """Summary of an uploaded CSV/XLSX fitting dataset."""
+
+    filename: str
+    format: str
+    columns: tuple[str, ...]
+    n_rows: int
+    n_columns: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "filename": self.filename,
+            "format": self.format,
+            "columns": list(self.columns),
+            "n_rows": self.n_rows,
+            "n_columns": self.n_columns,
+        }
+
+
+def _normalize_preview_truncation(
+    truncation: Mapping[str, Any] | None,
+) -> tuple[dict[str, float], str | None]:
+    if truncation is None:
+        return {}, None
+    if not isinstance(truncation, Mapping):
+        return {}, "Truncation bounds must be a mapping."
+    unknown = set(truncation) - {"lower", "upper"}
+    if unknown:
+        return {}, f"Unknown truncation keys: {sorted(unknown)}."
+    normalized: dict[str, float] = {}
+    for bound_name in ("lower", "upper"):
+        bound = truncation.get(bound_name)
+        if bound is None:
+            continue
+        if (
+            isinstance(bound, bool)
+            or not isinstance(bound, numbers.Real)
+            or not math.isfinite(float(bound))
+        ):
+            return {}, f"Truncation {bound_name} must be a finite number or empty."
+        normalized[bound_name] = float(bound)
+    return normalized, None
+
+
+def preview_distribution(
+    distribution_type: str,
+    parameters: Mapping[str, Any] | None = None,
+    truncation: Mapping[str, Any] | None = None,
+) -> DistributionPreview:
+    """Validate a distribution definition and compute PDF/CDF preview samples."""
+    normalized_type = str(distribution_type or "").strip()
+    if not normalized_type:
+        return DistributionPreview(
+            distribution_type="",
+            is_valid=False,
+            errors=("Distribution type must not be empty.",),
+        )
+    if parameters is not None and not isinstance(parameters, Mapping):
+        return DistributionPreview(
+            distribution_type=normalized_type,
+            is_valid=False,
+            errors=("Distribution parameters must be a mapping.",),
+        )
+    normalized_parameters = (
+        {} if parameters is None else copy.deepcopy(dict(parameters))
+    )
+    normalized_truncation, truncation_error = _normalize_preview_truncation(truncation)
+    if truncation_error is not None:
+        return DistributionPreview(
+            distribution_type=normalized_type,
+            parameters=normalized_parameters,
+            is_valid=False,
+            errors=(truncation_error,),
+        )
+    try:
+        distribution = get_distribution(
+            normalized_type,
+            normalized_parameters,
+            lower=normalized_truncation.get("lower"),
+            upper=normalized_truncation.get("upper"),
+        )
+    except (
+        InvalidParameterError,
+        UnknownDistributionError,
+        TypeError,
+        ValueError,
+        OverflowError,
+    ) as exc:
+        return DistributionPreview(
+            distribution_type=normalized_type,
+            parameters=normalized_parameters,
+            truncation=normalized_truncation,
+            is_valid=False,
+            errors=(str(exc),),
+        )
+    is_discrete = isinstance(distribution, DiscreteDistribution)
+    is_categorical = distribution.kind == "categorical"
+    mean: float | None
+    std: float | None
+    try:
+        mean = float(distribution.mean())
+    except Exception:
+        mean = None
+    try:
+        std = float(distribution.std())
+    except Exception:
+        std = None
+
+    x_values: list[Any]
+    pdf_values: list[float]
+    cdf_values: list[float]
+    support_lower: Any
+    support_upper: Any
+    if is_categorical:
+        labels = list(distribution.labels)
+        probabilities = [float(item) for item in distribution.probabilities]
+        x_values = labels
+        pdf_values = probabilities
+        cdf_values = [float(item) for item in np.cumsum(probabilities)]
+        support_lower = labels[0] if labels else None
+        support_upper = labels[-1] if labels else None
+    else:
+        raw_lower, raw_upper = distribution.support()
+        lower = float(raw_lower)
+        upper = float(raw_upper)
+        support_lower, support_upper = lower, upper
+        if math.isfinite(lower) and math.isfinite(upper) and upper > lower:
+            domain_lower, domain_upper = lower, upper
+        else:
+            try:
+                q_lower, q_upper = (
+                    float(item) for item in distribution.ppf(np.array([0.001, 0.999]))
+                )
+            except Exception:
+                center = mean if mean is not None and math.isfinite(mean) else 0.0
+                spread = (
+                    std if std is not None and math.isfinite(std) and std > 0 else 1.0
+                )
+                q_lower, q_upper = center - 4.0 * spread, center + 4.0 * spread
+            domain_lower = max(lower, q_lower) if math.isfinite(lower) else q_lower
+            domain_upper = min(upper, q_upper) if math.isfinite(upper) else q_upper
+            if not math.isfinite(domain_lower) or not math.isfinite(domain_upper):
+                domain_lower, domain_upper = -1.0, 1.0
+            if domain_upper <= domain_lower:
+                domain_upper = domain_lower + 1.0
+        if is_discrete:
+            span = domain_upper - domain_lower
+            if math.isfinite(span) and span <= 200:
+                start = math.floor(domain_lower)
+                stop = math.ceil(domain_upper)
+                grid = np.arange(start, stop + 1, dtype=float)
+            else:
+                grid = np.linspace(domain_lower, domain_upper, 121)
+        else:
+            grid = np.linspace(domain_lower, domain_upper, 121)
+        pdf_raw = np.asarray(distribution.pdf(grid), dtype=float)
+        cdf_raw = np.asarray(distribution.cdf(grid), dtype=float)
+        if pdf_raw.ndim == 0:
+            pdf_raw = np.full(grid.shape, float(pdf_raw))
+        if cdf_raw.ndim == 0:
+            cdf_raw = np.full(grid.shape, float(cdf_raw))
+        pdf_raw = np.nan_to_num(pdf_raw, nan=0.0, posinf=0.0, neginf=0.0)
+        cdf_raw = np.clip(
+            np.nan_to_num(cdf_raw, nan=0.0, posinf=1.0, neginf=0.0),
+            0.0,
+            1.0,
+        )
+        x_values = [float(item) for item in grid]
+        pdf_values = [float(max(0.0, item)) for item in pdf_raw]
+        cdf_values = [float(item) for item in cdf_raw]
+    return DistributionPreview(
+        distribution_type=normalized_type,
+        parameters=normalized_parameters,
+        truncation=normalized_truncation,
+        is_valid=True,
+        x=tuple(x_values),
+        pdf=tuple(pdf_values),
+        cdf=tuple(cdf_values),
+        mean=mean,
+        std=std,
+        support_lower=support_lower,
+        support_upper=support_upper,
+        is_discrete=is_discrete,
+        is_categorical=is_categorical,
+        is_truncated=bool(distribution.is_truncated),
+    )
+
+
+_DISCRETE_DISTRIBUTION_KINDS = frozenset(
+    {
+        "binomial",
+        "categorical",
+        "discrete",
+        "empirical",
+        "geometric",
+        "negative_binomial",
+        "poisson",
+        "zipf",
+    }
+)
+
+
+def list_model_correlations(model: Model) -> tuple[ModelCorrelationGroup, ...]:
+    """Return all correlation groups defined on an in-memory model."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("list_model_correlations expects a Model instance.")
+    groups: list[ModelCorrelationGroup] = []
+    for index, (nodes, matrix) in enumerate(getattr(model, "_correlations", [])):
+        try:
+            array = np.asarray(matrix, dtype=float)
+            if array.ndim == 2:
+                converted = tuple(
+                    tuple(float(value) for value in row) for row in array.tolist()
+                )
+            else:
+                converted = ()
+        except (TypeError, ValueError):
+            converted = ()
+        groups.append(
+            ModelCorrelationGroup(
+                index=index,
+                nodes=tuple(str(node) for node in nodes),
+                matrix=converted,
+            )
+        )
+    return tuple(groups)
+
+
+def _distribution_kind_for_spec(spec: Any) -> str | None:
+    distribution = getattr(spec, "distribution", None)
+    if isinstance(distribution, Distribution):
+        return str(distribution.kind)
+    if isinstance(distribution, str):
+        return distribution
+    return None
+
+
+def validate_model_correlation(
+    model: Model,
+    nodes: Sequence[str],
+    matrix: Any,
+    *,
+    group_index: int | None = None,
+) -> CorrelationValidation:
+    """Validate selected correlation nodes and matrix constraints for the editor."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError(
+            "validate_model_correlation expects a Model instance."
+        )
+    if isinstance(nodes, str):
+        node_list = [nodes]
+    elif isinstance(nodes, Sequence) and not isinstance(nodes, (bytes, bytearray)):
+        node_list = [str(node) for node in nodes]
+    else:
+        return CorrelationValidation(
+            nodes=(),
+            errors=("Correlation nodes must be a sequence of node names.",),
+        )
+    normalized_nodes = tuple(node_list)
+    errors: list[str] = []
+    warnings: list[str] = []
+    if len(normalized_nodes) < 2:
+        errors.append("Correlations require at least two distribution nodes.")
+    if len(set(normalized_nodes)) != len(normalized_nodes):
+        errors.append("Correlation nodes must be distinct.")
+    for node in normalized_nodes:
+        if node not in model._nodes:
+            errors.append(f"Unknown node {node!r}.")
+            continue
+        spec = model._nodes[node]
+        if spec.node_type != "distribution":
+            errors.append(f"Node {node!r} is not a distribution node.")
+            continue
+        distribution = spec.distribution
+        kind = _distribution_kind_for_spec(spec)
+        if isinstance(distribution, DiscreteDistribution) or (
+            kind in _DISCRETE_DISTRIBUTION_KINDS
+        ):
+            warnings.append(
+                f"Node {node!r} is discrete; correlations use Iman-Conover rank "
+                "adjustment and achieved Spearman correlations may differ due to ties."
+            )
+        elif kind is not None and kind not in {
+            "normal",
+            "uniform",
+            "triangular",
+            "pert",
+            "lognormal",
+            "beta",
+            "gamma",
+            "weibull",
+            "exponential",
+            "histogram",
+            "gumbel",
+            "laplace",
+            "logistic",
+            "pareto",
+            "power",
+            "rayleigh",
+            "standard_normal",
+            "vonmises",
+            "wald",
+        }:
+            warnings.append(
+                f"Node {node!r} uses fallback rank adjustment for correlations."
+            )
+    for index, (other_nodes, _other_matrix) in enumerate(
+        getattr(model, "_correlations", [])
+    ):
+        if group_index is not None and index == group_index:
+            continue
+        for node in normalized_nodes:
+            if node in other_nodes:
+                errors.append(
+                    f"Node {node!r} already participates in correlation[{index}]."
+                )
+
+    normalized_matrix: tuple[tuple[float, ...], ...] | None = None
+    minimum_eigenvalue: float | None = None
+    if matrix is None:
+        errors.append("Correlation matrix is required.")
+    else:
+        try:
+            array = np.asarray(matrix, dtype=float)
+        except (TypeError, ValueError) as exc:
+            errors.append(f"Correlation matrix must be numeric: {exc}")
+            array = None
+        if array is not None:
+            if array.ndim != 2 or array.shape != (
+                len(normalized_nodes),
+                len(normalized_nodes),
+            ):
+                errors.append(
+                    f"Correlation matrix dimensions {array.shape} do not match "
+                    f"{len(normalized_nodes)} nodes "
+                    f"(expected ({len(normalized_nodes)}, {len(normalized_nodes)}))."
+                )
+            else:
+                if np.isfinite(array).all():
+                    normalized_matrix = tuple(
+                        tuple(float(value) for value in row) for row in array.tolist()
+                    )
+                    try:
+                        symmetric = (array + array.T) / 2.0
+                        minimum_eigenvalue = float(np.linalg.eigvalsh(symmetric)[0])
+                    except np.linalg.LinAlgError:
+                        minimum_eigenvalue = None
+                try:
+                    validate_correlation_matrix(array)
+                except InvalidParameterError as exc:
+                    errors.append(str(exc))
+    return CorrelationValidation(
+        nodes=normalized_nodes,
+        matrix=normalized_matrix,
+        errors=tuple(errors),
+        warnings=tuple(dict.fromkeys(warnings)),
+        minimum_eigenvalue=minimum_eigenvalue,
+    )
+
+
+def validate_correlation_matrix_editor(
+    nodes: Sequence[str],
+    matrix: Any,
+) -> CorrelationValidation:
+    """Validate a correlation matrix independently of a model."""
+    normalized_nodes = tuple(str(node) for node in nodes)
+    errors: list[str] = []
+    if len(normalized_nodes) < 2:
+        errors.append("Correlations require at least two distribution nodes.")
+    if len(set(normalized_nodes)) != len(normalized_nodes):
+        errors.append("Correlation nodes must be distinct.")
+    normalized_matrix: tuple[tuple[float, ...], ...] | None = None
+    minimum_eigenvalue: float | None = None
+    try:
+        array = np.asarray(matrix, dtype=float)
+    except (TypeError, ValueError) as exc:
+        errors.append(f"Correlation matrix must be numeric: {exc}")
+        array = None
+    if array is not None:
+        if array.ndim != 2 or array.shape != (
+            len(normalized_nodes),
+            len(normalized_nodes),
+        ):
+            errors.append(
+                f"Correlation matrix dimensions {array.shape} do not match "
+                f"{len(normalized_nodes)} nodes (expected "
+                f"({len(normalized_nodes)}, {len(normalized_nodes)}))."
+            )
+        else:
+            if np.isfinite(array).all():
+                normalized_matrix = tuple(
+                    tuple(float(value) for value in row) for row in array.tolist()
+                )
+                try:
+                    minimum_eigenvalue = float(
+                        np.linalg.eigvalsh((array + array.T) / 2.0)[0]
+                    )
+                except np.linalg.LinAlgError:
+                    minimum_eigenvalue = None
+            try:
+                validate_correlation_matrix(array)
+            except InvalidParameterError as exc:
+                errors.append(str(exc))
+    return CorrelationValidation(
+        nodes=normalized_nodes,
+        matrix=normalized_matrix,
+        errors=tuple(errors),
+        minimum_eigenvalue=minimum_eigenvalue,
+    )
+
+
+def set_model_correlation_group(
+    model: Model,
+    nodes: Sequence[str],
+    matrix: Any,
+    *,
+    group_index: int | None = None,
+) -> Model:
+    """Return a cloned model with a validated correlation group added/replaced."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError(
+            "set_model_correlation_group expects a Model instance."
+        )
+    if group_index is not None:
+        if (
+            isinstance(group_index, bool)
+            or not isinstance(group_index, numbers.Integral)
+            or group_index < 0
+            or group_index >= len(getattr(model, "_correlations", []))
+        ):
+            raise InvalidParameterError(
+                f"Unknown correlation group index {group_index!r}."
+            )
+    validation = validate_model_correlation(
+        model,
+        nodes,
+        matrix,
+        group_index=group_index,
+    )
+    if not validation.is_valid:
+        raise InvalidParameterError("\n".join(validation.errors))
+    assert validation.matrix is not None
+    array = np.asarray(validation.matrix, dtype=float)
+    cloned = model.clone()
+    group = (tuple(validation.nodes), array)
+    if group_index is None:
+        cloned._correlations.append(group)
+    else:
+        cloned._correlations[int(group_index)] = group
+    return cloned
+
+
+def remove_model_correlation_group(model: Model, group_index: int) -> Model:
+    """Return a cloned model with one correlation group removed."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError(
+            "remove_model_correlation_group expects a Model instance."
+        )
+    groups = getattr(model, "_correlations", [])
+    if (
+        isinstance(group_index, bool)
+        or not isinstance(group_index, numbers.Integral)
+        or group_index < 0
+        or group_index >= len(groups)
+    ):
+        raise InvalidParameterError(f"Unknown correlation group index {group_index!r}.")
+    cloned = model.clone()
+    del cloned._correlations[int(group_index)]
+    return cloned
+
+
+def fit_candidate_distributions() -> tuple[str, ...]:
+    """Return sorted distribution names supported by the fitting API."""
+    return tuple(sorted(FITTABLE_DISTRIBUTIONS))
+
+
+def fit_default_candidates() -> tuple[str, ...]:
+    """Return the default fitting candidate distribution names."""
+    return tuple(DEFAULT_CANDIDATES)
+
+
+def _sanitize_upload_filename(filename: str) -> str:
+    raw = str(filename or "").replace("\\", "/").split("/")[-1].strip()
+    if not raw or raw in {".", ".."}:
+        raise InvalidParameterError("Uploaded dataset requires a valid filename.")
+    if any(ord(character) < 32 for character in raw):
+        raise InvalidParameterError(
+            "Uploaded dataset filename contains control characters."
+        )
+    return raw
+
+
+def _read_uploaded_fit_frame(
+    data: str | bytes | bytearray,
+    filename: str,
+    *,
+    header: bool | None = None,
+    delimiter: str = ",",
+) -> tuple[pd.DataFrame, str, str]:
+    if not isinstance(data, (str, bytes, bytearray)):
+        raise InvalidParameterError("Uploaded dataset content must be text or bytes.")
+    raw_bytes = (
+        bytes(data)
+        if isinstance(data, (bytes, bytearray))
+        else str(data).encode("utf-8")
+    )
+    if not raw_bytes:
+        raise InvalidParameterError("Uploaded dataset is empty.")
+    if len(raw_bytes) > 10 * 1024 * 1024:
+        raise InvalidParameterError(
+            "Uploaded dataset exceeds the maximum allowed size of 10 MiB."
+        )
+    name = _sanitize_upload_filename(filename)
+    suffix = Path(name).suffix.lower()
+    if suffix not in {".csv", ".tsv", ".txt", ".xlsx", ".xlsm"}:
+        raise InvalidParameterError(
+            "Uploaded dataset must be a CSV (.csv/.tsv/.txt) or XLSX (.xlsx/.xlsm) file."
+        )
+    if header is not None and not isinstance(header, bool):
+        raise InvalidParameterError("header must be a boolean or None.")
+    header_row = None if header is False else 0
+    format_name = "xlsx" if suffix in {".xlsx", ".xlsm"} else "csv"
+    if format_name == "csv":
+        if not isinstance(delimiter, str) or not delimiter:
+            raise InvalidParameterError("CSV delimiter must be a non-empty string.")
+        separator = "\t" if suffix == ".tsv" and delimiter == "," else delimiter
+        try:
+            frame = pd.read_csv(
+                io.BytesIO(raw_bytes),
+                sep=separator,
+                header=header_row,
+            )
+        except pd.errors.EmptyDataError as exc:
+            raise InvalidParameterError("Uploaded CSV dataset is empty.") from exc
+        except pd.errors.ParserError as exc:
+            raise InvalidParameterError(
+                f"Cannot parse uploaded CSV dataset: {exc}"
+            ) from exc
+        except UnicodeDecodeError as exc:
+            raise InvalidParameterError(
+                f"Cannot decode uploaded CSV dataset as UTF-8: {exc}"
+            ) from exc
+        except Exception as exc:
+            raise InvalidParameterError(
+                f"Cannot read uploaded CSV dataset: {exc}"
+            ) from exc
+        if header is None and frame.shape[1] == 1:
+            first_label = str(frame.columns[0])
+            try:
+                float(first_label)
+            except ValueError:
+                pass
+            else:
+                try:
+                    frame = pd.read_csv(
+                        io.BytesIO(raw_bytes),
+                        sep=separator,
+                        header=None,
+                    )
+                except Exception as exc:
+                    raise InvalidParameterError(
+                        f"Cannot read uploaded CSV dataset: {exc}"
+                    ) from exc
+    else:
+        if importlib.util.find_spec("openpyxl") is None:
+            raise ImportError(
+                "Reading XLSX uploads requires the optional 'openpyxl' dependency. "
+                'Install it with: uv add "scikit-risk[excel]" '
+                '(or pip install "scikit-risk[excel]").'
+            )
+        try:
+            frame = pd.read_excel(
+                io.BytesIO(raw_bytes),
+                header=header_row,
+                engine="openpyxl",
+            )
+        except Exception as exc:
+            raise InvalidParameterError(
+                f"Cannot read uploaded XLSX dataset: {exc}"
+            ) from exc
+        if header is None and frame.shape[1] == 1:
+            first_label = str(frame.columns[0])
+            try:
+                float(first_label)
+            except ValueError:
+                pass
+            else:
+                try:
+                    frame = pd.read_excel(
+                        io.BytesIO(raw_bytes),
+                        header=None,
+                        engine="openpyxl",
+                    )
+                except Exception as exc:
+                    raise InvalidParameterError(
+                        f"Cannot read uploaded XLSX dataset: {exc}"
+                    ) from exc
+    if not isinstance(frame, pd.DataFrame) or len(frame.columns) == 0:
+        raise InvalidParameterError("Uploaded dataset contains no columns.")
+    if len(frame) == 0:
+        raise InvalidParameterError("Uploaded dataset contains no data rows.")
+    return frame, name, format_name
+
+
+def inspect_fit_upload(
+    data: str | bytes | bytearray,
+    filename: str,
+    *,
+    header: bool | None = None,
+    delimiter: str = ",",
+) -> FitUploadInspection:
+    """Inspect an uploaded fitting dataset without writing it to disk."""
+    frame, name, format_name = _read_uploaded_fit_frame(
+        data,
+        filename,
+        header=header,
+        delimiter=delimiter,
+    )
+    columns = tuple(str(column) for column in frame.columns)
+    return FitUploadInspection(
+        filename=name,
+        format=format_name,
+        columns=columns,
+        n_rows=len(frame),
+        n_columns=len(columns),
+    )
+
+
+def _select_fit_frame_values(
+    frame: pd.DataFrame,
+    column: str | None,
+) -> tuple[list[Any], str | None]:
+    if column is not None:
+        column_text = str(column)
+        matched_column: Any = None
+        if column in frame.columns:
+            matched_column = column
+        else:
+            for candidate in frame.columns:
+                if str(candidate) == column_text:
+                    matched_column = candidate
+                    break
+        if matched_column is not None:
+            series = frame[matched_column]
+            resolved_column = str(matched_column)
+        elif (
+            isinstance(frame.columns[0], numbers.Integral)
+            if len(frame.columns)
+            else False
+        ) and column_text.isdigit():
+            index = int(column_text)
+            if index not in frame.columns:
+                raise InvalidParameterError(
+                    f"Column {column!r} not found; available columns: "
+                    + ", ".join(str(item) for item in frame.columns)
+                )
+            series = frame[index]
+            resolved_column = str(index)
+        else:
+            raise InvalidParameterError(
+                f"Column {column!r} not found; available columns: "
+                + ", ".join(str(item) for item in frame.columns)
+            )
+    elif frame.shape[1] == 1:
+        series = frame.iloc[:, 0]
+        resolved_column = str(series.name) if series.name is not None else None
+    elif "value" in frame.columns:
+        series = frame["value"]
+        resolved_column = "value"
+    else:
+        raise InvalidParameterError(
+            "Uploaded dataset has multiple columns; specify column with one of: "
+            + ", ".join(str(item) for item in frame.columns)
+        )
+    values = series.tolist()
+    if not values:
+        raise InvalidParameterError("Uploaded dataset contains no observations.")
+    return values, resolved_column
+
+
+def fit_uploaded_data(
+    data: str | bytes | bytearray,
+    filename: str,
+    *,
+    column: str | None = None,
+    candidates: Sequence[str] | str | None = None,
+    method: str = "mle",
+    seed: int | None = 0,
+    n_mc_samples: int = 99,
+    header: bool | None = None,
+    delimiter: str = ",",
+) -> FitArtifacts:
+    """Fit candidate distributions to uploaded CSV/XLSX bytes without disk writes."""
+    frame, name, _format_name = _read_uploaded_fit_frame(
+        data,
+        filename,
+        header=header,
+        delimiter=delimiter,
+    )
+    values, resolved_column = _select_fit_frame_values(frame, column)
+    if candidates is None:
+        candidate_list: list[str] | None = None
+    elif isinstance(candidates, str):
+        candidate_list = [
+            item.strip() for item in candidates.split(",") if item.strip()
+        ] or None
+    else:
+        candidate_list = [str(item) for item in candidates]
+    results = fit_distributions(
+        values,
+        candidate_list,
+        method=method,
+        fixed_parameters=None,
+        n_mc_samples=n_mc_samples,
+        seed=seed,
+    )
+    table = _fit_table(results)
+    best = results.best
+    payload = _strict_json_value(
+        {
+            "status": "ok",
+            "source": "upload",
+            "data_path": name,
+            "filename": name,
+            "column": resolved_column,
+            "n_observations": len(values),
+            "method": method,
+            "candidates": candidate_list or list(DEFAULT_CANDIDATES),
+            "seed": seed,
+            "n_mc_samples": n_mc_samples,
+            "fixed_parameters": None,
+            "best": best.to_dict() if best is not None else None,
+            "results": [item.to_dict() for item in results],
+            "warnings": list(results.warnings),
+        }
+    )
+    return FitArtifacts(
+        data_path=Path(name),
+        column=resolved_column,
+        n_observations=len(values),
+        results=results,
+        payload=payload,
+        table=table,
+    )
+
+
+def create_distribution_node_from_fit(
+    model: Model,
+    *,
+    name: str,
+    fit: FitResult | Mapping[str, Any],
+    description: str = "",
+    truncation: Mapping[str, Any] | None = None,
+) -> Model:
+    """Return a cloned model with a distribution node created from a fit result."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError(
+            "create_distribution_node_from_fit expects a Model instance."
+        )
+    if isinstance(fit, FitResult):
+        distribution_type = fit.distribution
+        parameters = _strict_json_value(copy.deepcopy(fit.parameters))
+        default_description = (
+            f"Fitted {fit.distribution} distribution "
+            f"(AIC {fit.aic:.3f}, BIC {fit.bic:.3f}, method {fit.method})"
+        )
+    elif isinstance(fit, Mapping):
+        raw_distribution = fit.get("distribution")
+        raw_parameters = fit.get("parameters")
+        if not isinstance(raw_distribution, str) or not raw_distribution.strip():
+            raise InvalidParameterError(
+                "Fit result mapping requires a distribution name."
+            )
+        if not isinstance(raw_parameters, Mapping):
+            raise InvalidParameterError(
+                "Fit result mapping requires a parameters mapping."
+            )
+        distribution_type = raw_distribution.strip()
+        parameters = _strict_json_value(copy.deepcopy(dict(raw_parameters)))
+        aic = fit.get("aic")
+        default_description = f"Fitted {distribution_type} distribution" + (
+            f" (AIC {float(aic):.3f})" if isinstance(aic, numbers.Real) else ""
+        )
+    else:
+        raise InvalidParameterError("fit must be a FitResult or a fit-result mapping.")
+    return add_model_node(
+        model,
+        name=name,
+        node_type="distribution",
+        description=description or default_description,
+        distribution_type=distribution_type,
+        parameters=parameters,
+        truncation=truncation,
+    )
 
 
 def _sample_frame(result: SimulationResult) -> pd.DataFrame:
@@ -4087,6 +5033,137 @@ class ApplicationService:
             expression,
             input_mapping=input_mapping,
             node_name=node_name,
+        )
+
+    def preview_distribution(
+        self,
+        distribution_type: str,
+        parameters: Mapping[str, Any] | None = None,
+        truncation: Mapping[str, Any] | None = None,
+    ) -> DistributionPreview:
+        """Validate and compute PDF/CDF preview data for a distribution."""
+        return preview_distribution(
+            distribution_type,
+            parameters,
+            truncation,
+        )
+
+    def list_model_correlations(
+        self, model: Model
+    ) -> tuple[ModelCorrelationGroup, ...]:
+        """Return correlation groups stored on an in-memory model."""
+        return list_model_correlations(model)
+
+    def validate_model_correlation(
+        self,
+        model: Model,
+        nodes: Sequence[str],
+        matrix: Any,
+        *,
+        group_index: int | None = None,
+    ) -> CorrelationValidation:
+        """Validate correlation node selection and matrix constraints."""
+        return validate_model_correlation(
+            model,
+            nodes,
+            matrix,
+            group_index=group_index,
+        )
+
+    def validate_correlation_matrix(
+        self,
+        nodes: Sequence[str],
+        matrix: Any,
+    ) -> CorrelationValidation:
+        """Validate a correlation matrix independently of a model."""
+        return validate_correlation_matrix_editor(nodes, matrix)
+
+    def set_model_correlation(
+        self,
+        model: Model,
+        nodes: Sequence[str],
+        matrix: Any,
+        *,
+        group_index: int | None = None,
+    ) -> Model:
+        """Return a cloned model with a validated correlation group saved."""
+        return set_model_correlation_group(
+            model,
+            nodes,
+            matrix,
+            group_index=group_index,
+        )
+
+    def remove_model_correlation(self, model: Model, group_index: int) -> Model:
+        """Return a cloned model with one correlation group removed."""
+        return remove_model_correlation_group(model, group_index)
+
+    def fit_candidate_distributions(self) -> tuple[str, ...]:
+        """Return distribution names supported by the fitting wizard."""
+        return fit_candidate_distributions()
+
+    def fit_default_candidates(self) -> tuple[str, ...]:
+        """Return default fitting candidates."""
+        return fit_default_candidates()
+
+    def inspect_fit_upload(
+        self,
+        data: str | bytes | bytearray,
+        filename: str,
+        *,
+        header: bool | None = None,
+        delimiter: str = ",",
+    ) -> FitUploadInspection:
+        """Inspect an uploaded CSV/XLSX fitting dataset in memory."""
+        return inspect_fit_upload(
+            data,
+            filename,
+            header=header,
+            delimiter=delimiter,
+        )
+
+    def fit_uploaded_data(
+        self,
+        data: str | bytes | bytearray,
+        filename: str,
+        *,
+        column: str | None = None,
+        candidates: Sequence[str] | str | None = None,
+        method: str = "mle",
+        seed: int | None = 0,
+        n_mc_samples: int = 99,
+        header: bool | None = None,
+        delimiter: str = ",",
+    ) -> FitArtifacts:
+        """Fit candidate distributions to uploaded dataset bytes."""
+        return fit_uploaded_data(
+            data,
+            filename,
+            column=column,
+            candidates=candidates,
+            method=method,
+            seed=seed,
+            n_mc_samples=n_mc_samples,
+            header=header,
+            delimiter=delimiter,
+        )
+
+    def create_fitted_distribution_node(
+        self,
+        model: Model,
+        *,
+        name: str,
+        fit: FitResult | Mapping[str, Any],
+        description: str = "",
+        truncation: Mapping[str, Any] | None = None,
+    ) -> Model:
+        """Create a distribution node from a chosen fit result."""
+        return create_distribution_node_from_fit(
+            model,
+            name=name,
+            fit=fit,
+            description=description,
+            truncation=truncation,
         )
 
     def create_model(

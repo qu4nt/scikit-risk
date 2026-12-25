@@ -21,6 +21,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the distribution picker with live PDF/CDF previews, fitting wizard and
+  correlation matrix editor (P5-04): registry-fed distribution editor forms for
+  every built-in distribution with JSON/YAML parameter inputs, optional
+  truncation controls, inline validation errors and live ECharts PDF/PMF/CDF
+  previews; in-memory CSV/TSV/TXT and XLSX/XLSM fitting wizard uploads with
+  column selection, candidate multiselect, MLE/moments, deterministic seed and
+  AD Monte Carlo options executed off the UI event loop (`run.io_bound`),
+  ranked FitResult table (AIC/BIC/KS/AD/parameters/warnings) and one-click
+  distribution-node creation with recorded fit provenance; correlation matrix
+  editor with distribution-node selection, symmetric matrix grid, validation
+  for node membership/duplicates/overlap/symmetry/unit diagonal/bounds/PSD,
+  discrete and unsupported-margin warnings, live ECharts heatmap, save/edit/
+  remove groups with undo history; shared `skrisk.services` APIs
+  (`preview_distribution`, `inspect_fit_upload`, `fit_uploaded_data`,
+  `create_distribution_node_from_fit`, `validate_model_correlation`,
+  `validate_correlation_matrix_editor`, `set_model_correlation_group`,
+  `remove_model_correlation_group`, `list_model_correlations`,
+  `fit_candidate_distributions`, `fit_default_candidates` and
+  `ApplicationService` wrappers); service, validation, upload/preview and UI
+  flow tests plus UI workbench documentation.
 - Added the model structure editor, formula validation and read-only DAG
   preview (P5-03): Python/NiceGUI forms to add, rename, configure and remove
   input, distribution, formula, registered-operation and output nodes with

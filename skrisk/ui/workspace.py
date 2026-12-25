@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import math
+import numbers
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from nicegui import ui
+from nicegui import run, ui
 
 from ..exceptions import InvalidParameterError
 from ..services import (
@@ -104,12 +107,33 @@ def build_model_workspace(
         "Create, open, import, validate and save portable YAML models inside the workspace.",
     )
     updating = {"active": False}
+    fit_state: dict[str, Any] = {
+        "data": None,
+        "filename": None,
+        "inspection": None,
+        "artifacts": None,
+        "node_name_custom": False,
+        "updating_name": False,
+    }
+    correlation_state: dict[str, Any] = {
+        "group_index": None,
+        "nodes": [],
+        "matrix": [],
+        "updating": False,
+        "touched": False,
+    }
 
     def _graph_select_handler(name: str) -> None:
         select_node_handler(name)
 
     async def _upload_dispatch(event: Any) -> None:
         await upload_handler(event)
+
+    async def _fit_upload_dispatch(event: Any) -> None:
+        await fit_upload_handler(event)
+
+    async def _fit_run_dispatch(_event: Any = None) -> None:
+        await fit_run_handler()
 
     def _relative_path(path: Path) -> str:
         try:
@@ -415,6 +439,160 @@ def build_model_workspace(
                         .mark("delete-node")
                     )
 
+    with ui.card().classes("skrisk-card w-full"):
+        ui.label("Fitting wizard").classes("text-xl font-semibold")
+        ui.label(
+            "Upload CSV/TSV/XLSX sample data, rank candidate distributions by "
+            "AIC and create a distribution node from a chosen fit."
+        ).classes("text-sm text-slate-500")
+        ui.upload(
+            label="Upload sample data (.csv/.tsv/.xlsx)",
+            on_upload=_fit_upload_dispatch,
+            auto_upload=True,
+            max_file_size=10 * 1024 * 1024,
+        ).props("accept=.csv,.tsv,.txt,.xlsx,.xlsm").classes("w-full").mark(
+            "fit-upload"
+        )
+        fit_upload_summary_label = (
+            ui.label("No sample data uploaded.")
+            .classes("text-xs text-slate-500")
+            .mark("fit-upload-summary")
+        )
+        with ui.row().classes("w-full gap-4 items-start flex-wrap mt-2"):
+            with ui.column().classes("grow min-w-72"):
+                fit_candidates_select = (
+                    ui.select(
+                        {
+                            name: name
+                            for name in state.service.fit_candidate_distributions()
+                        },
+                        label="Candidate distributions",
+                        value=list(state.service.fit_default_candidates()),
+                        multiple=True,
+                    )
+                    .props("outlined dense use-chips")
+                    .classes("w-full")
+                    .mark("fit-candidates")
+                )
+                with ui.row().classes("gap-3 flex-wrap"):
+                    fit_method_select = (
+                        ui.select(
+                            {
+                                "mle": "Maximum likelihood (MLE)",
+                                "moments": "Method of moments",
+                            },
+                            label="Fitting method",
+                            value="mle",
+                        )
+                        .props("outlined dense")
+                        .mark("fit-method")
+                    )
+                    fit_seed_input = (
+                        ui.number("Seed", value=0, precision=0)
+                        .props("outlined dense")
+                        .mark("fit-seed")
+                    )
+                    fit_nmc_input = (
+                        ui.number(
+                            "AD Monte Carlo samples",
+                            value=0,
+                            min=0,
+                            precision=0,
+                        )
+                        .props("outlined dense")
+                        .mark("fit-nmc")
+                    )
+                fit_column_input = (
+                    ui.input("Column (optional)", value="")
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("fit-column")
+                )
+                fit_node_name_input = (
+                    ui.input("New distribution node name", value="fitted_distribution")
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("fit-node-name")
+                    .on_value_change(lambda _event: on_fit_node_name_change())
+                )
+                fit_run_button = ui.button(
+                    "Run fit",
+                    icon="science",
+                    on_click=_fit_run_dispatch,
+                ).mark("fit-run")
+            with ui.column().classes("grow min-w-80"):
+                fit_status_label = (
+                    ui.label("Upload a dataset and run a fit.")
+                    .classes("text-sm text-slate-600")
+                    .mark("fit-status")
+                )
+                fit_results_container = (
+                    ui.column().classes("w-full gap-2 mt-2").mark("fit-results")
+                )
+
+    with ui.card().classes("skrisk-card w-full"):
+        ui.label("Correlation matrix editor").classes("text-xl font-semibold")
+        ui.label(
+            "Select distribution nodes, edit target Spearman correlations, "
+            "validate symmetry and positive-semidefinite constraints, and inspect "
+            "the heatmap and discrete/unsupported warnings."
+        ).classes("text-sm text-slate-500")
+        with ui.row().classes("w-full gap-4 items-start flex-wrap mt-2"):
+            with ui.column().classes("grow min-w-72"):
+                ui.label("Existing correlation groups").classes("text-sm font-semibold")
+                correlation_groups_container = (
+                    ui.column().classes("w-full gap-1").mark("correlation-groups")
+                )
+                ui.separator()
+                correlation_nodes_select = (
+                    ui.select(
+                        {},
+                        label="Distribution nodes",
+                        value=[],
+                        multiple=True,
+                        on_change=lambda _event: on_correlation_nodes_change(),
+                    )
+                    .props("outlined dense use-chips")
+                    .classes("w-full")
+                    .mark("correlation-nodes")
+                )
+                ui.label(
+                    "Choose at least two distribution nodes and edit the upper-triangle correlations."
+                ).classes("text-xs text-slate-500")
+                with ui.row().classes("gap-2 mt-1 flex-wrap"):
+                    correlation_save_button = ui.button(
+                        "Apply correlation group",
+                        icon="save",
+                        on_click=lambda: save_correlation_handler(),
+                    ).mark("save-correlation")
+                    correlation_remove_button = (
+                        ui.button(
+                            "Remove correlation group",
+                            icon="delete",
+                            on_click=lambda: remove_correlation_handler(),
+                        )
+                        .props("outline color=negative")
+                        .mark("remove-correlation")
+                    )
+                    ui.button(
+                        "New correlation group",
+                        icon="add",
+                        on_click=lambda: new_correlation_handler(),
+                    ).props("flat").mark("new-correlation")
+            with ui.column().classes("grow min-w-96"):
+                ui.label("Target Spearman correlation matrix").classes(
+                    "text-sm font-semibold"
+                )
+                correlation_matrix_container = (
+                    ui.column().classes("w-full gap-2").mark("correlation-matrix-grid")
+                )
+                correlation_validation_container = (
+                    ui.column().classes("w-full gap-1").mark("correlation-validation")
+                )
+                correlation_heatmap_container = (
+                    ui.column().classes("w-full").mark("correlation-heatmap-container")
+                )
+
     def _fields() -> dict[str, str]:
         return {
             "title": str(title_input.value or ""),
@@ -497,6 +675,10 @@ def build_model_workspace(
         state.editor_model = document.model.clone()
         state.edit_history = ModelEditHistory(state.editor_model)
         state.selected_node = None
+        correlation_state["group_index"] = None
+        correlation_state["nodes"] = []
+        correlation_state["matrix"] = []
+        correlation_state["touched"] = False
         source = _relative_path(document.path)
         state.last_validation_source = source
         _set_fields(state.editor_values)
@@ -694,6 +876,10 @@ def build_model_workspace(
         state.editor_model = baseline
         state.edit_history = ModelEditHistory(baseline)
         state.selected_node = None
+        correlation_state["group_index"] = None
+        correlation_state["nodes"] = []
+        correlation_state["matrix"] = []
+        correlation_state["touched"] = False
         state.structure_dirty = False
         state.last_validation = state.open_document.validation
         state.last_validation_source = _relative_path(state.open_document.path)
@@ -985,6 +1171,162 @@ def build_model_workspace(
             return None
         return _parse_input_mapping_text(str(mapping_element.value or ""))
 
+    def _collect_distribution_form_definition() -> tuple[
+        str, dict[str, Any], dict[str, float]
+    ]:
+        refs = form_state["refs"]
+        distribution_type = str(refs["distribution_type"].value or "normal")
+        catalog = {
+            entry["name"]: entry for entry in state.service.distribution_catalog()
+        }
+        entry = catalog.get(distribution_type)
+        parameters: dict[str, Any] = {}
+        if entry is not None:
+            for parameter in entry.get("parameters", []):
+                parameter_name = str(parameter["name"])
+                field = refs.get(f"dist_param:{parameter_name}")
+                if field is None:
+                    continue
+                text = str(field.value or "").strip()
+                if not text:
+                    continue
+                parameters[parameter_name] = parse_model_node_value(text)
+        truncation: dict[str, float] = {}
+        lower_field = refs.get("truncation_lower")
+        if lower_field is not None:
+            lower_text = str(lower_field.value or "").strip()
+            if lower_text:
+                lower = _parse_optional_truncation(lower_text, "lower")
+                if lower is not None:
+                    truncation["lower"] = lower
+        upper_field = refs.get("truncation_upper")
+        if upper_field is not None:
+            upper_text = str(upper_field.value or "").strip()
+            if upper_text:
+                upper = _parse_optional_truncation(upper_text, "upper")
+                if upper is not None:
+                    truncation["upper"] = upper
+        return distribution_type, parameters, truncation
+
+    def _distribution_chart_options(preview: Any) -> dict[str, Any]:
+        x_values = list(preview.x)
+        pdf_values = list(preview.pdf)
+        cdf_values = list(preview.cdf)
+        if preview.is_categorical:
+            x_axis: dict[str, Any] = {
+                "type": "category",
+                "data": [str(value) for value in x_values],
+                "name": "Value",
+            }
+            pdf_data = [
+                [str(x_values[index]), float(pdf_values[index])]
+                for index in range(len(x_values))
+            ]
+            cdf_data = [
+                [str(x_values[index]), float(cdf_values[index])]
+                for index in range(len(x_values))
+            ]
+        else:
+            x_axis = {"type": "value", "name": "x", "scale": True}
+            pdf_data = [
+                [float(x_values[index]), float(pdf_values[index])]
+                for index in range(len(x_values))
+            ]
+            cdf_data = [
+                [float(x_values[index]), float(cdf_values[index])]
+                for index in range(len(x_values))
+            ]
+        pdf_series: dict[str, Any] = {
+            "name": "PDF / PMF",
+            "type": "bar" if preview.is_discrete else "line",
+            "data": pdf_data,
+            "yAxisIndex": 0,
+            "smooth": False,
+            "showSymbol": bool(preview.is_discrete),
+        }
+        if preview.is_discrete:
+            pdf_series["barMaxWidth"] = 18
+        cdf_series: dict[str, Any] = {
+            "name": "CDF",
+            "type": "line",
+            "data": cdf_data,
+            "yAxisIndex": 1,
+            "smooth": False,
+            "showSymbol": False,
+        }
+        if preview.is_discrete:
+            cdf_series["step"] = "end"
+        return {
+            "title": {
+                "text": f"{preview.distribution_type} distribution preview",
+                "left": "center",
+                "textStyle": {"fontSize": 13},
+            },
+            "tooltip": {"trigger": "axis"},
+            "legend": {"top": 24, "data": ["PDF / PMF", "CDF"]},
+            "grid": {"left": 55, "right": 55, "top": 70, "bottom": 40},
+            "xAxis": x_axis,
+            "yAxis": [
+                {"type": "value", "name": "PDF / PMF", "min": 0},
+                {"type": "value", "name": "CDF", "min": 0, "max": 1},
+            ],
+            "series": [pdf_series, cdf_series],
+        }
+
+    def _update_distribution_preview_from_form() -> None:
+        refs = form_state["refs"]
+        status_container = refs.get("dist_preview_status")
+        chart_container = refs.get("dist_preview_chart")
+        if status_container is None or chart_container is None:
+            return
+        status_container.clear()
+        chart_container.clear()
+        try:
+            distribution_type, parameters, truncation = (
+                _collect_distribution_form_definition()
+            )
+        except Exception as exc:  # noqa: BLE001 - inline validation feedback
+            with status_container:
+                ui.label(f"Distribution error: {exc}").classes(
+                    "text-xs text-red-700"
+                ).mark("distribution-preview-error")
+            with chart_container:
+                ui.label("Preview unavailable until parameters are valid.").classes(
+                    "text-xs text-slate-500"
+                )
+            return
+        preview = state.service.preview_distribution(
+            distribution_type,
+            parameters,
+            truncation,
+        )
+        with status_container:
+            if preview.is_valid:
+                summary_parts = [f"Valid {preview.distribution_type} distribution"]
+                if preview.mean is not None and preview.std is not None:
+                    summary_parts.append(
+                        f"mean={preview.mean:.4g} · std={preview.std:.4g}"
+                    )
+                if preview.is_truncated:
+                    summary_parts.append("truncated")
+                ui.label(" · ".join(summary_parts)).classes(
+                    "text-xs text-green-700"
+                ).mark("distribution-preview-valid")
+            else:
+                for error in preview.errors:
+                    ui.label(f"Distribution error: {error}").classes(
+                        "text-xs text-red-700"
+                    ).mark("distribution-preview-error")
+        with chart_container:
+            if preview.is_valid:
+                ui.echart(_distribution_chart_options(preview)).classes(
+                    "w-full h-72"
+                ).mark("distribution-preview")
+            else:
+                ui.label("Preview unavailable until parameters are valid.").classes(
+                    "text-xs text-slate-500"
+                )
+
     def _render_distribution_params(
         distribution_type: str,
         parameters: dict[str, Any] | None,
@@ -1023,6 +1365,9 @@ def build_model_workspace(
                     .props("outlined dense")
                     .classes("w-full")
                     .mark(f"node-param-{parameter_name}")
+                    .on_value_change(
+                        lambda _event: _update_distribution_preview_from_form()
+                    )
                 )
                 refs[f"dist_param:{parameter_name}"] = field
             if entry.get("supports_truncation"):
@@ -1041,12 +1386,18 @@ def build_model_workspace(
                     .props("outlined dense")
                     .classes("w-full")
                     .mark("node-truncation-lower")
+                    .on_value_change(
+                        lambda _event: _update_distribution_preview_from_form()
+                    )
                 )
                 upper_field = (
                     ui.input("Upper truncation (optional)", value=upper_value)
                     .props("outlined dense")
                     .classes("w-full")
                     .mark("node-truncation-upper")
+                    .on_value_change(
+                        lambda _event: _update_distribution_preview_from_form()
+                    )
                 )
                 refs["truncation_lower"] = lower_field
                 refs["truncation_upper"] = upper_field
@@ -1056,6 +1407,7 @@ def build_model_workspace(
             return
         distribution_type = str(form_state["refs"]["distribution_type"].value or "")
         _render_distribution_params(distribution_type, {}, {})
+        _update_distribution_preview_from_form()
 
     def _render_operation_params(
         operation: str,
@@ -1349,6 +1701,18 @@ def build_model_workspace(
                         if view is not None and view.node_type == "distribution"
                         else {},
                     )
+                    ui.label("Distribution picker preview (PDF / PMF and CDF)").classes(
+                        "text-xs font-semibold text-slate-600 mt-2"
+                    )
+                    form_state["refs"]["dist_preview_status"] = (
+                        ui.column()
+                        .classes("w-full gap-1")
+                        .mark("distribution-preview-status")
+                    )
+                    form_state["refs"]["dist_preview_chart"] = (
+                        ui.column().classes("w-full").mark("distribution-preview-chart")
+                    )
+                    _update_distribution_preview_from_form()
                 elif node_type == "formula":
                     _render_expression_fields(
                         view
@@ -1510,37 +1874,9 @@ def build_model_workspace(
             payload["value"] = parse_model_node_value(str(value_field.value or ""))
             return payload
         if node_type == "distribution":
-            distribution_type = str(refs["distribution_type"].value or "normal")
-            catalog = {
-                entry["name"]: entry for entry in state.service.distribution_catalog()
-            }
-            entry = catalog.get(distribution_type)
-            parameters: dict[str, Any] = {}
-            if entry is not None:
-                for parameter in entry.get("parameters", []):
-                    parameter_name = str(parameter["name"])
-                    field = refs.get(f"dist_param:{parameter_name}")
-                    if field is None:
-                        continue
-                    text = str(field.value or "").strip()
-                    if not text:
-                        continue
-                    parameters[parameter_name] = parse_model_node_value(text)
-            truncation: dict[str, float] = {}
-            lower_field = refs.get("truncation_lower")
-            if lower_field is not None:
-                lower = _parse_optional_truncation(
-                    str(lower_field.value or ""), "lower"
-                )
-                if lower is not None:
-                    truncation["lower"] = lower
-            upper_field = refs.get("truncation_upper")
-            if upper_field is not None:
-                upper = _parse_optional_truncation(
-                    str(upper_field.value or ""), "upper"
-                )
-                if upper is not None:
-                    truncation["upper"] = upper
+            distribution_type, parameters, truncation = (
+                _collect_distribution_form_definition()
+            )
             payload.update(
                 {
                     "distribution_type": distribution_type,
@@ -1759,6 +2095,7 @@ def build_model_workspace(
                 },
                 selected_node="",
             )
+            refresh_correlation_ui()
             return
         report = None
         try:
@@ -1835,6 +2172,7 @@ def build_model_workspace(
                 )
                 button.mark(f"node-select-{node.name}")
         _render_model_details(state.open_document)
+        refresh_correlation_ui()
         if repopulate_selected:
             if state.selected_node is not None and state.selected_node in model:
                 _populate_node_form(
@@ -1843,6 +2181,695 @@ def build_model_workspace(
             else:
                 state.selected_node = None
                 clear_form_handler(update_status=False)
+
+    def _render_fit_results(artifacts: Any) -> None:
+        fit_results_container.clear()
+        results = list(artifacts.results)
+        with fit_results_container:
+            if not results:
+                ui.label("No candidate fits succeeded.").classes("text-sm text-red-700")
+                return
+            best = results[0]
+            ui.label(
+                f"Best fit: {best.distribution} · AIC {best.aic:.3f} · "
+                f"BIC {best.bic:.3f}"
+            ).classes("text-sm font-semibold text-green-700").mark("fit-best")
+            for warning in artifacts.payload.get("warnings") or []:
+                ui.label(f"Warning: {warning}").classes("text-xs text-amber-700").mark(
+                    "fit-warning"
+                )
+            rows: list[dict[str, Any]] = []
+            for rank, fit in enumerate(results, 1):
+                fit_data = fit.to_dict()
+                rows.append(
+                    {
+                        "rank": rank,
+                        "distribution": fit.distribution,
+                        "method": fit.method,
+                        "parameters": json.dumps(
+                            fit_data["parameters"], sort_keys=True
+                        ),
+                        "aic": round(float(fit.aic), 4),
+                        "bic": round(float(fit.bic), 4),
+                        "ks_pvalue": fit.ks_pvalue,
+                        "ad_pvalue": fit.anderson_darling_pvalue,
+                        "warnings": "; ".join(fit.warnings),
+                    }
+                )
+            ui.table(
+                columns=[
+                    {
+                        "name": "rank",
+                        "label": "#",
+                        "field": "rank",
+                        "align": "left",
+                    },
+                    {
+                        "name": "distribution",
+                        "label": "Distribution",
+                        "field": "distribution",
+                        "align": "left",
+                    },
+                    {
+                        "name": "method",
+                        "label": "Method",
+                        "field": "method",
+                        "align": "left",
+                    },
+                    {
+                        "name": "parameters",
+                        "label": "Parameters",
+                        "field": "parameters",
+                        "align": "left",
+                    },
+                    {
+                        "name": "aic",
+                        "label": "AIC",
+                        "field": "aic",
+                        "align": "right",
+                    },
+                    {
+                        "name": "bic",
+                        "label": "BIC",
+                        "field": "bic",
+                        "align": "right",
+                    },
+                    {
+                        "name": "ks_pvalue",
+                        "label": "KS p",
+                        "field": "ks_pvalue",
+                        "align": "right",
+                    },
+                    {
+                        "name": "ad_pvalue",
+                        "label": "AD p",
+                        "field": "ad_pvalue",
+                        "align": "right",
+                    },
+                    {
+                        "name": "warnings",
+                        "label": "Warnings",
+                        "field": "warnings",
+                        "align": "left",
+                    },
+                ],
+                rows=rows,
+                row_key="rank",
+                pagination=0,
+            ).classes("w-full").mark("fit-results-table")
+            ui.label("Create a distribution node from a ranked fit:").classes(
+                "text-sm font-semibold mt-2"
+            )
+            for rank, fit in enumerate(results, 1):
+                fit_data = fit.to_dict()
+                with ui.row().classes("w-full items-center justify-between gap-2"):
+                    ui.label(
+                        f"#{rank} {fit.distribution} · AIC {fit.aic:.3f} · "
+                        f"{json.dumps(fit_data['parameters'], sort_keys=True)}"
+                    ).classes("text-xs skrisk-mono break-all")
+                    ui.button(
+                        f"Use {fit.distribution} fit",
+                        icon="add_circle",
+                        on_click=lambda selected=fit, position=rank: fit_use_handler(
+                            selected, position
+                        ),
+                    ).props("flat dense").mark(
+                        f"fit-use-{fit.distribution}",
+                        f"fit-use-rank-{rank}",
+                    )
+
+    def on_fit_node_name_change() -> None:
+        if not fit_state["updating_name"]:
+            fit_state["node_name_custom"] = True
+
+    async def fit_upload_handler(event: Any) -> None:
+        try:
+            data = bytes(await event.file.read())
+            filename = str(event.file.name)
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+            return
+        fit_state["data"] = data
+        fit_state["filename"] = filename
+        fit_state["inspection"] = None
+        fit_state["artifacts"] = None
+        fit_run_button.set_enabled(True)
+        fit_results_container.clear()
+        fit_upload_summary_label.set_text(f"Reading {filename} ({len(data)} bytes)...")
+        fit_status_label.set_text("Inspecting uploaded sample data...")
+        try:
+            inspection = await run.io_bound(
+                state.service.inspect_fit_upload,
+                data,
+                filename,
+            )
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            fit_upload_summary_label.set_text(
+                f"Uploaded {filename} ({len(data)} bytes)"
+            )
+            fit_status_label.set_text(f"Error: {exc}")
+            notify_error(state, exc)
+            return
+        fit_state["inspection"] = inspection
+        fit_upload_summary_label.set_text(
+            f"Uploaded {inspection.filename} · {inspection.n_rows} rows · "
+            f"columns: {', '.join(inspection.columns) or '—'}"
+        )
+        fit_status_label.set_text(
+            "Sample dataset loaded. Select candidates and click Run fit."
+        )
+        if len(inspection.columns) == 1:
+            fit_column_input.value = inspection.columns[0]
+
+    async def fit_run_handler() -> None:
+        if fit_state["data"] is None:
+            message = "Upload a CSV, TSV or XLSX sample dataset first."
+            fit_status_label.set_text(f"Error: {message}")
+            notify_error(state, InvalidParameterError(message))
+            return
+        selected_candidates = fit_candidates_select.value
+        if isinstance(selected_candidates, str):
+            candidates = [selected_candidates]
+        elif selected_candidates:
+            candidates = [str(item) for item in selected_candidates]
+        else:
+            candidates = []
+        column = str(fit_column_input.value or "").strip() or None
+        method = str(fit_method_select.value or "mle")
+        seed_value = fit_seed_input.value
+        seed = int(seed_value) if seed_value is not None else 0
+        nmc_value = fit_nmc_input.value
+        nmc = int(nmc_value) if nmc_value is not None else 0
+        fit_run_button.disable()
+        fit_status_label.set_text(
+            "Fitting candidate distributions in a background worker..."
+        )
+        fit_results_container.clear()
+        try:
+            artifacts = await run.io_bound(
+                state.service.fit_uploaded_data,
+                fit_state["data"],
+                fit_state["filename"],
+                column=column,
+                candidates=candidates,
+                method=method,
+                seed=seed,
+                n_mc_samples=nmc,
+            )
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            fit_state["artifacts"] = None
+            fit_status_label.set_text(f"Error: {exc}")
+            notify_error(state, exc)
+            return
+        finally:
+            fit_run_button.enable()
+        fit_state["artifacts"] = artifacts
+        best = artifacts.results.best
+        best_text = f" · best: {best.distribution}" if best is not None else ""
+        fit_status_label.set_text(
+            f"Fitted {len(artifacts.results)} candidate(s) to "
+            f"{artifacts.n_observations} observations{best_text}"
+        )
+        if best is not None and not fit_state["node_name_custom"]:
+            fit_state["updating_name"] = True
+            try:
+                fit_node_name_input.value = f"fitted_{best.distribution}"
+            finally:
+                fit_state["updating_name"] = False
+        _render_fit_results(artifacts)
+
+    def fit_use_handler(fit: Any, rank: int) -> None:
+        try:
+            current = _edited_model_from_fields()
+            if fit_state["node_name_custom"]:
+                node_name = (
+                    str(fit_node_name_input.value or "").strip()
+                    or f"fitted_{fit.distribution}"
+                )
+            else:
+                node_name = f"fitted_{fit.distribution}"
+            filename = str(fit_state["filename"] or "uploaded dataset")
+            description = (
+                f"Fitted {fit.distribution} distribution from {filename} "
+                f"(AIC {fit.aic:.3f}, BIC {fit.bic:.3f}, method {fit.method}, "
+                f"rank #{rank})"
+            )
+            updated = state.service.create_fitted_distribution_node(
+                current,
+                name=node_name,
+                fit=fit,
+                description=description,
+            )
+            if state.edit_history is None:
+                state.edit_history = ModelEditHistory(current)
+            state.edit_history.apply(
+                updated,
+                label=f"Add fitted distribution node {node_name!r}",
+            )
+            state.editor_model = state.edit_history.current or updated
+            state.structure_dirty = True
+            state.editor_dirty = True
+            state.selected_node = node_name
+            refresh_structure_views(repopulate_selected=True)
+            _update_dirty_badge()
+            notify_success(
+                state,
+                f"Created fitted {fit.distribution} distribution node {node_name!r}",
+            )
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+
+    def _correlation_distribution_nodes() -> list[str]:
+        model = _editor_model_or_none()
+        if model is None:
+            return []
+        return [
+            view.name
+            for view in state.service.list_model_nodes(model)
+            if view.node_type == "distribution"
+        ]
+
+    def _resize_correlation_matrix(
+        nodes: list[str],
+        previous_nodes: list[str],
+        previous_matrix: list[list[float]],
+    ) -> list[list[float]]:
+        size = len(nodes)
+        matrix = [
+            [1.0 if row == column else 0.0 for column in range(size)]
+            for row in range(size)
+        ]
+        old_index = {node: index for index, node in enumerate(previous_nodes)}
+        if previous_matrix and len(previous_matrix) == len(previous_nodes):
+            for row in range(size):
+                for column in range(row + 1, size):
+                    value = 0.0
+                    old_row = old_index.get(nodes[row])
+                    old_column = old_index.get(nodes[column])
+                    if (
+                        old_row is not None
+                        and old_column is not None
+                        and old_row < len(previous_matrix)
+                        and old_column < len(previous_matrix[old_row])
+                    ):
+                        value = float(previous_matrix[old_row][old_column])
+                    matrix[row][column] = value
+                    matrix[column][row] = value
+        return matrix
+
+    def _correlation_heatmap_options(
+        nodes: list[str],
+        matrix: list[list[float]],
+    ) -> dict[str, Any]:
+        size = len(nodes)
+        data: list[list[Any]] = []
+        for row in range(size):
+            for column in range(size):
+                value = 0.0
+                if row < len(matrix) and column < len(matrix[row]):
+                    candidate = matrix[row][column]
+                    if isinstance(candidate, numbers.Real) and math.isfinite(
+                        float(candidate)
+                    ):
+                        value = float(candidate)
+                data.append([row, column, value])
+        return {
+            "title": {
+                "text": "Target Spearman correlation heatmap",
+                "left": "center",
+                "textStyle": {"fontSize": 13},
+            },
+            "tooltip": {"position": "top"},
+            "grid": {"left": 80, "right": 90, "top": 55, "bottom": 55},
+            "xAxis": {
+                "type": "category",
+                "data": nodes,
+                "splitArea": {"show": True},
+            },
+            "yAxis": {
+                "type": "category",
+                "data": nodes,
+                "splitArea": {"show": True},
+            },
+            "visualMap": {
+                "min": -1,
+                "max": 1,
+                "calculable": True,
+                "orient": "vertical",
+                "right": 0,
+                "top": "center",
+                "inRange": {"color": ["#2563eb", "#f8fafc", "#dc2626"]},
+            },
+            "series": [
+                {
+                    "name": "Target Spearman rho",
+                    "type": "heatmap",
+                    "data": data,
+                    "label": {"show": True},
+                }
+            ],
+        }
+
+    def _render_correlation_matrix_grid() -> None:
+        correlation_matrix_container.clear()
+        nodes = list(correlation_state["nodes"])
+        matrix = correlation_state["matrix"]
+        correlation_state["cells"] = {}
+        correlation_state["mirror_labels"] = {}
+        with correlation_matrix_container:
+            if len(nodes) < 2:
+                ui.label(
+                    "Select at least two distribution nodes to edit a correlation matrix."
+                ).classes("text-sm text-slate-500")
+                return
+            with ui.grid(columns=len(nodes) + 1).classes("gap-2 items-center"):
+                ui.label("").classes("text-xs")
+                for node in nodes:
+                    ui.label(node).classes(
+                        "text-xs font-semibold skrisk-mono text-center break-all"
+                    )
+                for row in range(len(nodes)):
+                    ui.label(nodes[row]).classes("text-xs font-semibold skrisk-mono")
+                    for column in range(len(nodes)):
+                        if row == column:
+                            ui.label("1.00").classes(
+                                "text-xs text-center text-slate-500"
+                            )
+                            continue
+                        if column < row:
+                            value = 0.0
+                            if row < len(matrix) and column < len(matrix[row]):
+                                value = matrix[row][column]
+                            mirror = ui.label(f"{value:.2f}").classes(
+                                "text-xs text-center text-slate-500"
+                            )
+                            correlation_state["mirror_labels"][(row, column)] = mirror
+                            continue
+                        value = 0.0
+                        if row < len(matrix) and column < len(matrix[row]):
+                            value = matrix[row][column]
+                        cell = (
+                            ui.number(
+                                value=value,
+                                min=-1.0,
+                                max=1.0,
+                                step=0.05,
+                                format="%.2f",
+                                on_change=lambda event, r=row, c=column: (
+                                    on_correlation_cell_change(r, c, event.value)
+                                ),
+                            )
+                            .props("outlined dense")
+                            .classes("w-24")
+                            .mark(f"corr-cell-{row}-{column}")
+                        )
+                        correlation_state["cells"][(row, column)] = cell
+
+    def _update_correlation_validation_and_heatmap() -> None:
+        correlation_validation_container.clear()
+        correlation_heatmap_container.clear()
+        model = _editor_model_or_none()
+        nodes = list(correlation_state["nodes"])
+        matrix = correlation_state["matrix"]
+        if model is None:
+            correlation_save_button.disable()
+            correlation_remove_button.disable()
+            with correlation_validation_container:
+                ui.label("Open or create a model to edit correlation groups.").classes(
+                    "text-sm text-slate-500"
+                ).mark("correlation-empty")
+            return
+        validation = state.service.validate_model_correlation(
+            model,
+            nodes,
+            matrix,
+            group_index=correlation_state["group_index"],
+        )
+        with correlation_validation_container:
+            if len(nodes) >= 2 and validation.errors:
+                ui.label("Invalid correlation matrix").classes(
+                    "text-sm font-semibold text-red-700"
+                ).mark("correlation-invalid")
+                for error in validation.errors:
+                    ui.label(f"Error: {error}").classes("text-xs text-red-700").mark(
+                        "correlation-error"
+                    )
+            elif len(nodes) >= 2:
+                eigenvalue_text = (
+                    f" · min eigenvalue {validation.minimum_eigenvalue:.4g}"
+                    if validation.minimum_eigenvalue is not None
+                    else ""
+                )
+                ui.label(f"Valid correlation matrix{eigenvalue_text}").classes(
+                    "text-sm font-semibold text-green-700"
+                ).mark("correlation-valid")
+            else:
+                ui.label(
+                    "Select at least two distribution nodes to validate a matrix."
+                ).classes("text-xs text-slate-500")
+            for warning in validation.warnings:
+                ui.label(f"Warning: {warning}").classes("text-xs text-amber-700").mark(
+                    "correlation-warning"
+                )
+        correlation_save_button.set_enabled(len(nodes) >= 2 and validation.is_valid)
+        correlation_remove_button.set_enabled(
+            correlation_state["group_index"] is not None
+        )
+        with correlation_heatmap_container:
+            if len(nodes) >= 2 and matrix:
+                ui.echart(_correlation_heatmap_options(nodes, matrix)).classes(
+                    "w-full h-80"
+                ).mark("correlation-heatmap")
+            else:
+                ui.label(
+                    "Heatmap appears after selecting at least two distribution nodes."
+                ).classes("text-xs text-slate-500")
+
+    def _render_correlation_groups() -> None:
+        correlation_groups_container.clear()
+        model = _editor_model_or_none()
+        groups = (
+            state.service.list_model_correlations(model) if model is not None else ()
+        )
+        with correlation_groups_container:
+            if not groups:
+                ui.label("No correlation groups defined yet.").classes(
+                    "text-xs text-slate-500"
+                )
+                return
+            for group in groups:
+                off_diagonal = [
+                    f"{group.nodes[row]}~{group.nodes[column]}={group.matrix[row][column]:.2f}"
+                    for row in range(len(group.nodes))
+                    for column in range(row + 1, len(group.nodes))
+                    if row < len(group.matrix) and column < len(group.matrix[row])
+                ]
+                with ui.row().classes("w-full items-center justify-between gap-2"):
+                    ui.label(
+                        f"correlation[{group.index}]: {', '.join(group.nodes)}"
+                        + (" · " + ", ".join(off_diagonal) if off_diagonal else "")
+                    ).classes("text-xs skrisk-mono break-all")
+                    ui.button(
+                        "Edit",
+                        icon="edit",
+                        on_click=lambda index=group.index: load_correlation_group(
+                            index
+                        ),
+                    ).props("flat dense").mark(f"correlation-group-{group.index}")
+
+    def _load_correlation_group(index: int) -> None:
+        model = _editor_model_or_none()
+        if model is None:
+            return
+        groups = state.service.list_model_correlations(model)
+        selected = next((group for group in groups if group.index == index), None)
+        if selected is None:
+            return
+        correlation_state["group_index"] = index
+        correlation_state["nodes"] = list(selected.nodes)
+        correlation_state["matrix"] = [
+            [float(value) for value in row] for row in selected.matrix
+        ]
+        correlation_state["touched"] = True
+        correlation_state["updating"] = True
+        try:
+            correlation_nodes_select.value = list(selected.nodes)
+        finally:
+            correlation_state["updating"] = False
+        _render_correlation_matrix_grid()
+        _update_correlation_validation_and_heatmap()
+
+    def refresh_correlation_ui() -> None:
+        model = _editor_model_or_none()
+        distribution_nodes = _correlation_distribution_nodes()
+        current_nodes = [
+            node for node in correlation_state["nodes"] if node in distribution_nodes
+        ]
+        if current_nodes != correlation_state["nodes"]:
+            correlation_state["matrix"] = _resize_correlation_matrix(
+                current_nodes,
+                list(correlation_state["nodes"]),
+                correlation_state["matrix"],
+            )
+            correlation_state["nodes"] = current_nodes
+        groups = (
+            state.service.list_model_correlations(model) if model is not None else ()
+        )
+        if correlation_state["group_index"] is not None and correlation_state[
+            "group_index"
+        ] >= len(groups):
+            correlation_state["group_index"] = None
+        correlation_state["updating"] = True
+        try:
+            correlation_nodes_select.set_options(
+                {name: name for name in distribution_nodes},
+                value=list(correlation_state["nodes"]),
+            )
+        finally:
+            correlation_state["updating"] = False
+        if (
+            not correlation_state["touched"]
+            and not correlation_state["nodes"]
+            and groups
+        ):
+            _load_correlation_group(groups[0].index)
+        _render_correlation_groups()
+        _render_correlation_matrix_grid()
+        _update_correlation_validation_and_heatmap()
+
+    def on_correlation_nodes_change() -> None:
+        if correlation_state["updating"]:
+            return
+        selected = correlation_nodes_select.value
+        if isinstance(selected, str):
+            nodes = [selected]
+        elif selected:
+            nodes = [str(node) for node in selected]
+        else:
+            nodes = []
+        correlation_state["matrix"] = _resize_correlation_matrix(
+            nodes,
+            list(correlation_state["nodes"]),
+            correlation_state["matrix"],
+        )
+        correlation_state["nodes"] = nodes
+        correlation_state["touched"] = True
+        _render_correlation_matrix_grid()
+        _update_correlation_validation_and_heatmap()
+
+    def on_correlation_cell_change(row: int, column: int, value: Any) -> None:
+        if correlation_state["updating"]:
+            return
+        matrix = correlation_state["matrix"]
+        try:
+            numeric = float(value) if value is not None else math.nan
+        except (TypeError, ValueError):
+            numeric = math.nan
+        if row < len(matrix) and column < len(matrix[row]):
+            matrix[row][column] = numeric
+        if column < len(matrix) and row < len(matrix[column]):
+            matrix[column][row] = numeric
+        mirror = correlation_state.get("mirror_labels", {}).get((column, row))
+        if mirror is not None:
+            mirror.set_text(f"{numeric:.2f}" if math.isfinite(numeric) else "nan")
+        _update_correlation_validation_and_heatmap()
+
+    def load_correlation_group(index: int) -> None:
+        _load_correlation_group(index)
+
+    def new_correlation_handler() -> None:
+        correlation_state["group_index"] = None
+        correlation_state["nodes"] = []
+        correlation_state["matrix"] = []
+        correlation_state["touched"] = True
+        correlation_state["updating"] = True
+        try:
+            correlation_nodes_select.value = []
+        finally:
+            correlation_state["updating"] = False
+        _render_correlation_matrix_grid()
+        _update_correlation_validation_and_heatmap()
+
+    def save_correlation_handler() -> None:
+        try:
+            current = _edited_model_from_fields()
+            nodes = list(correlation_state["nodes"])
+            matrix = correlation_state["matrix"]
+            group_index = correlation_state["group_index"]
+            validation = state.service.validate_model_correlation(
+                current,
+                nodes,
+                matrix,
+                group_index=group_index,
+            )
+            if not validation.is_valid:
+                _update_correlation_validation_and_heatmap()
+                raise InvalidParameterError(
+                    "Correlation group is invalid: " + "; ".join(validation.errors)
+                )
+            updated = state.service.set_model_correlation(
+                current,
+                nodes,
+                matrix,
+                group_index=group_index,
+            )
+            if state.edit_history is None:
+                state.edit_history = ModelEditHistory(current)
+            label = (
+                f"Update correlation group {group_index}"
+                if group_index is not None
+                else f"Add correlation group ({', '.join(nodes)})"
+            )
+            state.edit_history.apply(updated, label=label)
+            state.editor_model = state.edit_history.current or updated
+            saved_index = (
+                group_index
+                if group_index is not None
+                else len(state.service.list_model_correlations(current)) - 1
+            )
+            if saved_index < 0:
+                saved_index = 0
+            correlation_state["group_index"] = saved_index
+            correlation_state["touched"] = True
+            state.structure_dirty = True
+            state.editor_dirty = True
+            refresh_structure_views(repopulate_selected=True)
+            _update_dirty_badge()
+            notify_success(
+                state,
+                f"Saved correlation group {saved_index}: {', '.join(nodes)}",
+            )
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+
+    def remove_correlation_handler() -> None:
+        group_index = correlation_state["group_index"]
+        if group_index is None:
+            notify_error(
+                state,
+                InvalidParameterError("Load an existing correlation group first."),
+            )
+            return
+        try:
+            current = _edited_model_from_fields()
+            updated = state.service.remove_model_correlation(current, group_index)
+            if state.edit_history is None:
+                state.edit_history = ModelEditHistory(current)
+            state.edit_history.apply(
+                updated, label=f"Remove correlation group {group_index}"
+            )
+            state.editor_model = state.edit_history.current or updated
+            correlation_state["group_index"] = None
+            correlation_state["nodes"] = []
+            correlation_state["matrix"] = []
+            correlation_state["touched"] = False
+            state.structure_dirty = True
+            state.editor_dirty = True
+            refresh_structure_views(repopulate_selected=True)
+            _update_dirty_badge()
+            notify_success(state, f"Removed correlation group {group_index}")
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
 
     refresh_recent_models()
     refresh_templates()

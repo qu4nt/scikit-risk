@@ -21,6 +21,13 @@ from ..services import (
     ResultSummary,
     RunArtifacts,
 )
+from .branding import (
+    UI_BRAND_ACCENT,
+    UI_BRAND_PRIMARY,
+    UI_BRAND_SECONDARY,
+    UI_LOGO_ALT,
+    UI_LOGO_DATA_URI,
+)
 from .dashboard import build_results_page, build_run_page
 from .report_export import build_report_export_dialog
 from .workspace import build_model_workspace
@@ -36,8 +43,38 @@ NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
 )
 
 _APP_CSS = """
-:root { --skrisk-primary: #ef3332; --skrisk-secondary: #fe9506; }
+:root {
+  --skrisk-primary: #ef3332;
+  --skrisk-secondary: #fe9506;
+  --skrisk-accent: #05071e;
+}
 .q-page { background: #f8fafc; }
+.skrisk-header {
+  background: #05071e;
+  border-bottom: 3px solid #fe9506;
+}
+.skrisk-header-subtitle { color: #fe9506; }
+.skrisk-logo {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  border-radius: 0.35rem;
+}
+.skrisk-logo .q-img__image { object-fit: contain; }
+.skrisk-icon-primary { color: var(--skrisk-primary); }
+.skrisk-icon-secondary { color: var(--skrisk-secondary); }
+.skrisk-page-title { color: var(--skrisk-accent); }
+.skrisk-nav-active {
+  background: rgba(254, 149, 6, 0.18) !important;
+  color: #05071e !important;
+  font-weight: 600;
+  box-shadow: inset 4px 0 0 #ef3332;
+}
+.skrisk-footer {
+  background: #f1f5f9;
+  color: #475569;
+  border-top: 3px solid #ef3332;
+}
 .skrisk-card {
   border: 1px solid #e2e8f0;
   border-radius: 14px;
@@ -183,13 +220,13 @@ def build_ui(
     )
 
     def _page_heading(title: str, subtitle: str) -> None:
-        ui.label(title).classes("text-3xl font-bold text-slate-900")
+        ui.label(title).classes("text-3xl font-bold skrisk-page-title")
         ui.label(subtitle).classes("text-slate-500 text-base")
 
     def _stat_card(label: str, value: str, icon: str) -> None:
         with ui.card().classes("skrisk-card min-w-56 grow"):
             with ui.row().classes("items-center gap-2"):
-                ui.icon(icon).classes("text-2xl text-red-500")
+                ui.icon(icon).classes("text-2xl skrisk-icon-primary")
                 ui.label(label).classes(
                     "text-xs uppercase tracking-wide text-slate-500"
                 )
@@ -198,7 +235,7 @@ def build_ui(
     def _action_card(title: str, description: str, target: str, icon: str) -> None:
         with ui.card().classes("skrisk-card grow min-w-64"):
             with ui.row().classes("items-center gap-2"):
-                ui.icon(icon).classes("text-2xl text-orange-500")
+                ui.icon(icon).classes("text-2xl skrisk-icon-secondary")
                 ui.label(title).classes("text-lg font-semibold")
             ui.label(description).classes("text-sm text-slate-500")
             ui.button(
@@ -448,9 +485,9 @@ def build_ui(
 
     def root_page() -> None:
         ui.colors(
-            primary="#ef3332",
-            secondary="#fe9506",
-            accent="#05071e",
+            primary=UI_BRAND_PRIMARY,
+            secondary=UI_BRAND_SECONDARY,
+            accent=UI_BRAND_ACCENT,
             positive="#2e7d32",
             negative="#c62828",
             warning="#f9a825",
@@ -459,13 +496,19 @@ def build_ui(
         dark = ui.dark_mode(False)
         nav_buttons: dict[str, Any] = {}
         with ui.header(elevated=True).classes(
-            "bg-slate-900 text-white items-center justify-between px-6 py-3"
+            "skrisk-header text-white items-center justify-between px-6 py-3"
         ):
             with ui.row().classes("items-center gap-3"):
-                ui.icon("insights").classes("text-3xl text-orange-400")
+                ui.image(UI_LOGO_DATA_URI).props(
+                    f'alt="{UI_LOGO_ALT}" fit=contain'
+                ).classes("skrisk-logo").style(
+                    "width: 2.75rem; height: 2.75rem; flex: 0 0 auto;"
+                ).mark("brand-logo")
                 with ui.column().classes("gap-0"):
                     ui.label("scikit-risk").classes("text-2xl font-bold")
-                    ui.label("Monte Carlo workbench").classes("text-xs text-slate-300")
+                    ui.label("Monte Carlo workbench").classes(
+                        "text-xs skrisk-header-subtitle"
+                    )
             with ui.row().classes("items-center gap-3"):
                 ui.label(f"Workspace: {state.workspace_root}").classes(
                     "text-xs text-slate-300 hidden md:block"
@@ -492,7 +535,7 @@ def build_ui(
             ui.label("open · validate · run · summarize · export").classes(
                 "text-xs text-slate-500"
             )
-        with ui.footer().classes("bg-slate-100 text-slate-500 px-6 py-2 text-xs"):
+        with ui.footer().classes("skrisk-footer px-6 py-2 text-xs"):
             ui.label(
                 "Local-first workbench · data stays in your workspace · "
                 "server binds to 127.0.0.1 by default"
@@ -544,9 +587,9 @@ def build_ui(
             normalized = path.split("?", 1)[0] or "/"
             for target, button in nav_buttons.items():
                 if target == normalized:
-                    button.classes(add="bg-slate-200 text-slate-900 font-semibold")
+                    button.classes(add="skrisk-nav-active")
                 else:
-                    button.classes(remove="bg-slate-200 text-slate-900 font-semibold")
+                    button.classes(remove="skrisk-nav-active")
 
         router.on_path_changed(update_active)
         with ui.column().classes("w-full max-w-6xl mx-auto p-6 gap-4"):

@@ -305,6 +305,91 @@ def test_ui_launch_defaults_use_loopback_and_validate_port(monkeypatch):
     assert "host" in inspect.signature(launch_ui).parameters
 
 
+def test_ui_brand_palette_and_logo_asset_are_consistent():
+    from skrisk.ui.branding import (
+        UI_BRAND_ACCENT,
+        UI_BRAND_PRIMARY,
+        UI_BRAND_SECONDARY,
+        UI_CHART_PALETTE,
+        UI_LOGO_ALT,
+        UI_LOGO_DATA_URI,
+        UI_LOGO_PATH,
+    )
+
+    assert UI_BRAND_PRIMARY == "#ef3332"
+    assert UI_BRAND_SECONDARY == "#fe9506"
+    assert UI_BRAND_ACCENT == "#05071e"
+    assert UI_CHART_PALETTE[:3] == (
+        UI_BRAND_PRIMARY,
+        UI_BRAND_SECONDARY,
+        UI_BRAND_ACCENT,
+    )
+    assert UI_LOGO_ALT == "scikit-risk logo"
+    png = UI_LOGO_PATH.read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    width = int.from_bytes(png[16:20], "big")
+    height = int.from_bytes(png[20:24], "big")
+    assert width == height == 213
+    template_logo = (
+        Path(__file__).resolve().parents[2]
+        / "skrisk"
+        / "templates"
+        / "quarto"
+        / "report"
+        / "logo.png"
+    )
+    assert png == template_logo.read_bytes()
+    assert UI_LOGO_DATA_URI.startswith("data:image/png;base64,")
+
+
+def test_dashboard_chart_accepts_ui_brand_theme(tmp_path):
+    from PIL import Image
+    from skrisk.ui.branding import (
+        UI_BRAND_ACCENT,
+        UI_CHART_PALETTE,
+    )
+    from skrisk.visualization import PlotTheme
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    _write_model(workspace / "model.yaml")
+    service = ApplicationService(workspace)
+    artifacts = service.run_model(
+        "model.yaml",
+        output_dir="runs/branded-chart",
+        seed=42,
+        nsim=40,
+    )
+    theme = PlotTheme(
+        name="skrisk-ui",
+        palette=UI_CHART_PALETTE,
+        text_color=UI_BRAND_ACCENT,
+    )
+    default_chart = build_result_chart(artifacts, "profit", "histogram")
+    branded_chart = service.build_result_chart(
+        artifacts,
+        "profit",
+        "histogram",
+        theme=theme,
+    )
+    assert branded_chart.png_bytes != default_chart.png_bytes
+    image = Image.open(io.BytesIO(branded_chart.png_bytes)).convert("RGB")
+    colors = {color for _count, color in image.getcolors(maxcolors=1_000_000)}
+    assert (5, 7, 30) in colors
+    assert any(
+        red >= 230 and 80 <= green <= 130 and 80 <= blue <= 130
+        for red, green, blue in colors
+    )
+    exported = service.export_result_dashboard(
+        artifacts,
+        "exports/branded-chart",
+        theme=theme,
+    )
+    assert (
+        exported.output_dir / "dashboard-histogram-profit.png"
+    ).read_bytes() == branded_chart.png_bytes
+
+
 def test_workspace_templates_create_list_edit_save_duplicate_and_export(tmp_path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()

@@ -18,6 +18,7 @@ from ..services import (
     metadata_editor_fields,
     parse_model_node_value,
 )
+from .branding import UI_CHART_PALETTE
 from .dag_canvas import DagCanvas
 
 __all__ = ["build_model_workspace", "render_validation_panel"]
@@ -1319,6 +1320,7 @@ def build_model_workspace(
         if preview.is_discrete:
             cdf_series["step"] = "end"
         return {
+            "color": list(UI_CHART_PALETTE),
             "title": {
                 "text": f"{preview.distribution_type} distribution preview",
                 "left": "center",

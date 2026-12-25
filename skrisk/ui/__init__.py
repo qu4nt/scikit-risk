@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ..exceptions import InvalidParameterError
+from .branding import UI_LOGO_PATH
 
 __all__ = [
     "DEFAULT_UI_HOST",
@@ -219,6 +220,7 @@ def launch_ui(
             host=normalized_host,
             port=port,
             title=title,
+            favicon=str(UI_LOGO_PATH),
             show=bool(show),
             reload=bool(reload),
             dark=False,

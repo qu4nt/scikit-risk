@@ -12,10 +12,18 @@ from nicegui import run, ui
 
 from ..exceptions import InvalidParameterError, SimulationCancelled
 from ..services import RunProgressTracker
+from ..visualization import PlotTheme
+from .branding import UI_BRAND_ACCENT, UI_CHART_PALETTE
 from .report_export import build_report_export_dialog
 from .workspace import render_validation_panel
 
 __all__ = ["build_run_page", "build_results_page"]
+
+_UI_PLOT_THEME = PlotTheme(
+    name="skrisk-ui",
+    palette=UI_CHART_PALETTE,
+    text_color=UI_BRAND_ACCENT,
+)
 
 _SAMPLER_LABELS = {
     "monte_carlo": "Monte Carlo",
@@ -483,6 +491,7 @@ def _convergence_chart_options(
         if value is not None and math.isfinite(float(value))
     ]
     return {
+        "color": list(UI_CHART_PALETTE),
         "title": {
             "text": f"Running mean convergence — {node}",
             "left": "center",
@@ -537,6 +546,7 @@ def _tornado_chart_options(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
             else None
         )
     return {
+        "color": list(UI_CHART_PALETTE),
         "title": {
             "text": "Tornado sensitivity",
             "left": "center",
@@ -595,6 +605,7 @@ def _scenario_chart_options(records: list[dict[str, Any]]) -> dict[str, Any] | N
         for node in nodes
     ]
     return {
+        "color": list(UI_CHART_PALETTE),
         "title": {
             "text": "Scenario comparison — mean output",
             "left": "center",
@@ -833,6 +844,7 @@ def build_results_page(
                 chart_kind=str(refs["chart_kind"].value or "histogram"),
                 threshold=threshold,
                 stoplight_thresholds=refs["stoplight_thresholds"].value,
+                theme=_UI_PLOT_THEME,
             )
         except Exception as exc:  # noqa: BLE001 - UI boundary notification
             refs["status"].set_text(f"Export error: {exc}")
@@ -904,6 +916,7 @@ def build_results_page(
                     selected_output,
                     kind,
                     threshold=threshold,
+                    theme=_UI_PLOT_THEME,
                 )
                 run_state["chart"] = chart
         except Exception as exc:  # noqa: BLE001 - UI boundary notification
@@ -1239,6 +1252,7 @@ def build_results_page(
                     output_value or selected_outputs[0],
                     kind_value,
                     threshold=threshold,
+                    theme=_UI_PLOT_THEME,
                 )
                 if generation != run_state["generation"] or not dashboard_ui:
                     return

@@ -96,6 +96,7 @@ skrisk = [
     "templates/quarto/report/*",
     "templates/quarto/academic/*",
     "ui/*.js",
+    "ui/*.png",
 ]
 
 [tool.ruff]

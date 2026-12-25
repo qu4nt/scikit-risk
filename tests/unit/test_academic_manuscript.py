@@ -94,6 +94,12 @@ def test_academic_template_copy_exposes_documented_variables(tmp_path):
         "docx:",
     ):
         assert expected_text in quarto_yml
+    styles = (template / "styles.css").read_text(encoding="utf-8")
+    cover_rule = styles.split(".report-cover img {", 1)[1].split("}", 1)[0]
+    assert "height: auto;" in cover_rule
+    assert "width: auto;" in cover_rule
+    assert "max-width: 100%;" in cover_rule
+    assert "object-fit: contain;" in cover_rule
     with pytest.raises(InvalidParameterError, match="Unsupported report template"):
         copy_report_template(tmp_path / "invalid", template="bogus")
 

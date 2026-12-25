@@ -419,6 +419,12 @@ def test_report_template_copy_and_preflight_validation(tmp_path):
     brand_yaml = (template_dir / "brand.yml").read_text(encoding="utf-8")
     assert "report:" in brand_yaml
     assert "logo.png" in brand_yaml
+    styles = (template_dir / "styles.css").read_text(encoding="utf-8")
+    cover_rule = styles.split(".report-cover img {", 1)[1].split("}", 1)[0]
+    assert "height: auto;" in cover_rule
+    assert "width: auto;" in cover_rule
+    assert "max-width: 100%;" in cover_rule
+    assert "object-fit: contain;" in cover_rule
     with pytest.raises(FileExistsError, match="not empty"):
         copy_report_template(template_dir)
     copy_report_template(template_dir, overwrite=True)

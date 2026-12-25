@@ -4945,8 +4945,14 @@ def build_result_chart(
     kind: str = "histogram",
     *,
     threshold: float | None = None,
+    theme: Any | None = None,
 ) -> ResultChart:
-    """Render a deterministic PNG chart via the core visualization API."""
+    """Render a deterministic PNG chart via the core visualization API.
+
+    ``theme`` optionally supplies a :class:`skrisk.visualization.PlotTheme`
+    mapping/dataclass so presentation layers can apply a consistent palette
+    without mutating global Matplotlib state.
+    """
     result = _extract_result(result_or_artifacts)
     node_name = str(node)
     if not node_name or node_name not in result:
@@ -4962,15 +4968,19 @@ def build_result_chart(
             raise InvalidParameterError("threshold must be a finite number.")
     spec = _strict_json_value(result.chart_spec(node_name, normalized_kind))
     if normalized_kind == "histogram":
-        figure = result.histogram(node_name)
+        figure = result.histogram(node_name, theme=theme)
     elif normalized_kind == "density":
-        figure = result.density(node_name)
+        figure = result.density(node_name, theme=theme)
     elif normalized_kind == "cdf":
-        figure = result.plot_cdf(node_name)
+        figure = result.plot_cdf(node_name, theme=theme)
     elif normalized_kind == "exceedance":
-        figure = result.plot_exceedance(node_name, threshold=parsed_threshold)
+        figure = result.plot_exceedance(
+            node_name,
+            threshold=parsed_threshold,
+            theme=theme,
+        )
     else:
-        figure = result.tornado_chart(node_name)
+        figure = result.tornado_chart(node_name, theme=theme)
     buffer = io.BytesIO()
     try:
         figure.savefig(
@@ -5073,6 +5083,7 @@ def export_result_dashboard(
     confidence_levels: Sequence[float] | float = (0.95,),
     risk_tail: str = "upper",
     stoplight_thresholds: Any = None,
+    theme: Any | None = None,
 ) -> DashboardExportArtifacts:
     """Persist dashboard CSVs and a PNG chart into a workspace directory."""
     target = resolve_safe_path(output_dir, workspace_root=workspace_root)
@@ -5097,6 +5108,7 @@ def export_result_dashboard(
         selected,
         chart_kind,
         threshold=threshold,
+        theme=theme,
     )
     files: dict[str, Path] = {}
     summary_text = result_dashboard_csv(
@@ -6607,6 +6619,7 @@ class ApplicationService:
         kind: str = "histogram",
         *,
         threshold: float | None = None,
+        theme: Any | None = None,
     ) -> ResultChart:
         """Render a deterministic PNG chart through the core visualization API."""
         return build_result_chart(
@@ -6614,6 +6627,7 @@ class ApplicationService:
             node,
             kind,
             threshold=threshold,
+            theme=theme,
         )
 
     def result_dashboard_csv(
@@ -6650,6 +6664,7 @@ class ApplicationService:
         confidence_levels: Sequence[float] | float = (0.95,),
         risk_tail: str = "upper",
         stoplight_thresholds: Any = None,
+        theme: Any | None = None,
     ) -> DashboardExportArtifacts:
         """Persist dashboard CSV/PNG artifacts inside the workspace."""
         return export_result_dashboard(
@@ -6663,6 +6678,7 @@ class ApplicationService:
             confidence_levels=confidence_levels,
             risk_tail=risk_tail,
             stoplight_thresholds=stoplight_thresholds,
+            theme=theme,
         )
 
     def compare_scenarios(

@@ -80,6 +80,7 @@ nav = [
     { "0005 Docs and reporting toolchain" = "adr/0005-docs-and-reporting-toolchain.md" },
     { "0006 Development tooling" = "adr/0006-development-tooling.md" },
     { "0007 UI architecture" = "adr/0007-ui-architecture.md" },
+    { "0008 DAG canvas spike" = "adr/0008-dag-canvas-spike.md" },
   ] },
   { "Contributing" = "contributing.md" },
   { "Español" = [

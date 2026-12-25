@@ -21,6 +21,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the model structure editor, formula validation and read-only DAG
+  preview (P5-03): Python/NiceGUI forms to add, rename, configure and remove
+  input, distribution, formula, registered-operation and output nodes with
+  dependencies, distribution types/parameters/truncation, rowwise options,
+  input value parsing and safe formula editor variable picker/mapping/inline
+  validation; live cycle, invalid-edge, missing-reference and node-level
+  validation updates in the panel and graph; undo/redo toolbar and
+  Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y shortcuts with bounded model snapshot history;
+  accessible keyboard/focus support for core actions and graph node selection;
+  custom Vue/SVG `DagCanvas` component with Python-computed auto-layout and
+  `selectNode` events (packaged local JS, no Node build chain); shared
+  `skrisk.services` editor APIs (`list_model_nodes`, `model_node_view`,
+  `add_model_node`, `replace_model_node`, `rename_model_node`,
+  `remove_model_node`, `validate_formula_expression`, `build_model_graph`,
+  `operation_catalog`, `ModelEditHistory`, value parsing/formatting and
+  `ApplicationService` wrappers) including dependency/scenario/correlation
+  reference updates on rename and explicit-save-only persistence; ADR-0008
+  documenting the graph-canvas spike outcome (read-only preview vs
+  drag-editing); form-based Miller-model construction, formula/cycle, undo/redo
+  and graph-selection UI tests plus service-layer tests and docs.
 - Added the project model workspace and validation panel (P5-02): workspace
   file listing, starter/reference templates, open/import from local workspace
   or browser upload, metadata editor (title, description, authors, assumptions,

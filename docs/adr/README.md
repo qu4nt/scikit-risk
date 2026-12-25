@@ -17,6 +17,7 @@ research and consulting.
 | [0005](0005-docs-and-reporting-toolchain.md) | Documentation and reporting toolchain | Accepted |
 | [0006](0006-development-tooling.md) | Development tooling and CI | Accepted |
 | [0007](0007-ui-architecture.md) | Local-first UI architecture (NiceGUI shell and service boundary) | Accepted |
+| [0008](0008-dag-canvas-spike.md) | DAG canvas spike outcome (read-only custom Vue preview) | Accepted |
 
 ## When is an ADR required?
 

@@ -45,6 +45,61 @@ _APP_CSS = """
 }
 .skrisk-muted { color: #64748b; }
 .skrisk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.skrisk-dag { width: 100%; }
+.skrisk-dag-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  align-items: center;
+  margin-bottom: .5rem;
+}
+.skrisk-dag-chip {
+  border-radius: 999px;
+  padding: .1rem .55rem;
+  font-size: .7rem;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+.skrisk-dag-chip.node-input { border-color: #2563eb; color: #1d4ed8; }
+.skrisk-dag-chip.node-distribution { border-color: #7c3aed; color: #6d28d9; }
+.skrisk-dag-chip.node-formula { border-color: #0d9488; color: #0f766e; }
+.skrisk-dag-chip.node-operation { border-color: #4f46e5; color: #4338ca; }
+.skrisk-dag-chip.node-output { border-color: #ea580c; color: #c2410c; }
+.skrisk-dag-hint { font-size: .7rem; color: #64748b; margin-left: auto; }
+.skrisk-dag-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.skrisk-dag-svg { display: block; width: 100%; min-width: 600px; min-height: 300px; height: auto; }
+.skrisk-dag-empty { padding: .75rem; color: #64748b; font-size: .85rem; }
+.skrisk-dag-node { cursor: pointer; outline: none; }
+.skrisk-dag-node-box { fill: #ffffff; stroke: #94a3b8; stroke-width: 2; }
+.skrisk-dag-node:hover .skrisk-dag-node-box { stroke: #0f172a; }
+.skrisk-dag-node:focus .skrisk-dag-node-box { stroke: #2563eb; stroke-width: 3.5; }
+.skrisk-dag-node.is-selected .skrisk-dag-node-box { stroke: #0f172a; stroke-width: 4; }
+.skrisk-dag-node.has-error .skrisk-dag-node-box { stroke: #dc2626; stroke-width: 3.5; }
+.skrisk-dag-node.has-warning .skrisk-dag-node-box { stroke: #d97706; stroke-width: 3; }
+.skrisk-dag-node.is-missing .skrisk-dag-node-box { stroke-dasharray: 5 4; }
+.skrisk-dag-node-accent { fill: #64748b; }
+.skrisk-dag-node.node-input .skrisk-dag-node-accent { fill: #2563eb; }
+.skrisk-dag-node.node-distribution .skrisk-dag-node-accent { fill: #7c3aed; }
+.skrisk-dag-node.node-formula .skrisk-dag-node-accent { fill: #0d9488; }
+.skrisk-dag-node.node-operation .skrisk-dag-node-accent { fill: #4f46e5; }
+.skrisk-dag-node.node-output .skrisk-dag-node-accent { fill: #ea580c; }
+.skrisk-dag-node.node-missing .skrisk-dag-node-accent { fill: #dc2626; }
+.skrisk-dag-node-name { font-size: 13px; font-weight: 700; fill: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.skrisk-dag-node-type { font-size: 10px; fill: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+.skrisk-dag-node-badge.error { fill: #dc2626; }
+.skrisk-dag-node-badge.warning { fill: #d97706; }
+.skrisk-dag-badge-text { fill: #ffffff; font-size: 10px; font-weight: 700; }
+.skrisk-dag-edge-path { stroke: #64748b; stroke-width: 1.8; }
+.skrisk-dag-edge.edge-invalid .skrisk-dag-edge-path,
+.skrisk-dag-edge.edge-cycle .skrisk-dag-edge-path { stroke: #dc2626; stroke-width: 2.4; stroke-dasharray: 7 4; }
+.skrisk-dag-edge-label { font-size: 10px; fill: #475569; paint-order: stroke; stroke: #f8fafc; stroke-width: 3px; }
 """
 
 
@@ -70,6 +125,10 @@ class UIState:
     persisted_path: Path | None = None
     last_validation: Any | None = None
     last_validation_source: str | None = None
+    editor_model: Any | None = None
+    edit_history: Any | None = None
+    selected_node: str | None = None
+    structure_dirty: bool = False
     root_page: Callable[[], None] | None = field(
         default=None,
         repr=False,
@@ -723,14 +782,27 @@ def build_ui(
             if state.editor_dirty and current_path == "/model":
 
                 def discard_and_leave() -> None:
-                    if state.persisted_path is not None:
+                    if (
+                        state.persisted_path is not None
+                        and state.open_document is not None
+                    ):
                         state.editor_values = dict(state.editor_snapshot or {})
+                        state.editor_model = state.open_document.model.clone()
+                        if state.edit_history is not None:
+                            state.edit_history.reset(state.editor_model)
+                        state.selected_node = None
+                        state.structure_dirty = False
+                        state.last_validation = state.open_document.validation
                     else:
                         state.open_document = None
+                        state.editor_model = None
+                        state.edit_history = None
+                        state.selected_node = None
                         state.editor_values = None
                         state.editor_snapshot = None
                         state.persisted_path = None
                         state.last_validation = None
+                        state.structure_dirty = False
                     state.editor_dirty = False
                     ui.navigate.to(target_path)
 

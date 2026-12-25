@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 from nicegui import ui
 
 from ..exceptions import InvalidParameterError
-from ..services import metadata_editor_fields
+from ..services import (
+    ModelEditHistory,
+    format_model_node_value,
+    metadata_editor_fields,
+    parse_model_node_value,
+)
+from .dag_canvas import DagCanvas
 
 __all__ = ["build_model_workspace", "render_validation_panel"]
 
@@ -98,6 +104,9 @@ def build_model_workspace(
         "Create, open, import, validate and save portable YAML models inside the workspace.",
     )
     updating = {"active": False}
+
+    def _graph_select_handler(name: str) -> None:
+        select_node_handler(name)
 
     async def _upload_dispatch(event: Any) -> None:
         await upload_handler(event)
@@ -282,6 +291,130 @@ def build_model_workspace(
                     on_click=lambda: duplicate_handler(),
                 ).mark("duplicate-model")
 
+    with ui.card().classes("skrisk-card w-full"):
+        ui.label("Model structure editor").classes("text-xl font-semibold")
+        ui.label(
+            "Add, rename, configure and remove input, distribution, formula, "
+            "operation and output nodes without writing YAML. Validation and the "
+            "read-only DAG preview update after every structural edit."
+        ).classes("text-sm text-slate-500")
+        with ui.row().classes("w-full gap-2 items-center flex-wrap mt-2"):
+            undo_button = (
+                ui.button("Undo", icon="undo", on_click=lambda: undo_handler())
+                .props('outline dense aria-label="Undo last structural edit"')
+                .mark("undo-edit")
+            )
+            redo_button = (
+                ui.button("Redo", icon="redo", on_click=lambda: redo_handler())
+                .props('outline dense aria-label="Redo last undone structural edit"')
+                .mark("redo-edit")
+            )
+            history_label = (
+                ui.label("No structural edits yet")
+                .classes("text-xs text-slate-500")
+                .mark("history-status")
+            )
+            ui.button(
+                "Add node", icon="add", on_click=lambda: begin_add_handler()
+            ).mark("add-node")
+            ui.button(
+                "Clear form", icon="clear", on_click=lambda: clear_form_handler()
+            ).props("flat dense").mark("clear-node-form")
+        ui.label(
+            "Keyboard shortcuts: Ctrl+Z undo · Ctrl+Shift+Z / Ctrl+Y redo · "
+            "Tab moves between controls · Enter/Space activates focused buttons and graph nodes."
+        ).classes("text-xs text-slate-500")
+        ui.keyboard(
+            on_key=lambda event: keyboard_handler(event),
+            ignore=("input", "select", "textarea"),
+        ).mark("editor-keyboard")
+        ui.separator()
+        ui.label("DAG preview").classes("text-lg font-semibold mt-2")
+        graph_summary_label = (
+            ui.label("No model loaded")
+            .classes("text-xs text-slate-500")
+            .mark("graph-summary")
+        )
+        graph_element = (
+            DagCanvas(on_select=_graph_select_handler)
+            .classes("w-full mt-2")
+            .mark("dag-graph")
+        )
+        graph_edges_label = (
+            ui.label("Edges: none")
+            .classes("text-xs skrisk-mono text-slate-500 mt-1")
+            .mark("graph-edges")
+        )
+        ui.separator()
+        with ui.row().classes("w-full gap-4 items-start flex-wrap"):
+            with ui.column().classes("min-w-72 grow"):
+                ui.label("Nodes").classes("text-lg font-semibold")
+                ui.label(
+                    "Select a node to edit it, or click Add node to create one."
+                ).classes("text-xs text-slate-500")
+                node_list_container = (
+                    ui.column().classes("w-full gap-1").mark("node-list")
+                )
+            with ui.card().classes("skrisk-card grow min-w-96"):
+                ui.label("Node editor").classes("text-lg font-semibold")
+                form_status_label = (
+                    ui.label("Select a node or click Add node.")
+                    .classes("text-sm text-slate-500")
+                    .mark("node-form-status")
+                )
+                node_name_input = (
+                    ui.input("Node name", value="")
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("node-name")
+                )
+                node_type_select = (
+                    ui.select(
+                        {
+                            "input": "Input",
+                            "distribution": "Distribution",
+                            "formula": "Formula",
+                            "operation": "Operation (registered)",
+                            "output": "Output",
+                        },
+                        label="Node type",
+                        value="input",
+                        on_change=lambda _event: on_node_type_change(),
+                    )
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("node-type")
+                )
+                node_description_input = (
+                    ui.input("Description", value="")
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("node-description")
+                )
+                node_type_fields = (
+                    ui.column().classes("w-full gap-2 mt-2").mark("node-type-fields")
+                )
+                formula_validation_container = (
+                    ui.column()
+                    .classes("w-full gap-1 mt-1")
+                    .mark("node-formula-validation")
+                )
+                with ui.row().classes("gap-2 mt-2"):
+                    ui.button(
+                        "Save node",
+                        icon="save",
+                        on_click=lambda: save_node_handler(),
+                    ).mark("save-node")
+                    delete_node_button = (
+                        ui.button(
+                            "Delete node",
+                            icon="delete",
+                            on_click=lambda: delete_node_handler(),
+                        )
+                        .props("outline color=negative")
+                        .mark("delete-node")
+                    )
+
     def _fields() -> dict[str, str]:
         return {
             "title": str(title_input.value or ""),
@@ -320,7 +453,9 @@ def build_model_workspace(
             fields = _fields()
             state.editor_values = fields
             changed = state.editor_snapshot is None or fields != state.editor_snapshot
-            state.editor_dirty = bool(changed or state.persisted_path is None)
+            state.editor_dirty = bool(
+                changed or state.persisted_path is None or state.structure_dirty
+            )
         _update_dirty_badge()
 
     def on_editor_change() -> None:
@@ -336,25 +471,32 @@ def build_model_workspace(
             title = str(
                 metadata.get("title") or metadata.get("name") or document.path.name
             )
+            current_model = state.editor_model or document.model
+            outputs = tuple(current_model.output_names)
+            nodes = tuple(current_model.node_names)
             ui.label(f"Model: {title}").classes("text-base font-semibold")
             ui.label(f"Model hash: {document.model_hash}").classes(
                 "text-xs skrisk-mono"
             )
             ui.label(
-                "Outputs: " + (", ".join(str(item) for item in document.outputs) or "—")
+                "Outputs: " + (", ".join(str(item) for item in outputs) or "—")
             ).classes("text-sm text-slate-600")
             ui.label(
                 f"Path: {_relative_path(document.path)} · "
-                f"{len(document.nodes)} nodes · {document.size_bytes} bytes"
+                f"{len(nodes)} nodes · {document.size_bytes} bytes"
             ).classes("text-xs text-slate-500")
 
     def _load_document(document: Any, *, persisted: bool) -> None:
         state.open_document = document
         state.persisted_path = document.path if persisted else None
         state.editor_dirty = not persisted
+        state.structure_dirty = False
         state.editor_snapshot = metadata_editor_fields(document.metadata)
         state.editor_values = dict(state.editor_snapshot)
         state.last_validation = document.validation
+        state.editor_model = document.model.clone()
+        state.edit_history = ModelEditHistory(state.editor_model)
+        state.selected_node = None
         source = _relative_path(document.path)
         state.last_validation_source = source
         _set_fields(state.editor_values)
@@ -372,22 +514,31 @@ def build_model_workspace(
             document.validation,
             source=source,
         )
+        clear_form_handler(update_status=False)
+        refresh_structure_views(repopulate_selected=True)
 
     def _edited_model_from_fields() -> Any:
-        if state.open_document is None:
+        if state.open_document is None and state.editor_model is None:
             raise InvalidParameterError(
                 "Open or create a model before editing metadata."
             )
+        if state.editor_model is None:
+            assert state.open_document is not None
+            state.editor_model = state.open_document.model.clone()
         fields = _fields()
         state.editor_values = fields
-        return state.service.update_model_metadata(
-            state.open_document.model,
+        edited = state.service.update_model_metadata(
+            state.editor_model,
             title=fields["title"],
             description=fields["description"],
             authors=fields["authors"],
             assumptions=fields["assumptions"],
             citations=fields["citations"],
         )
+        state.editor_model = edited
+        if state.edit_history is not None:
+            state.edit_history.replace_current(edited)
+        return edited
 
     def _notify_validation_failure(message: str) -> None:
         state.record_notification(message)
@@ -531,9 +682,26 @@ def build_model_workspace(
             state.open_document.metadata
         )
         state.editor_values = dict(snapshot)
-        _set_fields(state.editor_snapshot or snapshot)
+        _set_fields(snapshot)
+        baseline = state.service.update_model_metadata(
+            state.open_document.model,
+            title=snapshot["title"],
+            description=snapshot["description"],
+            authors=snapshot["authors"],
+            assumptions=snapshot["assumptions"],
+            citations=snapshot["citations"],
+        )
+        state.editor_model = baseline
+        state.edit_history = ModelEditHistory(baseline)
+        state.selected_node = None
+        state.structure_dirty = False
+        state.last_validation = state.open_document.validation
+        state.last_validation_source = _relative_path(state.open_document.path)
         state.editor_dirty = state.persisted_path is None
         _update_dirty_badge()
+        _render_model_details(state.open_document)
+        clear_form_handler(update_status=False)
+        refresh_structure_views(repopulate_selected=True)
         notify_success(state, "Changes discarded")
 
     def export_handler() -> None:
@@ -710,6 +878,972 @@ def build_model_workspace(
                         ),
                     ).props("flat dense").mark(f"template-{template.key}")
 
+    form_state: dict[str, Any] = {
+        "original_name": None,
+        "updating": False,
+        "refs": {},
+    }
+
+    def _editor_model_or_none() -> Any:
+        if state.editor_model is not None:
+            return state.editor_model
+        if state.open_document is not None:
+            return state.open_document.model
+        return None
+
+    def _available_input_node_names() -> list[str]:
+        model = _editor_model_or_none()
+        if model is None:
+            return []
+        names: list[str] = []
+        for view in state.service.list_model_nodes(model):
+            if view.node_type == "output":
+                continue
+            names.append(view.name)
+        return names
+
+    def _parse_input_mapping_text(text: str) -> dict[str, str] | None:
+        mapping: dict[str, str] = {}
+        for raw_line in str(text or "").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if "=" not in line:
+                raise InvalidParameterError(
+                    f"Dependency mapping line {line!r} must use 'variable=node'."
+                )
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip()
+            if not key or not value:
+                raise InvalidParameterError(
+                    "Dependency mapping lines require non-empty variable and node names."
+                )
+            mapping[key] = value
+        return mapping or None
+
+    def _parse_optional_truncation(text: str, label: str) -> float | None:
+        if not str(text or "").strip():
+            return None
+        value = parse_model_node_value(str(text))
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise InvalidParameterError(f"Truncation {label} must be a number.")
+        return float(value)
+
+    def _update_formula_validation_preview() -> None:
+        formula_validation_container.clear()
+        refs = form_state["refs"]
+        expression_element = refs.get("expression")
+        if expression_element is None:
+            return
+        expression_text = str(expression_element.value or "")
+        mapping: dict[str, str] | None = None
+        mapping_error: str | None = None
+        mapping_element = refs.get("mapping")
+        if mapping_element is not None:
+            try:
+                mapping = _parse_input_mapping_text(str(mapping_element.value or ""))
+            except Exception as exc:  # noqa: BLE001 - inline feedback
+                mapping_error = str(exc)
+        current_name = (
+            form_state["original_name"]
+            or str(node_name_input.value or "").strip()
+            or None
+        )
+        model = _editor_model_or_none()
+        with formula_validation_container:
+            if mapping_error is not None:
+                ui.label(f"Mapping error: {mapping_error}").classes(
+                    "text-xs text-red-700"
+                ).mark("formula-error")
+                return
+            if not expression_text.strip():
+                ui.label("Formula preview: enter an expression.").classes(
+                    "text-xs text-slate-500"
+                )
+                return
+            validation = state.service.validate_formula(
+                model,
+                expression_text,
+                input_mapping=mapping,
+                node_name=current_name,
+            )
+            if validation.is_valid:
+                variables = ", ".join(validation.variables) or "(none)"
+                ui.label(f"Formula valid · variables: {variables}").classes(
+                    "text-xs text-green-700"
+                ).mark("formula-valid")
+            else:
+                for issue in validation.errors:
+                    ui.label(f"Formula error [{issue.code}]: {issue.message}").classes(
+                        "text-xs text-red-700"
+                    ).mark("formula-error")
+
+    def _formula_mapping_from_refs() -> dict[str, str] | None:
+        mapping_element = form_state["refs"].get("mapping")
+        if mapping_element is None:
+            return None
+        return _parse_input_mapping_text(str(mapping_element.value or ""))
+
+    def _render_distribution_params(
+        distribution_type: str,
+        parameters: dict[str, Any] | None,
+        truncation: dict[str, Any] | None,
+    ) -> None:
+        refs = form_state["refs"]
+        container = refs.get("dist_params_container")
+        if container is None:
+            return
+        for key in list(refs):
+            if key.startswith("dist_param:") or key.startswith("truncation_"):
+                refs.pop(key, None)
+        catalog = {
+            entry["name"]: entry for entry in state.service.distribution_catalog()
+        }
+        entry = catalog.get(distribution_type)
+        container.clear()
+        with container:
+            if entry is None:
+                ui.label(f"Unknown distribution type {distribution_type!r}.").classes(
+                    "text-xs text-red-700"
+                ).mark("formula-error")
+                return
+            parameters = parameters or {}
+            truncation = truncation or {}
+            for parameter in entry.get("parameters", []):
+                parameter_name = str(parameter["name"])
+                if parameter_name in parameters:
+                    initial_value = format_model_node_value(parameters[parameter_name])
+                elif parameter.get("default") is not None:
+                    initial_value = format_model_node_value(parameter["default"])
+                else:
+                    initial_value = ""
+                field = (
+                    ui.input(parameter_name, value=initial_value)
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark(f"node-param-{parameter_name}")
+                )
+                refs[f"dist_param:{parameter_name}"] = field
+            if entry.get("supports_truncation"):
+                lower_value = (
+                    format_model_node_value(truncation["lower"])
+                    if truncation.get("lower") is not None
+                    else ""
+                )
+                upper_value = (
+                    format_model_node_value(truncation["upper"])
+                    if truncation.get("upper") is not None
+                    else ""
+                )
+                lower_field = (
+                    ui.input("Lower truncation (optional)", value=lower_value)
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("node-truncation-lower")
+                )
+                upper_field = (
+                    ui.input("Upper truncation (optional)", value=upper_value)
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("node-truncation-upper")
+                )
+                refs["truncation_lower"] = lower_field
+                refs["truncation_upper"] = upper_field
+
+    def _on_distribution_type_change() -> None:
+        if form_state["updating"]:
+            return
+        distribution_type = str(form_state["refs"]["distribution_type"].value or "")
+        _render_distribution_params(distribution_type, {}, {})
+
+    def _render_operation_params(
+        operation: str,
+        inputs: Any | None,
+    ) -> None:
+        refs = form_state["refs"]
+        container = refs.get("op_params_container")
+        if container is None:
+            return
+        for key in list(refs):
+            if key.startswith("op_input:") or key == "op_sequence":
+                refs.pop(key, None)
+        catalog = {entry["name"]: entry for entry in state.service.operation_catalog()}
+        entry = catalog.get(operation)
+        container.clear()
+        with container:
+            if entry is None:
+                ui.label(f"Unknown operation {operation!r}.").classes(
+                    "text-xs text-red-700"
+                ).mark("formula-error")
+                return
+            parameters = list(entry.get("parameters") or [])
+            if parameters:
+                options: dict[str, str] = {"": "(not set)"}
+                for node_name in _available_input_node_names():
+                    options[node_name] = node_name
+                if isinstance(inputs, Mapping):
+                    for source in inputs.values():
+                        source_name = str(source)
+                        if source_name not in options:
+                            options[source_name] = f"{source_name} (missing/invalid)"
+                current_mapping = dict(inputs) if isinstance(inputs, Mapping) else {}
+                for parameter in parameters:
+                    select = (
+                        ui.select(
+                            options,
+                            label=f"Input: {parameter}",
+                            value=current_mapping.get(parameter, ""),
+                        )
+                        .props("outlined dense")
+                        .classes("w-full")
+                        .mark(f"node-op-input-{parameter}")
+                    )
+                    refs[f"op_input:{parameter}"] = select
+            elif entry.get("variadic"):
+                if isinstance(inputs, Mapping):
+                    initial = ", ".join(str(source) for source in inputs.values())
+                elif isinstance(inputs, (list, tuple)):
+                    initial = ", ".join(str(source) for source in inputs)
+                elif isinstance(inputs, str):
+                    initial = inputs
+                else:
+                    initial = ""
+                sequence_field = (
+                    ui.input(
+                        "Inputs (comma-separated node names)",
+                        value=initial,
+                    )
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("node-operation-inputs")
+                )
+                refs["op_sequence"] = sequence_field
+            else:
+                ui.label("This operation takes no inputs.").classes(
+                    "text-xs text-slate-500"
+                )
+
+    def _on_operation_change() -> None:
+        if form_state["updating"]:
+            return
+        refs = form_state["refs"]
+        operation = str(refs["operation"].value or "")
+        catalog = {entry["name"]: entry for entry in state.service.operation_catalog()}
+        entry = catalog.get(operation)
+        description_label = refs.get("operation_description")
+        if description_label is not None:
+            description_label.set_text(
+                str(entry.get("description") or "") if entry else ""
+            )
+        _render_operation_params(operation, None)
+
+    def _insert_formula_variable(variable: str) -> None:
+        expression_element = form_state["refs"].get("expression")
+        if expression_element is None:
+            return
+        current = str(expression_element.value or "")
+        if current and (current[-1].isalnum() or current[-1] in {"_", ")"}):
+            current += " "
+        expression_element.value = current + variable
+        _update_formula_validation_preview()
+
+    def _render_expression_fields(view: Any | None) -> None:
+        refs = form_state["refs"]
+        initial_expression = (
+            str(view.expression or "")
+            if view is not None and view.expression is not None
+            else ""
+        )
+        ui.label(
+            "Safe expression — arithmetic, comparisons, conditionals and whitelisted functions."
+        ).classes("text-xs text-slate-500")
+        expression_input = (
+            ui.textarea("Expression", value=initial_expression)
+            .props("outlined autogrow")
+            .classes("w-full")
+            .mark("node-expression")
+        )
+        refs["expression"] = expression_input
+        expression_input.on_value_change(lambda _event: on_formula_change())
+        ui.label("Variable picker (click to insert)").classes(
+            "text-xs font-semibold text-slate-600"
+        )
+        candidates = _available_input_node_names()
+        if candidates:
+            with ui.row().classes("gap-1 flex-wrap"):
+                for variable in candidates:
+                    ui.button(
+                        variable,
+                        on_click=lambda name=variable: _insert_formula_variable(name),
+                    ).props("flat dense no-caps").classes("text-xs skrisk-mono").mark(
+                        f"insert-variable-{variable}"
+                    )
+        else:
+            ui.label(
+                "No input, distribution, formula or operation nodes available yet."
+            ).classes("text-xs text-slate-500")
+        override_lines: list[str] = []
+        if view is not None and isinstance(view.inputs, Mapping):
+            override_lines = [
+                f"{variable}={source}"
+                for variable, source in view.inputs.items()
+                if str(variable) != str(source)
+            ]
+        mapping_input = (
+            ui.textarea(
+                "Variable mapping (variable=node per line, optional)",
+                value="\n".join(override_lines),
+            )
+            .props("outlined autogrow")
+            .classes("w-full")
+            .mark("node-input-mapping")
+        )
+        refs["mapping"] = mapping_input
+        mapping_input.on_value_change(lambda _event: on_formula_change())
+        rowwise_checkbox = ui.checkbox(
+            "Rowwise (evaluate once per observation)",
+            value=bool(view.rowwise) if view is not None else False,
+        ).mark("node-rowwise")
+        refs["rowwise"] = rowwise_checkbox
+
+    def _render_operation_fields(view: Any | None) -> None:
+        refs = form_state["refs"]
+        catalog = state.service.operation_catalog()
+        options = {entry["name"]: entry["name"] for entry in catalog}
+        catalog_map = {entry["name"]: entry for entry in catalog}
+        current_operation = (
+            view.operation
+            if view is not None and view.operation
+            else (catalog[0]["name"] if catalog else "")
+        )
+        operation_select = (
+            ui.select(
+                options,
+                label="Registered operation",
+                value=current_operation,
+                on_change=lambda _event: _on_operation_change(),
+            )
+            .props("outlined dense")
+            .classes("w-full")
+            .mark("node-operation")
+        )
+        refs["operation"] = operation_select
+        description_label = (
+            ui.label(
+                str(catalog_map.get(current_operation, {}).get("description") or "")
+            )
+            .classes("text-xs text-slate-500")
+            .mark("node-operation-description")
+        )
+        refs["operation_description"] = description_label
+        params_container = (
+            ui.column().classes("w-full gap-2").mark("node-operation-inputs-container")
+        )
+        refs["op_params_container"] = params_container
+        initial_inputs = (
+            view.inputs
+            if view is not None and view.operation == current_operation
+            else None
+        )
+        _render_operation_params(current_operation, initial_inputs)
+        rowwise_checkbox = ui.checkbox(
+            "Rowwise (evaluate once per observation)",
+            value=bool(view.rowwise) if view is not None else False,
+        ).mark("node-rowwise")
+        refs["rowwise"] = rowwise_checkbox
+
+    def _render_output_mode_fields(mode: str, view: Any | None) -> None:
+        refs = form_state["refs"]
+        container = refs.get("output_fields_container")
+        if container is None:
+            return
+        container.clear()
+        for key in (
+            "expression",
+            "mapping",
+            "rowwise",
+            "operation",
+            "operation_description",
+            "op_params_container",
+        ):
+            refs.pop(key, None)
+        with container:
+            if mode == "operation":
+                _render_operation_fields(
+                    view if view is not None and view.operation is not None else None
+                )
+            else:
+                _render_expression_fields(
+                    view if view is not None and view.expression is not None else None
+                )
+
+    def _on_output_mode_change() -> None:
+        if form_state["updating"]:
+            return
+        refs = form_state["refs"]
+        mode = str(refs["output_mode"].value or "expression")
+        _render_output_mode_fields(mode, None)
+        _update_formula_validation_preview()
+
+    def _render_node_type_fields(view: Any | None) -> None:
+        previous_updating = form_state["updating"]
+        form_state["updating"] = True
+        try:
+            node_type_fields.clear()
+            form_state["refs"].clear()
+            node_type = str(node_type_select.value or "input")
+            with node_type_fields:
+                if node_type == "input":
+                    ui.label("Value (JSON or YAML scalar, list or mapping)").classes(
+                        "text-xs text-slate-500"
+                    )
+                    initial_value = (
+                        format_model_node_value(view.value) if view is not None else "0"
+                    )
+                    value_field = (
+                        ui.textarea("Value", value=initial_value)
+                        .props("outlined autogrow")
+                        .classes("w-full")
+                        .mark("node-value")
+                    )
+                    form_state["refs"]["value"] = value_field
+                elif node_type == "distribution":
+                    catalog = state.service.distribution_catalog()
+                    options = {entry["name"]: entry["name"] for entry in catalog}
+                    distribution_type = (
+                        view.distribution_type
+                        if view is not None
+                        and view.node_type == "distribution"
+                        and view.distribution_type
+                        else (
+                            "normal"
+                            if "normal" in options
+                            else next(iter(options), "normal")
+                        )
+                    )
+                    distribution_select = (
+                        ui.select(
+                            options,
+                            label="Distribution type",
+                            value=distribution_type,
+                            on_change=lambda _event: _on_distribution_type_change(),
+                        )
+                        .props("outlined dense")
+                        .classes("w-full")
+                        .mark("node-distribution-type")
+                    )
+                    form_state["refs"]["distribution_type"] = distribution_select
+                    params_container = (
+                        ui.column()
+                        .classes("w-full gap-2")
+                        .mark("node-distribution-parameters")
+                    )
+                    form_state["refs"]["dist_params_container"] = params_container
+                    _render_distribution_params(
+                        distribution_type,
+                        view.parameters
+                        if view is not None and view.node_type == "distribution"
+                        else {},
+                        view.truncation
+                        if view is not None and view.node_type == "distribution"
+                        else {},
+                    )
+                elif node_type == "formula":
+                    _render_expression_fields(
+                        view
+                        if view is not None and view.node_type == "formula"
+                        else None
+                    )
+                elif node_type == "operation":
+                    _render_operation_fields(
+                        view
+                        if view is not None and view.node_type == "operation"
+                        else None
+                    )
+                elif node_type == "output":
+                    mode = "expression"
+                    if (
+                        view is not None
+                        and view.node_type == "output"
+                        and view.operation is not None
+                        and view.expression is None
+                    ):
+                        mode = "operation"
+                    mode_select = (
+                        ui.select(
+                            {
+                                "expression": "Expression formula",
+                                "operation": "Registered operation",
+                            },
+                            label="Output definition",
+                            value=mode,
+                            on_change=lambda _event: _on_output_mode_change(),
+                        )
+                        .props("outlined dense")
+                        .classes("w-full")
+                        .mark("node-output-mode")
+                    )
+                    form_state["refs"]["output_mode"] = mode_select
+                    output_container = (
+                        ui.column().classes("w-full gap-2").mark("node-output-fields")
+                    )
+                    form_state["refs"]["output_fields_container"] = output_container
+                    _render_output_mode_fields(
+                        mode,
+                        view
+                        if view is not None and view.node_type == "output"
+                        else None,
+                    )
+            _update_formula_validation_preview()
+        finally:
+            form_state["updating"] = previous_updating
+
+    def on_formula_change() -> None:
+        if form_state["updating"]:
+            return
+        _update_formula_validation_preview()
+
+    def on_node_type_change() -> None:
+        if form_state["updating"]:
+            return
+        _render_node_type_fields(None)
+
+    def _populate_node_form(view: Any) -> None:
+        form_state["updating"] = True
+        form_state["original_name"] = view.name
+        node_name_input.value = view.name
+        node_type_select.value = view.node_type
+        node_description_input.value = view.description
+        form_state["updating"] = False
+        _render_node_type_fields(view)
+        form_status_label.set_text(f"Editing node: {view.name}")
+        delete_node_button.set_enabled(True)
+
+    def clear_form_handler(*, update_status: bool = True) -> None:
+        form_state["updating"] = True
+        form_state["original_name"] = None
+        node_name_input.value = ""
+        node_type_select.value = "input"
+        node_description_input.value = ""
+        form_state["updating"] = False
+        _render_node_type_fields(None)
+        form_status_label.set_text(
+            "Adding a new node" if update_status else "Select a node or click Add node."
+        )
+        delete_node_button.set_enabled(False)
+
+    def _update_graph_selection() -> None:
+        model = _editor_model_or_none()
+        if model is None:
+            return
+        report = state.last_validation
+        try:
+            graph = state.service.model_graph(model, report)
+        except Exception:  # noqa: BLE001 - graph refresh must not break selection
+            graph = state.service.model_graph(model)
+        graph_element.update_graph(graph.to_dict(), selected_node=state.selected_node)
+
+    def select_node_handler(name: str) -> None:
+        model = _editor_model_or_none()
+        if model is None:
+            return
+        if name not in model:
+            message = (
+                f"Node {name!r} is not defined in the current model "
+                "(it is a missing dependency reference)."
+            )
+            state.record_notification(message)
+            ui.notify(f"Error: {message}", type="negative", multi_line=True)
+            return
+        state.selected_node = name
+        _populate_node_form(state.service.model_node(model, name))
+        _update_graph_selection()
+
+    def begin_add_handler() -> None:
+        state.selected_node = None
+        clear_form_handler(update_status=True)
+        _update_graph_selection()
+
+    def _collect_operation_payload() -> tuple[str, Any]:
+        refs = form_state["refs"]
+        operation = str(refs["operation"].value or "")
+        catalog = {entry["name"]: entry for entry in state.service.operation_catalog()}
+        entry = catalog.get(operation)
+        if entry is None:
+            return operation, {}
+        parameters = list(entry.get("parameters") or [])
+        if parameters:
+            mapping: dict[str, str] = {}
+            for parameter in parameters:
+                field = refs.get(f"op_input:{parameter}")
+                if field is None:
+                    continue
+                source = str(field.value or "").strip()
+                if source:
+                    mapping[parameter] = source
+            return operation, mapping
+        if entry.get("variadic"):
+            field = refs.get("op_sequence")
+            if field is None:
+                return operation, ()
+            values = tuple(
+                part.strip()
+                for part in str(field.value or "").split(",")
+                if part.strip()
+            )
+            return operation, values
+        return operation, {}
+
+    def _collect_node_form_payload() -> dict[str, Any]:
+        node_type = str(node_type_select.value or "input")
+        payload: dict[str, Any] = {
+            "name": str(node_name_input.value or "").strip(),
+            "node_type": node_type,
+            "description": str(node_description_input.value or ""),
+        }
+        refs = form_state["refs"]
+        if node_type == "input":
+            value_field = refs.get("value")
+            if value_field is None:
+                raise InvalidParameterError("Input node value field is missing.")
+            payload["value"] = parse_model_node_value(str(value_field.value or ""))
+            return payload
+        if node_type == "distribution":
+            distribution_type = str(refs["distribution_type"].value or "normal")
+            catalog = {
+                entry["name"]: entry for entry in state.service.distribution_catalog()
+            }
+            entry = catalog.get(distribution_type)
+            parameters: dict[str, Any] = {}
+            if entry is not None:
+                for parameter in entry.get("parameters", []):
+                    parameter_name = str(parameter["name"])
+                    field = refs.get(f"dist_param:{parameter_name}")
+                    if field is None:
+                        continue
+                    text = str(field.value or "").strip()
+                    if not text:
+                        continue
+                    parameters[parameter_name] = parse_model_node_value(text)
+            truncation: dict[str, float] = {}
+            lower_field = refs.get("truncation_lower")
+            if lower_field is not None:
+                lower = _parse_optional_truncation(
+                    str(lower_field.value or ""), "lower"
+                )
+                if lower is not None:
+                    truncation["lower"] = lower
+            upper_field = refs.get("truncation_upper")
+            if upper_field is not None:
+                upper = _parse_optional_truncation(
+                    str(upper_field.value or ""), "upper"
+                )
+                if upper is not None:
+                    truncation["upper"] = upper
+            payload.update(
+                {
+                    "distribution_type": distribution_type,
+                    "parameters": parameters,
+                    "truncation": truncation,
+                }
+            )
+            return payload
+        if node_type == "formula":
+            expression_field = refs.get("expression")
+            payload.update(
+                {
+                    "expression": str(expression_field.value or "")
+                    if expression_field is not None
+                    else "",
+                    "inputs": _formula_mapping_from_refs(),
+                    "rowwise": bool(refs["rowwise"].value),
+                }
+            )
+            return payload
+        if node_type == "operation":
+            operation, inputs = _collect_operation_payload()
+            payload.update(
+                {
+                    "operation": operation,
+                    "inputs": inputs,
+                    "rowwise": bool(refs["rowwise"].value),
+                }
+            )
+            return payload
+        if node_type == "output":
+            mode = str(refs["output_mode"].value or "expression")
+            if mode == "operation":
+                operation, inputs = _collect_operation_payload()
+                payload.update(
+                    {
+                        "operation": operation,
+                        "inputs": inputs,
+                        "rowwise": bool(refs["rowwise"].value),
+                    }
+                )
+            else:
+                expression_field = refs.get("expression")
+                payload.update(
+                    {
+                        "expression": str(expression_field.value or "")
+                        if expression_field is not None
+                        else "",
+                        "inputs": _formula_mapping_from_refs(),
+                        "rowwise": bool(refs["rowwise"].value),
+                    }
+                )
+            return payload
+        raise InvalidParameterError(f"Unsupported node type {node_type!r}.")
+
+    def save_node_handler() -> None:
+        try:
+            current = _edited_model_from_fields()
+            payload = _collect_node_form_payload()
+            target_name = payload["name"]
+            original = form_state["original_name"]
+            if original is None:
+                updated = state.service.add_model_node(current, **payload)
+                label = f"Add node {target_name!r}"
+                message = f"Added node {target_name!r}"
+            else:
+                replace_payload = dict(payload)
+                replace_payload["new_name"] = replace_payload.pop("name")
+                updated = state.service.replace_model_node(
+                    current, original, **replace_payload
+                )
+                if target_name != original:
+                    label = f"Rename node {original!r} to {target_name!r}"
+                    message = f"Renamed node {original!r} to {target_name!r}"
+                else:
+                    label = f"Update node {original!r}"
+                    message = f"Updated node {original!r}"
+            if state.edit_history is None:
+                state.edit_history = ModelEditHistory(current)
+            state.edit_history.apply(updated, label=label)
+            state.editor_model = state.edit_history.current or updated
+            state.structure_dirty = True
+            state.editor_dirty = True
+            state.selected_node = target_name
+            refresh_structure_views(repopulate_selected=True)
+            _update_dirty_badge()
+            notify_success(state, message)
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+
+    def delete_node_handler() -> None:
+        original = form_state["original_name"]
+        if not original:
+            notify_error(
+                state,
+                InvalidParameterError("Select a node to delete first."),
+            )
+            return
+        try:
+            current = _edited_model_from_fields()
+            updated = state.service.remove_model_node(current, original)
+            if state.edit_history is None:
+                state.edit_history = ModelEditHistory(current)
+            state.edit_history.apply(updated, label=f"Delete node {original!r}")
+            state.editor_model = state.edit_history.current or updated
+            state.structure_dirty = True
+            state.editor_dirty = True
+            state.selected_node = None
+            clear_form_handler(update_status=False)
+            refresh_structure_views(repopulate_selected=False)
+            _update_dirty_badge()
+            notify_success(state, f"Deleted node {original!r}")
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+
+    def _restore_history_model(restored: Any) -> None:
+        fields = _fields()
+        model = state.service.update_model_metadata(
+            restored,
+            title=fields["title"],
+            description=fields["description"],
+            authors=fields["authors"],
+            assumptions=fields["assumptions"],
+            citations=fields["citations"],
+        )
+        assert state.edit_history is not None
+        state.edit_history.replace_current(model)
+        state.editor_model = model
+        state.structure_dirty = True
+        state.editor_dirty = True
+        if state.selected_node is not None and state.selected_node not in model:
+            state.selected_node = None
+        refresh_structure_views(repopulate_selected=True)
+        _update_dirty_badge()
+
+    def undo_handler() -> None:
+        history = state.edit_history
+        if history is None or not history.can_undo:
+            notify_error(state, InvalidParameterError("Nothing to undo."))
+            return
+        label = history.undo_label
+        try:
+            restored = history.undo()
+            _restore_history_model(restored)
+            notify_success(state, f"Undid: {label}")
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+
+    def redo_handler() -> None:
+        history = state.edit_history
+        if history is None or not history.can_redo:
+            notify_error(state, InvalidParameterError("Nothing to redo."))
+            return
+        label = history.redo_label
+        try:
+            restored = history.redo()
+            _restore_history_model(restored)
+            notify_success(state, f"Redid: {label}")
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+
+    def keyboard_handler(event: Any) -> None:
+        action = getattr(event, "action", None)
+        if action is None or not getattr(action, "keydown", False):
+            return
+        modifiers = getattr(event, "modifiers", None)
+        if modifiers is None:
+            return
+        primary = bool(
+            getattr(modifiers, "ctrl", False) or getattr(modifiers, "meta", False)
+        )
+        if not primary:
+            return
+        key = str(getattr(getattr(event, "key", None), "name", "") or "").lower()
+        if key == "z":
+            if getattr(modifiers, "shift", False):
+                redo_handler()
+            else:
+                undo_handler()
+        elif key == "y":
+            redo_handler()
+
+    def refresh_structure_views(*, repopulate_selected: bool = True) -> None:
+        history = state.edit_history
+        undo_button.set_enabled(bool(history is not None and history.can_undo))
+        redo_button.set_enabled(bool(history is not None and history.can_redo))
+        if history is None:
+            history_label.set_text("No structural edits yet")
+        else:
+            parts: list[str] = []
+            if history.undo_label:
+                parts.append(f"Undo: {history.undo_label}")
+            if history.redo_label:
+                parts.append(f"Redo: {history.redo_label}")
+            history_label.set_text(
+                " · ".join(parts) if parts else "No structural edits yet"
+            )
+        model = state.editor_model
+        if model is None:
+            node_list_container.clear()
+            with node_list_container:
+                ui.label("No model loaded. Open a model or create a draft.").classes(
+                    "text-sm text-slate-500"
+                )
+            graph_summary_label.set_text("No model loaded")
+            graph_edges_label.set_text("Edges: none")
+            graph_element.update_graph(
+                {
+                    "nodes": [],
+                    "edges": [],
+                    "width": 600.0,
+                    "height": 300.0,
+                    "error_count": 0,
+                    "warning_count": 0,
+                    "has_cycle": False,
+                },
+                selected_node="",
+            )
+            return
+        report = None
+        try:
+            report = state.service.validate_model_object(model)
+            state.last_validation = report
+            source = (
+                _relative_path(state.persisted_path or state.open_document.path)
+                if state.open_document is not None
+                else "draft"
+            )
+            state.last_validation_source = source
+            render_validation_panel(validation_container, report, source=source)
+        except Exception as exc:  # noqa: BLE001 - inline validation feedback
+            state.last_validation = None
+            state.last_validation_source = None
+            render_validation_panel(
+                validation_container,
+                None,
+                error_message=str(exc),
+            )
+        graph = state.service.model_graph(model, report)
+        graph_data = graph.to_dict()
+        graph_element.update_graph(graph_data, selected_node=state.selected_node)
+        summary = (
+            f"{len(graph.nodes)} nodes · {len(graph.edges)} edges · "
+            f"{graph.error_count} error(s) · {graph.warning_count} warning(s)"
+        )
+        if graph.has_cycle:
+            summary += " · cycle detected"
+        graph_summary_label.set_text(summary)
+        edge_descriptions = [
+            f"{edge.source} → {edge.target}"
+            + (f" ({edge.label})" if edge.label else "")
+            + (" [invalid]" if edge.invalid else "")
+            + (" [cycle]" if edge.cycle else "")
+            for edge in graph.edges
+        ]
+        graph_edges_label.set_text("Edges: " + (", ".join(edge_descriptions) or "none"))
+        error_nodes = {
+            issue.node
+            for issue in (report.errors if report is not None else ())
+            if issue.node
+        }
+        warning_nodes = {
+            issue.node
+            for issue in (report.warnings if report is not None else ())
+            if issue.node
+        }
+        nodes = state.service.list_model_nodes(model)
+        node_list_container.clear()
+        with node_list_container:
+            if not nodes:
+                ui.label("No nodes yet. Click Add node to create one.").classes(
+                    "text-sm text-slate-500"
+                )
+            for node in nodes:
+                label = f"{node.name} · {node.node_type}"
+                if node.name in error_nodes:
+                    label += " · error"
+                if node.name in warning_nodes:
+                    label += " · warning"
+                icon = "error" if node.name in error_nodes else "schema"
+                color_class = (
+                    "text-red-700" if node.name in error_nodes else "text-slate-800"
+                )
+                button = (
+                    ui.button(
+                        label,
+                        icon=icon,
+                        on_click=lambda name=node.name: select_node_handler(name),
+                    )
+                    .props("flat align=left no-caps dense")
+                    .classes(f"w-full text-xs {color_class}")
+                )
+                button.mark(f"node-select-{node.name}")
+        _render_model_details(state.open_document)
+        if repopulate_selected:
+            if state.selected_node is not None and state.selected_node in model:
+                _populate_node_form(
+                    state.service.model_node(model, state.selected_node)
+                )
+            else:
+                state.selected_node = None
+                clear_form_handler(update_status=False)
+
     refresh_recent_models()
     refresh_templates()
     if state.open_document is not None:
@@ -735,3 +1869,5 @@ def build_model_workspace(
             state.last_validation or state.open_document.validation,
             source=state.last_validation_source or source,
         )
+
+    refresh_structure_views(repopulate_selected=True)

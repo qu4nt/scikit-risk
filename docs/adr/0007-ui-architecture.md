@@ -10,8 +10,11 @@ Open questions / maintainer confirmations:
   and background simulation cancellation are planned for follow-up P5 issues).
 - Confirm whether a future desktop-native window (`pywebview`) should be
   offered as an additional optional extra; the browser UI remains the default.
-- Confirm the long-term native Vue graph-canvas component choice (Vue Flow vs
-  Cytoscape.js) during the P5-03 graph-editor spike.
+- ~~Confirm the long-term native Vue graph-canvas component choice (Vue Flow vs
+  Cytoscape.js) during the P5-03 graph-editor spike.~~ Resolved in
+  [ADR 0008](0008-dag-canvas-spike.md): the MVP embeds a local custom Vue/SVG
+  read-only DAG preview with Python/NiceGUI node forms; Vue Flow or Cytoscape.js
+  remains a future option for full drag-editing.
 
 ## Context
 
@@ -76,13 +79,14 @@ the layer boundaries.
 
 4. **Escape hatch for custom frontend components.**
    - Custom Vue/JS is allowed only for components that genuinely need rich
-     browser interactions beyond NiceGUI/Python elements (for example the
-     future node-graph/DAG canvas). Components stay isolated under
-     `skrisk/ui/` and communicate through explicit element props/events or the
-     service boundary; they never bypass validation or call simulation logic
-     directly.
-   - The MVP favours a structured node list/forms plus read-only visualizations
-     over a full graph editor until a graph component is validated.
+     browser interactions beyond NiceGUI/Python elements. Components stay
+     isolated under `skrisk/ui/` and communicate through explicit element
+     props/events or the service boundary; they never bypass validation or call
+     simulation logic directly.
+   - P5-03 added `skrisk.ui.dag_canvas.DagCanvas` (`dag_canvas.js`), the
+     custom Vue/SVG read-only DAG preview, alongside structured node forms and
+     the undoable service-layer model editor. The spike outcome and rationale
+     are recorded in [ADR 0008](0008-dag-canvas-spike.md).
 
 5. **Testing and documentation.**
    - Service-layer tests live in `tests/unit/test_ui_services.py` and run

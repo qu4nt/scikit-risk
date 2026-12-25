@@ -10,19 +10,31 @@ from skrisk.schema import load_model, loads_model
 from skrisk.services import (
     ApplicationService,
     ModelDocument,
+    ModelEditHistory,
     ResultSummary,
+    add_model_node,
+    build_model_graph,
     create_model_document,
     duplicate_model_document,
     export_model_yaml,
+    format_model_node_value,
     import_model_document,
+    list_model_nodes,
     list_model_templates,
     list_workspace_models,
     metadata_editor_fields,
+    model_node_view,
     open_model_file,
+    operation_catalog,
+    parse_model_node_value,
+    remove_model_node,
+    rename_model_node,
+    replace_model_node,
     resolve_safe_path,
     save_model_document,
     summarize_result,
     update_model_metadata,
+    validate_formula_expression,
     validate_model_object,
     validate_model_yaml,
 )
@@ -461,3 +473,308 @@ def test_upload_import_validation_and_explicit_save_behavior(tmp_path):
     with pytest.raises(SkriskError):
         service.save_model(loads_model(invalid_text), "invalid-saved.yaml")
     assert not (workspace / "invalid-saved.yaml").exists()
+
+
+def test_model_editor_node_operations_rename_references_and_history(tmp_path):
+    service = ApplicationService(tmp_path)
+    model = service.create_model("miller").model
+
+    views = {view.name: view for view in list_model_nodes(model)}
+    assert views["base_bid"].node_type == "input"
+    assert views["num_competitors"].node_type == "distribution"
+    assert views["num_competitors"].distribution_type == "binomial"
+    assert views["num_competitors"].parameters == {"n": 4, "p": 0.5}
+    assert views["competing_bids"].node_type == "operation"
+    assert views["competing_bids"].operation == "competing_bids"
+    assert views["competing_bids"].rowwise is True
+    assert views["competing_bids"].inputs == {
+        "param_competitors": "param_competitors",
+        "num_competitors": "num_competitors",
+        "base_bid": "base_bid",
+    }
+    assert views["profit"].node_type == "output"
+    assert views["profit"].expression == (
+        "win_contract * (my_bid - project_cost) - bid_cost"
+    )
+    operations = {entry["name"]: entry for entry in operation_catalog()}
+    assert operations["competing_bids"]["parameters"] == [
+        "param_competitors",
+        "num_competitors",
+        "base_bid",
+    ]
+    assert operations["sum"]["variadic"] is True
+    assert service.distribution_catalog()
+
+    # Add, configure and remove a node through service functions.
+    edited = add_model_node(
+        model,
+        name="margin",
+        node_type="formula",
+        expression="my_bid - project_cost",
+        description="Bid margin",
+        rowwise=False,
+    )
+    assert model.node_names == service.create_model("miller").model.node_names
+    assert edited.node_names[-1] == "margin"
+    margin = model_node_view(edited, "margin")
+    assert margin.node_type == "formula"
+    assert margin.dependencies == ("my_bid", "project_cost")
+    assert validate_model_object(edited).warnings
+    assert any(
+        issue.code == "unreachable_node" and issue.node == "margin"
+        for issue in validate_model_object(edited).warnings
+    )
+
+    edited = replace_model_node(
+        edited,
+        "margin",
+        new_name="bid_margin",
+        node_type="formula",
+        expression="my_bid - project_cost",
+        description="Renamed margin",
+    )
+    assert "margin" not in edited
+    assert "bid_margin" in edited
+    assert model_node_view(edited, "bid_margin").description == "Renamed margin"
+
+    # Renaming a node updates operation dependencies, formula expressions,
+    # correlation groups and declared scenario overrides.
+    renamed = rename_model_node(model, "my_bid", "our_bid")
+    assert "my_bid" not in renamed
+    assert model_node_view(renamed, "win_contract").inputs == {
+        "competing_bids": "competing_bids",
+        "my_bid": "our_bid",
+    }
+    assert model_node_view(renamed, "profit").expression == (
+        "win_contract * (our_bid - project_cost) - bid_cost"
+    )
+    assert renamed.declared_scenarios["high_bid"].inputs == {"our_bid": 11500}
+    assert validate_model_object(renamed).is_valid
+
+    # Removing a referenced node leaves invalid edges for validation feedback.
+    removed = remove_model_node(model, "bid_cost")
+    removed_report = validate_model_object(removed)
+    assert not removed_report.is_valid
+    assert any(
+        issue.code == "unknown_variable" and issue.node == "profit"
+        for issue in removed_report.errors
+    )
+    removed_graph = build_model_graph(removed, removed_report)
+    assert any(edge.invalid for edge in removed_graph.edges)
+    missing_cost = next(node for node in removed_graph.nodes if node.name == "bid_cost")
+    assert missing_cost.is_missing is True
+    assert missing_cost.has_error is True
+
+    # Rename/replace/serialize a Miller model remains valid after round-trip.
+    assert service.save_model(renamed, "edited-miller.yaml").path.is_file()
+    reloaded = load_model(tmp_path / "edited-miller.yaml")
+    assert model_node_view(reloaded, "profit").expression == (
+        "win_contract * (our_bid - project_cost) - bid_cost"
+    )
+
+    # Value formatting/parsing helpers accept JSON/YAML scalars and containers.
+    assert parse_model_node_value(format_model_node_value({"a": [1, 2]})) == {
+        "a": [1, 2]
+    }
+    with pytest.raises(InvalidParameterError, match="must not be empty"):
+        parse_model_node_value("   ")
+
+    with pytest.raises(InvalidParameterError, match="already exists"):
+        add_model_node(model, name="base_bid", node_type="input", value=1)
+    with pytest.raises(InvalidParameterError, match="valid identifier"):
+        add_model_node(model, name="bad name", node_type="input", value=1)
+    with pytest.raises(InvalidParameterError, match="Unknown node"):
+        replace_model_node(
+            model,
+            "missing",
+            node_type="input",
+            value=1,
+        )
+    with pytest.raises(InvalidParameterError, match="sigma"):
+        add_model_node(
+            model,
+            name="bad_dist",
+            node_type="distribution",
+            distribution_type="normal",
+            parameters={"mu": 0, "sigma": -1},
+        )
+
+    # Undo/redo snapshots are independent and bounded.
+    history = ModelEditHistory(model, max_entries=2)
+    assert history.can_undo is False and history.can_redo is False
+    first = add_model_node(model, name="one", node_type="input", value=1)
+    history.apply(first, label="Add one")
+    second = add_model_node(first, name="two", node_type="input", value=2)
+    history.apply(second, label="Add two")
+    assert history.can_undo and history.undo_label == "Add two"
+    undone = history.undo()
+    assert "one" in undone and "two" not in undone
+    assert history.can_redo and history.redo_label == "Add two"
+    redone = history.redo()
+    assert "two" in redone
+    assert history.redo_depth == 0
+    with pytest.raises(InvalidParameterError, match="Nothing to redo"):
+        history.redo()
+
+
+def test_model_editor_formula_validation_graph_layout_and_cycle_errors(tmp_path):
+    service = ApplicationService(tmp_path)
+    model = service.create_model("starter").model
+
+    valid = validate_formula_expression(
+        model,
+        "unit_price * demand + 1",
+    )
+    assert valid.is_valid
+    assert valid.variables == ("unit_price", "demand")
+    assert valid.to_dict()["valid"] is True
+
+    unknown = validate_formula_expression(
+        model,
+        "unit_price * missing",
+        node_name="custom",
+    )
+    assert not unknown.is_valid
+    assert unknown.errors[0].code == "unknown_variable"
+    assert unknown.errors[0].node == "custom"
+
+    output_reference = validate_formula_expression(
+        model,
+        "revenue * 2",
+    )
+    assert output_reference.errors[0].code == "output_as_input"
+
+    syntax = validate_formula_expression(model, "unit_price *")
+    assert syntax.errors[0].code == "expression_syntax_error"
+    unsafe = validate_formula_expression(model, "__import__('os')")
+    assert unsafe.errors[0].code == "unsafe_expression"
+    empty = validate_formula_expression(model, "   ")
+    assert empty.errors[0].code == "invalid_expression"
+
+    mapped = validate_formula_expression(
+        model,
+        "price * demand",
+        input_mapping={"price": "unit_price"},
+    )
+    assert mapped.is_valid
+    assert mapped.variables == ("price", "demand")
+    self_cycle = validate_formula_expression(
+        model,
+        "loop + 1",
+        node_name="loop",
+    )
+    assert self_cycle.errors[0].code == "cycle"
+
+    graph = build_model_graph(model, validate_model_object(model))
+    assert len(graph.nodes) == 3
+    assert len(graph.edges) == 2
+    assert graph.has_cycle is False
+    positions = {node.name: (node.x, node.y) for node in graph.nodes}
+    assert positions["unit_price"][0] < positions["revenue"][0]
+    assert positions["demand"][0] < positions["revenue"][0]
+    assert graph.width >= 600 and graph.height >= 300
+    node_types = {node.name: node.node_type for node in graph.nodes}
+    assert node_types == {
+        "unit_price": "input",
+        "demand": "distribution",
+        "revenue": "output",
+    }
+    assert all(edge.source in positions for edge in graph.edges)
+    assert all(edge.target in positions for edge in graph.edges)
+
+    cyclic = add_model_node(
+        model,
+        name="loop",
+        node_type="formula",
+        expression="loop + 1",
+    )
+    cycle_report = validate_model_object(cyclic)
+    assert any(issue.code == "cycle" for issue in cycle_report.errors)
+    cycle_graph = build_model_graph(cyclic, cycle_report)
+    assert cycle_graph.has_cycle is True
+    assert cycle_graph.error_count == len(cycle_report.errors)
+    assert any(edge.cycle for edge in cycle_graph.edges)
+    assert next(node for node in cycle_graph.nodes if node.name == "loop").has_error
+
+    missing = add_model_node(
+        model,
+        name="broken",
+        node_type="formula",
+        expression="does_not_exist + 1",
+    )
+    missing_report = validate_model_object(missing)
+    missing_graph = build_model_graph(missing, missing_report)
+    assert any(edge.invalid for edge in missing_graph.edges)
+    ghost = next(node for node in missing_graph.nodes if node.name == "does_not_exist")
+    assert ghost.is_missing is True
+    assert ghost.has_error is True
+
+
+def test_model_editor_distribution_operation_output_configuration(tmp_path):
+    service = ApplicationService(tmp_path)
+    model = service.create_model("starter").model
+    model = add_model_node(
+        model,
+        name="discount",
+        node_type="input",
+        value={"rate": 0.1, "tags": ["a", "b"]},
+    )
+    model = add_model_node(
+        model,
+        name="truncated_demand",
+        node_type="distribution",
+        distribution_type="normal",
+        parameters={"mu": 100, "sigma": 15},
+        truncation={"lower": 0, "upper": 200},
+    )
+    model = add_model_node(
+        model,
+        name="sum_values",
+        node_type="operation",
+        operation="sum",
+        inputs=("unit_price", "demand"),
+    )
+    model = add_model_node(
+        model,
+        name="total",
+        node_type="output",
+        operation="add",
+        inputs={"a": "sum_values", "b": "unit_price"},
+    )
+    report = validate_model_object(model)
+    assert report.is_valid, [str(issue) for issue in report.errors]
+    truncated = model_node_view(model, "truncated_demand")
+    assert truncated.parameters == {"mu": 100, "sigma": 15}
+    assert truncated.truncation == {"lower": 0, "upper": 200}
+    sequence = model_node_view(model, "sum_values")
+    assert sequence.node_type == "operation"
+    assert sequence.inputs == ("unit_price", "demand")
+    output = model_node_view(model, "total")
+    assert output.node_type == "output"
+    assert output.operation == "add"
+    assert output.dependencies == ("sum_values", "unit_price")
+    graph = build_model_graph(model, report)
+    assert graph.has_cycle is False
+    assert (
+        next(node for node in graph.nodes if node.name == "total").node_type == "output"
+    )
+
+    saved = service.save_model(model, "configured.yaml")
+    reloaded = load_model(saved.path)
+    assert model_node_view(reloaded, "truncated_demand").truncation == {
+        "lower": 0,
+        "upper": 200,
+    }
+    assert model_node_view(reloaded, "sum_values").inputs == (
+        "unit_price",
+        "demand",
+    )
+    assert model_node_view(reloaded, "total").operation == "add"
+
+    with pytest.raises(InvalidParameterError, match="Unknown node"):
+        service.replace_model_node(
+            model,
+            "not-present",
+            node_type="input",
+            value=1,
+        )

@@ -256,8 +256,24 @@ def test_ui_architecture_adr_and_workbench_docs():
         "Export YAML",
         "validation panel",
         "Invalid YAML",
+        "Model structure editor",
+        "variable picker",
+        "Undo/redo",
+        "DAG preview",
+        "ADR 0008",
     ):
         assert expected in workbench or expected in contributing, expected
+    dag_adr = (DOCS / "adr" / "0008-dag-canvas-spike.md").read_text(encoding="utf-8")
+    assert "0008-dag-canvas-spike.md" in adr_index
+    assert "adr/0008-dag-canvas-spike.md" in nav_sources
+    for expected in (
+        "Vue Flow",
+        "Cytoscape.js",
+        "read-only",
+        "selectNode",
+        "build_model_graph",
+    ):
+        assert expected in dag_adr, expected
     ci_workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(
         encoding="utf-8"
     )

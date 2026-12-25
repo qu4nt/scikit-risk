@@ -20,6 +20,7 @@ import numbers
 import os
 import re
 import tempfile
+import threading
 import tokenize
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -70,13 +71,15 @@ from .reporting import (
     render_report_bundle,
 )
 from .reproducibility import (
+    MANIFEST_KIND,
     ReproducibilityPackageArtifacts,
     _strict_json_value,
     export_reproducibility_package,
+    load_run_manifest,
     write_run_manifest,
 )
 from .results import SimulationResult
-from .sampling import normalize_sampler
+from .sampling import list_sampling_methods, normalize_sampler
 from .scenarios import Scenario, ScenarioComparison, run_scenarios
 from .schema import (
     dump_model,
@@ -109,11 +112,19 @@ __all__ = [
     "ModelTemplate",
     "ModelWorkspaceEntry",
     "ResultSummary",
+    "DashboardExportArtifacts",
+    "ResultChart",
+    "ResultDashboard",
     "RunArtifacts",
+    "RunProgressSnapshot",
+    "RunProgressTracker",
+    "RunWorkspaceEntry",
     "ScenarioArtifacts",
     "SensitivityArtifacts",
     "add_model_node",
     "build_model_graph",
+    "build_result_chart",
+    "build_result_dashboard",
     "create_distribution_node_from_fit",
     "create_model_document",
     "distribution_catalog",
@@ -122,6 +133,7 @@ __all__ = [
     "fit_candidate_distributions",
     "fit_default_candidates",
     "fit_uploaded_data",
+    "export_result_dashboard",
     "format_model_node_value",
     "import_model_document",
     "initialize_model_file",
@@ -130,10 +142,12 @@ __all__ = [
     "list_model_nodes",
     "list_model_templates",
     "list_workspace_models",
+    "list_workspace_runs",
     "metadata_editor_fields",
     "model_node_dependents",
     "model_node_view",
     "open_model_file",
+    "open_run_artifacts",
     "operation_catalog",
     "parse_model_node_value",
     "preview_distribution",
@@ -142,6 +156,7 @@ __all__ = [
     "rename_model_node",
     "render_model_yaml",
     "replace_model_node",
+    "result_dashboard_csv",
     "resolve_safe_path",
     "save_model_document",
     "set_model_correlation_group",
@@ -396,6 +411,9 @@ class RunArtifacts:
         Path of the CSV summary table (normally ``summary.csv``).
     samples_path : pathlib.Path
         Path of the CSV sample table for output nodes (normally ``samples.csv``).
+    all_samples_path : pathlib.Path or None
+        Path of the CSV sample table for all nodes (normally
+        ``all_samples.csv``), used when reopening saved runs.
     manifest : dict
         In-memory run manifest mapping.
     results_payload : dict
@@ -418,6 +436,273 @@ class RunArtifacts:
     result: SimulationResult
     summary_frame: pd.DataFrame
     model_path: Path
+    all_samples_path: Path | None = None
+
+
+@dataclass(frozen=True)
+class RunProgressSnapshot:
+    """Thread-safe snapshot of background simulation progress."""
+
+    status: str = "idle"
+    completed: int = 0
+    total: int = 0
+    fraction: float = 0.0
+    chunk_index: int = -1
+    chunk_count: int = 0
+    message: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return _strict_json_value(
+            {
+                "status": self.status,
+                "completed": self.completed,
+                "total": self.total,
+                "fraction": self.fraction,
+                "chunk_index": self.chunk_index,
+                "chunk_count": self.chunk_count,
+                "message": self.message,
+            }
+        )
+
+
+class RunProgressTracker:
+    """Thread-safe progress callback and cancellation token for Model.run.
+
+    The tracker is created on the UI/event-loop thread, its :meth:`callback`
+    is invoked from the simulation worker thread after every engine chunk, and
+    a UI timer or async polling loop reads :meth:`snapshot` without blocking
+    the event loop. Calling :meth:`cancel` makes the next progress callback
+    return ``False`` so the engine raises ``SimulationCancelled``.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._cancel_event = threading.Event()
+        self._snapshot = RunProgressSnapshot()
+
+    @property
+    def is_cancelled(self) -> bool:
+        return self._cancel_event.is_set()
+
+    def cancel(self) -> RunProgressSnapshot:
+        self._cancel_event.set()
+        with self._lock:
+            current = self._snapshot
+            self._snapshot = RunProgressSnapshot(
+                status="cancelling",
+                completed=current.completed,
+                total=current.total,
+                fraction=current.fraction,
+                chunk_index=current.chunk_index,
+                chunk_count=current.chunk_count,
+                message="Cancellation requested; stopping after the current chunk.",
+            )
+            return self._snapshot
+
+    def start(self, message: str = "Simulation running...") -> RunProgressSnapshot:
+        self._cancel_event.clear()
+        with self._lock:
+            self._snapshot = RunProgressSnapshot(
+                status="running",
+                message=message,
+            )
+            return self._snapshot
+
+    def callback(self, event: Any) -> bool:
+        completed = int(getattr(event, "completed", 0))
+        total = int(getattr(event, "total", 0))
+        fraction = (
+            float(getattr(event, "fraction", completed / total if total else 0.0))
+            if total
+            else 0.0
+        )
+        fraction = min(1.0, max(0.0, fraction))
+        with self._lock:
+            cancelled = self._cancel_event.is_set()
+            self._snapshot = RunProgressSnapshot(
+                status="cancelling" if cancelled else "running",
+                completed=completed,
+                total=total,
+                fraction=fraction,
+                chunk_index=int(getattr(event, "chunk_index", -1)),
+                chunk_count=int(getattr(event, "chunk_count", 0)),
+                message=(
+                    "Cancellation requested; stopping after the current chunk."
+                    if cancelled
+                    else f"Running {completed}/{total} observations..."
+                ),
+            )
+        return not cancelled
+
+    def mark_completed(
+        self, message: str = "Simulation completed."
+    ) -> RunProgressSnapshot:
+        with self._lock:
+            current = self._snapshot
+            total = current.total or current.completed
+            self._snapshot = RunProgressSnapshot(
+                status="completed",
+                completed=total,
+                total=total,
+                fraction=1.0,
+                chunk_index=current.chunk_index,
+                chunk_count=current.chunk_count,
+                message=message,
+            )
+            return self._snapshot
+
+    def mark_cancelled(
+        self, message: str = "Simulation cancelled."
+    ) -> RunProgressSnapshot:
+        with self._lock:
+            current = self._snapshot
+            self._snapshot = RunProgressSnapshot(
+                status="cancelled",
+                completed=current.completed,
+                total=current.total,
+                fraction=current.fraction,
+                chunk_index=current.chunk_index,
+                chunk_count=current.chunk_count,
+                message=message,
+            )
+            return self._snapshot
+
+    def mark_failed(self, message: str) -> RunProgressSnapshot:
+        with self._lock:
+            current = self._snapshot
+            self._snapshot = RunProgressSnapshot(
+                status="failed",
+                completed=current.completed,
+                total=current.total,
+                fraction=current.fraction,
+                chunk_index=current.chunk_index,
+                chunk_count=current.chunk_count,
+                message=message,
+            )
+            return self._snapshot
+
+    def snapshot(self) -> RunProgressSnapshot:
+        with self._lock:
+            return self._snapshot
+
+
+@dataclass(frozen=True)
+class RunWorkspaceEntry:
+    """A persisted run directory discovered inside the application workspace."""
+
+    relative_path: str
+    output_dir: Path
+    manifest_path: Path
+    results_path: Path | None
+    summary_path: Path | None
+    samples_path: Path | None
+    seed: Any
+    nsim: int | None
+    sampling_method: str | None
+    model_hash: str | None
+    result_checksum: str | None
+    model_path: str | None
+    title: str | None
+    modified_at: float
+
+    def to_dict(self) -> dict[str, Any]:
+        return _strict_json_value(
+            {
+                "relative_path": self.relative_path,
+                "output_dir": str(self.output_dir),
+                "manifest_path": str(self.manifest_path),
+                "results_path": str(self.results_path)
+                if self.results_path is not None
+                else None,
+                "summary_path": str(self.summary_path)
+                if self.summary_path is not None
+                else None,
+                "samples_path": str(self.samples_path)
+                if self.samples_path is not None
+                else None,
+                "seed": self.seed,
+                "nsim": self.nsim,
+                "sampling_method": self.sampling_method,
+                "model_hash": self.model_hash,
+                "result_checksum": self.result_checksum,
+                "model_path": self.model_path,
+                "title": self.title,
+                "modified_at": self.modified_at,
+            }
+        )
+
+
+@dataclass(frozen=True)
+class ResultDashboard:
+    """Deterministic, UI-independent analytics payload for the results dashboard."""
+
+    outputs: tuple[str, ...]
+    selected_output: str | None
+    manifest: dict[str, Any]
+    summary: tuple[dict[str, Any], ...]
+    convergence: tuple[dict[str, Any], ...]
+    risk_metrics: tuple[dict[str, Any], ...]
+    stoplight: tuple[dict[str, Any], ...]
+    sensitivity: tuple[dict[str, Any], ...]
+    tornado: tuple[dict[str, Any], ...]
+    stoplight_thresholds: tuple[float, ...] = ()
+    warnings: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        return _strict_json_value(
+            {
+                "outputs": list(self.outputs),
+                "selected_output": self.selected_output,
+                "manifest": self.manifest,
+                "summary": list(self.summary),
+                "convergence": list(self.convergence),
+                "risk_metrics": list(self.risk_metrics),
+                "stoplight": list(self.stoplight),
+                "sensitivity": list(self.sensitivity),
+                "tornado": list(self.tornado),
+                "stoplight_thresholds": list(self.stoplight_thresholds),
+                "warnings": list(self.warnings),
+            }
+        )
+
+
+@dataclass(frozen=True)
+class ResultChart:
+    """PNG chart rendered through the core Matplotlib visualization API."""
+
+    node: str
+    kind: str
+    filename: str
+    png_bytes: bytes
+    spec: dict[str, Any]
+    threshold: float | None = None
+
+    def to_dict(self, *, include_bytes: bool = False) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "node": self.node,
+            "kind": self.kind,
+            "filename": self.filename,
+            "spec": self.spec,
+            "threshold": self.threshold,
+            "size_bytes": len(self.png_bytes),
+        }
+        if include_bytes:
+            payload["png_bytes"] = self.png_bytes
+        return payload
+
+
+@dataclass(frozen=True)
+class DashboardExportArtifacts:
+    """Files written by :func:`export_result_dashboard`."""
+
+    output_dir: Path
+    files: dict[str, Path]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "output_dir": str(self.output_dir),
+            "files": {name: str(path) for name, path in self.files.items()},
+        }
 
 
 @dataclass(frozen=True)
@@ -3549,6 +3834,118 @@ def create_distribution_node_from_fit(
     )
 
 
+def _object_item_hint(item: Any) -> dict[str, Any]:
+    if isinstance(item, np.ndarray):
+        return {
+            "type": "ndarray",
+            "dtype": str(item.dtype),
+            "shape": list(item.shape),
+        }
+    if isinstance(item, np.generic):
+        return {"type": "numpy_scalar", "dtype": str(item.dtype)}
+    if item is None:
+        return {"type": "none"}
+    if isinstance(item, dict):
+        return {"type": "dict"}
+    if isinstance(item, list):
+        return {"type": "list"}
+    if isinstance(item, tuple):
+        return {"type": "tuple"}
+    if isinstance(item, bool):
+        return {"type": "bool"}
+    if isinstance(item, int):
+        return {"type": "int"}
+    if isinstance(item, float):
+        return {"type": "float"}
+    if isinstance(item, str):
+        return {"type": "str"}
+    return {"type": type(item).__name__}
+
+
+def _node_value_metadata(value: Any) -> dict[str, Any]:
+    """Describe enough type information to reconstruct saved node values."""
+    if isinstance(value, np.ndarray):
+        metadata: dict[str, Any] = {
+            "kind": "array",
+            "dtype": str(value.dtype),
+            "shape": list(value.shape),
+        }
+        if value.dtype.kind == "O":
+            metadata["items"] = [_object_item_hint(item) for item in value.tolist()]
+        return metadata
+    if isinstance(value, np.generic):
+        return {
+            "kind": "numpy_scalar",
+            "dtype": str(value.dtype),
+            "value": value.item(),
+        }
+    return {
+        "kind": "scalar",
+        "type": type(value).__name__,
+        "value": copy.deepcopy(value),
+    }
+
+
+def _restore_scalar_metadata(metadata: Mapping[str, Any]) -> Any:
+    kind = metadata.get("kind")
+    raw = metadata.get("value")
+    if kind == "numpy_scalar":
+        try:
+            return np.dtype(str(metadata.get("dtype"))).type(raw)
+        except (TypeError, ValueError):
+            return raw
+    type_name = metadata.get("type")
+    if type_name == "tuple" and isinstance(raw, list):
+        return tuple(raw)
+    if type_name == "dict" and isinstance(raw, Mapping):
+        return dict(raw)
+    if type_name == "list" and isinstance(raw, list):
+        return list(raw)
+    if type_name == "int" and isinstance(raw, numbers.Real):
+        return int(raw)
+    if type_name == "float" and isinstance(raw, numbers.Real):
+        return float(raw)
+    if type_name == "bool":
+        return bool(raw)
+    if type_name == "str" and raw is not None:
+        return str(raw)
+    return raw
+
+
+def _restore_object_item(parsed: Any, hint: Any) -> Any:
+    if not isinstance(hint, Mapping):
+        return parsed
+    hint_type = hint.get("type")
+    if hint_type == "ndarray":
+        try:
+            dtype_text = hint.get("dtype")
+            if dtype_text is not None:
+                array = np.asarray(parsed, dtype=np.dtype(str(dtype_text)))
+            else:
+                array = np.asarray(parsed)
+        except (TypeError, ValueError):
+            array = np.asarray(parsed, dtype=object)
+        return array
+    if hint_type == "numpy_scalar":
+        try:
+            return np.dtype(str(hint.get("dtype"))).type(parsed)
+        except (TypeError, ValueError):
+            return parsed
+    if hint_type == "tuple" and isinstance(parsed, list):
+        return tuple(parsed)
+    if hint_type == "list" and isinstance(parsed, list):
+        return parsed
+    if hint_type == "dict" and isinstance(parsed, Mapping):
+        return dict(parsed)
+    if hint_type == "bool":
+        return bool(parsed)
+    if hint_type == "int" and isinstance(parsed, numbers.Real):
+        return int(parsed)
+    if hint_type == "float" and isinstance(parsed, numbers.Real):
+        return float(parsed)
+    return parsed
+
+
 def _sample_frame(result: SimulationResult) -> pd.DataFrame:
     nsim = int(result.nsim or 0)
     if nsim <= 0:
@@ -3659,6 +4056,8 @@ def run_model_file(
     summary_frame.to_csv(summary_target, index=False)
     samples_target = destination / "samples.csv"
     _sample_frame(result).to_csv(samples_target, index=False)
+    all_samples_target = destination / "all_samples.csv"
+    samples_dataframe(result, nodes=None).to_csv(all_samples_target, index=False)
 
     results_payload = _strict_json_value(
         {
@@ -3670,8 +4069,24 @@ def run_model_file(
             "result_checksum": manifest["result_checksum"],
             "outputs": list(result.output_names),
             "nodes": list(result.keys()),
+            "metadata": result.metadata,
+            "node_metadata": result.node_metadata,
+            "node_values": {
+                str(name): _node_value_metadata(value) for name, value in result.items()
+            },
+            "run_config": result.run_config,
+            "sampling": result.sampling_config,
+            "correlation_diagnostics": result.correlation_diagnostics,
+            "rng_scheme_version": result.rng_scheme_version,
             "summary": summary.to_dict(),
             "checksums": manifest["result"]["checksums"],
+            "files": {
+                "manifest": "manifest.json",
+                "results": "results.json",
+                "summary": "summary.csv",
+                "samples": "samples.csv",
+                "all_samples": "all_samples.csv",
+            },
         }
     )
     results_target = destination / "results.json"
@@ -3697,7 +4112,891 @@ def run_model_file(
         result=result,
         summary_frame=summary_frame,
         model_path=source,
+        all_samples_path=all_samples_target,
     )
+
+
+def _parse_sample_cell(value: Any) -> Any:
+    if isinstance(value, str):
+        stripped = value.strip()
+        if (stripped.startswith("[") and stripped.endswith("]")) or (
+            stripped.startswith("{") and stripped.endswith("}")
+        ):
+            try:
+                return json.loads(stripped)
+            except Exception:
+                return value
+    return value
+
+
+def _manifest_model_path_for_run(
+    manifest: Mapping[str, Any],
+    output_dir: Path,
+    *,
+    workspace_root: str | Path | None = None,
+) -> Path | None:
+    model_info = manifest.get("model")
+    if not isinstance(model_info, Mapping):
+        return None
+    raw_path = model_info.get("path")
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        return None
+    candidate = Path(raw_path).expanduser()
+    options = [candidate] if candidate.is_absolute() else [output_dir / candidate]
+    root = (
+        Path(workspace_root).expanduser().resolve()
+        if workspace_root is not None
+        else None
+    )
+    for option in options:
+        try:
+            resolved = option.resolve()
+        except OSError:
+            continue
+        if not resolved.is_file():
+            continue
+        if root is not None and not resolved.is_relative_to(root):
+            continue
+        return resolved
+    return None
+
+
+def open_run_artifacts(
+    output_dir: str | Path,
+    *,
+    workspace_root: str | Path | None = None,
+    max_bytes: int | None = 100 * 1024 * 1024,
+) -> RunArtifacts:
+    """Reopen a persisted run directory without re-running the simulation.
+
+    Reconstructs a :class:`SimulationResult` from the saved manifest, results
+    payload and full sample table so results dashboards, sensitivity analysis,
+    charts and exports can be reopened from disk. Runs saved before
+    ``all_samples.csv`` existed fall back to the output ``samples.csv`` table.
+    """
+    resolved = resolve_safe_path(
+        output_dir,
+        workspace_root=workspace_root,
+        must_exist=True,
+        expect="directory",
+    )
+    manifest_path = resolved / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(
+            f"Run manifest not found in run directory: {manifest_path}"
+        )
+    manifest = load_run_manifest(manifest_path)
+    if manifest.get("kind") not in {None, MANIFEST_KIND}:
+        raise InvalidParameterError(
+            f"{manifest_path} is not a scikit-risk run manifest."
+        )
+    results_path = resolved / "results.json"
+    if results_path.is_file():
+        if max_bytes is not None and results_path.stat().st_size > max_bytes:
+            raise InvalidParameterError(
+                f"Saved results payload exceeds maximum size of {max_bytes} bytes."
+            )
+        try:
+            results_payload = json.loads(results_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise InvalidParameterError(
+                f"Cannot read saved results payload {results_path}: {exc}"
+            ) from exc
+        if not isinstance(results_payload, dict):
+            raise InvalidParameterError("Saved results payload must be a JSON object.")
+    else:
+        results_payload = {}
+
+    all_samples_path = resolved / "all_samples.csv"
+    samples_path = resolved / "samples.csv"
+    sample_source: Path | None = None
+    if all_samples_path.is_file():
+        sample_source = all_samples_path
+    elif samples_path.is_file():
+        sample_source = samples_path
+    if sample_source is None:
+        raise FileNotFoundError(
+            f"No saved sample table (all_samples.csv or samples.csv) found in {resolved}."
+        )
+    if max_bytes is not None and sample_source.stat().st_size > max_bytes:
+        raise InvalidParameterError(
+            f"Saved sample table exceeds maximum size of {max_bytes} bytes."
+        )
+    try:
+        frame = pd.read_csv(sample_source)
+    except Exception as exc:
+        raise InvalidParameterError(
+            f"Cannot read saved sample table {sample_source}: {exc}"
+        ) from exc
+    manifest_nodes = [
+        str(node)
+        for node in (
+            (manifest.get("result") or {}).get("nodes")
+            or results_payload.get("nodes")
+            or list(frame.columns)
+        )
+    ]
+    ordered_columns = [name for name in manifest_nodes if name in frame.columns]
+    ordered_columns.extend(
+        name for name in frame.columns if name not in ordered_columns
+    )
+    raw_node_values = results_payload.get("node_values")
+    node_values_metadata: Mapping[str, Any] = (
+        raw_node_values if isinstance(raw_node_values, Mapping) else {}
+    )
+    node_metadata_raw = results_payload.get("node_metadata")
+    node_metadata_map: Mapping[str, Any] = (
+        node_metadata_raw if isinstance(node_metadata_raw, Mapping) else {}
+    )
+    values: dict[str, Any] = {}
+    for column in ordered_columns:
+        name = str(column)
+        metadata_entry = node_values_metadata.get(name)
+        if isinstance(metadata_entry, Mapping) and metadata_entry.get("kind") in {
+            "scalar",
+            "numpy_scalar",
+        }:
+            values[name] = _restore_scalar_metadata(metadata_entry)
+            continue
+        if column not in frame.columns:
+            continue
+        series = frame[column]
+        if (
+            isinstance(metadata_entry, Mapping)
+            and metadata_entry.get("kind") == "array"
+        ):
+            dtype_text = metadata_entry.get("dtype")
+            if dtype_text == "object" or str(dtype_text or "").startswith("object"):
+                item_hints = metadata_entry.get("items")
+                if not isinstance(item_hints, Sequence) or isinstance(
+                    item_hints, (str, bytes, bytearray)
+                ):
+                    item_hints = []
+                restored = []
+                for index, item in enumerate(series.tolist()):
+                    parsed = _parse_sample_cell(item)
+                    hint = item_hints[index] if index < len(item_hints) else None
+                    restored.append(_restore_object_item(parsed, hint))
+                values[name] = np.asarray(restored, dtype=object)
+            elif pd.api.types.is_numeric_dtype(series) or pd.api.types.is_bool_dtype(
+                series
+            ):
+                array = series.to_numpy(copy=True)
+                if dtype_text:
+                    try:
+                        array = array.astype(np.dtype(str(dtype_text)), copy=False)
+                    except (TypeError, ValueError):
+                        pass
+                values[name] = array
+            else:
+                values[name] = series.to_numpy(copy=True)
+            continue
+        node_type = None
+        metadata_node = node_metadata_map.get(name)
+        if isinstance(metadata_node, Mapping):
+            node_type = metadata_node.get("node_type")
+        if node_type == "input":
+            # Older runs saved scalar inputs as repeated CSV rows.
+            cells = series.tolist()
+            values[name] = _parse_sample_cell(cells[0]) if cells else None
+            continue
+        if pd.api.types.is_numeric_dtype(series) or pd.api.types.is_bool_dtype(series):
+            values[name] = series.to_numpy(copy=True)
+        else:
+            values[name] = np.asarray(
+                [_parse_sample_cell(item) for item in series.tolist()],
+                dtype=object,
+            )
+    for name, metadata_entry in node_values_metadata.items():
+        if name in values or not isinstance(metadata_entry, Mapping):
+            continue
+        if metadata_entry.get("kind") in {"scalar", "numpy_scalar"}:
+            values[str(name)] = _restore_scalar_metadata(metadata_entry)
+    fallback_nodes = list(values.keys())
+    output_source = (
+        manifest.get("outputs")
+        or results_payload.get("outputs")
+        or (manifest.get("result") or {}).get("outputs")
+        or fallback_nodes
+    )
+    output_names = tuple(str(name) for name in output_source if str(name) in values)
+    metadata = (
+        manifest.get("metadata")
+        or results_payload.get("metadata")
+        or (manifest.get("result") or {}).get("metadata")
+        or {}
+    )
+    node_metadata = results_payload.get("node_metadata") or {}
+    if not isinstance(node_metadata, Mapping):
+        node_metadata = {}
+    run_config = (
+        manifest.get("run_config")
+        if isinstance(manifest.get("run_config"), Mapping)
+        else {}
+    )
+    sampling_config = (
+        manifest.get("sampling")
+        if isinstance(manifest.get("sampling"), Mapping)
+        else {}
+    )
+    provenance: dict[str, Any] = {"model": manifest.get("model", {})}
+    for provenance_key in (
+        "environment",
+        "input_data",
+        "command",
+        "timestamps",
+        "seed_fingerprint",
+        "seed_encoding",
+    ):
+        if provenance_key in manifest:
+            provenance[provenance_key] = manifest[provenance_key]
+    result = SimulationResult(
+        values,
+        metadata=dict(metadata) if isinstance(metadata, Mapping) else {},
+        seed=manifest.get("seed"),
+        nsim=manifest.get("nsim"),
+        outputs=output_names,
+        rng_scheme_version=manifest.get("rng_scheme_version"),
+        node_metadata=dict(node_metadata),
+        run_config=dict(run_config),
+        correlation_diagnostics=results_payload.get("correlation_diagnostics")
+        if isinstance(results_payload.get("correlation_diagnostics"), Mapping)
+        else (
+            manifest.get("correlation_diagnostics")
+            if isinstance(manifest.get("correlation_diagnostics"), Mapping)
+            else {}
+        ),
+        sampling_method=manifest.get("sampling_method"),
+        sampling_config=dict(sampling_config),
+        provenance=provenance,
+    )
+    resolved_model_path = _manifest_model_path_for_run(
+        manifest,
+        resolved,
+        workspace_root=workspace_root,
+    )
+    if resolved_model_path is not None:
+        result._source_model_path = resolved_model_path
+    summary_path = resolved / "summary.csv"
+    if summary_path.is_file():
+        try:
+            summary_frame = pd.read_csv(summary_path)
+        except Exception as exc:
+            raise InvalidParameterError(
+                f"Cannot read saved summary table {summary_path}: {exc}"
+            ) from exc
+    else:
+        summary_frame = result.summary().to_dataframe()
+    return RunArtifacts(
+        output_dir=resolved,
+        manifest_path=manifest_path,
+        results_path=results_path,
+        summary_path=summary_path,
+        samples_path=samples_path if samples_path.is_file() else all_samples_path,
+        manifest=manifest,
+        results_payload=results_payload,
+        result=result,
+        summary_frame=summary_frame,
+        model_path=resolved_model_path or resolved,
+        all_samples_path=all_samples_path if all_samples_path.is_file() else None,
+    )
+
+
+def list_workspace_runs(
+    workspace_root: str | Path,
+    *,
+    limit: int = 20,
+) -> tuple[RunWorkspaceEntry, ...]:
+    """List persisted run directories containing a run manifest in a workspace."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        raise InvalidParameterError("limit must be a positive integer.")
+    root = Path(workspace_root).expanduser()
+    if not root.exists():
+        raise FileNotFoundError(f"Workspace root not found: {root}")
+    if not root.is_dir():
+        raise NotADirectoryError(f"Workspace root is not a directory: {root}")
+    root_resolved = root.resolve()
+    ignored_dirs = {
+        ".git",
+        ".venv",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        "__pycache__",
+        "build",
+        "dist",
+        "node_modules",
+        "site",
+    }
+    candidates: list[tuple[float, Path, dict[str, Any]]] = []
+    for current, dirnames, filenames in os.walk(root_resolved):
+        dirnames[:] = [
+            name
+            for name in dirnames
+            if name not in ignored_dirs and not name.startswith(".")
+        ]
+        if "manifest.json" not in filenames:
+            continue
+        manifest_path = Path(current) / "manifest.json"
+        try:
+            resolved_manifest = manifest_path.resolve()
+            if not resolved_manifest.is_relative_to(root_resolved):
+                continue
+            manifest = load_run_manifest(resolved_manifest)
+        except Exception:
+            continue
+        if manifest.get("kind") not in {None, MANIFEST_KIND}:
+            continue
+        try:
+            modified_at = resolved_manifest.stat().st_mtime
+        except OSError:
+            continue
+        candidates.append((modified_at, resolved_manifest, manifest))
+    candidates.sort(key=lambda item: (-item[0], str(item[1])))
+    entries: list[RunWorkspaceEntry] = []
+    for modified_at, manifest_path, manifest in candidates[:limit]:
+        output_dir = manifest_path.parent
+        metadata = manifest.get("metadata")
+        if not isinstance(metadata, Mapping):
+            metadata = (manifest.get("result") or {}).get("metadata")
+        if not isinstance(metadata, Mapping):
+            metadata = {}
+        title = str(metadata.get("title") or metadata.get("name") or "").strip() or None
+        model_info = manifest.get("model")
+        raw_model_path = (
+            str(model_info.get("path"))
+            if isinstance(model_info, Mapping) and model_info.get("path")
+            else None
+        )
+        model_path = raw_model_path
+        resolved_model = _manifest_model_path_for_run(
+            manifest,
+            output_dir,
+            workspace_root=root_resolved,
+        )
+        if resolved_model is not None:
+            model_path = resolved_model.relative_to(root_resolved).as_posix()
+        results_path = output_dir / "results.json"
+        summary_path = output_dir / "summary.csv"
+        samples_path = output_dir / "samples.csv"
+        entries.append(
+            RunWorkspaceEntry(
+                relative_path=output_dir.relative_to(root_resolved).as_posix() or ".",
+                output_dir=output_dir,
+                manifest_path=manifest_path,
+                results_path=results_path if results_path.is_file() else None,
+                summary_path=summary_path if summary_path.is_file() else None,
+                samples_path=samples_path if samples_path.is_file() else None,
+                seed=manifest.get("seed"),
+                nsim=manifest.get("nsim"),
+                sampling_method=manifest.get("sampling_method"),
+                model_hash=manifest.get("model_hash"),
+                result_checksum=manifest.get("result_checksum"),
+                model_path=model_path,
+                title=title,
+                modified_at=modified_at,
+            )
+        )
+    return tuple(entries)
+
+
+def _extract_result(
+    result_or_artifacts: SimulationResult | RunArtifacts,
+) -> SimulationResult:
+    if isinstance(result_or_artifacts, RunArtifacts):
+        return result_or_artifacts.result
+    if hasattr(result_or_artifacts, "_values") and callable(
+        getattr(result_or_artifacts, "summary", None)
+    ):
+        return result_or_artifacts
+    raise InvalidParameterError("Expected a SimulationResult or RunArtifacts instance.")
+
+
+def _normalize_dashboard_nodes(
+    result: SimulationResult,
+    outputs: str | Sequence[str] | None,
+) -> tuple[str, ...]:
+    available = tuple(str(name) for name in result.keys())
+    if outputs is None:
+        declared = tuple(str(name) for name in result.output_names)
+        selected = declared or available
+    elif isinstance(outputs, str):
+        selected = (outputs,)
+    elif isinstance(outputs, Sequence) and not isinstance(outputs, (bytes, bytearray)):
+        selected = tuple(str(name) for name in outputs)
+    else:
+        raise InvalidParameterError(
+            "outputs must be a node name or sequence of node names."
+        )
+    if not selected:
+        raise InvalidParameterError("At least one output node is required.")
+    missing = [name for name in selected if name not in result]
+    if missing:
+        raise InvalidParameterError(
+            "Unknown output node(s): "
+            + ", ".join(missing)
+            + "; available nodes: "
+            + ", ".join(available)
+        )
+    return selected
+
+
+def _parse_dashboard_thresholds(value: Any) -> tuple[float, ...] | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        raw: list[Any] = [item.strip() for item in text.split(",") if item.strip()]
+    elif isinstance(value, numbers.Real) and not isinstance(value, bool):
+        raw = [value]
+    elif isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
+        raw = list(value)
+    else:
+        raise InvalidParameterError(
+            "stoplight thresholds must be a number, comma-separated string or sequence."
+        )
+    if not raw:
+        return None
+    thresholds: list[float] = []
+    for item in raw:
+        if isinstance(item, bool) or not isinstance(item, (numbers.Real, str)):
+            raise InvalidParameterError("Stoplight thresholds must be numeric.")
+        try:
+            number = float(item)
+        except (TypeError, ValueError) as exc:
+            raise InvalidParameterError(
+                f"Stoplight threshold {item!r} is not numeric."
+            ) from exc
+        if not math.isfinite(number):
+            raise InvalidParameterError("Stoplight thresholds must be finite.")
+        thresholds.append(number)
+    for left, right in zip(thresholds, thresholds[1:], strict=False):
+        if right <= left:
+            raise InvalidParameterError(
+                "Stoplight thresholds must be strictly increasing."
+            )
+    return tuple(thresholds)
+
+
+def _downsample_display_series(values: Sequence[Any], limit: int = 500) -> list[Any]:
+    items = list(values)
+    if len(items) <= limit:
+        return items
+    if limit <= 1:
+        return [items[-1]]
+    indices = sorted(
+        {round(index * (len(items) - 1) / (limit - 1)) for index in range(limit)}
+    )
+    return [items[index] for index in indices]
+
+
+def _compact_convergence_record(
+    node: str, convergence: Mapping[str, Any]
+) -> dict[str, Any]:
+    raw = dict(convergence)
+    running_mean = list(raw.pop("running_mean", []) or [])
+    batch_means = list(raw.pop("batch_means", []) or [])
+    compact = _strict_json_value(raw)
+    compact["node"] = node
+    compact["running_mean"] = _downsample_display_series(running_mean)
+    compact["running_mean_total_points"] = len(running_mean)
+    compact["batch_means"] = _downsample_display_series(batch_means)
+    return compact
+
+
+def _compact_summary_record(record: Mapping[str, Any]) -> dict[str, Any]:
+    out = {
+        key: copy.deepcopy(value)
+        for key, value in record.items()
+        if key
+        not in {
+            "running_mean",
+            "batch_means",
+            "convergence",
+        }
+    }
+    raw_running = list(record.get("running_mean") or [])
+    raw_batches = list(record.get("batch_means") or [])
+    convergence = record.get("convergence")
+    if isinstance(convergence, Mapping):
+        compact_convergence = _compact_convergence_record(
+            str(record.get("node", "")),
+            convergence,
+        )
+        out["convergence"] = compact_convergence
+        out["running_mean"] = compact_convergence["running_mean"]
+        out["batch_means"] = compact_convergence["batch_means"]
+    else:
+        out["running_mean"] = _downsample_display_series(raw_running)
+        out["batch_means"] = _downsample_display_series(raw_batches)
+    return _strict_json_value(out)
+
+
+def _resolve_default_stoplight_thresholds(
+    result: SimulationResult,
+    output: str | None,
+) -> tuple[float, ...]:
+    if output is not None and output in result:
+        try:
+            quartiles = result.percentile(output, [0.25, 0.75])
+            values = [
+                float(item)
+                for item in np.asarray(quartiles, dtype=float).reshape(-1).tolist()
+            ]
+            if (
+                len(values) == 2
+                and all(math.isfinite(item) for item in values)
+                and values[1] > values[0]
+            ):
+                return (values[0], values[1])
+        except Exception:
+            pass
+        try:
+            summary = result.summary(nodes=[output])
+            record = summary[output]
+            center = float(record.mean) if record.mean is not None else 0.0
+            spread = (
+                float(record.std)
+                if record.std is not None and float(record.std) > 0
+                else max(abs(center) * 0.1, 1.0)
+            )
+            thresholds = (center - spread, center + spread)
+            if thresholds[1] > thresholds[0]:
+                return thresholds
+        except Exception:
+            pass
+    return (0.0,)
+
+
+def build_result_dashboard(
+    result_or_artifacts: SimulationResult | RunArtifacts,
+    *,
+    outputs: str | Sequence[str] | None = None,
+    selected_output: str | None = None,
+    confidence_levels: Sequence[float] | float = (0.95,),
+    risk_tail: str = "upper",
+    stoplight_thresholds: Any = None,
+    include_sensitivity: bool = True,
+    include_tornado: bool = True,
+) -> ResultDashboard:
+    """Build deterministic analytics tables/chart data using core APIs."""
+    result = _extract_result(result_or_artifacts)
+    selected_nodes = _normalize_dashboard_nodes(result, outputs)
+    if selected_output is None:
+        selected = selected_nodes[0]
+    else:
+        selected = str(selected_output)
+        if selected not in selected_nodes:
+            raise InvalidParameterError(
+                f"selected_output {selected!r} is not among selected outputs."
+            )
+    summary_obj = result.summary(nodes=selected_nodes)
+    summary_records = tuple(
+        _compact_summary_record(record) for record in summary_obj.to_records()
+    )
+    convergence_records = tuple(
+        _strict_json_value(
+            _compact_convergence_record(
+                node,
+                summary_obj[node].convergence.to_dict(),
+            )
+        )
+        for node in selected_nodes
+    )
+    risk_records = tuple(
+        _strict_json_value(record)
+        for record in result.risk_metrics(
+            nodes=selected_nodes,
+            confidence_levels=confidence_levels,
+            tail=risk_tail,
+        ).to_records()
+    )
+    thresholds = _parse_dashboard_thresholds(stoplight_thresholds)
+    if thresholds is None:
+        thresholds = _resolve_default_stoplight_thresholds(result, selected)
+    warnings: list[str] = []
+    try:
+        stoplight_records = tuple(
+            _strict_json_value(record)
+            for record in result.stoplight(
+                selected_nodes,
+                thresholds,
+                tail=risk_tail,
+            ).to_records()
+        )
+    except Exception as exc:
+        stoplight_records = ()
+        warnings.append(f"Stoplight unavailable: {exc}")
+    sensitivity_records: list[dict[str, Any]] = []
+    if include_sensitivity:
+        for node in selected_nodes:
+            try:
+                sensitivity_result = result.sensitivity_analysis(node)
+                sensitivity_records.extend(
+                    _strict_json_value(record)
+                    for record in sensitivity_result.to_records()
+                )
+            except Exception as exc:
+                warnings.append(f"Sensitivity unavailable for {node!r}: {exc}")
+    tornado_records: list[dict[str, Any]] = []
+    if include_tornado:
+        for node in selected_nodes:
+            try:
+                tornado_result = result.tornado_data(node)
+                tornado_records.extend(
+                    _strict_json_value(record) for record in tornado_result.to_records()
+                )
+            except Exception as exc:
+                warnings.append(f"Tornado data unavailable for {node!r}: {exc}")
+    manifest = _strict_json_value(result.run_manifest())
+    return ResultDashboard(
+        outputs=selected_nodes,
+        selected_output=selected,
+        manifest=manifest,
+        summary=summary_records,
+        convergence=convergence_records,
+        risk_metrics=risk_records,
+        stoplight=stoplight_records,
+        sensitivity=tuple(sensitivity_records),
+        tornado=tuple(tornado_records),
+        stoplight_thresholds=tuple(float(item) for item in thresholds),
+        warnings=tuple(dict.fromkeys(warnings)),
+    )
+
+
+def _normalize_chart_kind(kind: str) -> str:
+    normal = str(kind or "histogram").strip().lower().replace("-", "_")
+    aliases = {
+        "hist": "histogram",
+        "histogram": "histogram",
+        "density": "density",
+        "kde": "density",
+        "cdf": "cdf",
+        "ecdf": "cdf",
+        "exceedance": "exceedance",
+        "ccdf": "exceedance",
+        "survival": "exceedance",
+        "tornado": "tornado",
+    }
+    if normal not in aliases:
+        raise InvalidParameterError(
+            f"Unsupported chart kind {kind!r}; choose from histogram, density, "
+            "cdf, exceedance or tornado."
+        )
+    return aliases[normal]
+
+
+def build_result_chart(
+    result_or_artifacts: SimulationResult | RunArtifacts,
+    node: str,
+    kind: str = "histogram",
+    *,
+    threshold: float | None = None,
+) -> ResultChart:
+    """Render a deterministic PNG chart via the core visualization API."""
+    result = _extract_result(result_or_artifacts)
+    node_name = str(node)
+    if not node_name or node_name not in result:
+        raise InvalidParameterError(f"Unknown node {node!r}.")
+    normalized_kind = _normalize_chart_kind(kind)
+    parsed_threshold: float | None = None
+    if threshold is not None and str(threshold).strip() != "":
+        try:
+            parsed_threshold = float(threshold)
+        except (TypeError, ValueError) as exc:
+            raise InvalidParameterError("threshold must be a finite number.") from exc
+        if not math.isfinite(parsed_threshold):
+            raise InvalidParameterError("threshold must be a finite number.")
+    spec = _strict_json_value(result.chart_spec(node_name, normalized_kind))
+    if normalized_kind == "histogram":
+        figure = result.histogram(node_name)
+    elif normalized_kind == "density":
+        figure = result.density(node_name)
+    elif normalized_kind == "cdf":
+        figure = result.plot_cdf(node_name)
+    elif normalized_kind == "exceedance":
+        figure = result.plot_exceedance(node_name, threshold=parsed_threshold)
+    else:
+        figure = result.tornado_chart(node_name)
+    buffer = io.BytesIO()
+    try:
+        figure.savefig(
+            buffer,
+            format="png",
+            bbox_inches="tight",
+            metadata={"Software": "scikit-risk"},
+        )
+    finally:
+        result.close_chart(figure)
+    filename = f"{normalized_kind}-{node_name}.png"
+    return ResultChart(
+        node=node_name,
+        kind=normalized_kind,
+        filename=filename,
+        png_bytes=buffer.getvalue(),
+        spec=spec,
+        threshold=parsed_threshold,
+    )
+
+
+def result_dashboard_csv(
+    result_or_artifacts: SimulationResult | RunArtifacts,
+    table: str,
+    *,
+    outputs: str | Sequence[str] | None = None,
+    selected_output: str | None = None,
+    confidence_levels: Sequence[float] | float = (0.95,),
+    risk_tail: str = "upper",
+    stoplight_thresholds: Any = None,
+) -> str:
+    """Return a canonical CSV string for one dashboard table."""
+    result = _extract_result(result_or_artifacts)
+    selected_nodes = _normalize_dashboard_nodes(result, outputs)
+    normalized = str(table or "").strip().lower().replace("-", "_")
+    if normalized == "summary":
+        return result.summary(nodes=selected_nodes).to_dataframe().to_csv(index=False)
+    if normalized in {"risk", "risk_metrics", "risk_metric"}:
+        return (
+            result.risk_metrics(
+                nodes=selected_nodes,
+                confidence_levels=confidence_levels,
+                tail=risk_tail,
+            )
+            .to_dataframe()
+            .to_csv(index=False)
+        )
+    if normalized == "stoplight":
+        thresholds = _parse_dashboard_thresholds(stoplight_thresholds)
+        if thresholds is None:
+            thresholds = _resolve_default_stoplight_thresholds(
+                result,
+                selected_output or (selected_nodes[0] if selected_nodes else None),
+            )
+        return (
+            result.stoplight(selected_nodes, thresholds, tail=risk_tail)
+            .to_dataframe()
+            .to_csv(index=False)
+        )
+    dashboard = build_result_dashboard(
+        result,
+        outputs=selected_nodes,
+        selected_output=selected_output,
+        confidence_levels=confidence_levels,
+        risk_tail=risk_tail,
+        stoplight_thresholds=stoplight_thresholds,
+        include_sensitivity=normalized == "sensitivity",
+        include_tornado=normalized in {"tornado", "sensitivity"},
+    )
+    if normalized == "sensitivity":
+        records = list(dashboard.sensitivity)
+        if not records:
+            return ""
+        return pd.DataFrame(records).to_csv(index=False)
+    if normalized == "tornado":
+        records = list(dashboard.tornado)
+        if not records:
+            return ""
+        return pd.DataFrame(records).to_csv(index=False)
+    raise InvalidParameterError(
+        f"Unknown dashboard table {table!r}; choose summary, risk_metrics, "
+        "stoplight, sensitivity or tornado."
+    )
+
+
+def export_result_dashboard(
+    result_or_artifacts: SimulationResult | RunArtifacts,
+    output_dir: str | Path,
+    *,
+    workspace_root: str | Path | None = None,
+    outputs: str | Sequence[str] | None = None,
+    selected_output: str | None = None,
+    chart_kind: str = "histogram",
+    threshold: float | None = None,
+    confidence_levels: Sequence[float] | float = (0.95,),
+    risk_tail: str = "upper",
+    stoplight_thresholds: Any = None,
+) -> DashboardExportArtifacts:
+    """Persist dashboard CSVs and a PNG chart into a workspace directory."""
+    target = resolve_safe_path(output_dir, workspace_root=workspace_root)
+    if target.exists() and not target.is_dir():
+        raise NotADirectoryError(f"Output path is not a directory: {target}")
+    target.mkdir(parents=True, exist_ok=True)
+    result = _extract_result(result_or_artifacts)
+    selected_nodes = _normalize_dashboard_nodes(result, outputs)
+    selected = selected_output or selected_nodes[0]
+    dashboard = build_result_dashboard(
+        result,
+        outputs=selected_nodes,
+        selected_output=selected,
+        confidence_levels=confidence_levels,
+        risk_tail=risk_tail,
+        stoplight_thresholds=stoplight_thresholds,
+        include_sensitivity=True,
+        include_tornado=True,
+    )
+    chart = build_result_chart(
+        result,
+        selected,
+        chart_kind,
+        threshold=threshold,
+    )
+    files: dict[str, Path] = {}
+    summary_text = result_dashboard_csv(
+        result,
+        "summary",
+        outputs=selected_nodes,
+        selected_output=selected,
+        confidence_levels=confidence_levels,
+        risk_tail=risk_tail,
+        stoplight_thresholds=stoplight_thresholds,
+    )
+    summary_path = target / "dashboard-summary.csv"
+    summary_path.write_text(summary_text, encoding="utf-8")
+    files[summary_path.name] = summary_path
+    risk_text = result_dashboard_csv(
+        result,
+        "risk_metrics",
+        outputs=selected_nodes,
+        selected_output=selected,
+        confidence_levels=confidence_levels,
+        risk_tail=risk_tail,
+        stoplight_thresholds=stoplight_thresholds,
+    )
+    risk_path = target / "dashboard-risk-metrics.csv"
+    risk_path.write_text(risk_text, encoding="utf-8")
+    files[risk_path.name] = risk_path
+    stoplight_text = result_dashboard_csv(
+        result,
+        "stoplight",
+        outputs=selected_nodes,
+        selected_output=selected,
+        confidence_levels=confidence_levels,
+        risk_tail=risk_tail,
+        stoplight_thresholds=stoplight_thresholds,
+    )
+    stoplight_path = target / "dashboard-stoplight.csv"
+    stoplight_path.write_text(stoplight_text, encoding="utf-8")
+    files[stoplight_path.name] = stoplight_path
+    if dashboard.sensitivity:
+        sensitivity_path = target / "dashboard-sensitivity.csv"
+        sensitivity_path.write_text(
+            pd.DataFrame(list(dashboard.sensitivity)).to_csv(index=False),
+            encoding="utf-8",
+        )
+        files[sensitivity_path.name] = sensitivity_path
+    if dashboard.tornado:
+        tornado_path = target / "dashboard-tornado.csv"
+        tornado_path.write_text(
+            pd.DataFrame(list(dashboard.tornado)).to_csv(index=False),
+            encoding="utf-8",
+        )
+        files[tornado_path.name] = tornado_path
+    chart_path = target / f"dashboard-{chart.filename}"
+    chart_path.write_bytes(chart.png_bytes)
+    files[chart_path.name] = chart_path
+    return DashboardExportArtifacts(output_dir=target, files=files)
 
 
 def summarize_result(
@@ -4901,6 +6200,14 @@ class ApplicationService:
             max_bytes=max_bytes,
         )
 
+    def model_output_names(self, path: str | Path) -> tuple[str, ...]:
+        """Return declared output node names for a workspace model."""
+        return self.open_model(path).outputs
+
+    def sampling_methods(self) -> tuple[str, ...]:
+        """Return canonical sampling strategy names supported by the engine."""
+        return tuple(list_sampling_methods())
+
     def validate_model(self, path: str | Path) -> ValidationReport:
         """Validate a model path confined to the workspace without raising on
         model validation errors."""
@@ -4916,6 +6223,139 @@ class ApplicationService:
     ) -> tuple[ModelWorkspaceEntry, ...]:
         """List recent YAML models in the service workspace."""
         return list_workspace_models(self.workspace_root, limit=limit)
+
+    def list_workspace_runs(self, *, limit: int = 20) -> tuple[RunWorkspaceEntry, ...]:
+        """List persisted simulation run directories in the service workspace."""
+        return list_workspace_runs(self.workspace_root, limit=limit)
+
+    def open_run(self, output_dir: str | Path) -> RunArtifacts:
+        """Reopen a persisted run directory confined to the workspace."""
+        resolved = self.resolve_path(
+            output_dir,
+            must_exist=True,
+            expect="directory",
+        )
+        return open_run_artifacts(
+            resolved,
+            workspace_root=self.workspace_root,
+        )
+
+    def build_result_dashboard(
+        self,
+        result_or_artifacts: SimulationResult | RunArtifacts,
+        *,
+        outputs: str | Sequence[str] | None = None,
+        selected_output: str | None = None,
+        confidence_levels: Sequence[float] | float = (0.95,),
+        risk_tail: str = "upper",
+        stoplight_thresholds: Any = None,
+        include_sensitivity: bool = True,
+        include_tornado: bool = True,
+    ) -> ResultDashboard:
+        """Build dashboard analytics tables/chart data using core APIs."""
+        return build_result_dashboard(
+            result_or_artifacts,
+            outputs=outputs,
+            selected_output=selected_output,
+            confidence_levels=confidence_levels,
+            risk_tail=risk_tail,
+            stoplight_thresholds=stoplight_thresholds,
+            include_sensitivity=include_sensitivity,
+            include_tornado=include_tornado,
+        )
+
+    def build_result_chart(
+        self,
+        result_or_artifacts: SimulationResult | RunArtifacts,
+        node: str,
+        kind: str = "histogram",
+        *,
+        threshold: float | None = None,
+    ) -> ResultChart:
+        """Render a deterministic PNG chart through the core visualization API."""
+        return build_result_chart(
+            result_or_artifacts,
+            node,
+            kind,
+            threshold=threshold,
+        )
+
+    def result_dashboard_csv(
+        self,
+        result_or_artifacts: SimulationResult | RunArtifacts,
+        table: str,
+        *,
+        outputs: str | Sequence[str] | None = None,
+        selected_output: str | None = None,
+        confidence_levels: Sequence[float] | float = (0.95,),
+        risk_tail: str = "upper",
+        stoplight_thresholds: Any = None,
+    ) -> str:
+        """Return a canonical CSV string for one dashboard table."""
+        return result_dashboard_csv(
+            result_or_artifacts,
+            table,
+            outputs=outputs,
+            selected_output=selected_output,
+            confidence_levels=confidence_levels,
+            risk_tail=risk_tail,
+            stoplight_thresholds=stoplight_thresholds,
+        )
+
+    def export_result_dashboard(
+        self,
+        result_or_artifacts: SimulationResult | RunArtifacts,
+        output_dir: str | Path,
+        *,
+        outputs: str | Sequence[str] | None = None,
+        selected_output: str | None = None,
+        chart_kind: str = "histogram",
+        threshold: float | None = None,
+        confidence_levels: Sequence[float] | float = (0.95,),
+        risk_tail: str = "upper",
+        stoplight_thresholds: Any = None,
+    ) -> DashboardExportArtifacts:
+        """Persist dashboard CSV/PNG artifacts inside the workspace."""
+        return export_result_dashboard(
+            result_or_artifacts,
+            output_dir,
+            workspace_root=self.workspace_root,
+            outputs=outputs,
+            selected_output=selected_output,
+            chart_kind=chart_kind,
+            threshold=threshold,
+            confidence_levels=confidence_levels,
+            risk_tail=risk_tail,
+            stoplight_thresholds=stoplight_thresholds,
+        )
+
+    def compare_scenarios(
+        self,
+        model_path: str | Path,
+        *,
+        scenarios: Any = None,
+        seed: Any = None,
+        nsim: int | None = None,
+        sampler: str | None = None,
+    ) -> ScenarioArtifacts:
+        """Run scenario comparison in memory for a workspace model."""
+        resolved = self.resolve_path(
+            model_path,
+            must_exist=True,
+            expect="file",
+            allowed_suffixes=_MODEL_SUFFIXES,
+            max_bytes=10 * 1024 * 1024,
+        )
+        return run_scenario_comparison(
+            resolved,
+            scenarios=scenarios,
+            seed=seed,
+            nsim=nsim,
+            sampler=sampler,
+            output_dir=None,
+            manifest_path=None,
+            csv_path=None,
+        )
 
     def list_model_templates(self) -> tuple[ModelTemplate, ...]:
         """Return available starter and reference model templates."""

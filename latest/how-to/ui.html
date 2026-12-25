@@ -771,6 +771,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#optional-native-window-launch" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Optional native-window launch
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pages-and-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -781,6 +792,17 @@
   
     <nav class="md-nav" aria-label="Pages and workflow">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#template-gallery-and-reference-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Template gallery and reference projects
+      </span>
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#run-dashboard-progress-and-cancellation" class="md-nav__link">
@@ -798,6 +820,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Results dashboard, saved runs and exports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#export-a-professional-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Export a professional report
       </span>
     </span>
   </a>
@@ -861,6 +894,39 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#branding-and-logo" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Branding and logo
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#accessibility-and-keyboard-navigation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Accessibility and keyboard navigation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-first-security-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local-first security model
+      </span>
+    </span>
+  </a>
   
 </li>
       
@@ -2514,6 +2580,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#optional-native-window-launch" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Optional native-window launch
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pages-and-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2524,6 +2601,17 @@
   
     <nav class="md-nav" aria-label="Pages and workflow">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#template-gallery-and-reference-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Template gallery and reference projects
+      </span>
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#run-dashboard-progress-and-cancellation" class="md-nav__link">
@@ -2541,6 +2629,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Results dashboard, saved runs and exports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#export-a-professional-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Export a professional report
       </span>
     </span>
   </a>
@@ -2604,6 +2703,39 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#branding-and-logo" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Branding and logo
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#accessibility-and-keyboard-navigation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Accessibility and keyboard navigation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-first-security-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local-first security model
+      </span>
+    </span>
+  </a>
   
 </li>
       
@@ -2794,6 +2926,14 @@ with guidance to run <code>uv sync --extra ui</code> (or install
 <td><code>--reload/--no-reload</code></td>
 <td>Enable NiceGUI auto-reload for UI development (default off).</td>
 </tr>
+<tr>
+<td><code>--native/--no-native</code></td>
+<td>Open the UI in an optional native desktop window; requires <code>pywebview</code> and a loopback host.</td>
+</tr>
+<tr>
+<td><code>--window-size WIDTHxHEIGHT</code></td>
+<td>Native window size in pixels (for example <code>1280x800</code>); implies <code>--native</code>.</td>
+</tr>
 </tbody>
 </table>
 <p>The local app has <strong>no authentication</strong>. Non-loopback hosts are refused unless
@@ -2809,12 +2949,27 @@ interface:</p>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Headless launch for automation or testing</span>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">9123</span><span class="w"> </span>--no-show
 </code></pre></div>
+<h2 id="optional-native-window-launch">Optional native-window launch<a class="headerlink" href="#optional-native-window-launch" title="Permanent link">&para;</a></h2>
+<p>NiceGUI supports an optional native desktop window through <code>pywebview</code>. It is
+not installed by the base or UI extras; add it explicitly when a native window
+is useful (for example on a kiosk or workstation without a browser tab):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>add<span class="w"> </span>pywebview
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui<span class="w"> </span>--native<span class="w"> </span>--window-size<span class="w"> </span>1280x800
+</code></pre></div>
+<p>Native mode still starts the local server on <code>127.0.0.1</code> and requires a
+loopback host; it simply opens that local URL in a desktop window and closes
+the server when the window exits. All workspace confinement, local-first security
+rules and service-layer behavior are identical to browser mode. If
+<code>pywebview</code> is not installed, launching with <code>--native</code> reports actionable
+install guidance instead of failing with an opaque import error. The Python
+API also accepts <code>launch_ui(native=True, window_size=(1280, 800))</code>.</p>
 <h2 id="pages-and-workflow">Pages and workflow<a class="headerlink" href="#pages-and-workflow" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Home</strong> — workspace summary, current model/latest run status and workflow
   shortcuts.</li>
-<li><strong>Model workspace</strong> — browse recent YAML models in the workspace, create a
-  draft from the starter or reference templates, open a workspace-relative or
+<li><strong>Model workspace</strong> — browse recent YAML models in the workspace, browse the
+  reference <strong>template gallery</strong> and open a model as a new workspace project,
+  create a draft from the starter or reference templates, open a workspace-relative or
   uploaded YAML model, edit metadata and build/edit the model DAG through
   forms. The metadata editor covers title, description, authors, assumptions
   and citations while preserving nodes, settings, scenarios and any other
@@ -2850,9 +3005,12 @@ interface:</p>
   uncertainty/convergence diagnostics, convergence charts, distribution
   histogram/density/CDF/exceedance charts, VaR/CVaR risk metrics and stoplight
   bands, local sensitivity and tornado charts, scenario comparison, CSV/PNG
-  downloads and full dashboard export to a workspace directory.</li>
+  downloads, full dashboard export to a workspace directory and a <strong>Export
+  report</strong> dialog that renders professional HTML/PDF/DOCX reports through
+  Quarto.</li>
 <li><strong>Export</strong> — create a reproducibility package archive inside the workspace
-  (Quarto report inclusion is opt-in from the form).</li>
+  (Quarto report inclusion is opt-in from the form) and open the same Quarto
+  report export dialog.</li>
 </ul>
 <p>All paths entered in the UI are confined to the workspace directory by the
 application service. Empty paths, control characters, URLs (<code>file://</code>,
@@ -2864,6 +3022,26 @@ targets a workspace path. Invalid YAML/model errors appear in the validation
 panel with issue code, node and document path where available. UI event
 handlers only call the service layer and render returned data; simulation and
 analytics logic lives in <code>skrisk.services</code>.</p>
+<h3 id="template-gallery-and-reference-projects">Template gallery and reference projects<a class="headerlink" href="#template-gallery-and-reference-projects" title="Permanent link">&para;</a></h3>
+<p>The Model workspace includes a <strong>Template gallery</strong> of runnable reference
+models. Each gallery card shows the reference title, category, description,
+tags, node/output counts and default <code>nsim</code>, with actions to load an unsaved
+draft (<strong>Use template</strong>) or create a saved workspace project (<strong>Open project</strong>).
+Opening a project writes the model to <code>projects/&lt;template-key&gt;.yaml</code> inside the
+workspace, loads it into the editor and prefills the Run page so it can be run
+without manual edits.</p>
+<p>The gallery discovers portable YAML models under <code>examples/models/</code> through
+<code>list_model_templates</code>/<code>create_template_project</code>:</p>
+<ul>
+<li><strong>Starter model</strong> — minimal input/distribution/output starter.</li>
+<li><strong>Miller Contract Bidding Model</strong> — row-wise competitor bids, scenarios and
+  profit output.</li>
+<li><strong>Camera Warranty Cost Model</strong> — gamma lifetime, lognormal replacement cost,
+  discounted warranty profit and conditional formulas.</li>
+<li><strong>Correlated Demand and Cost Model</strong> — truncated marginals, rank correlation,
+  formulas and declared scenarios.</li>
+</ul>
+<p><img alt="Template gallery with reference models and Open project actions" src="../assets/ui/template-gallery.png" /></p>
 <h3 id="run-dashboard-progress-and-cancellation">Run dashboard, progress and cancellation<a class="headerlink" href="#run-dashboard-progress-and-cancellation" title="Permanent link">&para;</a></h3>
 <p>The Run page submits the validated model to <code>ApplicationService.run_model</code>
 through a background worker (<code>run.io_bound</code>) while a <code>RunProgressTracker</code>
@@ -2879,6 +3057,7 @@ without writing a manifest; the page shows a cancelled status and warning
 notification. Model/path/parameter errors are shown in the validation panel
 and as error notifications, and the Run button is re-enabled after completion,
 failure or cancellation.</p>
+<p><img alt="Run simulation page with background progress and Cancel simulation control" src="../assets/ui/run-progress.png" /></p>
 <h3 id="results-dashboard-saved-runs-and-exports">Results dashboard, saved runs and exports<a class="headerlink" href="#results-dashboard-saved-runs-and-exports" title="Permanent link">&para;</a></h3>
 <p>Runs are discovered from <code>manifest.json</code> files inside the workspace (including
 <code>runs/</code> and CLI-style <code>out/</code> directories) by <code>list_workspace_runs</code>. The
@@ -2918,6 +3097,43 @@ Opening a saved run never re-executes the simulation or modifies its manifest.</
   paths remain confined to the workspace and all values match the core
   analytics/CLI computations for the same seed and model.</li>
 </ul>
+<p><img alt="Results dashboard with summary diagnostics, distribution chart, risk/stoplight and tornado" src="../assets/ui/results-dashboard.png" /></p>
+<h3 id="export-a-professional-report">Export a professional report<a class="headerlink" href="#export-a-professional-report" title="Permanent link">&para;</a></h3>
+<p>From a completed run, click <strong>Export report</strong> on the Results dashboard (or use
+<strong>Export report</strong> on the Export page) to open the <strong>Export Quarto report</strong>
+dialog.
+The dialog works from the existing UI run result and manifest without
+re-running the simulation. It provides:</p>
+<ul>
+<li><strong>Report output directory</strong> — workspace-relative output path (defaults to a
+  <code>report</code> directory next to the run output). All paths remain confined to the
+  workspace.</li>
+<li><strong>Report template</strong> — <code>Consulting report</code> (<code>report</code>) or <code>Academic manuscript</code>
+  (<code>academic</code>), with matching audience presets (<code>consulting</code>, <code>technical</code>,
+  <code>academic</code>).</li>
+<li><strong>Branding preset</strong> — model metadata/report settings, consulting, corporate or
+  academic colours/footer/classification, or a custom workspace-relative brand
+  YAML file.</li>
+<li><strong>Formats</strong> — independently select <strong>HTML</strong>, <strong>PDF</strong> and/or <strong>DOCX</strong> from one
+  staged Quarto project. PDF uses Quarto's Typst engine by default.</li>
+<li><strong>Quarto executable</strong> — optional explicit executable path, plus <strong>Overwrite
+  existing report directory</strong> and <strong>Keep Quarto source files</strong> controls.</li>
+<li><strong>Progress/error feedback</strong> — a progress bar and live stage status
+  (checking Quarto, building bundle, rendering each format, publishing) while
+  rendering runs off the event loop via <code>run.io_bound</code>.</li>
+<li><strong>Generated files</strong> — links to each rendered HTML/PDF/DOCX file, the output
+  directory and the report bundle (<code>report.json</code>).</li>
+</ul>
+<p><img alt="Quarto report export dialog with template, branding, formats, progress and generated file links" src="../assets/ui/report-export-dialog.png" /></p>
+<p>Report rendering uses the shared service APIs <code>render_run_report</code> /
+<code>ApplicationService.render_report</code>, <code>report_export_options</code> and
+<code>report_branding_preset</code>, which invoke the core
+<code>skrisk.reporting.render_report</code> renderer. The report bundle records the run
+manifest, checksum and model version, so exported reports remain traceable to
+the UI run. Quarto is an external binary and PDF additionally needs Typst (or
+LaTeX); when either is missing the dialog shows the actionable installation
+guidance from the reporting layer and writes no partial report. The same report
+can be rendered from the CLI with <code>skrisk report</code>.</p>
 <h3 id="model-workspace-details">Model workspace details<a class="headerlink" href="#model-workspace-details" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Reference templates</strong> — the starter model and available reference models
@@ -3027,6 +3243,57 @@ chosen target matrix and node labels. <strong>Apply correlation group</strong> s
 group into the current model through the service layer (undoable like other
 structural edits), existing groups can be edited or removed, and saved models
 serialize the correlation groups in YAML.</p>
+<h2 id="branding-and-logo">Branding and logo<a class="headerlink" href="#branding-and-logo" title="Permanent link">&para;</a></h2>
+<p>The GUI uses the scikit-risk logo (<code>skrisk/ui/logo.png</code>, the same asset staged
+into Quarto reports) and its brand palette throughout: red <code>#ef3332</code>, orange
+<code>#fe9506</code> and navy <code>#05071e</code>. These colours drive the Quasar primary/secondary/
+accent colours, header, footer, navigation highlight, action icons, ECharts
+plots and UI PNG charts. The header logo and browser favicon use the original
+asset; CSS keeps its intrinsic aspect ratio (<code>object-fit: contain</code>, automatic
+height) just like the report template stylesheet. The logo is also included in
+the Python package data for installed builds.</p>
+<h2 id="accessibility-and-keyboard-navigation">Accessibility and keyboard navigation<a class="headerlink" href="#accessibility-and-keyboard-navigation" title="Permanent link">&para;</a></h2>
+<p>The workbench applies accessibility checks across the complete workflow:</p>
+<ul>
+<li>Every form control has a visible label (or explicit <code>aria-label</code> for
+  uploads/icon-only controls); the dark-mode toggle exposes an accessible name.</li>
+<li>A <strong>Skip to main content</strong> link is the first keyboard focus target, all
+  controls use visible focus outlines, and the main content region has a stable
+  target.</li>
+<li>Navigation and action buttons are native keyboard-focusable controls;
+  <strong>Tab</strong> moves through the page, <strong>Enter/Space</strong> activates focused controls and
+  DAG nodes, and structural editing supports <strong>Ctrl+Z</strong>,
+  <strong>Ctrl+Shift+Z</strong>/<strong>Ctrl+Y</strong> undo/redo shortcuts.</li>
+<li>Run/progress/dialog status labels use polite live regions so status changes
+  are announced; warnings/errors use high-contrast text and icon plus text, not
+  colour alone.</li>
+<li>Base colours meet WCAG AA contrast for small text, and
+  <code>prefers-reduced-motion</code> disables non-essential transitions.</li>
+</ul>
+<p>The NiceGUI screen E2E suite checks the complete Miller workflow, focus/tab
+order, labelled controls, accessible names, logo aspect ratio, brand palette
+and focus-visible styling in a real browser where the tooling is available.</p>
+<h2 id="local-first-security-model">Local-first security model<a class="headerlink" href="#local-first-security-model" title="Permanent link">&para;</a></h2>
+<p>The workbench is designed for a single trusted local user:</p>
+<ul>
+<li>The server binds to <code>127.0.0.1</code> by default and has <strong>no authentication</strong>.
+  Non-loopback hosts are refused unless <code>--allow-remote</code> is explicitly passed;
+  the CLI prints a warning and documentation recommends never exposing it on a
+  public interface. Native-window mode also requires a loopback host.</li>
+<li>Every model, upload, run, report, dashboard export and archive path is
+  confined to <code>--workspace</code>/<code>ApplicationService.workspace_root</code> by the shared
+  service layer. URLs, control characters, <code>..</code> traversal, escaping symlinks,
+  unexpected suffixes and oversized files are rejected before I/O.</li>
+<li>Browser uploads are read and validated in memory; templates, imported models
+  and edited metadata are written only by an explicit Save, Duplicate or
+  Open-project action inside the workspace.</li>
+<li>Data stays in the local workspace: the UI has no telemetry, cloud storage or
+  external service calls. Quarto/Typst report rendering invokes local external
+  CLIs and writes only to the chosen workspace directory. Generated report
+  download links use unguessable single-use routes.</li>
+<li>NiceGUI local storage/state lives under <code>.nicegui/</code>, and generated <code>out/</code>,
+  <code>runs/</code>, <code>exports/</code> and local scenario copies are ignored by git.</li>
+</ul>
 <h2 id="architecture-and-testing">Architecture and testing<a class="headerlink" href="#architecture-and-testing" title="Permanent link">&para;</a></h2>
 <p>The UI stack choice, alternatives and layer boundaries are recorded in
 <a href="../adr/0007-ui-architecture.html">ADR 0007</a>, and the DAG canvas component spike
@@ -3035,38 +3302,49 @@ outcome is recorded in <a href="../adr/0008-dag-canvas-spike.html">ADR 0008</a>.
 (<code>ApplicationService</code>, <code>open_model_file</code>, <code>validate_model_path</code>,
 <code>run_model_file</code>, <code>summarize_result</code>, <code>run_export</code>, <code>RunProgressTracker</code>,
 <code>list_workspace_runs</code>, <code>open_run_artifacts</code>, <code>build_result_dashboard</code>,
-<code>build_result_chart</code>, <code>result_dashboard_csv</code>, <code>export_result_dashboard</code>, and
-the model-editor services such as <code>add_model_node</code>, <code>replace_model_node</code>,
+<code>build_result_chart</code>, <code>result_dashboard_csv</code>, <code>export_result_dashboard</code>,
+<code>create_template_project</code>, <code>render_run_report</code>, <code>report_export_options</code>,
+<code>report_branding_preset</code>, and the model-editor services such as
+<code>add_model_node</code>, <code>replace_model_node</code>,
 <code>rename_model_node</code>, <code>remove_model_node</code>, <code>validate_formula_expression</code>,
 <code>build_model_graph</code> and <code>ModelEditHistory</code>) is shared by the CLI and UI. The
 documented escape hatch allows isolated custom Vue/JS components; <code>DagCanvas</code>
 is the first such component.</p>
 <p>Service-layer tests run without NiceGUI:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/unit/test_ui_services.py
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/unit/test_ui_services.py
 </code></pre></div>
 <p>NiceGUI pytest fixtures (<code>nicegui.testing.user_plugin</code> with
 <code>tests/ui/main.py</code>) render the shell pages and simulate typing, clicks and
 error notifications:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/ui
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/ui
 </code></pre></div>
 <p>The UI job in CI installs <code>--extra ui</code> and runs these tests. UI-flow coverage
-simulates file open/save, template creation, uploads, validation errors,
-export downloads, run blocking, slow-run progress/cancellation and responsive
-event-loop checks, dashboard table/chart/scenario rendering, CSV/PNG downloads
-and dashboard export, reopening saved runs before any live UI run,
-unsaved-changes confirmation, form-based node editing (add/rename/delete,
-distributions, operations, outputs), formula/cycle validation, undo/redo
-including keyboard shortcuts, graph node selection via the custom component
-event, building the full Miller model structure through forms, configuring and
-previewing all built-in distributions with invalid parameter/truncation
-feedback, CSV/XLSX fitting wizard uploads/ranking/node creation and off-loop
-execution, and correlation matrix validation, heatmap updates,
-save/edit/remove flows. Service-layer tests cover deterministic dashboard
-records matching the core analytics APIs, chart/CSV exports, saved-run
-round-trips with checksum restoration, progress snapshots and cancellation.
-The base install and default CLI/reporting workflows remain independent of
-NiceGUI.</p>
+simulates file open/save, template gallery project creation and runnable
+reference models, uploads, validation errors, export downloads, run blocking,
+slow-run progress/cancellation and responsive event-loop checks, dashboard
+table/chart/scenario rendering, CSV/PNG downloads and dashboard export,
+report export dialog success/missing-Quarto error flows, reopening saved runs
+before any live UI run, unsaved-changes confirmation, form-based node editing
+(add/rename/delete, distributions, operations, outputs), formula/cycle
+validation, undo/redo including keyboard shortcuts, graph node selection via
+the custom component event, building the full Miller model structure through
+forms, configuring and previewing all built-in distributions with invalid
+parameter/truncation feedback, CSV/XLSX fitting wizard uploads/ranking/node
+creation and off-loop execution, and correlation matrix validation, heatmap
+updates, save/edit/remove flows. Service-layer tests cover deterministic
+dashboard records matching the core analytics APIs, chart/CSV exports,
+saved-run round-trips with checksum restoration, progress snapshots,
+cancellation, template projects and report-rendering option/error handling.</p>
+<p>Browser end-to-end tests live in <code>tests/e2e</code> and use NiceGUI's Selenium
+<code>screen</code> fixture to drive the complete Miller workflow (model project, run,
+dashboard analysis, report export dialog and accessibility checks). Install
+the optional browser tooling with <code>uv sync --extra ui --extra e2e</code> and run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/e2e<span class="w"> </span>-q
+</code></pre></div>
+<p>The CI <code>e2e</code> job runs them on Ubuntu with Google Chrome; they can also be run
+locally/nightly on a workstation with Chrome/Chromium available. The base
+install and default CLI/reporting workflows remain independent of NiceGUI.</p>
 
 
 

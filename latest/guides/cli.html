@@ -3258,11 +3258,16 @@ browser tab. Options: <code>--host HOST</code>; <code>--port PORT</code> (1–65
 (explicit opt-in required for non-loopback hosts such as <code>0.0.0.0</code>, with a
 warning because the local app has no authentication); <code>--workspace DIR</code>
 (paths entered in the UI are confined to this directory; default current
-working directory); <code>--show/--no-show</code>; and <code>--reload/--no-reload</code>.
+working directory); <code>--show/--no-show</code>; <code>--reload/--no-reload</code>;
+<code>--native/--no-native</code> and <code>--window-size WIDTHxHEIGHT</code> for an optional native
+<code>pywebview</code> window on a loopback host.
 Non-loopback binding without <code>--allow-remote</code> exits with a usage error. Missing
-NiceGUI returns exit code <code>1</code> with guidance to run <code>uv sync --extra ui</code>.</p>
-<p>The shell provides Home, Model (open/validate), Run, Results and Export pages.
-All model/simulation/summary/export operations delegate to the shared
+NiceGUI returns exit code <code>1</code> with guidance to run <code>uv sync --extra ui</code>, and
+missing <code>pywebview</code> in native mode gives install guidance.</p>
+<p>The shell provides Home, Model (template gallery/open/validate), Run, Results
+and Export pages, including cancellable background runs, interactive results
+dashboards, saved-run reopening and Quarto HTML/PDF/DOCX report export.
+All model/simulation/summary/report/export operations delegate to the shared
 application service layer in <code>skrisk.services</code> and unsafe paths (traversal,
 URLs, control characters, paths escaping the workspace or symlinks, unexpected
 suffixes, oversized models) are rejected with error notifications. See

@@ -9297,6 +9297,8 @@ Raised when saving or loading a model fails.
 
 ## `_normalize_template_name(template)`
 
+## `_notify_report_progress(progress, message)`
+
 ## `_package_version()`
 
 ## `_parse_bibtex_entries(text)`
@@ -9317,7 +9319,7 @@ Raised when saving or loading a model fails.
 
 ## `_quarto_render_spec(format_name, pdf_engine)`
 
-## `_render_bundle_impl(bundle, output_path, *, template_dir, template_kind, brand_file, format_names, pdf_engine, executable, version, timeout, keep_source, result, model=None, run_executable=False)`
+## `_render_bundle_impl(bundle, output_path, *, template_dir, template_kind, brand_file, format_names, pdf_engine, executable, version, timeout, keep_source, result, model=None, run_executable=False, progress=None)`
 
 ## `_render_figure(figure, *, result, sensitivity_runtime, target, source_root)`
 
@@ -9487,7 +9489,7 @@ Returns:
 | --- | --- |
 | `str` | Version reported by `quarto --version`. |
 
-## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
+## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
 Build and render a Quarto report from a precomputed simulation result.
 
@@ -9533,6 +9535,7 @@ Parameters:
 | `stoplight_tail` | `str \| Sequence[str] \| None` |  | `None` |
 | `stoplight_labels` | `Sequence[str] \| Mapping[str, str] \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
 | `executable` | `bool` | Opt-in executable academic manuscript mode. Replays the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra. Default rendering always uses precomputed results with `--no-execute`. | `False` |
+| `progress` | `callable` | Optional callback receiving human-readable stage messages while building, rendering and publishing the report. | `None` |
 
 Returns:
 
@@ -9540,7 +9543,7 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to `report.json`, `manifest.json`, `references.bib`, figures, rendered reports per format and optional project source. |
 
-## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, audience=None, sections=None, executable=False)`
+## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, audience=None, sections=None, executable=False, progress=None)`
 
 Render a precomputed report bundle with the external Quarto CLI.
 
@@ -9567,6 +9570,7 @@ Parameters:
 | `audience` | `('consulting', 'technical', 'academic')` | Override the bundle audience preset for this render. | `"consulting"` |
 | `sections` | `str or sequence of str` | Explicit ordered section selection overriding the bundle layout for this render. | `None` |
 | `executable` | `bool` | Opt-in executable academic manuscript mode. Runs the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra; default rendering always uses `--no-execute`. | `False` |
+| `progress` | `callable` | Optional callback receiving human-readable stage messages while preparing, rendering and publishing the report. | `None` |
 
 Returns:
 
@@ -9629,6 +9633,10 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `ProgressCallback = Callable[[Any], None]`
 
+## `REPORT_EXPORT_FORMATS = ('html', 'pdf', 'docx')`
+
+## `ReportProgressCallback = Callable[[str], None]`
+
 ## `_DISCRETE_DISTRIBUTION_KINDS = frozenset({'binomial', 'categorical', 'discrete', 'empirical', 'geometric', 'negative_binomial', 'poisson', 'zipf'})`
 
 ## `_MODEL_NODE_TYPES = ('input', 'distribution', 'formula', 'operation', 'output')`
@@ -9637,9 +9645,17 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_NODE_NAME_RE = re.compile('^[A-Za-z_][A-Za-z0-9_]*$')`
 
+## `_REPORT_BRANDING_PRESETS = {'default': {}, 'consulting': {'name': 'Consulting report', 'colors': {'primary': '#ef3332', 'secondary': '#fe9506', 'accent': '#05071e'}, 'footer': 'Prepared with scikit-risk.', 'classification': 'Confidential'}, 'corporate': {'name': 'Corporate risk', 'colors': {'primary': '#1d4ed8', 'secondary': '#0f766e', 'accent': '#0f172a'}, 'footer': 'Corporate risk analysis.'}, 'academic': {'name': 'Academic manuscript', 'colors': {'primary': '#334155', 'secondary': '#7c3aed', 'accent': '#0f172a'}, 'footer': 'Academic manuscript.'}}`
+
+## `_REPORT_BRANDING_PRESET_LABELS = {'default': 'Model metadata and report settings', 'consulting': 'Consulting (red and slate)', 'corporate': 'Corporate (blue and teal)', 'academic': 'Academic (slate and violet)'}`
+
+## `_REPORT_TEMPLATE_OPTIONS = ({'value': 'report', 'label': 'Consulting report', 'description': 'Professional consulting report with executive summary, tables and figures.'}, {'value': 'academic', 'label': 'Academic manuscript', 'description': 'Scholarly manuscript layout with introduction, methods, results and discussion.'})`
+
 ## `_SAFE_PATH_SCHEME_RE = re.compile('^[A-Za-z][A-Za-z0-9+.-]*://')`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_yaml', 'replace_model_node', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `_TEMPLATE_GALLERY_DEFAULTS = {'miller': {'category': 'Textbook example', 'tags': ('bidding', 'rowwise', 'scenarios')}, 'camera_warranty': {'category': 'Reference model', 'tags': ('warranty', 'gamma', 'lognormal')}, 'correlated_scenarios': {'category': 'Reference model', 'tags': ('correlations', 'scenarios', 'truncation')}}`
+
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -9661,7 +9677,7 @@ Parameters:
 
 Return a cloned draft model with a new node.
 
-### `build_result_chart(result_or_artifacts, node, kind='histogram', *, threshold=None)`
+### `build_result_chart(result_or_artifacts, node, kind='histogram', *, threshold=None, theme=None)`
 
 Render a deterministic PNG chart through the core visualization API.
 
@@ -9681,6 +9697,10 @@ Create a distribution node from a chosen fit result.
 
 Create an unsaved in-memory model draft from a known template.
 
+### `create_template_project(template='starter', *, path=None, overwrite=False)`
+
+Create and save a new workspace project from a model template.
+
 ### `distribution_catalog()`
 
 Return metadata for registered distributions.
@@ -9699,7 +9719,7 @@ Export a reproducibility package for a workspace model.
 
 Serialize a model to YAML text for an explicit browser download.
 
-### `export_result_dashboard(result_or_artifacts, output_dir, *, outputs=None, selected_output=None, chart_kind='histogram', threshold=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None)`
+### `export_result_dashboard(result_or_artifacts, output_dir, *, outputs=None, selected_output=None, chart_kind='histogram', threshold=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None, theme=None)`
 
 Persist dashboard CSV/PNG artifacts inside the workspace.
 
@@ -9783,9 +9803,23 @@ Return a cloned draft model with a node removed.
 
 Return a cloned draft model with a node renamed.
 
+### `render_report(source=None, *, output_dir, **options)`
+
+Render a report from a workspace model path or existing run result.
+
+Path sources run the model through :func:`run_report`; precomputed :class:`SimulationResult` or :class:`RunArtifacts` instances render directly via :func:`render_run_report` without re-simulating. A `model_path` or `bundle_path` keyword may be supplied instead of a positional source.
+
+### `render_run_report(result_or_artifacts, *, output_dir, **options)`
+
+Render a report from an existing result confined to this workspace.
+
 ### `replace_model_node(model, name, *, new_name=None, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
 
 Return a cloned draft model with a reconfigured/renamed node.
+
+### `report_export_options()`
+
+Return report templates, formats and branding preset options.
 
 ### `resolve_path(path, *, must_exist=False, expect=None, allowed_suffixes=None, max_bytes=None)`
 
@@ -9798,6 +9832,10 @@ Return a canonical CSV string for one dashboard table.
 ### `run_model(path, *, output_dir, seed=None, nsim=None, sampler=None, manifest_path=None, chunk_size=None, workers=None, progress=None)`
 
 Run a workspace model and write artifacts inside the workspace.
+
+### `run_report(path=None, *, output_dir, **options)`
+
+Run or replay a workspace model and render its report with confined paths.
 
 ### `sampling_methods()`
 
@@ -10777,6 +10815,14 @@ Attributes:
 | `description` | `str` | Template description shown in the UI. |
 | `source` | `str` | Source label/path (`built-in` for the starter model). |
 | `default_filename` | `str` | Suggested workspace-relative YAML filename. |
+| `category` | `str` | Gallery category label. |
+| `tags` | `tuple of str` | Gallery keyword tags. |
+| `outputs` | `tuple of str` | Declared output node names. |
+| `node_count` | `int` | Number of nodes in the template model. |
+| `seed` | `Any` | Default model seed. |
+| `nsim` | `int or None` | Default model simulation count. |
+
+### `category = 'Reference model'`
 
 ### `default_filename`
 
@@ -10784,11 +10830,21 @@ Attributes:
 
 ### `key`
 
+### `node_count = 0`
+
+### `nsim = None`
+
+### `outputs = ()`
+
+### `seed = None`
+
 ### `source`
+
+### `tags = ()`
 
 ### `title`
 
-### `__init__(key, title, description, source, default_filename)`
+### `__init__(key, title, description, source, default_filename, category='Reference model', tags=(), outputs=(), node_count=0, seed=None, nsim=None)`
 
 ### `to_dict()`
 
@@ -12034,6 +12090,10 @@ Describe enough type information to reconstruct saved node values.
 
 ## `_resolve_output_node(model, output_node)`
 
+## `_resolve_report_brand_file(brand_file, workspace_root)`
+
+## `_resolve_report_model_path(result_or_artifacts, model_path, workspace_root)`
+
 ## `_resolve_template_selection(template, audience)`
 
 ## `_restore_object_item(parsed, hint)`
@@ -12072,9 +12132,11 @@ Return a cloned model with a new configured node (draft-safe).
 
 Build a deterministic read-only DAG preview with auto-layout positions.
 
-## `build_result_chart(result_or_artifacts, node, kind='histogram', *, threshold=None)`
+## `build_result_chart(result_or_artifacts, node, kind='histogram', *, threshold=None, theme=None)`
 
 Render a deterministic PNG chart via the core visualization API.
+
+`theme` optionally supplies a :class:`skrisk.visualization.PlotTheme` mapping/dataclass so presentation layers can apply a consistent palette without mutating global Matplotlib state.
 
 ## `build_result_dashboard(result_or_artifacts, *, outputs=None, selected_output=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None, include_sensitivity=True, include_tornado=True)`
 
@@ -12093,6 +12155,12 @@ Return a cloned model with a distribution node created from a fit result.
 Create an unsaved in-memory model document from a known template.
 
 No file is written; the caller must invoke :func:`save_model_document` for an explicit save. The returned document's `path` is the proposed target path inside the workspace.
+
+## `create_template_project(template='starter', *, path=None, workspace_root=None, overwrite=False)`
+
+Create, validate and save a new workspace project from a template.
+
+Unlike :func:`create_model_document`, which intentionally returns an unsaved in-memory draft, this helper explicitly writes the template model to a workspace path (default `projects/<key>.yaml`) and returns the saved document ready to open and run.
 
 ## `distribution_catalog()`
 
@@ -12174,7 +12242,7 @@ Returns:
 | --- | --- |
 | `ReproducibilityPackageArtifacts` | Archive path, format, sorted members, checksums, package manifest and warnings. |
 
-## `export_result_dashboard(result_or_artifacts, output_dir, *, workspace_root=None, outputs=None, selected_output=None, chart_kind='histogram', threshold=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None)`
+## `export_result_dashboard(result_or_artifacts, output_dir, *, workspace_root=None, outputs=None, selected_output=None, chart_kind='histogram', threshold=None, confidence_levels=(0.95,), risk_tail='upper', stoplight_thresholds=None, theme=None)`
 
 Persist dashboard CSVs and a PNG chart into a workspace directory.
 
@@ -12443,7 +12511,7 @@ Return a cloned model with a node renamed and references updated.
 
 Serialize an in-memory model to deterministic YAML after validation.
 
-## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
+## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
 Build and render a Quarto report from a precomputed simulation result.
 
@@ -12489,6 +12557,7 @@ Parameters:
 | `stoplight_tail` | `str \| Sequence[str] \| None` |  | `None` |
 | `stoplight_labels` | `Sequence[str] \| Mapping[str, str] \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
 | `executable` | `bool` | Opt-in executable academic manuscript mode. Replays the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra. Default rendering always uses precomputed results with `--no-execute`. | `False` |
+| `progress` | `callable` | Optional callback receiving human-readable stage messages while building, rendering and publishing the report. | `None` |
 
 Returns:
 
@@ -12496,7 +12565,7 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to `report.json`, `manifest.json`, `references.bib`, figures, rendered reports per format and optional project source. |
 
-## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, audience=None, sections=None, executable=False)`
+## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, audience=None, sections=None, executable=False, progress=None)`
 
 Render a precomputed report bundle with the external Quarto CLI.
 
@@ -12523,6 +12592,7 @@ Parameters:
 | `audience` | `('consulting', 'technical', 'academic')` | Override the bundle audience preset for this render. | `"consulting"` |
 | `sections` | `str or sequence of str` | Explicit ordered section selection overriding the bundle layout for this render. | `None` |
 | `executable` | `bool` | Opt-in executable academic manuscript mode. Runs the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra; default rendering always uses `--no-execute`. | `False` |
+| `progress` | `callable` | Optional callback receiving human-readable stage messages while preparing, rendering and publishing the report. | `None` |
 
 Returns:
 
@@ -12530,9 +12600,23 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to the bundle, figures and rendered documents for every format, plus Quarto version and command metadata. |
 
+## `render_run_report(result_or_artifacts, *, output_dir, workspace_root=None, model_path=None, formats=('html',), template=None, audience=None, brand_file=None, branding=None, branding_preset=None, outputs=None, include_sensitivity=True, include_figures=True, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, overwrite=True, keep_source=False, quarto=None, timeout=300.0, pdf_engine=None, progress=None)`
+
+Render a report from an existing UI/service run without re-simulating.
+
+The run result, model metadata and run manifest are linked to the workspace model version. `output_dir` is confined to the workspace when `workspace_root` is supplied. `progress` receives human-readable stage messages while the report is prepared, rendered and published.
+
 ## `replace_model_node(model, name, *, new_name=None, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
 
 Return a cloned model with one node reconfigured and optionally renamed.
+
+## `report_branding_preset(name)`
+
+Return a copy of a named report branding preset mapping.
+
+## `report_export_options()`
+
+Return UI/report export options for templates, formats and branding.
 
 ## `resolve_safe_path(path, *, workspace_root=None, must_exist=False, expect=None, allowed_suffixes=None, max_bytes=None)`
 
@@ -12673,7 +12757,7 @@ Raises:
 | `ModelValidationError` | If the model or sampler is invalid. |
 | `OSError` | If the output path cannot be written. |
 
-## `run_report(model_path=None, *, output_dir, bundle_path=None, formats=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, template=None, brand_file=None, csl=None, pdf_engine=None, executable=False, include_sensitivity=True, include_figures=True, keep_source=False, overwrite=True, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
+## `run_report(model_path=None, *, output_dir, bundle_path=None, formats=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, template=None, brand_file=None, csl=None, pdf_engine=None, executable=False, include_sensitivity=True, include_figures=True, keep_source=False, overwrite=True, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
 Run a model (or load a bundle) and render a Quarto report.
 
@@ -12711,6 +12795,7 @@ Parameters:
 | `stoplight_thresholds` | `float or sequence of float` | Strictly increasing stoplight cut points for the report. | `None` |
 | `stoplight_tail` | `('upper', 'lower')` | Stoplight tail; defaults to the report risk tail. | `"upper"` |
 | `stoplight_labels` | `sequence of str or mapping` | Stoplight band labels or node display labels. | `None` |
+| `progress` | `callable` | Optional callback receiving human-readable report rendering stages. | `None` |
 
 Returns:
 
@@ -12978,6 +13063,10 @@ The UI package is an optional presentation layer. Importing :mod:`skrisk.ui` doe
 
 ## `DEFAULT_UI_PORT = 8080`
 
+## `UI_LOGO_PATH = Path(__file__).with_name('logo.png')`
+
+## ``_NATIVE_GUIDANCE = 'Native window mode requires the optional pywebview dependency. Install it in the project environment with `uv add pywebview` (or `pip install pywebview`) and try again.'``
+
 ## ``_NICEGUI_GUIDANCE = "NiceGUI is required for `skrisk ui`. Install the optional UI extra with `uv sync --extra ui` (or `pip install 'scikit-risk[ui]'`) and try again."``
 
 ## `__all__ = ['DEFAULT_UI_HOST', 'DEFAULT_UI_PORT', 'UiBindingError', 'UiDependencyError', 'build_ui', 'ensure_available', 'is_available', 'is_loopback_host', 'launch_ui', 'resolve_bind_address']`
@@ -13032,7 +13121,7 @@ Return whether the optional NiceGUI dependency is importable.
 
 Return whether `host` is a local loopback address or hostname.
 
-## `launch_ui(*, host=None, port=DEFAULT_UI_PORT, allow_remote=False, workspace_root=None, service=None, show=True, reload=False, title='scikit-risk · Monte Carlo workbench')`
+## `launch_ui(*, host=None, port=DEFAULT_UI_PORT, allow_remote=False, workspace_root=None, service=None, show=True, reload=False, title='scikit-risk · Monte Carlo workbench', native=False, window_size=None)`
 
 Launch the local NiceGUI application shell.
 
@@ -13050,6 +13139,8 @@ Parameters:
 | `show` | `bool` | Automatically open the default browser tab. | `True` |
 | `reload` | `bool` | Enable NiceGUI auto-reload (normally disabled for the CLI). | `False` |
 | `title` | `str` | Browser/page title prefix. | `'scikit-risk · Monte Carlo workbench'` |
+| `native` | `bool` | Open the UI in an optional native desktop window using NiceGUI native mode and pywebview. Requires a loopback host and pywebview installed. | `False` |
+| `window_size` | `tuple of int` | Native window `(width, height)` in pixels; implies `native=True`. | `None` |
 
 Returns:
 

@@ -21,6 +21,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added report export, template gallery, UI documentation and accessibility/E2E
+  coverage (P5-06): Results/Export report export dialog invoking the shared
+  Quarto renderer for HTML/PDF/DOCX with consulting/academic templates,
+  audience selection, branding presets or workspace brand YAML, output path,
+  optional executable/overwrite/source controls, live progress/error feedback
+  and generated-file links, backed by `render_run_report`,
+  `ApplicationService.render_report`/`run_report`, `report_export_options` and
+  `report_branding_preset` with missing-Quarto guidance; runnable reference
+  template gallery metadata (`ModelTemplate` category/tags/outputs/node count/
+  seed/nsim, `create_template_project`, `camera_warranty.yaml`) with explicit
+  unsaved-template and saved `projects/<key>.yaml` project flows plus Run page
+  prefill; optional NiceGUI native-window launch (`--native`,
+  `--window-size`, `launch_ui(native=..., window_size=...)` with pywebview
+  guidance); UI guide screenshots, local-first security notes and
+  accessibility/keyboard documentation; focus-visible styling, skip link,
+  accessible labels/live regions and reduced-motion support; the scikit-risk
+  logo, favicon and red/orange/navy brand palette across the GUI and charts
+  with aspect-ratio-safe logo rendering in the shell and report templates; and
+  NiceGUI Screen browser E2E workflow/accessibility tests with CI/nightly
+  browser documentation.
 - Added the cancellable run dashboard with live progress, convergence and
   interactive results analysis (P5-05): Run page controls for model path,
   output directory, seed, simulation count, sampler, optional outputs and chunk

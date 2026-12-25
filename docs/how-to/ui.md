@@ -38,6 +38,8 @@ Useful options:
 | `--workspace DIR` | Workspace directory confining model and output paths (default: current working directory). |
 | `--show/--no-show` | Open the browser tab automatically (default on). |
 | `--reload/--no-reload` | Enable NiceGUI auto-reload for UI development (default off). |
+| `--native/--no-native` | Open the UI in an optional native desktop window; requires `pywebview` and a loopback host. |
+| `--window-size WIDTHxHEIGHT` | Native window size in pixels (for example `1280x800`); implies `--native`. |
 
 The local app has **no authentication**. Non-loopback hosts are refused unless
 `--allow-remote` is supplied explicitly, and a warning is printed when remote
@@ -55,12 +57,32 @@ uv run skrisk ui --host 0.0.0.0 --allow-remote --port 9123
 uv run skrisk ui --host 127.0.0.1 --port 9123 --no-show
 ```
 
+## Optional native-window launch
+
+NiceGUI supports an optional native desktop window through `pywebview`. It is
+not installed by the base or UI extras; add it explicitly when a native window
+is useful (for example on a kiosk or workstation without a browser tab):
+
+```bash
+uv add pywebview
+uv run skrisk ui --native --window-size 1280x800
+```
+
+Native mode still starts the local server on `127.0.0.1` and requires a
+loopback host; it simply opens that local URL in a desktop window and closes
+the server when the window exits. All workspace confinement, local-first security
+rules and service-layer behavior are identical to browser mode. If
+`pywebview` is not installed, launching with `--native` reports actionable
+install guidance instead of failing with an opaque import error. The Python
+API also accepts `launch_ui(native=True, window_size=(1280, 800))`.
+
 ## Pages and workflow
 
 - **Home** — workspace summary, current model/latest run status and workflow
   shortcuts.
-- **Model workspace** — browse recent YAML models in the workspace, create a
-  draft from the starter or reference templates, open a workspace-relative or
+- **Model workspace** — browse recent YAML models in the workspace, browse the
+  reference **template gallery** and open a model as a new workspace project,
+  create a draft from the starter or reference templates, open a workspace-relative or
   uploaded YAML model, edit metadata and build/edit the model DAG through
   forms. The metadata editor covers title, description, authors, assumptions
   and citations while preserving nodes, settings, scenarios and any other
@@ -96,9 +118,12 @@ uv run skrisk ui --host 127.0.0.1 --port 9123 --no-show
   uncertainty/convergence diagnostics, convergence charts, distribution
   histogram/density/CDF/exceedance charts, VaR/CVaR risk metrics and stoplight
   bands, local sensitivity and tornado charts, scenario comparison, CSV/PNG
-  downloads and full dashboard export to a workspace directory.
+  downloads, full dashboard export to a workspace directory and a **Export
+  report** dialog that renders professional HTML/PDF/DOCX reports through
+  Quarto.
 - **Export** — create a reproducibility package archive inside the workspace
-  (Quarto report inclusion is opt-in from the form).
+  (Quarto report inclusion is opt-in from the form) and open the same Quarto
+  report export dialog.
 
 All paths entered in the UI are confined to the workspace directory by the
 application service. Empty paths, control characters, URLs (`file://`,
@@ -110,6 +135,29 @@ targets a workspace path. Invalid YAML/model errors appear in the validation
 panel with issue code, node and document path where available. UI event
 handlers only call the service layer and render returned data; simulation and
 analytics logic lives in `skrisk.services`.
+
+### Template gallery and reference projects
+
+The Model workspace includes a **Template gallery** of runnable reference
+models. Each gallery card shows the reference title, category, description,
+tags, node/output counts and default `nsim`, with actions to load an unsaved
+draft (**Use template**) or create a saved workspace project (**Open project**).
+Opening a project writes the model to `projects/<template-key>.yaml` inside the
+workspace, loads it into the editor and prefills the Run page so it can be run
+without manual edits.
+
+The gallery discovers portable YAML models under `examples/models/` through
+`list_model_templates`/`create_template_project`:
+
+- **Starter model** — minimal input/distribution/output starter.
+- **Miller Contract Bidding Model** — row-wise competitor bids, scenarios and
+  profit output.
+- **Camera Warranty Cost Model** — gamma lifetime, lognormal replacement cost,
+  discounted warranty profit and conditional formulas.
+- **Correlated Demand and Cost Model** — truncated marginals, rank correlation,
+  formulas and declared scenarios.
+
+![Template gallery with reference models and Open project actions](../assets/ui/template-gallery.png)
 
 ### Run dashboard, progress and cancellation
 
@@ -128,6 +176,8 @@ without writing a manifest; the page shows a cancelled status and warning
 notification. Model/path/parameter errors are shown in the validation panel
 and as error notifications, and the Run button is re-enabled after completion,
 failure or cancellation.
+
+![Run simulation page with background progress and Cancel simulation control](../assets/ui/run-progress.png)
 
 ### Results dashboard, saved runs and exports
 
@@ -169,6 +219,47 @@ The Results page is backed by deterministic service payloads:
   chosen workspace export directory through `export_result_dashboard`. All
   paths remain confined to the workspace and all values match the core
   analytics/CLI computations for the same seed and model.
+
+![Results dashboard with summary diagnostics, distribution chart, risk/stoplight and tornado](../assets/ui/results-dashboard.png)
+
+### Export a professional report
+
+From a completed run, click **Export report** on the Results dashboard (or use
+**Export report** on the Export page) to open the **Export Quarto report**
+dialog.
+The dialog works from the existing UI run result and manifest without
+re-running the simulation. It provides:
+
+- **Report output directory** — workspace-relative output path (defaults to a
+  `report` directory next to the run output). All paths remain confined to the
+  workspace.
+- **Report template** — `Consulting report` (`report`) or `Academic manuscript`
+  (`academic`), with matching audience presets (`consulting`, `technical`,
+  `academic`).
+- **Branding preset** — model metadata/report settings, consulting, corporate or
+  academic colours/footer/classification, or a custom workspace-relative brand
+  YAML file.
+- **Formats** — independently select **HTML**, **PDF** and/or **DOCX** from one
+  staged Quarto project. PDF uses Quarto's Typst engine by default.
+- **Quarto executable** — optional explicit executable path, plus **Overwrite
+  existing report directory** and **Keep Quarto source files** controls.
+- **Progress/error feedback** — a progress bar and live stage status
+  (checking Quarto, building bundle, rendering each format, publishing) while
+  rendering runs off the event loop via `run.io_bound`.
+- **Generated files** — links to each rendered HTML/PDF/DOCX file, the output
+  directory and the report bundle (`report.json`).
+
+![Quarto report export dialog with template, branding, formats, progress and generated file links](../assets/ui/report-export-dialog.png)
+
+Report rendering uses the shared service APIs `render_run_report` /
+`ApplicationService.render_report`, `report_export_options` and
+`report_branding_preset`, which invoke the core
+`skrisk.reporting.render_report` renderer. The report bundle records the run
+manifest, checksum and model version, so exported reports remain traceable to
+the UI run. Quarto is an external binary and PDF additionally needs Typst (or
+LaTeX); when either is missing the dialog shows the actionable installation
+guidance from the reporting layer and writes no partial report. The same report
+can be rendered from the CLI with `skrisk report`.
 
 ### Model workspace details
 
@@ -288,6 +379,62 @@ group into the current model through the service layer (undoable like other
 structural edits), existing groups can be edited or removed, and saved models
 serialize the correlation groups in YAML.
 
+## Branding and logo
+
+The GUI uses the scikit-risk logo (`skrisk/ui/logo.png`, the same asset staged
+into Quarto reports) and its brand palette throughout: red `#ef3332`, orange
+`#fe9506` and navy `#05071e`. These colours drive the Quasar primary/secondary/
+accent colours, header, footer, navigation highlight, action icons, ECharts
+plots and UI PNG charts. The header logo and browser favicon use the original
+asset; CSS keeps its intrinsic aspect ratio (`object-fit: contain`, automatic
+height) just like the report template stylesheet. The logo is also included in
+the Python package data for installed builds.
+
+## Accessibility and keyboard navigation
+
+The workbench applies accessibility checks across the complete workflow:
+
+- Every form control has a visible label (or explicit `aria-label` for
+  uploads/icon-only controls); the dark-mode toggle exposes an accessible name.
+- A **Skip to main content** link is the first keyboard focus target, all
+  controls use visible focus outlines, and the main content region has a stable
+  target.
+- Navigation and action buttons are native keyboard-focusable controls;
+  **Tab** moves through the page, **Enter/Space** activates focused controls and
+  DAG nodes, and structural editing supports **Ctrl+Z**,
+  **Ctrl+Shift+Z**/**Ctrl+Y** undo/redo shortcuts.
+- Run/progress/dialog status labels use polite live regions so status changes
+  are announced; warnings/errors use high-contrast text and icon plus text, not
+  colour alone.
+- Base colours meet WCAG AA contrast for small text, and
+  `prefers-reduced-motion` disables non-essential transitions.
+
+The NiceGUI screen E2E suite checks the complete Miller workflow, focus/tab
+order, labelled controls, accessible names, logo aspect ratio, brand palette
+and focus-visible styling in a real browser where the tooling is available.
+
+## Local-first security model
+
+The workbench is designed for a single trusted local user:
+
+- The server binds to `127.0.0.1` by default and has **no authentication**.
+  Non-loopback hosts are refused unless `--allow-remote` is explicitly passed;
+  the CLI prints a warning and documentation recommends never exposing it on a
+  public interface. Native-window mode also requires a loopback host.
+- Every model, upload, run, report, dashboard export and archive path is
+  confined to `--workspace`/`ApplicationService.workspace_root` by the shared
+  service layer. URLs, control characters, `..` traversal, escaping symlinks,
+  unexpected suffixes and oversized files are rejected before I/O.
+- Browser uploads are read and validated in memory; templates, imported models
+  and edited metadata are written only by an explicit Save, Duplicate or
+  Open-project action inside the workspace.
+- Data stays in the local workspace: the UI has no telemetry, cloud storage or
+  external service calls. Quarto/Typst report rendering invokes local external
+  CLIs and writes only to the chosen workspace directory. Generated report
+  download links use unguessable single-use routes.
+- NiceGUI local storage/state lives under `.nicegui/`, and generated `out/`,
+  `runs/`, `exports/` and local scenario copies are ignored by git.
+
 ## Architecture and testing
 
 The UI stack choice, alternatives and layer boundaries are recorded in
@@ -297,8 +444,10 @@ outcome is recorded in [ADR 0008](../adr/0008-dag-canvas-spike.md). The
 (`ApplicationService`, `open_model_file`, `validate_model_path`,
 `run_model_file`, `summarize_result`, `run_export`, `RunProgressTracker`,
 `list_workspace_runs`, `open_run_artifacts`, `build_result_dashboard`,
-`build_result_chart`, `result_dashboard_csv`, `export_result_dashboard`, and
-the model-editor services such as `add_model_node`, `replace_model_node`,
+`build_result_chart`, `result_dashboard_csv`, `export_result_dashboard`,
+`create_template_project`, `render_run_report`, `report_export_options`,
+`report_branding_preset`, and the model-editor services such as
+`add_model_node`, `replace_model_node`,
 `rename_model_node`, `remove_model_node`, `validate_formula_expression`,
 `build_model_graph` and `ModelEditHistory`) is shared by the CLI and UI. The
 documented escape hatch allows isolated custom Vue/JS components; `DagCanvas`
@@ -320,19 +469,32 @@ uv run pytest tests/ui
 ```
 
 The UI job in CI installs `--extra ui` and runs these tests. UI-flow coverage
-simulates file open/save, template creation, uploads, validation errors,
-export downloads, run blocking, slow-run progress/cancellation and responsive
-event-loop checks, dashboard table/chart/scenario rendering, CSV/PNG downloads
-and dashboard export, reopening saved runs before any live UI run,
-unsaved-changes confirmation, form-based node editing (add/rename/delete,
-distributions, operations, outputs), formula/cycle validation, undo/redo
-including keyboard shortcuts, graph node selection via the custom component
-event, building the full Miller model structure through forms, configuring and
-previewing all built-in distributions with invalid parameter/truncation
-feedback, CSV/XLSX fitting wizard uploads/ranking/node creation and off-loop
-execution, and correlation matrix validation, heatmap updates,
-save/edit/remove flows. Service-layer tests cover deterministic dashboard
-records matching the core analytics APIs, chart/CSV exports, saved-run
-round-trips with checksum restoration, progress snapshots and cancellation.
-The base install and default CLI/reporting workflows remain independent of
-NiceGUI.
+simulates file open/save, template gallery project creation and runnable
+reference models, uploads, validation errors, export downloads, run blocking,
+slow-run progress/cancellation and responsive event-loop checks, dashboard
+table/chart/scenario rendering, CSV/PNG downloads and dashboard export,
+report export dialog success/missing-Quarto error flows, reopening saved runs
+before any live UI run, unsaved-changes confirmation, form-based node editing
+(add/rename/delete, distributions, operations, outputs), formula/cycle
+validation, undo/redo including keyboard shortcuts, graph node selection via
+the custom component event, building the full Miller model structure through
+forms, configuring and previewing all built-in distributions with invalid
+parameter/truncation feedback, CSV/XLSX fitting wizard uploads/ranking/node
+creation and off-loop execution, and correlation matrix validation, heatmap
+updates, save/edit/remove flows. Service-layer tests cover deterministic
+dashboard records matching the core analytics APIs, chart/CSV exports,
+saved-run round-trips with checksum restoration, progress snapshots,
+cancellation, template projects and report-rendering option/error handling.
+
+Browser end-to-end tests live in `tests/e2e` and use NiceGUI's Selenium
+`screen` fixture to drive the complete Miller workflow (model project, run,
+dashboard analysis, report export dialog and accessibility checks). Install
+the optional browser tooling with `uv sync --extra ui --extra e2e` and run:
+
+```bash
+uv run pytest tests/e2e -q
+```
+
+The CI `e2e` job runs them on Ubuntu with Google Chrome; they can also be run
+locally/nightly on a workstation with Chrome/Chromium available. The base
+install and default CLI/reporting workflows remain independent of NiceGUI.

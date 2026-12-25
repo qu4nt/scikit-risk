@@ -713,6 +713,7 @@ def test_cli_ui_defaults_remote_opt_in_and_missing_dependency(tmp_path, monkeypa
         calls.append(kwargs)
         return None
 
+    monkeypatch.setattr("skrisk.cli.ensure_available", lambda: None)
     monkeypatch.setattr("skrisk.cli.launch_ui", fake_launch)
     default = runner.invoke(app, ["ui", "--no-show"])
     assert default.exit_code == EXIT_OK, default.stderr

@@ -804,6 +804,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#distribution-picker-and-live-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Distribution picker and live preview
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fitting-wizard" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fitting wizard
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#correlation-matrix-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Correlation matrix editor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2492,6 +2525,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#distribution-picker-and-live-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Distribution picker and live preview
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fitting-wizard" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fitting wizard
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#correlation-matrix-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Correlation matrix editor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2708,8 +2774,11 @@ interface:</p>
   metadata keys on save. The <strong>Model structure editor</strong> adds, renames,
   configures and removes input, distribution, formula, registered-operation
   and output nodes, including formula validation, variable picking,
-  dependency configuration, cycle/invalid-edge feedback, undo/redo and a
-  read-only auto-layout DAG preview. Use <strong>Validate model</strong> to refresh the
+  dependency configuration, distribution parameter previews,
+  cycle/invalid-edge feedback, undo/redo and a read-only auto-layout DAG
+  preview. The <strong>Fitting wizard</strong> fits uploaded CSV/TSV/XLSX sample data and
+  creates distribution nodes; the <strong>Correlation matrix editor</strong> edits validated
+  Spearman correlation groups with a heatmap preview. Use <strong>Validate model</strong> to refresh the
   node/path-level validation panel, <strong>Save model</strong> to write the YAML file
   explicitly, <strong>Duplicate model</strong> to copy it to another workspace path,
   <strong>Export YAML</strong> to download it in the browser, or <strong>Discard changes</strong> to
@@ -2797,6 +2866,55 @@ and metadata editor:</p>
   rowwise enabled and mapped inputs), and <code>profit</code> (output expression) entirely
   through forms, then save the resulting YAML.</li>
 </ul>
+<h3 id="distribution-picker-and-live-preview">Distribution picker and live preview<a class="headerlink" href="#distribution-picker-and-live-preview" title="Permanent link">&para;</a></h3>
+<p>Selecting or adding a distribution node opens the registry-fed distribution
+picker. All built-in distributions (<code>normal</code>, <code>uniform</code>, <code>triangular</code>, <code>pert</code>,
+<code>lognormal</code>, <code>beta</code>, <code>gamma</code>, <code>weibull</code>, <code>exponential</code>, <code>binomial</code>, <code>poisson</code>,
+<code>negative_binomial</code>, <code>geometric</code>, <code>discrete</code>, <code>categorical</code>, <code>empirical</code> and
+<code>histogram</code>) have generated parameter inputs from the registry metadata. Values
+accept JSON/YAML scalars, lists or mappings (for example categorical labels and
+probabilities or histogram edges). Continuous distributions expose optional
+lower/upper truncation controls; distributions that do not support numeric
+truncation hide those controls.</p>
+<p>Validation feedback updates as you type: invalid parameters, invalid
+truncation bounds and unsupported options appear as inline
+<code>Distribution error</code> messages and the preview is withheld. Valid definitions
+show moments, support/truncation status and a live ECharts preview combining
+PDF/PMF and CDF series. Discrete distributions use integer support points and a
+PMF bar series; categorical distributions plot label categories; continuous
+distributions plot a smooth numeric grid. Parameter or truncation edits update
+the preview immediately without writing any files.</p>
+<h3 id="fitting-wizard">Fitting wizard<a class="headerlink" href="#fitting-wizard" title="Permanent link">&para;</a></h3>
+<p>The <strong>Fitting wizard</strong> accepts CSV/TSV/TXT and XLSX/XLSM uploads (up to
+10 MiB) in memory; uploaded files are never written into the workspace by the
+wizard. The upload summary reports filename, row count and available columns,
+and multi-column files can select a target column (single-column files and
+<code>value</code> columns auto-select). Choose candidate distributions from the fitting
+registry, MLE or method-of-moments estimation, a deterministic seed and the
+Anderson-Darling Monte Carlo sample count, then click <strong>Run fit</strong>.</p>
+<p>Fitting runs off the NiceGUI event loop in a worker thread via
+<code>run.io_bound</code>, so the UI remains responsive and reports a loading state until
+completion. Results show a ranked
+<code>FitResult</code> table (rank, distribution, method, parameters, AIC, BIC, KS/AD
+p-values and fit warnings) plus one-click <strong>Use <distribution> fit</strong> buttons
+that create a distribution node in the current draft model with the fitted
+parameters and recorded provenance/rank/AIC in the node description. Saving
+still follows the explicit <strong>Save model</strong> action; invalid datasets, missing
+columns and failed candidates produce clear error notifications.</p>
+<h3 id="correlation-matrix-editor">Correlation matrix editor<a class="headerlink" href="#correlation-matrix-editor" title="Permanent link">&para;</a></h3>
+<p>The <strong>Correlation matrix editor</strong> lists existing model correlation groups and
+lets you select distribution nodes for a new or existing group. The upper
+triangle is editable (mirrored symmetrically) and the diagonal is fixed at 1.
+Every edit recomputes validation: at least two distinct distribution nodes,
+numeric/finite square matrix, symmetry, unit diagonal, entries in <code>[-1, 1]</code>
+and positive semidefinite eigenvalues. Errors are shown inline and disable
+<strong>Apply correlation group</strong>. Warnings explain that discrete/empirical/categorical
+marginals use Iman-Conover rank adjustment and that achieved Spearman
+correlations may differ because of ties. A live ECharts heatmap reflects the
+chosen target matrix and node labels. <strong>Apply correlation group</strong> saves the
+group into the current model through the service layer (undoable like other
+structural edits), existing groups can be edited or removed, and saved models
+serialize the correlation groups in YAML.</p>
 <h2 id="architecture-and-testing">Architecture and testing<a class="headerlink" href="#architecture-and-testing" title="Permanent link">&para;</a></h2>
 <p>The UI stack choice, alternatives and layer boundaries are recorded in
 <a href="../adr/0007-ui-architecture.html">ADR 0007</a>, and the DAG canvas component spike
@@ -2823,9 +2941,12 @@ simulates file open/save, template creation, uploads, validation errors,
 export downloads, run blocking, unsaved-changes confirmation, form-based node
 editing (add/rename/delete, distributions, operations, outputs), formula/cycle
 validation, undo/redo including keyboard shortcuts, graph node selection via
-the custom component event, and building the full Miller model structure
-through forms. The base install and default CLI/reporting workflows remain
-independent of NiceGUI.</p>
+the custom component event, building the full Miller model structure through
+forms, configuring and previewing all built-in distributions with invalid
+parameter/truncation feedback, CSV/XLSX fitting wizard uploads/ranking/node
+creation and off-loop execution, and correlation matrix validation, heatmap
+updates, save/edit/remove flows. The base install and default CLI/reporting
+workflows remain independent of NiceGUI.</p>
 
 
 

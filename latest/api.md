@@ -9621,9 +9621,13 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `DISTRIBUTION_REGISTRY = MappingProxyType(_REGISTRY)`
 
+## `FITTABLE_DISTRIBUTIONS = frozenset({'beta', 'binomial', 'exponential', 'gamma', 'geometric', 'lognormal', 'negative_binomial', 'normal', 'pert', 'poisson', 'triangular', 'uniform', 'weibull'})`
+
 ## `OPERATION_REGISTRY = MappingProxyType(_REGISTRY)`
 
 ## `ProgressCallback = Callable[[Any], None]`
+
+## `_DISCRETE_DISTRIBUTION_KINDS = frozenset({'binomial', 'categorical', 'discrete', 'empirical', 'geometric', 'negative_binomial', 'poisson', 'zipf'})`
 
 ## `_MODEL_NODE_TYPES = ('input', 'distribution', 'formula', 'operation', 'output')`
 
@@ -9633,7 +9637,7 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_SAFE_PATH_SCHEME_RE = re.compile('^[A-Za-z][A-Za-z0-9+.-]*://')`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'FitArtifacts', 'FormulaValidation', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_graph', 'create_model_document', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'operation_catalog', 'parse_model_node_value', 'remove_model_node', 'rename_model_node', 'render_model_yaml', 'replace_model_node', 'resolve_safe_path', 'save_model_document', 'update_model_metadata', 'validate_formula_expression', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'RunArtifacts', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_graph', 'create_distribution_node_from_fit', 'create_model_document', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_yaml', 'replace_model_node', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -9654,6 +9658,10 @@ Parameters:
 ### `add_model_node(model, *, name, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
 
 Return a cloned draft model with a new node.
+
+### `create_fitted_distribution_node(model, *, name, fit, description='', truncation=None)`
+
+Create a distribution node from a chosen fit result.
 
 ### `create_model(template='starter', *, path=None, name=None, title=None)`
 
@@ -9677,9 +9685,29 @@ Export a reproducibility package for a workspace model.
 
 Serialize a model to YAML text for an explicit browser download.
 
+### `fit_candidate_distributions()`
+
+Return distribution names supported by the fitting wizard.
+
+### `fit_default_candidates()`
+
+Return default fitting candidates.
+
+### `fit_uploaded_data(data, filename, *, column=None, candidates=None, method='mle', seed=0, n_mc_samples=99, header=None, delimiter=',')`
+
+Fit candidate distributions to uploaded dataset bytes.
+
 ### `import_model_upload(data, filename, *, target_path=None)`
 
 Validate and load an uploaded YAML model without saving it.
+
+### `inspect_fit_upload(data, filename, *, header=None, delimiter=',')`
+
+Inspect an uploaded CSV/XLSX fitting dataset in memory.
+
+### `list_model_correlations(model)`
+
+Return correlation groups stored on an in-memory model.
 
 ### `list_model_nodes(model)`
 
@@ -9709,6 +9737,14 @@ Open and validate a model path confined to the workspace.
 
 Return metadata for registered operations.
 
+### `preview_distribution(distribution_type, parameters=None, truncation=None)`
+
+Validate and compute PDF/CDF preview data for a distribution.
+
+### `remove_model_correlation(model, group_index)`
+
+Return a cloned model with one correlation group removed.
+
 ### `remove_model_node(model, name)`
 
 Return a cloned draft model with a node removed.
@@ -9733,6 +9769,10 @@ Run a workspace model and write artifacts inside the workspace.
 
 Explicitly save a model to a workspace path.
 
+### `set_model_correlation(model, nodes, matrix, *, group_index=None)`
+
+Return a cloned model with a validated correlation group saved.
+
 ### `summarize(result, *, nodes=None, confidence_levels=(0.95,), risk_tail='upper', include_sensitivity=True, sensitivity=None, labels=None, units=None)`
 
 Summarize a completed result using shared analytics services.
@@ -9740,6 +9780,10 @@ Summarize a completed result using shared analytics services.
 ### `update_model_metadata(model, *, title=None, description=None, authors=None, assumptions=None, citations=None)`
 
 Return a cloned model with edited metadata fields.
+
+### `validate_correlation_matrix(nodes, matrix)`
+
+Validate a correlation matrix independently of a model.
 
 ### `validate_formula(model, expression, *, input_mapping=None, node_name=None)`
 
@@ -9749,6 +9793,10 @@ Validate a safe formula expression and references.
 
 Validate a model path confined to the workspace without raising on model validation errors.
 
+### `validate_model_correlation(model, nodes, matrix, *, group_index=None)`
+
+Validate correlation node selection and matrix constraints.
+
 ### `validate_model_object(model)`
 
 Validate an in-memory edited model graph and schema.
@@ -9756,6 +9804,34 @@ Validate an in-memory edited model graph and schema.
 ### `validate_model_text(data)`
 
 Validate uploaded YAML model content without writing files.
+
+## `CorrelationValidation`
+
+Validation result for a correlation group being edited.
+
+### `errors = ()`
+
+### `is_valid`
+
+### `matrix = None`
+
+### `minimum_eigenvalue = None`
+
+### `nodes`
+
+### `warnings = ()`
+
+### `__init__(nodes, matrix=None, errors=(), warnings=(), minimum_eigenvalue=None)`
+
+### `to_dict()`
+
+## `DiscreteDistribution`
+
+Bases: `Distribution`
+
+Base class for discrete/categorical distributions.
+
+Numeric truncation bounds are not supported for discrete distributions; constructing one with `lower`/`upper` raises :class:`InvalidParameterError`.
 
 ## `Distribution`
 
@@ -9825,6 +9901,62 @@ Return a copy with the given truncation bounds (`None` clears).
 
 Variance (of the truncated distribution when truncated).
 
+## `DistributionPreview`
+
+Validated distribution definition and sampled PDF/CDF preview data.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `distribution_type` | `str` | Registry distribution name. |
+| `parameters` | `dict` | Parsed parameters supplied by the caller. |
+| `truncation` | `dict` | Effective lower/upper truncation bounds supplied by the caller. |
+| `is_valid` | `bool` | Whether the definition is valid and preview arrays are populated. |
+| `errors` | `tuple of str` | Validation error messages when `is_valid` is false. |
+| `x` | `tuple` | Numeric grid values or categorical labels. |
+| `pdf` | `tuple of float` | Probability density/mass values aligned with `x`. |
+| `cdf` | `tuple of float` | Cumulative probabilities aligned with `x`. |
+| `mean, std` | `float or None` | Distribution moments when available. |
+| `support_lower, support_upper` | `Any` | Numeric support bounds or categorical labels. |
+| `is_discrete, is_categorical, is_truncated` | `bool` | Distribution characteristics for chart rendering. |
+
+### `cdf = ()`
+
+### `distribution_type`
+
+### `errors = ()`
+
+### `is_categorical = False`
+
+### `is_discrete = False`
+
+### `is_truncated = False`
+
+### `is_valid = False`
+
+### `mean = None`
+
+### `parameters = dataclasses.field(default_factory=dict)`
+
+### `pdf = ()`
+
+### `std = None`
+
+### `support_lower = None`
+
+### `support_upper = None`
+
+### `truncation = dataclasses.field(default_factory=dict)`
+
+### `x = ()`
+
+### `__init__(distribution_type, parameters=dict(), truncation=dict(), is_valid=False, errors=(), x=(), pdf=(), cdf=(), mean=None, std=None, support_lower=None, support_upper=None, is_discrete=False, is_categorical=False, is_truncated=False)`
+
+### `to_dict()`
+
+Return a JSON-safe preview payload for UI and tests.
+
 ## `ExpressionError`
 
 Bases: `ModelValidationError`
@@ -9888,6 +10020,76 @@ Attributes:
 
 ### `__init__(data_path, column, n_observations, results, payload, table, output_dir=None, json_path=None, csv_path=None)`
 
+## `FitResult`
+
+Result of fitting one candidate distribution.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `distribution` | `str` | Registered distribution kind (for example `"normal"`). |
+| `parameters` | `dict` | Fitted parameters in names accepted by the distribution registry. |
+| `standard_errors` | `dict or None` | Approximate standard errors for estimated parameters when available. |
+| `log_likelihood` | `float` | Total log-likelihood of the observed sample under the fitted model. |
+| `aic, bic` | `float` | Akaike and Bayesian information criteria (lower is better). |
+| `n_observations` | `int` | Number of observations used in the fit. |
+| `method` | `str` | Estimation method actually used (`"mle"` or `"moments"`). |
+| `ks_statistic, ks_pvalue` | `float or None` | Kolmogorov-Smirnov test against the fitted continuous CDF. |
+| `anderson_darling_statistic, anderson_darling_pvalue` | `float or None` | Anderson-Darling statistic and deterministic Monte Carlo p-value for continuous distributions. |
+| `chi_square_statistic, chi_square_pvalue` | `float or None` | Pearson chi-square goodness-of-fit statistic and p-value where applicable (discrete counts always; binned quantiles for continuous data when sample size allows). |
+| `chi_square_bins, chi_square_dof` | `int or None` | Number of bins/cells and degrees of freedom for the chi-square test. |
+| `seed` | `int or None` | Seed controlling deterministic Monte Carlo p-values. |
+| `warnings` | `tuple of str` | Fit-specific warnings (for example estimated discrete support or moment approximations). |
+
+### `aic`
+
+### `anderson_darling_pvalue = None`
+
+### `anderson_darling_statistic = None`
+
+### `bic`
+
+### `chi_square_bins = None`
+
+### `chi_square_dof = None`
+
+### `chi_square_pvalue = None`
+
+### `chi_square_statistic = None`
+
+### `distribution`
+
+### `ks_pvalue = None`
+
+### `ks_statistic = None`
+
+### `log_likelihood`
+
+### `method`
+
+### `n_observations`
+
+### `parameters`
+
+### `seed = None`
+
+### `standard_errors`
+
+### `warnings = ()`
+
+### `__init__(distribution, parameters, standard_errors, log_likelihood, aic, bic, n_observations, method, ks_statistic=None, ks_pvalue=None, anderson_darling_statistic=None, anderson_darling_pvalue=None, chi_square_statistic=None, chi_square_pvalue=None, chi_square_bins=None, chi_square_dof=None, seed=None, warnings=())`
+
+### `__post_init__()`
+
+### `to_dict()`
+
+Return a JSON-friendly dictionary representation.
+
+### `to_distribution()`
+
+Return the fitted distribution specification from the registry.
+
 ## `FitResults`
 
 Bases: `list[FitResult]`
@@ -9911,6 +10113,24 @@ Best result by AIC, or `None` when no candidate fit.
 ### `to_dict()`
 
 Return a JSON-friendly dictionary with results and warnings.
+
+## `FitUploadInspection`
+
+Summary of an uploaded CSV/XLSX fitting dataset.
+
+### `columns`
+
+### `filename`
+
+### `format`
+
+### `n_columns`
+
+### `n_rows`
+
+### `__init__(filename, format, columns, n_rows, n_columns)`
+
+### `to_dict()`
 
 ## `FormulaValidation`
 
@@ -10267,6 +10487,20 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `ValidationReport` | Report containing collected `errors` and `warnings`. Use `report.raise_for_errors()` to raise the most specific `SkriskError` subclass for the errors. |
+
+## `ModelCorrelationGroup`
+
+One target correlation group stored on a model.
+
+### `index`
+
+### `matrix`
+
+### `nodes`
+
+### `__init__(index, nodes, matrix)`
+
+### `to_dict()`
 
 ## `ModelDocument`
 
@@ -11444,6 +11678,12 @@ Return a violin plot Figure for one node or a sequence of nodes.
 
 Write the run manifest as JSON to `path` and return the path.
 
+## `UnknownDistributionError`
+
+Bases: `ModelValidationError`
+
+Raised when a model references an unsupported distribution.
+
 ## `UnsafeExpressionError`
 
 Bases: `ExpressionError`
@@ -11529,6 +11769,8 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_cycle_edges(model)`
 
+## `_distribution_kind_for_spec(spec)`
+
 ## `_distribution_view(spec)`
 
 ## `_document_from_model(model, path, *, validation=None, size_bytes=None)`
@@ -11559,6 +11801,8 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_normalize_node_inputs(inputs, *, expression)`
 
+## `_normalize_preview_truncation(truncation)`
+
 ## `_optional_float(value)`
 
 ## `_parse_factors_text(factors)`
@@ -11568,6 +11812,8 @@ Returns `None` when there are no errors. A single error category maps to a speci
 ## `_prepare_output_paths(output_dir, csv_path, *, default_json, default_csv)`
 
 ## `_read_fit_data(data_path, *, column=None, header=None, delimiter=',')`
+
+## `_read_uploaded_fit_frame(data, filename, *, header=None, delimiter=',')`
 
 ## `_reference_models_dir()`
 
@@ -11582,6 +11828,10 @@ Returns `None` when there are no errors. A single error category maps to a speci
 ## `_rewrite_expression_variables(source, old, new)`
 
 ## `_sample_frame(result)`
+
+## `_sanitize_upload_filename(filename)`
+
+## `_select_fit_frame_values(frame, column)`
 
 ## `_starter_model(*, name='example-model', title='Example scikit-risk model')`
 
@@ -11606,6 +11856,10 @@ Build a deterministic read-only DAG preview with auto-layout positions.
 ## `compile_expression(source)`
 
 Parse and validate an expression, returning an :class:`Expression`.
+
+## `create_distribution_node_from_fit(model, *, name, fit, description='', truncation=None)`
+
+Return a cloned model with a distribution node created from a fit result.
 
 ## `create_model_document(template='starter', *, path=None, workspace_root=None, name=None, title=None)`
 
@@ -11693,6 +11947,14 @@ Returns:
 | --- | --- |
 | `ReproducibilityPackageArtifacts` | Archive path, format, sorted members, checksums, package manifest and warnings. |
 
+## `fit_candidate_distributions()`
+
+Return sorted distribution names supported by the fitting API.
+
+## `fit_default_candidates()`
+
+Return the default fitting candidate distribution names.
+
 ## `fit_distributions(data, candidates=None, *, method='mle', fixed_parameters=None, n_mc_samples=199, seed=None)`
 
 Fit several candidate distributions and rank them by AIC.
@@ -11700,6 +11962,10 @@ Fit several candidate distributions and rank them by AIC.
 Failed/incompatible candidates are skipped and recorded in `FitResults.warnings`; if no candidate can be fitted an :class:`InvalidParameterError` is raised. Results are sorted by ascending AIC (lower is better). `fixed_parameters` are forwarded only to the Binomial candidate (`n` is the only supported fixed parameter).
 
 Parameters are estimates from finite samples; with a few thousand synthetic observations, parameters are typically recovered within a few percent of their generating values (tested with explicit tolerances).
+
+## `fit_uploaded_data(data, filename, *, column=None, candidates=None, method='mle', seed=0, n_mc_samples=99, header=None, delimiter=',')`
+
+Fit candidate distributions to uploaded CSV/XLSX bytes without disk writes.
 
 ## `format_model_node_value(value)`
 
@@ -11754,6 +12020,14 @@ Raises:
 | --- | --- |
 | `FileExistsError` | If `path` exists and `force` is false. |
 | `IsADirectoryError` | If `path` points to an existing directory. |
+
+## `inspect_fit_upload(data, filename, *, header=None, delimiter=',')`
+
+Inspect an uploaded fitting dataset without writing it to disk.
+
+## `list_model_correlations(model)`
+
+Return all correlation groups defined on an in-memory model.
 
 ## `list_model_nodes(model)`
 
@@ -11895,6 +12169,14 @@ Return the registered name for a callable/spec/name, when available.
 ## `parse_model_node_value(text)`
 
 Parse a JSON/YAML scalar, list or mapping value from editor text.
+
+## `preview_distribution(distribution_type, parameters=None, truncation=None)`
+
+Validate a distribution definition and compute PDF/CDF preview samples.
+
+## `remove_model_correlation_group(model, group_index)`
+
+Return a cloned model with one correlation group removed.
 
 ## `remove_model_node(model, name)`
 
@@ -12282,6 +12564,10 @@ Parameters:
 | `labels` | `mapping` | Optional node display labels and units. | `None` |
 | `units` | `mapping` | Optional node display labels and units. | `None` |
 
+## `set_model_correlation_group(model, nodes, matrix, *, group_index=None)`
+
+Return a cloned model with a validated correlation group added/replaced.
+
 ## `sobol_indices(model, output=None, *, factors=None, nsim=_DEFAULT_NSIM, seed=None, sampling='sobol', scramble=True, n_bootstrap=_DEFAULT_N_BOOTSTRAP, confidence_level=_DEFAULT_CONFIDENCE_LEVEL, convergence_points=None, labels=None, units=None)`
 
 Estimate first-order and total-effect Sobol indices for a model output.
@@ -12367,9 +12653,29 @@ Returns:
 | --- | --- |
 | `Model` | Edited clone; the original model is unchanged. |
 
+## `validate_correlation_matrix(matrix, *, tolerance=1e-08)`
+
+Validate and return a target correlation matrix as float array.
+
+The matrix must be numeric, square (at least two nodes), finite, symmetric, have a unit diagonal, entries within `[-1, 1]` and be positive semidefinite. Singular positive-semidefinite matrices (for example perfect correlation `[[1, 1], [1, 1]]`) are accepted.
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `InvalidParameterError` | With an actionable explanation when a constraint is violated. |
+
+## `validate_correlation_matrix_editor(nodes, matrix)`
+
+Validate a correlation matrix independently of a model.
+
 ## `validate_formula_expression(model, expression, *, input_mapping=None, node_name=None)`
 
 Validate a safe formula and its variable references without mutation.
+
+## `validate_model_correlation(model, nodes, matrix, *, group_index=None)`
+
+Validate selected correlation nodes and matrix constraints for the editor.
 
 ## `validate_model_dict(data)`
 

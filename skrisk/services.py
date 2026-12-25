@@ -9,6 +9,7 @@ exit-code handling belong to :mod:`skrisk.cli`.
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import inspect
 import io
@@ -18,6 +19,7 @@ import numbers
 import os
 import re
 import tempfile
+import tokenize
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,11 +29,21 @@ import pandas as pd
 import yaml
 
 from .data import load_data
-from .distributions import DISTRIBUTION_REGISTRY, Normal
-from .exceptions import InvalidParameterError, ModelSchemaError
+from .distributions import DISTRIBUTION_REGISTRY, Distribution, Normal, get_distribution
+from .exceptions import (
+    ExpressionError,
+    ExpressionSyntaxError,
+    InvalidParameterError,
+    ModelSchemaError,
+    ModelValidationError,
+    SerializationError,
+    UnsafeExpressionError,
+)
 from .export import samples_dataframe
+from .expressions import compile_expression
 from .fit import DEFAULT_CANDIDATES, FitResults, fit_distributions
 from .model import Model
+from .operations import OPERATION_REGISTRY, operation_name
 from .reporting import (
     ReportArtifacts,
     _normalize_layout,
@@ -49,7 +61,7 @@ from .reproducibility import (
 )
 from .results import SimulationResult
 from .sampling import normalize_sampler
-from .scenarios import ScenarioComparison, run_scenarios
+from .scenarios import Scenario, ScenarioComparison, run_scenarios
 from .schema import (
     dump_model,
     dumps_model,
@@ -61,33 +73,51 @@ from .schema import (
 )
 from .sensitivity import sensitivity_analysis, tornado_data
 from .sobol import sobol_indices
-from .validation import ValidationReport
+from .validation import ValidationIssue, ValidationReport
 
 __all__ = [
     "DEFAULT_MODEL_FILENAME",
     "ApplicationService",
     "FitArtifacts",
+    "FormulaValidation",
     "ModelDocument",
+    "ModelEditHistory",
+    "ModelGraph",
+    "ModelGraphEdge",
+    "ModelGraphNode",
+    "ModelNodeView",
     "ModelTemplate",
     "ModelWorkspaceEntry",
     "ResultSummary",
     "RunArtifacts",
     "ScenarioArtifacts",
     "SensitivityArtifacts",
+    "add_model_node",
+    "build_model_graph",
     "create_model_document",
     "distribution_catalog",
     "duplicate_model_document",
     "export_model_yaml",
+    "format_model_node_value",
     "import_model_document",
     "initialize_model_file",
+    "list_model_nodes",
     "list_model_templates",
     "list_workspace_models",
     "metadata_editor_fields",
+    "model_node_dependents",
+    "model_node_view",
     "open_model_file",
+    "operation_catalog",
+    "parse_model_node_value",
+    "remove_model_node",
+    "rename_model_node",
     "render_model_yaml",
+    "replace_model_node",
     "resolve_safe_path",
     "save_model_document",
     "update_model_metadata",
+    "validate_formula_expression",
     "validate_model_object",
     "validate_model_yaml",
     "run_export",
@@ -947,6 +977,14 @@ def validate_model_object(model: Model) -> ValidationReport:
         if exc.report is not None:
             return exc.report
         raise
+    except SerializationError as exc:
+        schema_report = ValidationReport()
+        schema_report.add_error(
+            "schema_validation",
+            f"Model cannot be serialized: {exc}",
+            path="$",
+        )
+        return schema_report
     return validate_model_dict(data)
 
 
@@ -1310,6 +1348,1207 @@ def list_workspace_models(
             )
         )
     return tuple(entries)
+
+
+_MODEL_NODE_TYPES = ("input", "distribution", "formula", "operation", "output")
+_NODE_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+@dataclass(frozen=True)
+class ModelNodeView:
+    """Editable view of one model node for forms and graph rendering."""
+
+    name: str
+    node_type: str
+    description: str = ""
+    value: Any = None
+    distribution_type: str | None = None
+    parameters: dict[str, Any] = dataclasses.field(default_factory=dict)
+    truncation: dict[str, float | None] = dataclasses.field(default_factory=dict)
+    expression: str | None = None
+    operation: str | None = None
+    inputs: dict[str, str] | tuple[str, ...] | None = None
+    rowwise: bool = False
+    dependencies: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-safe summary for UI payloads and tests."""
+        if isinstance(self.inputs, Mapping):
+            inputs: Any = dict(self.inputs)
+        elif self.inputs is None:
+            inputs = None
+        else:
+            inputs = list(self.inputs)
+        return _strict_json_value(
+            {
+                "name": self.name,
+                "node_type": self.node_type,
+                "description": self.description,
+                "value": self.value,
+                "distribution_type": self.distribution_type,
+                "parameters": dict(self.parameters),
+                "truncation": dict(self.truncation),
+                "expression": self.expression,
+                "operation": self.operation,
+                "inputs": inputs,
+                "rowwise": self.rowwise,
+                "dependencies": list(self.dependencies),
+            }
+        )
+
+
+@dataclass(frozen=True)
+class FormulaValidation:
+    """Result of validating a safe formula expression in isolation."""
+
+    expression: str
+    variables: tuple[str, ...] = ()
+    errors: tuple[ValidationIssue, ...] = ()
+
+    @property
+    def is_valid(self) -> bool:
+        """Whether the formula compiles and references valid inputs."""
+        return not self.errors
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-safe validation summary."""
+        return {
+            "expression": self.expression,
+            "variables": list(self.variables),
+            "valid": self.is_valid,
+            "errors": [
+                {
+                    "code": issue.code,
+                    "message": issue.message,
+                    "node": issue.node,
+                    "path": issue.path,
+                }
+                for issue in self.errors
+            ],
+        }
+
+
+@dataclass(frozen=True)
+class ModelGraphNode:
+    """One node positioned in the auto-laid-out DAG preview."""
+
+    id: str
+    name: str
+    node_type: str
+    description: str = ""
+    x: float = 0.0
+    y: float = 0.0
+    has_error: bool = False
+    has_warning: bool = False
+    issue_codes: tuple[str, ...] = ()
+    is_missing: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "node_type": self.node_type,
+            "description": self.description,
+            "x": self.x,
+            "y": self.y,
+            "has_error": self.has_error,
+            "has_warning": self.has_warning,
+            "issue_codes": list(self.issue_codes),
+            "is_missing": self.is_missing,
+        }
+
+
+@dataclass(frozen=True)
+class ModelGraphEdge:
+    """One dependency edge in the auto-laid-out DAG preview."""
+
+    id: str
+    source: str
+    target: str
+    label: str = ""
+    invalid: bool = False
+    cycle: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "source": self.source,
+            "target": self.target,
+            "label": self.label,
+            "invalid": self.invalid,
+            "cycle": self.cycle,
+        }
+
+
+@dataclass(frozen=True)
+class ModelGraph:
+    """Auto-laid-out DAG preview payload with validation annotations."""
+
+    nodes: tuple[ModelGraphNode, ...]
+    edges: tuple[ModelGraphEdge, ...]
+    width: float
+    height: float
+    error_count: int = 0
+    warning_count: int = 0
+    has_cycle: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "nodes": [node.to_dict() for node in self.nodes],
+            "edges": [edge.to_dict() for edge in self.edges],
+            "width": self.width,
+            "height": self.height,
+            "error_count": self.error_count,
+            "warning_count": self.warning_count,
+            "has_cycle": self.has_cycle,
+        }
+
+
+class ModelEditHistory:
+    """Bounded undo/redo stack of independent model snapshots."""
+
+    def __init__(self, model: Model | None = None, *, max_entries: int = 100) -> None:
+        if (
+            isinstance(max_entries, bool)
+            or not isinstance(max_entries, int)
+            or max_entries <= 0
+        ):
+            raise InvalidParameterError("max_entries must be a positive integer.")
+        self.max_entries = max_entries
+        self._undo: list[tuple[str, Model]] = []
+        self._redo: list[tuple[str, Model]] = []
+        self._current: Model | None = None
+        if model is not None:
+            self.reset(model)
+
+    def _clone_model(self, model: Model) -> Model:
+        if not isinstance(model, Model):
+            raise InvalidParameterError("ModelEditHistory expects a Model instance.")
+        return model.clone()
+
+    @property
+    def current(self) -> Model | None:
+        """Return an independent clone of the current model snapshot."""
+        return None if self._current is None else self._current.clone()
+
+    @property
+    def can_undo(self) -> bool:
+        return bool(self._undo)
+
+    @property
+    def can_redo(self) -> bool:
+        return bool(self._redo)
+
+    @property
+    def undo_label(self) -> str | None:
+        return self._undo[-1][0] if self._undo else None
+
+    @property
+    def redo_label(self) -> str | None:
+        return self._redo[-1][0] if self._redo else None
+
+    @property
+    def undo_depth(self) -> int:
+        return len(self._undo)
+
+    @property
+    def redo_depth(self) -> int:
+        return len(self._redo)
+
+    def reset(self, model: Model | None) -> None:
+        """Replace the current snapshot and clear both histories."""
+        self._undo.clear()
+        self._redo.clear()
+        self._current = None if model is None else self._clone_model(model)
+
+    def replace_current(self, model: Model) -> None:
+        """Update the current snapshot without recording an undo entry."""
+        self._current = self._clone_model(model)
+
+    def apply(self, model: Model, *, label: str) -> Model:
+        """Record a new model edit and return an independent current clone."""
+        cloned = self._clone_model(model)
+        if self._current is not None:
+            self._undo.append((str(label or "Edit model"), self._current.clone()))
+            if len(self._undo) > self.max_entries:
+                del self._undo[: len(self._undo) - self.max_entries]
+        self._redo.clear()
+        self._current = cloned
+        return cloned.clone()
+
+    def undo(self) -> Model:
+        """Restore the previous snapshot and return it."""
+        if not self._undo:
+            raise InvalidParameterError("Nothing to undo.")
+        label, previous = self._undo.pop()
+        if self._current is not None:
+            self._redo.append((label, self._current.clone()))
+        self._current = previous.clone()
+        return self._current.clone()
+
+    def redo(self) -> Model:
+        """Reapply the last undone snapshot and return it."""
+        if not self._redo:
+            raise InvalidParameterError("Nothing to redo.")
+        label, next_model = self._redo.pop()
+        if self._current is not None:
+            self._undo.append((label, self._current.clone()))
+            if len(self._undo) > self.max_entries:
+                del self._undo[: len(self._undo) - self.max_entries]
+        self._current = next_model.clone()
+        return self._current.clone()
+
+
+def _is_expression_spec(spec: Any) -> bool:
+    return (
+        getattr(spec, "expression_source", None) is not None
+        or getattr(spec, "expression", None) is not None
+        or getattr(spec, "expression_error", None) is not None
+    )
+
+
+def _distribution_view(
+    spec: Any,
+) -> tuple[str, dict[str, Any], dict[str, float | None]]:
+    if isinstance(spec.distribution, Distribution):
+        data = spec.distribution.to_dict()
+        parameters = copy.deepcopy(dict(data.get("parameters") or {}))
+        raw_truncation = dict(data.get("truncation") or {})
+        truncation = {
+            key: raw_truncation[key]
+            for key in ("lower", "upper")
+            if raw_truncation.get(key) is not None
+        }
+        return str(data.get("type")), parameters, truncation
+    distribution_type = str(spec.distribution)
+    parameters = copy.deepcopy(dict(spec.parameters or {}))
+    lower = parameters.pop("lower", None)
+    upper = parameters.pop("upper", None)
+    truncation = {}
+    if lower is not None:
+        truncation["lower"] = lower
+    if upper is not None:
+        truncation["upper"] = upper
+    return distribution_type, parameters, truncation
+
+
+def _node_dependencies(spec: Any) -> tuple[str, ...]:
+    incoming = getattr(spec, "incoming_nodes", None)
+    if incoming is None:
+        return ()
+    if isinstance(incoming, Mapping):
+        result: list[str] = []
+        for source in incoming.values():
+            value = str(source)
+            if value not in result:
+                result.append(value)
+        return tuple(result)
+    if isinstance(incoming, str):
+        return (incoming,)
+    return tuple(str(item) for item in incoming)
+
+
+def _node_view_from_spec(name: str, spec: Any) -> ModelNodeView:
+    description = str(getattr(spec, "description", "") or "")
+    if spec.node_type == "input":
+        return ModelNodeView(
+            name=name,
+            node_type="input",
+            description=description,
+            value=copy.deepcopy(spec.value),
+        )
+    if spec.node_type == "distribution":
+        distribution_type, parameters, truncation = _distribution_view(spec)
+        return ModelNodeView(
+            name=name,
+            node_type="distribution",
+            description=description,
+            distribution_type=distribution_type,
+            parameters=parameters,
+            truncation=truncation,
+        )
+    dependencies = _node_dependencies(spec)
+    incoming = spec.incoming_nodes
+    if isinstance(incoming, Mapping):
+        inputs: dict[str, str] | tuple[str, ...] | None = {
+            str(key): str(value) for key, value in incoming.items()
+        }
+    elif incoming is None:
+        inputs = None
+    elif isinstance(incoming, str):
+        inputs = (incoming,)
+    else:
+        inputs = tuple(str(item) for item in incoming)
+    if spec.node_type == "output":
+        if _is_expression_spec(spec):
+            return ModelNodeView(
+                name=name,
+                node_type="output",
+                description=description,
+                expression=spec.expression_source,
+                inputs=inputs if isinstance(inputs, dict) else None,
+                rowwise=bool(spec.rowwise),
+                dependencies=dependencies,
+            )
+        return ModelNodeView(
+            name=name,
+            node_type="output",
+            description=description,
+            operation=spec.operation_name or operation_name(spec.operation) or None,
+            inputs=inputs,
+            rowwise=bool(spec.rowwise),
+            dependencies=dependencies,
+        )
+    if _is_expression_spec(spec):
+        return ModelNodeView(
+            name=name,
+            node_type="formula",
+            description=description,
+            expression=spec.expression_source,
+            inputs=inputs if isinstance(inputs, dict) else None,
+            rowwise=bool(spec.rowwise),
+            dependencies=dependencies,
+        )
+    return ModelNodeView(
+        name=name,
+        node_type="operation",
+        description=description,
+        operation=spec.operation_name or operation_name(spec.operation) or None,
+        inputs=inputs,
+        rowwise=bool(spec.rowwise),
+        dependencies=dependencies,
+    )
+
+
+def model_node_view(model: Model, name: str) -> ModelNodeView:
+    """Return an editable view of one model node."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("model_node_view expects a Model instance.")
+    if not isinstance(name, str) or name not in model._nodes:
+        raise InvalidParameterError(f"Unknown node {name!r}.")
+    return _node_view_from_spec(name, model._nodes[name])
+
+
+def list_model_nodes(model: Model) -> tuple[ModelNodeView, ...]:
+    """Return editable views of every node in declaration order."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("list_model_nodes expects a Model instance.")
+    return tuple(
+        _node_view_from_spec(name, spec) for name, spec in model._nodes.items()
+    )
+
+
+def model_node_dependents(model: Model, name: str) -> tuple[str, ...]:
+    """Return node names that currently reference ``name``."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("model_node_dependents expects a Model instance.")
+    if name not in model._nodes:
+        return ()
+    return tuple(
+        other
+        for other, spec in model._nodes.items()
+        if other != name and name in _node_dependencies(spec)
+    )
+
+
+def format_model_node_value(value: Any) -> str:
+    """Format an input/parameter value as JSON text for editor forms."""
+    try:
+        if isinstance(value, (dict, list)):
+            return json.dumps(
+                _strict_json_value(value),
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+        return json.dumps(
+            _strict_json_value(value),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def parse_model_node_value(text: str) -> Any:
+    """Parse a JSON/YAML scalar, list or mapping value from editor text."""
+    if not isinstance(text, str) or not text.strip():
+        raise InvalidParameterError("Value must not be empty.")
+    try:
+        value = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise InvalidParameterError(f"Invalid value literal: {exc}") from exc
+    try:
+        json.dumps(value, allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise InvalidParameterError(
+            f"Value must be a finite JSON-compatible number, string, list or mapping: {exc}"
+        ) from exc
+    return _strict_json_value(value)
+
+
+def _validate_editor_node_name(name: str) -> str:
+    if not isinstance(name, str) or not name.strip():
+        raise InvalidParameterError("Node name must not be empty.")
+    candidate = name.strip()
+    if not _NODE_NAME_RE.match(candidate):
+        raise InvalidParameterError(
+            f"Node name {candidate!r} must be a valid identifier "
+            "(letters, digits and underscore, not starting with a digit)."
+        )
+    return candidate
+
+
+def _normalize_node_desc(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _normalize_node_inputs(
+    inputs: Any,
+    *,
+    expression: bool,
+) -> dict[str, str] | tuple[str, ...] | str | None:
+    if inputs is None:
+        return None
+    if isinstance(inputs, Mapping):
+        mapping: dict[str, str] = {}
+        for key, value in inputs.items():
+            if not isinstance(key, str) or not key.strip():
+                raise InvalidParameterError(
+                    "Dependency keys must be non-empty strings."
+                )
+            if not isinstance(value, str) or not value.strip():
+                raise InvalidParameterError(
+                    "Dependency node names must be non-empty strings."
+                )
+            mapping[key.strip()] = value.strip()
+        return mapping or None
+    if expression:
+        raise InvalidParameterError(
+            "Formula inputs must map expression variables to node names."
+        )
+    if isinstance(inputs, str):
+        stripped = inputs.strip()
+        return (stripped,) if stripped else None
+    if isinstance(inputs, Sequence) and not isinstance(inputs, (bytes, bytearray)):
+        values = tuple(str(item).strip() for item in inputs if str(item).strip())
+        return values or None
+    raise InvalidParameterError(
+        "Operation inputs must be a mapping, a sequence or a node name."
+    )
+
+
+def _build_node_spec(
+    *,
+    name: str,
+    node_type: str,
+    description: str | None = "",
+    value: Any = None,
+    distribution_type: str | None = None,
+    parameters: Mapping[str, Any] | None = None,
+    truncation: Mapping[str, Any] | None = None,
+    expression: str | None = None,
+    operation: str | None = None,
+    inputs: Any = None,
+    rowwise: bool = False,
+) -> Any:
+    normalized_name = _validate_editor_node_name(name)
+    normalized_type = str(node_type or "").strip().lower()
+    if normalized_type not in _MODEL_NODE_TYPES:
+        raise InvalidParameterError(
+            f"Unknown node type {node_type!r}; choose one of: "
+            + ", ".join(_MODEL_NODE_TYPES)
+        )
+    desc = _normalize_node_desc(description)
+    temp = Model()
+
+    def add_node() -> None:
+        if normalized_type == "input":
+            temp.add_input(normalized_name, copy.deepcopy(value), desc)
+            return
+        if normalized_type == "distribution":
+            if not isinstance(distribution_type, str) or not distribution_type.strip():
+                raise InvalidParameterError(
+                    "Distribution node requires a distribution type."
+                )
+            raw_parameters = {} if parameters is None else parameters
+            if not isinstance(raw_parameters, Mapping):
+                raise InvalidParameterError(
+                    "Distribution parameters must be a mapping."
+                )
+            raw_truncation = {} if truncation is None else truncation
+            if not isinstance(raw_truncation, Mapping):
+                raise InvalidParameterError("Truncation must be a mapping.")
+            unknown_truncation = set(raw_truncation) - {"lower", "upper"}
+            if unknown_truncation:
+                raise InvalidParameterError(
+                    f"Unknown truncation keys: {sorted(unknown_truncation)}."
+                )
+            lower = raw_truncation.get("lower")
+            upper = raw_truncation.get("upper")
+            for bound_name, bound in (("lower", lower), ("upper", upper)):
+                if bound is None:
+                    continue
+                if (
+                    isinstance(bound, bool)
+                    or not isinstance(bound, numbers.Real)
+                    or not math.isfinite(float(bound))
+                ):
+                    raise InvalidParameterError(
+                        f"Truncation {bound_name} must be a finite number or empty."
+                    )
+            distribution = get_distribution(
+                distribution_type.strip(),
+                copy.deepcopy(dict(raw_parameters)),
+                lower=float(lower) if lower is not None else None,
+                upper=float(upper) if upper is not None else None,
+            )
+            temp.add_distribution(normalized_name, distribution, description=desc)
+            return
+        if normalized_type == "formula":
+            if not isinstance(expression, str):
+                raise InvalidParameterError("Formula node requires an expression.")
+            normalized_inputs = _normalize_node_inputs(inputs, expression=True)
+            temp.add_formula(
+                normalized_name,
+                expression,
+                incoming_nodes=normalized_inputs,
+                description=desc,
+                rowwise=bool(rowwise),
+            )
+            return
+        if normalized_type == "operation":
+            if not isinstance(operation, str) or not operation.strip():
+                raise InvalidParameterError(
+                    "Operation node requires a registered operation name."
+                )
+            normalized_inputs = _normalize_node_inputs(inputs, expression=False)
+            temp.add_operation(
+                normalized_name,
+                operation.strip(),
+                incoming_nodes={} if normalized_inputs is None else normalized_inputs,
+                description=desc,
+                rowwise=bool(rowwise),
+            )
+            return
+        if normalized_type == "output":
+            normalized_inputs = _normalize_node_inputs(
+                inputs,
+                expression=isinstance(expression, str) and operation is None,
+            )
+            if isinstance(expression, str) and operation is None:
+                temp.add_output_formula(
+                    normalized_name,
+                    expression,
+                    incoming_nodes=normalized_inputs
+                    if isinstance(normalized_inputs, Mapping)
+                    else None,
+                    description=desc,
+                    rowwise=bool(rowwise),
+                )
+            elif isinstance(operation, str) and operation.strip():
+                temp.add_output(
+                    normalized_name,
+                    operation.strip(),
+                    incoming_nodes={}
+                    if normalized_inputs is None
+                    else normalized_inputs,
+                    description=desc,
+                    rowwise=bool(rowwise),
+                )
+            else:
+                raise InvalidParameterError(
+                    "Output node requires an expression or registered operation."
+                )
+            return
+        raise InvalidParameterError(f"Unsupported node type {normalized_type!r}.")
+
+    try:
+        add_node()
+    except ModelValidationError as exc:
+        raise InvalidParameterError(str(exc)) from exc
+    return temp._nodes[normalized_name]
+
+
+def add_model_node(
+    model: Model,
+    *,
+    name: str,
+    node_type: str,
+    description: str | None = "",
+    value: Any = None,
+    distribution_type: str | None = None,
+    parameters: Mapping[str, Any] | None = None,
+    truncation: Mapping[str, Any] | None = None,
+    expression: str | None = None,
+    operation: str | None = None,
+    inputs: Any = None,
+    rowwise: bool = False,
+) -> Model:
+    """Return a cloned model with a new configured node (draft-safe)."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("add_model_node expects a Model instance.")
+    spec = _build_node_spec(
+        name=name,
+        node_type=node_type,
+        description=description,
+        value=value,
+        distribution_type=distribution_type,
+        parameters=parameters,
+        truncation=truncation,
+        expression=expression,
+        operation=operation,
+        inputs=inputs,
+        rowwise=rowwise,
+    )
+    cloned = model.clone()
+    if spec.name in cloned._nodes:
+        raise InvalidParameterError(f"Node {spec.name!r} already exists.")
+    cloned._nodes[spec.name] = spec
+    return cloned
+
+
+def _rewrite_expression_variables(source: str, old: str, new: str) -> str:
+    if not isinstance(source, str) or old not in source or old == new:
+        return source
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+    except (tokenize.TokenError, IndentationError):
+        return re.sub(rf"\b{re.escape(old)}\b", new, source)
+    rewritten: list[tokenize.TokenInfo] = []
+    for index, token in enumerate(tokens):
+        if token.type == tokenize.NAME and token.string == old:
+            lookahead = index + 1
+            while lookahead < len(tokens) and tokens[lookahead].type in {
+                tokenize.NL,
+                tokenize.NEWLINE,
+                tokenize.INDENT,
+                tokenize.DEDENT,
+            }:
+                lookahead += 1
+            is_call = lookahead < len(tokens) and tokens[lookahead].string == "("
+            if not is_call:
+                token = tokenize.TokenInfo(
+                    token.type,
+                    new,
+                    token.start,
+                    token.end,
+                    token.line,
+                )
+        rewritten.append(token)
+    try:
+        return tokenize.untokenize(rewritten)
+    except Exception:  # pragma: no cover - defensive tokenizer fallback
+        return re.sub(rf"\b{re.escape(old)}\b", new, source)
+
+
+def _rename_expression_spec(spec: Any, old: str, new: str) -> None:
+    mapping = (
+        dict(spec.incoming_nodes) if isinstance(spec.incoming_nodes, Mapping) else None
+    )
+    rename_expression_source = False
+    if mapping is not None:
+        updated: dict[str, str] = {}
+        for key, source in mapping.items():
+            if source == old:
+                if str(key) == old:
+                    updated[new] = new
+                    rename_expression_source = True
+                else:
+                    updated[str(key)] = new
+            else:
+                updated[str(key)] = str(source)
+        spec.incoming_nodes = updated
+    else:
+        rename_expression_source = spec.expression_source is not None
+    if rename_expression_source and spec.expression_source is not None:
+        spec.expression_source = _rewrite_expression_variables(
+            spec.expression_source, old, new
+        )
+        try:
+            spec.expression = compile_expression(spec.expression_source)
+            spec.expression_error = None
+        except ExpressionError as exc:
+            spec.expression = None
+            spec.expression_error = exc
+
+
+def _rename_node_references(model: Model, old: str, new: str) -> None:
+    for spec in model._nodes.values():
+        if spec.node_type in {"operation", "output"}:
+            if _is_expression_spec(spec):
+                _rename_expression_spec(spec, old, new)
+                continue
+            incoming = spec.incoming_nodes
+            if isinstance(incoming, Mapping):
+                spec.incoming_nodes = {
+                    key: (new if source == old else source)
+                    for key, source in incoming.items()
+                }
+            elif isinstance(incoming, tuple):
+                spec.incoming_nodes = tuple(
+                    new if source == old else source for source in incoming
+                )
+            elif isinstance(incoming, str) and incoming == old:
+                spec.incoming_nodes = (new,)
+    if getattr(model, "_correlations", None):
+        updated_correlations = []
+        for nodes, matrix in model._correlations:
+            updated_nodes = tuple(new if node == old else node for node in nodes)
+            updated_correlations.append((updated_nodes, matrix))
+        model._correlations = updated_correlations
+    scenarios = getattr(model, "declared_scenarios", None)
+    if isinstance(scenarios, Mapping) and scenarios:
+        updated_scenarios: dict[str, Any] = {}
+        for scenario_name, scenario in scenarios.items():
+            if isinstance(scenario, Scenario):
+                scenario = dataclasses.replace(
+                    scenario,
+                    inputs={
+                        (new if key == old else key): value
+                        for key, value in scenario.inputs.items()
+                    },
+                    distributions={
+                        (new if key == old else key): value
+                        for key, value in scenario.distributions.items()
+                    },
+                )
+            updated_scenarios[str(scenario_name)] = scenario
+        model.declared_scenarios = updated_scenarios
+
+
+def rename_model_node(model: Model, old_name: str, new_name: str) -> Model:
+    """Return a cloned model with a node renamed and references updated."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("rename_model_node expects a Model instance.")
+    if not isinstance(old_name, str) or old_name not in model._nodes:
+        raise InvalidParameterError(f"Unknown node {old_name!r}.")
+    target = _validate_editor_node_name(new_name)
+    if target == old_name:
+        return model.clone()
+    if target in model._nodes:
+        raise InvalidParameterError(f"Node {target!r} already exists.")
+    cloned = model.clone()
+    updated_nodes: dict[str, Any] = {}
+    for name, spec in cloned._nodes.items():
+        if name == old_name:
+            spec.name = target
+            updated_nodes[target] = spec
+        else:
+            updated_nodes[name] = spec
+    cloned._nodes = updated_nodes
+    _rename_node_references(cloned, old_name, target)
+    return cloned
+
+
+def replace_model_node(
+    model: Model,
+    name: str,
+    *,
+    new_name: str | None = None,
+    node_type: str,
+    description: str | None = "",
+    value: Any = None,
+    distribution_type: str | None = None,
+    parameters: Mapping[str, Any] | None = None,
+    truncation: Mapping[str, Any] | None = None,
+    expression: str | None = None,
+    operation: str | None = None,
+    inputs: Any = None,
+    rowwise: bool = False,
+) -> Model:
+    """Return a cloned model with one node reconfigured and optionally renamed."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("replace_model_node expects a Model instance.")
+    if not isinstance(name, str) or name not in model._nodes:
+        raise InvalidParameterError(f"Unknown node {name!r}.")
+    target = _validate_editor_node_name(new_name if new_name is not None else name)
+    if target != name and target in model._nodes:
+        raise InvalidParameterError(f"Node {target!r} already exists.")
+    spec = _build_node_spec(
+        name=target,
+        node_type=node_type,
+        description=description,
+        value=value,
+        distribution_type=distribution_type,
+        parameters=parameters,
+        truncation=truncation,
+        expression=expression,
+        operation=operation,
+        inputs=inputs,
+        rowwise=rowwise,
+    )
+    cloned = model.clone()
+    updated_nodes: dict[str, Any] = {}
+    for existing_name, existing_spec in cloned._nodes.items():
+        if existing_name == name:
+            updated_nodes[target] = spec
+        else:
+            updated_nodes[existing_name] = existing_spec
+    cloned._nodes = updated_nodes
+    if target != name:
+        _rename_node_references(cloned, name, target)
+    return cloned
+
+
+def remove_model_node(model: Model, name: str) -> Model:
+    """Return a cloned model with one node removed.
+
+    Dependent references are intentionally left in place so validation can
+    highlight invalid edges until the user updates the dependent nodes.
+    """
+    if not isinstance(model, Model):
+        raise InvalidParameterError("remove_model_node expects a Model instance.")
+    if not isinstance(name, str) or name not in model._nodes:
+        raise InvalidParameterError(f"Unknown node {name!r}.")
+    cloned = model.clone()
+    del cloned._nodes[name]
+    return cloned
+
+
+def validate_formula_expression(
+    model: Model | None,
+    expression: str,
+    *,
+    input_mapping: Mapping[str, str] | None = None,
+    node_name: str | None = None,
+) -> FormulaValidation:
+    """Validate a safe formula and its variable references without mutation."""
+    if expression is None:
+        expression = ""
+    if not isinstance(expression, str):
+        return FormulaValidation(
+            expression=str(expression),
+            errors=(
+                ValidationIssue(
+                    code="invalid_expression",
+                    message="Formula expression must be a string.",
+                    node=node_name,
+                ),
+            ),
+        )
+    if not expression.strip():
+        return FormulaValidation(
+            expression=expression,
+            errors=(
+                ValidationIssue(
+                    code="invalid_expression",
+                    message="Formula expression must not be empty.",
+                    node=node_name,
+                ),
+            ),
+        )
+    try:
+        compiled = compile_expression(expression)
+    except ExpressionSyntaxError as exc:
+        return FormulaValidation(
+            expression=expression,
+            errors=(
+                ValidationIssue(
+                    code="expression_syntax_error",
+                    message=str(exc),
+                    node=node_name,
+                ),
+            ),
+        )
+    except UnsafeExpressionError as exc:
+        return FormulaValidation(
+            expression=expression,
+            errors=(
+                ValidationIssue(
+                    code="unsafe_expression",
+                    message=str(exc),
+                    node=node_name,
+                ),
+            ),
+        )
+    except ExpressionError as exc:
+        return FormulaValidation(
+            expression=expression,
+            errors=(
+                ValidationIssue(
+                    code="invalid_expression",
+                    message=str(exc),
+                    node=node_name,
+                ),
+            ),
+        )
+    errors: list[ValidationIssue] = []
+    mapping = (
+        {str(key): str(value) for key, value in input_mapping.items()}
+        if isinstance(input_mapping, Mapping)
+        else {}
+    )
+    for variable in compiled.references:
+        source = mapping.get(variable, variable)
+        position = compiled.position_of(variable)
+        position_text = f" at position {position}" if position else ""
+        if node_name is not None and source == node_name:
+            errors.append(
+                ValidationIssue(
+                    code="cycle",
+                    message=(
+                        f"Formula node {node_name!r} cannot depend on itself "
+                        f"through variable {variable!r}."
+                    ),
+                    node=node_name,
+                )
+            )
+            continue
+        if model is None:
+            continue
+        if source not in model._nodes:
+            errors.append(
+                ValidationIssue(
+                    code="unknown_variable",
+                    message=(
+                        f"Formula variable {variable!r}{position_text} references "
+                        f"unknown node {source!r}."
+                    ),
+                    node=node_name,
+                )
+            )
+        elif model._nodes[source].node_type == "output":
+            errors.append(
+                ValidationIssue(
+                    code="output_as_input",
+                    message=(
+                        f"Output node {source!r} cannot be used as an input "
+                        f"(variable {variable!r}{position_text})."
+                    ),
+                    node=node_name,
+                )
+            )
+    return FormulaValidation(
+        expression=expression,
+        variables=tuple(compiled.references),
+        errors=tuple(errors),
+    )
+
+
+def _cycle_edges(model: Model) -> set[tuple[str, str]]:
+    states: dict[str, int] = {name: 0 for name in model._nodes}
+    stack: list[str] = []
+    cycle_edges: set[tuple[str, str]] = set()
+
+    def visit(name: str) -> None:
+        states[name] = 1
+        stack.append(name)
+        for dependency in _node_dependencies(model._nodes[name]):
+            if dependency not in model._nodes:
+                continue
+            if states.get(dependency, 0) == 0:
+                visit(dependency)
+            elif states.get(dependency) == 1:
+                start = stack.index(dependency)
+                cycle_nodes = set(stack[start:])
+                for node_name in cycle_nodes:
+                    for dep in _node_dependencies(model._nodes[node_name]):
+                        if dep in cycle_nodes:
+                            cycle_edges.add((dep, node_name))
+        stack.pop()
+        states[name] = 2
+
+    for name in model._nodes:
+        if states[name] == 0:
+            visit(name)
+    return cycle_edges
+
+
+def _node_issue_map(
+    report: ValidationReport | None,
+) -> dict[str, list[ValidationIssue]]:
+    issues: dict[str, list[ValidationIssue]] = {}
+    if report is None:
+        return issues
+    for issue in (*report.errors, *report.warnings):
+        node = issue.node
+        if not node and issue.path:
+            parts = str(issue.path).split(".")
+            if len(parts) >= 2 and parts[0] in {
+                "inputs",
+                "distributions",
+                "formulas",
+                "operations",
+                "outputs",
+            }:
+                node = parts[1]
+        if node:
+            issues.setdefault(str(node), []).append(issue)
+    return issues
+
+
+def build_model_graph(
+    model: Model,
+    report: ValidationReport | None = None,
+) -> ModelGraph:
+    """Build a deterministic read-only DAG preview with auto-layout positions."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("build_model_graph expects a Model instance.")
+    effective_report = report if report is not None else validate_model_object(model)
+    issue_map = _node_issue_map(effective_report)
+    cycle_edges = _cycle_edges(model)
+
+    model_names = list(model._nodes)
+    all_names = list(model_names)
+    missing_names: list[str] = []
+    for name in model_names:
+        for dependency in _node_dependencies(model._nodes[name]):
+            if dependency not in model._nodes and dependency not in missing_names:
+                missing_names.append(dependency)
+    all_names.extend(missing_names)
+
+    dependency_map: dict[str, list[str]] = {
+        name: list(_node_dependencies(model._nodes[name])) for name in model_names
+    }
+    for missing in missing_names:
+        dependency_map[missing] = []
+
+    rank_cache: dict[str, int] = {}
+
+    def rank(node: str, trail: frozenset[str]) -> int:
+        if node in rank_cache:
+            return rank_cache[node]
+        dependencies = [
+            dependency
+            for dependency in dependency_map.get(node, [])
+            if dependency in dependency_map
+            and dependency not in trail
+            and dependency != node
+        ]
+        if not dependencies:
+            result = 0
+        else:
+            result = 1 + max(
+                rank(dependency, trail | {node}) for dependency in dependencies
+            )
+        rank_cache[node] = result
+        return result
+
+    for name in all_names:
+        rank(name, frozenset())
+
+    columns: dict[int, list[str]] = {}
+    for name in all_names:
+        columns.setdefault(rank_cache.get(name, 0), []).append(name)
+    max_rows = max((len(items) for items in columns.values()), default=1)
+    positions: dict[str, tuple[float, float]] = {}
+    for column, names in columns.items():
+        offset = (max_rows - len(names)) * 48
+        for row, name in enumerate(names):
+            positions[name] = (40.0 + column * 240.0, 40.0 + offset + row * 96.0)
+
+    graph_nodes: list[ModelGraphNode] = []
+    for name in model_names:
+        spec = model._nodes[name]
+        node_issues = issue_map.get(name, [])
+        x, y = positions.get(name, (40.0, 40.0))
+        graph_nodes.append(
+            ModelGraphNode(
+                id=name,
+                name=name,
+                node_type=_node_view_from_spec(name, spec).node_type,
+                description=str(getattr(spec, "description", "") or ""),
+                x=x,
+                y=y,
+                has_error=any(issue.severity == "error" for issue in node_issues),
+                has_warning=any(issue.severity == "warning" for issue in node_issues),
+                issue_codes=tuple(issue.code for issue in node_issues),
+            )
+        )
+    for name in missing_names:
+        node_issues = issue_map.get(name, [])
+        x, y = positions.get(name, (40.0, 40.0))
+        graph_nodes.append(
+            ModelGraphNode(
+                id=name,
+                name=name,
+                node_type="missing",
+                description="Missing dependency referenced by a node",
+                x=x,
+                y=y,
+                has_error=True,
+                issue_codes=tuple(issue.code for issue in node_issues)
+                or ("unknown_dependency",),
+                is_missing=True,
+            )
+        )
+
+    graph_edges: list[ModelGraphEdge] = []
+    edge_index = 0
+    for name in model_names:
+        spec = model._nodes[name]
+        incoming = spec.incoming_nodes
+        labeled_edges: list[tuple[str, str]] = []
+        if isinstance(incoming, Mapping):
+            labeled_edges = [
+                (
+                    str(value),
+                    str(key) if str(key) != str(value) else "",
+                )
+                for key, value in incoming.items()
+            ]
+        else:
+            labeled_edges = [
+                (dependency, "") for dependency in _node_dependencies(spec)
+            ]
+        seen_pairs: set[tuple[str, str]] = set()
+        for dependency, label in labeled_edges:
+            if (dependency, name) in seen_pairs:
+                continue
+            seen_pairs.add((dependency, name))
+            invalid = dependency not in model._nodes or (
+                dependency in model._nodes
+                and model._nodes[dependency].node_type == "output"
+            )
+            graph_edges.append(
+                ModelGraphEdge(
+                    id=f"edge-{edge_index}",
+                    source=dependency,
+                    target=name,
+                    label=label,
+                    invalid=invalid,
+                    cycle=(dependency, name) in cycle_edges,
+                )
+            )
+            edge_index += 1
+
+    width = max(600.0, 40.0 + (max(columns) if columns else 0) * 240.0 + 220.0)
+    height = max(300.0, 80.0 + max_rows * 96.0)
+    return ModelGraph(
+        nodes=tuple(graph_nodes),
+        edges=tuple(graph_edges),
+        width=width,
+        height=height,
+        error_count=len(effective_report.errors),
+        warning_count=len(effective_report.warnings),
+        has_cycle=bool(cycle_edges)
+        or any(issue.code == "cycle" for issue in effective_report.errors),
+    )
+
+
+def operation_catalog() -> list[dict[str, Any]]:
+    """Return metadata for every registered operation for editor forms."""
+    catalog: list[dict[str, Any]] = []
+    for name in sorted(OPERATION_REGISTRY):
+        spec = OPERATION_REGISTRY[name]
+        try:
+            signature = inspect.signature(spec.function)
+            variadic = any(
+                parameter.kind == inspect.Parameter.VAR_POSITIONAL
+                for parameter in signature.parameters.values()
+            )
+        except (TypeError, ValueError):
+            variadic = False
+        catalog.append(
+            {
+                "name": name,
+                "parameters": list(spec.parameters),
+                "variadic": variadic,
+                "description": spec.description,
+            }
+        )
+    return catalog
 
 
 def distribution_catalog() -> list[dict[str, Any]]:
@@ -2735,6 +3974,120 @@ class ApplicationService:
     def list_model_templates(self) -> tuple[ModelTemplate, ...]:
         """Return available starter and reference model templates."""
         return list_model_templates()
+
+    def distribution_catalog(self) -> list[dict[str, Any]]:
+        """Return metadata for registered distributions."""
+        return distribution_catalog()
+
+    def operation_catalog(self) -> list[dict[str, Any]]:
+        """Return metadata for registered operations."""
+        return operation_catalog()
+
+    def list_model_nodes(self, model: Model) -> tuple[ModelNodeView, ...]:
+        """Return editable node views for an in-memory model."""
+        return list_model_nodes(model)
+
+    def model_node(self, model: Model, name: str) -> ModelNodeView:
+        """Return one editable node view."""
+        return model_node_view(model, name)
+
+    def model_graph(
+        self,
+        model: Model,
+        report: ValidationReport | None = None,
+    ) -> ModelGraph:
+        """Build a read-only auto-laid-out DAG preview payload."""
+        return build_model_graph(model, report=report)
+
+    def add_model_node(
+        self,
+        model: Model,
+        *,
+        name: str,
+        node_type: str,
+        description: str | None = "",
+        value: Any = None,
+        distribution_type: str | None = None,
+        parameters: Mapping[str, Any] | None = None,
+        truncation: Mapping[str, Any] | None = None,
+        expression: str | None = None,
+        operation: str | None = None,
+        inputs: Any = None,
+        rowwise: bool = False,
+    ) -> Model:
+        """Return a cloned draft model with a new node."""
+        return add_model_node(
+            model,
+            name=name,
+            node_type=node_type,
+            description=description,
+            value=value,
+            distribution_type=distribution_type,
+            parameters=parameters,
+            truncation=truncation,
+            expression=expression,
+            operation=operation,
+            inputs=inputs,
+            rowwise=rowwise,
+        )
+
+    def replace_model_node(
+        self,
+        model: Model,
+        name: str,
+        *,
+        new_name: str | None = None,
+        node_type: str,
+        description: str | None = "",
+        value: Any = None,
+        distribution_type: str | None = None,
+        parameters: Mapping[str, Any] | None = None,
+        truncation: Mapping[str, Any] | None = None,
+        expression: str | None = None,
+        operation: str | None = None,
+        inputs: Any = None,
+        rowwise: bool = False,
+    ) -> Model:
+        """Return a cloned draft model with a reconfigured/renamed node."""
+        return replace_model_node(
+            model,
+            name,
+            new_name=new_name,
+            node_type=node_type,
+            description=description,
+            value=value,
+            distribution_type=distribution_type,
+            parameters=parameters,
+            truncation=truncation,
+            expression=expression,
+            operation=operation,
+            inputs=inputs,
+            rowwise=rowwise,
+        )
+
+    def rename_model_node(self, model: Model, old_name: str, new_name: str) -> Model:
+        """Return a cloned draft model with a node renamed."""
+        return rename_model_node(model, old_name, new_name)
+
+    def remove_model_node(self, model: Model, name: str) -> Model:
+        """Return a cloned draft model with a node removed."""
+        return remove_model_node(model, name)
+
+    def validate_formula(
+        self,
+        model: Model | None,
+        expression: str,
+        *,
+        input_mapping: Mapping[str, str] | None = None,
+        node_name: str | None = None,
+    ) -> FormulaValidation:
+        """Validate a safe formula expression and references."""
+        return validate_formula_expression(
+            model,
+            expression,
+            input_mapping=input_mapping,
+            node_name=node_name,
+        )
 
     def create_model(
         self,

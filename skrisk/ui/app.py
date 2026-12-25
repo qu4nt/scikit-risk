@@ -22,6 +22,7 @@ from ..services import (
     RunArtifacts,
 )
 from .dashboard import build_results_page, build_run_page
+from .report_export import build_report_export_dialog
 from .workspace import build_model_workspace
 
 __all__ = ["NAV_ITEMS", "UIState", "build_ui"]
@@ -120,6 +121,7 @@ class UIState:
     last_summary: ResultSummary | None = None
     last_scenarios: Any | None = None
     last_selected_outputs: tuple[str, ...] = ()
+    last_report: Any | None = None
     last_export: Any | None = None
     notifications: list[str] = field(default_factory=list)
     editor_snapshot: dict[str, str] | None = None
@@ -428,6 +430,21 @@ def build_ui(
                 _stat_card(
                     "Last archive", str(state.last_export.archive_path), "inventory_2"
                 )
+        with ui.card().classes("skrisk-card w-full max-w-3xl"):
+            ui.label("Export Quarto report").classes("text-xl font-semibold")
+            ui.label(
+                "Render the latest run as an HTML, PDF or DOCX report with "
+                "template and branding selection. Quarto is an external CLI; "
+                "missing Quarto or Typst installations show actionable errors."
+            ).classes("text-sm text-slate-600")
+            build_report_export_dialog(
+                state,
+                notify_error=_notify_error,
+                notify_success=_notify_success,
+                trigger_label="Export report",
+                trigger_marker="export-report",
+                default_output_dir="exports/report",
+            )
 
     def root_page() -> None:
         ui.colors(

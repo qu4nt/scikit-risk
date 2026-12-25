@@ -12,6 +12,7 @@ from nicegui import run, ui
 
 from ..exceptions import InvalidParameterError, SimulationCancelled
 from ..services import RunProgressTracker
+from .report_export import build_report_export_dialog
 from .workspace import render_validation_panel
 
 __all__ = ["build_run_page", "build_results_page"]
@@ -1359,6 +1360,14 @@ def build_results_page(
                         icon="image",
                         on_click=lambda: download_chart_png_handler(),
                     ).props("flat dense").mark("download-chart-png")
+                    build_report_export_dialog(
+                        state,
+                        notify_error=notify_error,
+                        notify_success=notify_success,
+                        trigger_label="Export report",
+                        trigger_marker="export-report",
+                        trigger_props="outline",
+                    )
                 dashboard_status_label = (
                     ui.label("Computing dashboard...")
                     .classes("text-xs text-slate-500")

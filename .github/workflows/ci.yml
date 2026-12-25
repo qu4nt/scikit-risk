@@ -144,6 +144,45 @@ jobs:
       - name: Run UI service and NiceGUI fixture tests
         run: uv run pytest tests/unit/test_ui_services.py tests/ui -q
 
+  e2e:
+    name: Browser E2E (NiceGUI Screen)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Quarto CLI
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: "1.11.9"
+
+      - name: Install Typst CLI
+        uses: typst-community/setup-typst@v5.3.3
+        with:
+          typst-version: "0.15.1"
+
+      - name: Verify browser and report CLIs
+        run: |
+          (google-chrome --version || chromium --version || chromium-browser --version)
+          quarto --version
+          typst --version
+
+      - name: Install locked dependencies with UI and E2E extras
+        run: uv sync --locked --extra ui --extra e2e
+
+      - name: Run browser E2E and accessibility tests
+        env:
+          SKRISK_REQUIRE_QUARTO: "1"
+        run: uv run pytest tests/e2e -q
+
   build:
     name: Build package
     runs-on: ubuntu-latest
@@ -203,7 +242,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [lint, test, build, docs, report, ui]
+    needs: [lint, test, build, docs, report, ui, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Verify all required jobs succeeded

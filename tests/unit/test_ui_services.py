@@ -1,14 +1,18 @@
 import io
 import json
 import os
+import sys
+import types
 import zipfile
 from pathlib import Path
 
 import pandas as pd
 import pytest
+import skrisk.ui as ui_module
 from skrisk import Model, Normal, dump_model
 from skrisk.engine import ProgressEvent
 from skrisk.exceptions import InvalidParameterError, SimulationCancelled, SkriskError
+from skrisk.reporting import ReportArtifacts
 from skrisk.reproducibility import node_checksums
 from skrisk.schema import load_model, loads_model
 from skrisk.services import (
@@ -22,6 +26,7 @@ from skrisk.services import (
     build_result_chart,
     create_distribution_node_from_fit,
     create_model_document,
+    create_template_project,
     distribution_catalog,
     duplicate_model_document,
     export_model_yaml,
@@ -46,7 +51,10 @@ from skrisk.services import (
     remove_model_correlation_group,
     remove_model_node,
     rename_model_node,
+    render_run_report,
     replace_model_node,
+    report_branding_preset,
+    report_export_options,
     resolve_safe_path,
     result_dashboard_csv,
     save_model_document,
@@ -298,6 +306,134 @@ def test_ui_launch_defaults_use_loopback_and_validate_port(monkeypatch):
     with pytest.raises(UiBindingError, match="Refusing to bind"):
         launch_ui(host="0.0.0.0")
     assert "host" in inspect.signature(launch_ui).parameters
+    assert "native" in inspect.signature(launch_ui).parameters
+    assert "window_size" in inspect.signature(launch_ui).parameters
+    with pytest.raises(InvalidParameterError, match="window_size"):
+        launch_ui(window_size=(0, 100))
+    with pytest.raises(UiBindingError, match="loopback|Refusing to bind"):
+        launch_ui(host="0.0.0.0", allow_remote=True, native=True)
+
+
+def test_launch_ui_native_window_options_and_pywebview_guidance(monkeypatch):
+    calls = []
+    fake_nicegui = types.SimpleNamespace(
+        ui=types.SimpleNamespace(
+            run=lambda **kwargs: calls.append(kwargs),
+        )
+    )
+    fake_state = types.SimpleNamespace(root_page=lambda: None)
+    monkeypatch.setitem(sys.modules, "nicegui", fake_nicegui)
+    monkeypatch.setattr(ui_module, "_require_nicegui", lambda: None)
+    monkeypatch.setattr(ui_module, "build_ui", lambda *args, **kwargs: fake_state)
+    monkeypatch.setattr(
+        ui_module.importlib.util,
+        "find_spec",
+        lambda name: object() if name == "webview" else None,
+    )
+    returned = ui_module.launch_ui(
+        host="127.0.0.1",
+        port=9123,
+        native=True,
+        window_size=(1024, 768),
+        show=True,
+    )
+    assert returned is fake_state
+    assert calls[-1]["native"] is True
+    assert calls[-1]["window_size"] == (1024, 768)
+    assert calls[-1]["host"] == "127.0.0.1"
+    assert calls[-1]["port"] == 9123
+    from skrisk.ui.branding import UI_LOGO_PATH
+
+    assert calls[-1]["favicon"] == str(UI_LOGO_PATH)
+
+    monkeypatch.setattr(ui_module.importlib.util, "find_spec", lambda name: None)
+    with pytest.raises(UiDependencyError, match="pywebview"):
+        ui_module.launch_ui(native=True)
+
+
+def test_ui_brand_palette_and_logo_asset_are_consistent():
+    from skrisk.ui.branding import (
+        UI_BRAND_ACCENT,
+        UI_BRAND_PRIMARY,
+        UI_BRAND_SECONDARY,
+        UI_CHART_PALETTE,
+        UI_LOGO_ALT,
+        UI_LOGO_DATA_URI,
+        UI_LOGO_PATH,
+    )
+
+    assert UI_BRAND_PRIMARY == "#ef3332"
+    assert UI_BRAND_SECONDARY == "#fe9506"
+    assert UI_BRAND_ACCENT == "#05071e"
+    assert UI_CHART_PALETTE[:3] == (
+        UI_BRAND_PRIMARY,
+        UI_BRAND_SECONDARY,
+        UI_BRAND_ACCENT,
+    )
+    assert UI_LOGO_ALT == "scikit-risk logo"
+    png = UI_LOGO_PATH.read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    width = int.from_bytes(png[16:20], "big")
+    height = int.from_bytes(png[20:24], "big")
+    assert width == height == 213
+    template_logo = (
+        Path(__file__).resolve().parents[2]
+        / "skrisk"
+        / "templates"
+        / "quarto"
+        / "report"
+        / "logo.png"
+    )
+    assert png == template_logo.read_bytes()
+    assert UI_LOGO_DATA_URI.startswith("data:image/png;base64,")
+
+
+def test_dashboard_chart_accepts_ui_brand_theme(tmp_path):
+    from PIL import Image
+    from skrisk.ui.branding import (
+        UI_BRAND_ACCENT,
+        UI_CHART_PALETTE,
+    )
+    from skrisk.visualization import PlotTheme
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    _write_model(workspace / "model.yaml")
+    service = ApplicationService(workspace)
+    artifacts = service.run_model(
+        "model.yaml",
+        output_dir="runs/branded-chart",
+        seed=42,
+        nsim=40,
+    )
+    theme = PlotTheme(
+        name="skrisk-ui",
+        palette=UI_CHART_PALETTE,
+        text_color=UI_BRAND_ACCENT,
+    )
+    default_chart = build_result_chart(artifacts, "profit", "histogram")
+    branded_chart = service.build_result_chart(
+        artifacts,
+        "profit",
+        "histogram",
+        theme=theme,
+    )
+    assert branded_chart.png_bytes != default_chart.png_bytes
+    image = Image.open(io.BytesIO(branded_chart.png_bytes)).convert("RGB")
+    colors = {color for _count, color in image.getcolors(maxcolors=1_000_000)}
+    assert (5, 7, 30) in colors
+    assert any(
+        red >= 230 and 80 <= green <= 130 and 80 <= blue <= 130
+        for red, green, blue in colors
+    )
+    exported = service.export_result_dashboard(
+        artifacts,
+        "exports/branded-chart",
+        theme=theme,
+    )
+    assert (
+        exported.output_dir / "dashboard-histogram-profit.png"
+    ).read_bytes() == branded_chart.png_bytes
 
 
 def test_workspace_templates_create_list_edit_save_duplicate_and_export(tmp_path):
@@ -1481,4 +1617,208 @@ def test_open_run_artifacts_fallback_and_validation_for_legacy_sample_table(tmp_
             artifacts,
             outputs=["profit"],
             stoplight_thresholds="10,5",
+        )
+
+
+def test_template_gallery_metadata_and_runnable_projects(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    service = ApplicationService(workspace)
+    templates = {item.key: item for item in service.list_model_templates()}
+    assert {"starter", "miller", "camera_warranty"} <= set(templates)
+    assert templates["miller"].category == "Textbook example"
+    assert "rowwise" in templates["miller"].tags
+    assert templates["miller"].outputs == ("profit",)
+    assert templates["miller"].node_count >= 9
+    assert templates["miller"].seed == 42
+    assert templates["miller"].nsim == 2000
+    assert templates["camera_warranty"].outputs == ("npv_of_profit",)
+    assert "warranty" in templates["camera_warranty"].tags
+    payload = templates["miller"].to_dict()
+    json.dumps(payload, allow_nan=False)
+    assert payload["key"] == "miller"
+    assert payload["outputs"] == ["profit"]
+    assert list(report_export_options()["formats"]) == ["html", "pdf", "docx"]
+
+    for key in ("starter", "miller", "camera_warranty", "correlated_scenarios"):
+        assert key in templates, key
+        document = service.create_template_project(key)
+        relative = document.path.relative_to(workspace.resolve()).as_posix()
+        assert relative == f"projects/{key}.yaml"
+        assert document.path.is_file()
+        assert document.validation.is_valid
+        artifacts = service.run_model(
+            relative,
+            output_dir=f"runs/template-{key}",
+            seed=42,
+            nsim=20,
+        )
+        assert artifacts.result.nsim == 20
+        assert artifacts.result.output_names
+        with pytest.raises(FileExistsError, match="overwrite"):
+            service.create_template_project(key)
+        overwritten = service.create_template_project(key, overwrite=True)
+        assert overwritten.path == document.path
+
+    explicit = create_template_project(
+        "miller",
+        path="models/new-miller.yaml",
+        workspace_root=workspace,
+    )
+    assert explicit.path == (workspace / "models" / "new-miller.yaml").resolve()
+    assert explicit.path.is_file()
+    with pytest.raises(InvalidParameterError, match="traversal|outside workspace"):
+        create_template_project(
+            "miller",
+            path="../miller.yaml",
+            workspace_root=workspace,
+        )
+
+
+def test_report_export_options_and_render_from_existing_run(tmp_path, monkeypatch):
+    from skrisk import services as services_module
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    _copy_miller(workspace)
+    service = ApplicationService(workspace)
+    artifacts = service.run_model(
+        "examples/models/miller.yaml",
+        output_dir="runs/report-source",
+        seed=17,
+        nsim=25,
+    )
+    brand_path = workspace / "brands" / "acme.yaml"
+    brand_path.parent.mkdir(parents=True)
+    brand_path.write_text(
+        "brand:\n  color:\n    primary: '#123456'\n",
+        encoding="utf-8",
+    )
+
+    options = service.report_export_options()
+    assert [item["value"] for item in options["templates"]] == [
+        "report",
+        "academic",
+    ]
+    assert [item["value"] for item in options["branding_presets"]] == [
+        "default",
+        "consulting",
+        "corporate",
+        "academic",
+    ]
+    assert report_branding_preset("corporate")["colors"]["primary"] == "#1d4ed8"
+    assert report_branding_preset("default") == {}
+    with pytest.raises(InvalidParameterError, match="branding preset"):
+        report_branding_preset("missing")
+
+    calls = []
+    original_render_report = services_module.render_report
+
+    def fake_render_report(model, result, output_dir, **kwargs):
+        calls.append((model, result, Path(output_dir), kwargs))
+        target = Path(output_dir)
+        target.mkdir(parents=True, exist_ok=True)
+        rendered = {}
+        for format_name, extension in (
+            ("html", ".html"),
+            ("pdf", ".pdf"),
+            ("docx", ".docx"),
+        ):
+            path = target / f"report{extension}"
+            if format_name == "pdf":
+                path.write_bytes(b"%PDF-1.4 fake")
+            else:
+                path.write_text(f"report {format_name}", encoding="utf-8")
+            rendered[format_name] = path
+        progress = kwargs.get("progress")
+        if progress is not None:
+            progress("Rendering HTML with Quarto")
+            progress("Report export completed")
+        return ReportArtifacts(
+            output_dir=target,
+            report_json=target / "report.json",
+            manifest_path=target / "manifest.json",
+            bibliography_path=target / "references.bib",
+            rendered=rendered,
+        )
+
+    monkeypatch.setattr(services_module, "render_report", fake_render_report)
+    progress_messages = []
+    rendered = service.render_report(
+        artifacts,
+        output_dir="exports/miller-report",
+        formats=["html", "pdf", "docx"],
+        template="report",
+        audience="consulting",
+        branding_preset="corporate",
+        brand_file="brands/acme.yaml",
+        overwrite=True,
+        keep_source=True,
+        progress=progress_messages.append,
+    )
+    assert set(rendered.rendered) == {"html", "pdf", "docx"}
+    assert len(calls) == 1
+    model, result, output_dir, kwargs = calls[0]
+    assert (
+        model.node_names
+        == load_model(workspace / "examples/models/miller.yaml").node_names
+    )
+    assert result is artifacts.result
+    assert output_dir == (workspace / "exports" / "miller-report").resolve()
+    assert kwargs["manifest"] == artifacts.manifest
+    assert kwargs["template"] == "report"
+    assert kwargs["audience"] == "consulting"
+    assert kwargs["formats"] == ["html", "pdf", "docx"]
+    assert kwargs["brand_file"] == brand_path.resolve()
+    assert kwargs["branding"]["colors"]["primary"] == "#1d4ed8"
+    assert kwargs["keep_source"] is True
+    assert kwargs["overwrite"] is True
+    assert progress_messages[0] == "Loading model and preparing report export"
+    assert "Rendering HTML with Quarto" in progress_messages
+    assert "Report export completed" in progress_messages
+
+    monkeypatch.setattr(services_module, "render_report", original_render_report)
+    with pytest.raises(FileNotFoundError, match="quarto.*not found"):
+        service.render_report(
+            artifacts,
+            output_dir="exports/missing-quarto",
+            formats=["html"],
+            quarto="definitely-missing-quarto-cli",
+        )
+    assert not (workspace / "exports" / "missing-quarto").exists()
+    with pytest.raises(FileNotFoundError, match="quarto.*not found"):
+        service.render_report(
+            "examples/models/miller.yaml",
+            output_dir="exports/missing-quarto-path",
+            formats=["html"],
+            seed=42,
+            nsim=10,
+            quarto="definitely-missing-quarto-cli",
+        )
+    assert not (workspace / "exports" / "missing-quarto-path").exists()
+    with pytest.raises(InvalidParameterError, match="traversal|outside workspace"):
+        service.render_report(
+            artifacts,
+            output_dir="../escape",
+            formats=["html"],
+        )
+    with pytest.raises(InvalidParameterError, match="traversal|outside workspace"):
+        service.render_report(
+            artifacts,
+            output_dir="exports/bad-brand",
+            formats=["html"],
+            brand_file="../brand.yaml",
+        )
+    with pytest.raises(FileNotFoundError, match="Path not found|missing.yaml"):
+        service.render_report(
+            artifacts,
+            output_dir="exports/missing-model",
+            formats=["html"],
+            model_path="missing.yaml",
+        )
+    with pytest.raises(TypeError, match="progress"):
+        render_run_report(
+            artifacts,
+            output_dir=workspace / "exports" / "bad-progress",
+            progress="not-callable",  # type: ignore[arg-type]
         )

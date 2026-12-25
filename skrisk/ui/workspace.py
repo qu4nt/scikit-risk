@@ -18,6 +18,7 @@ from ..services import (
     metadata_editor_fields,
     parse_model_node_value,
 )
+from .branding import UI_CHART_PALETTE
 from .dag_canvas import DagCanvas
 
 __all__ = ["build_model_workspace", "render_validation_panel"]
@@ -193,6 +194,10 @@ def build_model_workspace(
             )
             ui.separator()
             ui.label("Reference templates").classes("text-lg font-semibold mt-2")
+            ui.label(
+                "Template gallery · open a reference model as a new project "
+                "or load an unsaved draft."
+            ).classes("text-xs text-slate-500").mark("template-gallery")
             template_container = (
                 ui.column().classes("w-full gap-2").mark("reference-templates")
             )
@@ -203,7 +208,9 @@ def build_model_workspace(
                 on_upload=_upload_dispatch,
                 auto_upload=True,
                 max_file_size=10 * 1024 * 1024,
-            ).props("accept=.yaml,.yml").classes("w-full").mark("upload-model")
+            ).props('accept=.yaml,.yml aria-label="Import YAML model"').classes(
+                "w-full"
+            ).mark("upload-model")
             ui.label(
                 "Uploads load into the editor only. Nothing is written until "
                 "you click Save model."
@@ -999,6 +1006,27 @@ def build_model_workspace(
         _load_document(document, persisted=False)
         notify_success(state, f"Created {template_key} draft (unsaved)")
 
+    def _create_template_project(template_key: str) -> None:
+        index = 0
+        candidate = f"projects/{template_key}.yaml"
+        while (state.workspace_root / candidate).exists():
+            index += 1
+            candidate = f"projects/{template_key}-{index + 1}.yaml"
+        try:
+            document = state.service.create_template_project(
+                template_key,
+                path=candidate,
+            )
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+            return
+        _load_document(document, persisted=True)
+        notify_success(
+            state,
+            f"Opened template project {_relative_path(document.path)}",
+        )
+        refresh_recent_models()
+
     def refresh_recent_models() -> None:
         recent_container.clear()
         try:
@@ -1048,21 +1076,58 @@ def build_model_workspace(
             return
         with template_container:
             for template in templates:
-                with ui.row().classes("w-full items-center justify-between gap-2"):
-                    with ui.column().classes("gap-0"):
-                        ui.label(template.title).classes("text-sm font-semibold")
+                with (
+                    ui.card()
+                    .classes("skrisk-card w-full p-2 gap-1")
+                    .mark(f"template-card-{template.key}")
+                ):
+                    with ui.row().classes("w-full items-center justify-between gap-2"):
+                        with ui.column().classes("gap-0"):
+                            ui.label(template.title).classes("text-sm font-semibold")
+                            ui.label(template.category).classes(
+                                "text-[10px] uppercase tracking-wide text-slate-500"
+                            )
                         ui.label(template.key).classes("text-xs skrisk-mono")
-                    ui.button(
-                        "Use template",
-                        icon="note_add",
-                        on_click=lambda key=template.key: confirm_unsaved(
-                            lambda: _create_from_template(key),
-                            message=(
-                                "Creating a model from a template will discard "
-                                "unsaved metadata changes. Continue?"
+                    if template.description:
+                        ui.label(template.description).classes("text-xs text-slate-600")
+                    with ui.row().classes("items-center gap-1 flex-wrap"):
+                        for tag in template.tags:
+                            ui.label(tag).classes(
+                                "text-[10px] rounded-full bg-slate-100 px-2 py-0.5 "
+                                "text-slate-700"
+                            )
+                        ui.label(
+                            f"{template.node_count} nodes · "
+                            f"{len(template.outputs)} output(s)"
+                            + (f" · nsim {template.nsim}" if template.nsim else "")
+                        ).classes("text-[10px] text-slate-500")
+                    if template.outputs:
+                        ui.label("Outputs: " + ", ".join(template.outputs)).classes(
+                            "text-[10px] skrisk-mono text-slate-600"
+                        )
+                    with ui.row().classes("w-full justify-end gap-2 mt-1"):
+                        ui.button(
+                            "Open project",
+                            icon="play_arrow",
+                            on_click=lambda key=template.key: confirm_unsaved(
+                                lambda: _create_template_project(key),
+                                message=(
+                                    "Opening a template project will discard "
+                                    "unsaved metadata changes. Continue?"
+                                ),
                             ),
-                        ),
-                    ).props("flat dense").mark(f"template-{template.key}")
+                        ).props("flat dense").mark(f"template-project-{template.key}")
+                        ui.button(
+                            "Use template",
+                            icon="note_add",
+                            on_click=lambda key=template.key: confirm_unsaved(
+                                lambda: _create_from_template(key),
+                                message=(
+                                    "Creating a model from a template will discard "
+                                    "unsaved metadata changes. Continue?"
+                                ),
+                            ),
+                        ).props("flat dense").mark(f"template-{template.key}")
 
     form_state: dict[str, Any] = {
         "original_name": None,
@@ -1257,6 +1322,7 @@ def build_model_workspace(
         if preview.is_discrete:
             cdf_series["step"] = "end"
         return {
+            "color": list(UI_CHART_PALETTE),
             "title": {
                 "text": f"{preview.distribution_type} distribution preview",
                 "left": "center",

@@ -12,9 +12,18 @@ from nicegui import run, ui
 
 from ..exceptions import InvalidParameterError, SimulationCancelled
 from ..services import RunProgressTracker
+from ..visualization import PlotTheme
+from .branding import UI_BRAND_ACCENT, UI_CHART_PALETTE
+from .report_export import build_report_export_dialog
 from .workspace import render_validation_panel
 
 __all__ = ["build_run_page", "build_results_page"]
+
+_UI_PLOT_THEME = PlotTheme(
+    name="skrisk-ui",
+    palette=UI_CHART_PALETTE,
+    text_color=UI_BRAND_ACCENT,
+)
 
 _SAMPLER_LABELS = {
     "monte_carlo": "Monte Carlo",
@@ -103,13 +112,32 @@ def build_run_page(
         "Run simulation",
         "Run a workspace model through the shared simulation service in a background worker.",
     )
+    default_model_path = "examples/models/miller.yaml"
+    default_seed: Any = 42
+    default_nsim: Any = 200
+    if state.open_document is not None:
+        document_path = Path(state.open_document.path)
+        if state.persisted_path is not None and document_path.is_file():
+            try:
+                default_model_path = (
+                    document_path.resolve()
+                    .relative_to(state.workspace_root.resolve())
+                    .as_posix()
+                )
+            except (OSError, ValueError):
+                default_model_path = str(document_path)
+            template_model = state.open_document.model
+            if getattr(template_model, "seed", None) is not None:
+                default_seed = template_model.seed
+            if getattr(template_model, "nsim", None) is not None:
+                default_nsim = template_model.nsim
     active_run: dict[str, Any] = {
         "tracker": None,
         "running": False,
     }
     with ui.card().classes("skrisk-card w-full max-w-4xl"):
         model_input = (
-            ui.input("Model path", value="examples/models/miller.yaml")
+            ui.input("Model path", value=default_model_path)
             .props("outlined dense")
             .classes("w-full")
             .mark("run-model-path")
@@ -122,12 +150,12 @@ def build_run_page(
         )
         with ui.row().classes("w-full gap-4 flex-wrap items-start"):
             seed_input = (
-                ui.number("Seed", value=42, precision=0)
+                ui.number("Seed", value=default_seed, precision=0)
                 .props("outlined dense")
                 .mark("run-seed")
             )
             nsim_input = (
-                ui.number("Simulations", value=200, min=1, precision=0)
+                ui.number("Simulations", value=default_nsim, min=1, precision=0)
                 .props("outlined dense")
                 .mark("run-nsim")
             )
@@ -213,7 +241,8 @@ def build_run_page(
             )
             progress_label = (
                 ui.label("Idle")
-                .classes("text-xs text-slate-500")
+                .classes("text-xs text-slate-600")
+                .props('aria-live="polite"')
                 .mark("run-progress-status")
             )
         result_area = ui.column().classes("w-full gap-3 mt-2").mark("run-result")
@@ -463,6 +492,7 @@ def _convergence_chart_options(
         if value is not None and math.isfinite(float(value))
     ]
     return {
+        "color": list(UI_CHART_PALETTE),
         "title": {
             "text": f"Running mean convergence — {node}",
             "left": "center",
@@ -517,6 +547,7 @@ def _tornado_chart_options(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
             else None
         )
     return {
+        "color": list(UI_CHART_PALETTE),
         "title": {
             "text": "Tornado sensitivity",
             "left": "center",
@@ -575,6 +606,7 @@ def _scenario_chart_options(records: list[dict[str, Any]]) -> dict[str, Any] | N
         for node in nodes
     ]
     return {
+        "color": list(UI_CHART_PALETTE),
         "title": {
             "text": "Scenario comparison — mean output",
             "left": "center",
@@ -813,6 +845,7 @@ def build_results_page(
                 chart_kind=str(refs["chart_kind"].value or "histogram"),
                 threshold=threshold,
                 stoplight_thresholds=refs["stoplight_thresholds"].value,
+                theme=_UI_PLOT_THEME,
             )
         except Exception as exc:  # noqa: BLE001 - UI boundary notification
             refs["status"].set_text(f"Export error: {exc}")
@@ -884,6 +917,7 @@ def build_results_page(
                     selected_output,
                     kind,
                     threshold=threshold,
+                    theme=_UI_PLOT_THEME,
                 )
                 run_state["chart"] = chart
         except Exception as exc:  # noqa: BLE001 - UI boundary notification
@@ -1219,6 +1253,7 @@ def build_results_page(
                     output_value or selected_outputs[0],
                     kind_value,
                     threshold=threshold,
+                    theme=_UI_PLOT_THEME,
                 )
                 if generation != run_state["generation"] or not dashboard_ui:
                     return
@@ -1340,9 +1375,18 @@ def build_results_page(
                         icon="image",
                         on_click=lambda: download_chart_png_handler(),
                     ).props("flat dense").mark("download-chart-png")
+                    build_report_export_dialog(
+                        state,
+                        notify_error=notify_error,
+                        notify_success=notify_success,
+                        trigger_label="Export report",
+                        trigger_marker="export-report",
+                        trigger_props="outline",
+                    )
                 dashboard_status_label = (
                     ui.label("Computing dashboard...")
                     .classes("text-xs text-slate-500")
+                    .props('aria-live="polite"')
                     .mark("dashboard-status")
                 )
                 export_files_container = (

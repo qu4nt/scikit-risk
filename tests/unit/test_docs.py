@@ -278,8 +278,42 @@ def test_ui_architecture_adr_and_workbench_docs():
         "Exceedance",
         "Tornado",
         "Scenario comparison",
+        "Template gallery",
+        "Open project",
+        "Camera Warranty Cost Model",
+        "Branding and logo",
+        "#ef3332",
+        "aspect ratio",
+        "Export Quarto report",
+        "Report output directory",
+        "DOCX",
+        "Progress/error feedback",
+        "missing",
+        "Typst",
+        "pywebview",
+        "--native",
+        "--window-size",
+        "local-first security",
+        "no authentication",
+        "Accessibility",
+        "Skip to main content",
+        "focus",
+        "prefers-reduced-motion",
+        "tests/e2e",
+        "screen",
+        "assets/ui/template-gallery.png",
+        "assets/ui/run-progress.png",
+        "assets/ui/results-dashboard.png",
+        "assets/ui/report-export-dialog.png",
     ):
         assert expected in workbench or expected in contributing, expected
+    for asset in (
+        "template-gallery.png",
+        "run-progress.png",
+        "results-dashboard.png",
+        "report-export-dialog.png",
+    ):
+        assert (DOCS / "assets" / "ui" / asset).is_file(), asset
     dag_adr = (DOCS / "adr" / "0008-dag-canvas-spike.md").read_text(encoding="utf-8")
     assert "0008-dag-canvas-spike.md" in adr_index
     assert "adr/0008-dag-canvas-spike.md" in nav_sources
@@ -296,3 +330,6 @@ def test_ui_architecture_adr_and_workbench_docs():
     )
     assert "uv sync --locked --extra ui" in ci_workflow
     assert "tests/ui" in ci_workflow
+    assert "tests/e2e" in ci_workflow
+    assert "--extra e2e" in ci_workflow
+    assert "e2e:" in ci_workflow

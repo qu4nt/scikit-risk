@@ -17,6 +17,7 @@ from skrisk.reporting import (
     find_quarto,
     load_report_bundle,
     render_report,
+    render_report_bundle,
     write_report_bundle,
 )
 from skrisk.scenarios import run_scenarios
@@ -418,6 +419,12 @@ def test_report_template_copy_and_preflight_validation(tmp_path):
     brand_yaml = (template_dir / "brand.yml").read_text(encoding="utf-8")
     assert "report:" in brand_yaml
     assert "logo.png" in brand_yaml
+    styles = (template_dir / "styles.css").read_text(encoding="utf-8")
+    cover_rule = styles.split(".report-cover img {", 1)[1].split("}", 1)[0]
+    assert "height: auto;" in cover_rule
+    assert "width: auto;" in cover_rule
+    assert "max-width: 100%;" in cover_rule
+    assert "object-fit: contain;" in cover_rule
     with pytest.raises(FileExistsError, match="not empty"):
         copy_report_template(template_dir)
     copy_report_template(template_dir, overwrite=True)
@@ -562,6 +569,51 @@ def test_report_format_pdf_engine_brand_and_version_validation(tmp_path, monkeyp
     assert not (tmp_path / "old-quarto").exists()
     with pytest.raises(RuntimeError, match="Could not parse Quarto version"):
         render_report(model, result, tmp_path / "unparseable-quarto")
+
+
+def test_render_report_bundle_reports_progress_stages(tmp_path, monkeypatch):
+    from skrisk.reporting import REPORT_BUNDLE_FILENAME
+
+    model = _model(nsim=10)
+    result = model.run()
+    bundle = build_report_bundle(
+        model,
+        result,
+        include_sensitivity=False,
+        include_figures=False,
+    )
+    assert REPORT_BUNDLE_FILENAME == "report.json"
+    monkeypatch.setattr(
+        "skrisk.reporting.find_quarto", lambda *_args, **_kwargs: "/fake/quarto"
+    )
+    monkeypatch.setattr(
+        "skrisk.reporting._version_for_executable", lambda *_args: "9.9.9"
+    )
+
+    def fake_render(project_dir, *, executable, format_name, **_kwargs):
+        stage = project_dir / "_output"
+        stage.mkdir(exist_ok=True)
+        extension = {"html": ".html", "pdf": ".pdf", "docx": ".docx"}[format_name]
+        (stage / f"report{extension}").write_text(
+            f"rendered {format_name}", encoding="utf-8"
+        )
+        return ((executable, "render", format_name), subprocess.CompletedProcess([], 0))
+
+    monkeypatch.setattr("skrisk.reporting._run_quarto_render", fake_render)
+    messages: list[str] = []
+    output_dir = tmp_path / "progress-report"
+    artifacts = render_report_bundle(
+        bundle,
+        output_dir,
+        formats=("html", "docx"),
+        progress=messages.append,
+    )
+    assert artifacts.rendered["html"].read_text(encoding="utf-8") == "rendered html"
+    assert artifacts.rendered["docx"].read_text(encoding="utf-8") == "rendered docx"
+    assert messages[0] == "Checking Quarto and report settings"
+    assert "Rendering HTML with Quarto" in messages
+    assert "Rendering DOCX with Quarto" in messages
+    assert messages[-1] == "Report export completed"
 
 
 def test_run_report_service_input_validation(tmp_path):

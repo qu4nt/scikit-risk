@@ -310,6 +310,19 @@ def ui_command(
         "--reload/--no-reload",
         help="Enable NiceGUI auto-reload for UI development.",
     ),
+    native: bool = typer.Option(
+        False,
+        "--native/--no-native",
+        help=(
+            "Open the local UI in a native desktop window (requires pywebview "
+            "and a loopback host)."
+        ),
+    ),
+    window_size: str | None = typer.Option(
+        None,
+        "--window-size",
+        help="Native window size as WIDTHxHEIGHT (for example 1280x800).",
+    ),
 ) -> None:
     """Launch the local-first NiceGUI application shell.
 
@@ -319,8 +332,22 @@ def ui_command(
     simulation, summary and export work is delegated to the shared service
     layer in :mod:`skrisk.services`.
     """
+    parsed_window_size: tuple[int, int] | None = None
+    if window_size is not None:
+        match = re.fullmatch(r"\s*(\d+)\s*[xX]\s*(\d+)\s*", str(window_size))
+        if match is None or int(match.group(1)) <= 0 or int(match.group(2)) <= 0:
+            _fail(
+                "--window-size must use WIDTHxHEIGHT with positive integers.",
+                exit_code=EXIT_USAGE,
+            )
+        parsed_window_size = (int(match.group(1)), int(match.group(2)))
+        native = True
     try:
         bind_host = resolve_bind_address(host, allow_remote=allow_remote)
+        if native and not is_loopback_host(bind_host):
+            raise UiBindingError(
+                "Native window mode requires a loopback host such as 127.0.0.1."
+            )
         if not is_loopback_host(bind_host):
             _console(stderr=True).print(
                 f"Warning: binding UI to non-loopback host {bind_host}; the local "
@@ -346,6 +373,8 @@ def ui_command(
             workspace_root=workspace,
             show=show,
             reload=reload,
+            native=native,
+            window_size=parsed_window_size,
         )
     except UiDependencyError as exc:
         _fail(str(exc), exit_code=EXIT_ERROR)

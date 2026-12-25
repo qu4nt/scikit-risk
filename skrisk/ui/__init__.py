@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ..exceptions import InvalidParameterError
+from .branding import UI_LOGO_PATH
 
 __all__ = [
     "DEFAULT_UI_HOST",
@@ -33,6 +34,11 @@ DEFAULT_UI_PORT = 8080
 _NICEGUI_GUIDANCE = (
     "NiceGUI is required for `skrisk ui`. Install the optional UI extra with "
     "`uv sync --extra ui` (or `pip install 'scikit-risk[ui]'`) and try again."
+)
+_NATIVE_GUIDANCE = (
+    "Native window mode requires the optional pywebview dependency. "
+    "Install it in the project environment with `uv add pywebview` "
+    "(or `pip install pywebview`) and try again."
 )
 
 
@@ -174,6 +180,8 @@ def launch_ui(
     show: bool = True,
     reload: bool = False,
     title: str = "scikit-risk · Monte Carlo workbench",
+    native: bool = False,
+    window_size: tuple[int, int] | None = None,
 ) -> Any:
     """Launch the local NiceGUI application shell.
 
@@ -198,6 +206,11 @@ def launch_ui(
         Enable NiceGUI auto-reload (normally disabled for the CLI).
     title : str
         Browser/page title prefix.
+    native : bool, default False
+        Open the UI in an optional native desktop window using NiceGUI native
+        mode and pywebview. Requires a loopback host and pywebview installed.
+    window_size : tuple of int, optional
+        Native window ``(width, height)`` in pixels; implies ``native=True``.
 
     Returns
     -------
@@ -207,24 +220,50 @@ def launch_ui(
     normalized_host = resolve_bind_address(host, allow_remote=allow_remote)
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise InvalidParameterError("UI port must be an integer between 1 and 65535.")
+    if window_size is not None:
+        if (
+            not isinstance(window_size, (tuple, list))
+            or len(window_size) != 2
+            or any(
+                isinstance(item, bool) or not isinstance(item, int) or item <= 0
+                for item in window_size
+            )
+        ):
+            raise InvalidParameterError(
+                "window_size must be a pair of positive integers (width, height)."
+            )
+        window_size = (int(window_size[0]), int(window_size[1]))
+        native = True
+    if native and not is_loopback_host(normalized_host):
+        raise UiBindingError(
+            "Native window mode requires a loopback host such as 127.0.0.1."
+        )
     _require_nicegui()
+    if native and importlib.util.find_spec("webview") is None:
+        raise UiDependencyError(_NATIVE_GUIDANCE)
     try:
         from nicegui import ui
     except ImportError as exc:  # pragma: no cover - broken optional install
         raise UiDependencyError(_NICEGUI_GUIDANCE) from exc
     state = build_ui(workspace_root, service=service)
     try:
-        ui.run(
-            root=state.root_page,
-            host=normalized_host,
-            port=port,
-            title=title,
-            show=bool(show),
-            reload=bool(reload),
-            dark=False,
-            show_welcome_message=False,
-            uvicorn_logging_level="warning",
-        )
+        run_options: dict[str, Any] = {
+            "root": state.root_page,
+            "host": normalized_host,
+            "port": port,
+            "title": title,
+            "favicon": str(UI_LOGO_PATH),
+            "show": bool(show),
+            "reload": bool(reload),
+            "dark": False,
+            "show_welcome_message": False,
+            "uvicorn_logging_level": "warning",
+        }
+        if native:
+            run_options["native"] = True
+            if window_size is not None:
+                run_options["window_size"] = window_size
+        ui.run(**run_options)
     except KeyboardInterrupt:
         pass
     return state

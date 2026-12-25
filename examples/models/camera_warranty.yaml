@@ -1,0 +1,63 @@
+format_version: 1
+metadata:
+  name: camera-warranty
+  title: Camera Warranty Cost Model
+  authors:
+  - scikit-risk maintainers
+  organization: qu4nt
+  license: BSD-3-Clause
+  description: Camera warranty claims with a gamma lifetime and lognormal replacement cost, discounted to net present value.
+  assumptions:
+  - Camera lifetime is Gamma(shape=3, scale=2) years.
+  - Replacement cost is lognormal with median 180 and sigma=0.25.
+  - Failures within the 3-year warranty trigger replacement cost.
+  citations:
+  - scikit-risk maintainers (2026). Camera warranty cost model example.
+  tags:
+  - warranty
+  - gamma
+  - lognormal
+  - example
+seed: 42
+nsim: 5000
+sampling: monte_carlo
+inputs:
+  warranty_period:
+    value: 3.0
+    description: Warranty coverage period in years
+  discount_rate:
+    value: 0.08
+    description: Annual discount rate
+  cost_for_customer:
+    value: 399.0
+    description: Warranty price paid by the customer
+distributions:
+  lifetime_of_camera:
+    type: gamma
+    parameters:
+      shape: 3.0
+      scale: 2.0
+    description: Camera lifetime in years (mean 6 years)
+  replacement_cost:
+    type: lognormal
+    parameters:
+      mu: 5.19295685089021
+      sigma: 0.25
+    description: Replacement cost when a warranty claim occurs
+formulas:
+  failures_within_warranty:
+    expression: lifetime_of_camera <= warranty_period
+    description: Whether the camera fails during the warranty period
+  time_of_failure:
+    expression: lifetime_of_camera if failures_within_warranty else warranty_period
+    description: Failure time within the warranty period
+  cost_to_company:
+    expression: replacement_cost if failures_within_warranty else 0
+    description: Claim replacement cost incurred by the company
+  discounted_cost:
+    expression: cost_to_company / (1 + discount_rate) ** time_of_failure
+    description: Present value of the company's warranty cost
+outputs:
+  npv_of_profit:
+    expression: cost_for_customer - discounted_cost
+    description: NPV of profit per camera warranty

@@ -9,6 +9,7 @@ import pytest
 from skrisk import Model, Normal, dump_model
 from skrisk.engine import ProgressEvent
 from skrisk.exceptions import InvalidParameterError, SimulationCancelled, SkriskError
+from skrisk.reporting import ReportArtifacts
 from skrisk.reproducibility import node_checksums
 from skrisk.schema import load_model, loads_model
 from skrisk.services import (
@@ -46,7 +47,10 @@ from skrisk.services import (
     remove_model_correlation_group,
     remove_model_node,
     rename_model_node,
+    render_run_report,
     replace_model_node,
+    report_branding_preset,
+    report_export_options,
     resolve_safe_path,
     result_dashboard_csv,
     save_model_document,
@@ -1481,4 +1485,153 @@ def test_open_run_artifacts_fallback_and_validation_for_legacy_sample_table(tmp_
             artifacts,
             outputs=["profit"],
             stoplight_thresholds="10,5",
+        )
+
+
+def test_report_export_options_and_render_from_existing_run(tmp_path, monkeypatch):
+    from skrisk import services as services_module
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    _copy_miller(workspace)
+    service = ApplicationService(workspace)
+    artifacts = service.run_model(
+        "examples/models/miller.yaml",
+        output_dir="runs/report-source",
+        seed=17,
+        nsim=25,
+    )
+    brand_path = workspace / "brands" / "acme.yaml"
+    brand_path.parent.mkdir(parents=True)
+    brand_path.write_text(
+        "brand:\n  color:\n    primary: '#123456'\n",
+        encoding="utf-8",
+    )
+
+    options = service.report_export_options()
+    assert [item["value"] for item in options["templates"]] == [
+        "report",
+        "academic",
+    ]
+    assert [item["value"] for item in options["branding_presets"]] == [
+        "default",
+        "consulting",
+        "corporate",
+        "academic",
+    ]
+    assert report_branding_preset("corporate")["colors"]["primary"] == "#1d4ed8"
+    assert report_branding_preset("default") == {}
+    with pytest.raises(InvalidParameterError, match="branding preset"):
+        report_branding_preset("missing")
+
+    calls = []
+    original_render_report = services_module.render_report
+
+    def fake_render_report(model, result, output_dir, **kwargs):
+        calls.append((model, result, Path(output_dir), kwargs))
+        target = Path(output_dir)
+        target.mkdir(parents=True, exist_ok=True)
+        rendered = {}
+        for format_name, extension in (
+            ("html", ".html"),
+            ("pdf", ".pdf"),
+            ("docx", ".docx"),
+        ):
+            path = target / f"report{extension}"
+            if format_name == "pdf":
+                path.write_bytes(b"%PDF-1.4 fake")
+            else:
+                path.write_text(f"report {format_name}", encoding="utf-8")
+            rendered[format_name] = path
+        progress = kwargs.get("progress")
+        if progress is not None:
+            progress("Rendering HTML with Quarto")
+            progress("Report export completed")
+        return ReportArtifacts(
+            output_dir=target,
+            report_json=target / "report.json",
+            manifest_path=target / "manifest.json",
+            bibliography_path=target / "references.bib",
+            rendered=rendered,
+        )
+
+    monkeypatch.setattr(services_module, "render_report", fake_render_report)
+    progress_messages = []
+    rendered = service.render_report(
+        artifacts,
+        output_dir="exports/miller-report",
+        formats=["html", "pdf", "docx"],
+        template="report",
+        audience="consulting",
+        branding_preset="corporate",
+        brand_file="brands/acme.yaml",
+        overwrite=True,
+        keep_source=True,
+        progress=progress_messages.append,
+    )
+    assert set(rendered.rendered) == {"html", "pdf", "docx"}
+    assert len(calls) == 1
+    model, result, output_dir, kwargs = calls[0]
+    assert (
+        model.node_names
+        == load_model(workspace / "examples/models/miller.yaml").node_names
+    )
+    assert result is artifacts.result
+    assert output_dir == (workspace / "exports" / "miller-report").resolve()
+    assert kwargs["manifest"] == artifacts.manifest
+    assert kwargs["template"] == "report"
+    assert kwargs["audience"] == "consulting"
+    assert kwargs["formats"] == ["html", "pdf", "docx"]
+    assert kwargs["brand_file"] == brand_path.resolve()
+    assert kwargs["branding"]["colors"]["primary"] == "#1d4ed8"
+    assert kwargs["keep_source"] is True
+    assert kwargs["overwrite"] is True
+    assert progress_messages[0] == "Loading model and preparing report export"
+    assert "Rendering HTML with Quarto" in progress_messages
+    assert "Report export completed" in progress_messages
+
+    monkeypatch.setattr(services_module, "render_report", original_render_report)
+    with pytest.raises(FileNotFoundError, match="quarto.*not found"):
+        service.render_report(
+            artifacts,
+            output_dir="exports/missing-quarto",
+            formats=["html"],
+            quarto="definitely-missing-quarto-cli",
+        )
+    assert not (workspace / "exports" / "missing-quarto").exists()
+    with pytest.raises(FileNotFoundError, match="quarto.*not found"):
+        service.render_report(
+            "examples/models/miller.yaml",
+            output_dir="exports/missing-quarto-path",
+            formats=["html"],
+            seed=42,
+            nsim=10,
+            quarto="definitely-missing-quarto-cli",
+        )
+    assert not (workspace / "exports" / "missing-quarto-path").exists()
+    with pytest.raises(InvalidParameterError, match="traversal|outside workspace"):
+        service.render_report(
+            artifacts,
+            output_dir="../escape",
+            formats=["html"],
+        )
+    with pytest.raises(InvalidParameterError, match="traversal|outside workspace"):
+        service.render_report(
+            artifacts,
+            output_dir="exports/bad-brand",
+            formats=["html"],
+            brand_file="../brand.yaml",
+        )
+    with pytest.raises(FileNotFoundError, match="Path not found|missing.yaml"):
+        service.render_report(
+            artifacts,
+            output_dir="exports/missing-model",
+            formats=["html"],
+            model_path="missing.yaml",
+        )
+    with pytest.raises(TypeError, match="progress"):
+        render_run_report(
+            artifacts,
+            output_dir=workspace / "exports" / "bad-progress",
+            progress="not-callable",  # type: ignore[arg-type]
         )

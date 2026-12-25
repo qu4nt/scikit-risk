@@ -27,7 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError
@@ -5193,6 +5193,14 @@ def _copy_bundle_with_data(
     return copied
 
 
+def _notify_report_progress(
+    progress: Callable[[str], None] | None,
+    message: str,
+) -> None:
+    if progress is not None:
+        progress(message)
+
+
 def _render_bundle_impl(
     bundle: ReportBundle,
     output_path: Path,
@@ -5209,7 +5217,9 @@ def _render_bundle_impl(
     result: Any | None,
     model: Any | None = None,
     run_executable: bool = False,
+    progress: Callable[[str], None] | None = None,
 ) -> ReportArtifacts:
+    _notify_report_progress(progress, "Preparing report template")
     with tempfile.TemporaryDirectory(prefix="skrisk-report-") as temporary:
         project_dir = Path(temporary) / "project"
         project_dir.mkdir(parents=True, exist_ok=True)
@@ -5227,6 +5237,7 @@ def _render_bundle_impl(
                 "academic" if template_kind == "academic" else None, None
             )
         working_bundle = _copy_bundle_with_data(bundle, data)
+        _notify_report_progress(progress, "Materializing report bundle and figures")
         _materialize_bundle(working_bundle, project_dir, result=result)
         if run_executable:
             _write_executable_model(project_dir, working_bundle, model=model)
@@ -5256,6 +5267,10 @@ def _render_bundle_impl(
             environment["QUARTO_PYTHON"] = sys.executable
         commands: list[tuple[str, ...]] = []
         for format_name in format_names:
+            _notify_report_progress(
+                progress,
+                f"Rendering {format_name.upper()} with Quarto",
+            )
             command, _completed = _run_quarto_render(
                 project_dir,
                 executable=executable,
@@ -5266,6 +5281,7 @@ def _render_bundle_impl(
                 run_executable=run_executable,
             )
             commands.append(command)
+        _notify_report_progress(progress, "Collecting rendered report files")
         rendered_stage = project_dir / "_output"
         if not rendered_stage.is_dir():
             raise RuntimeError(
@@ -5288,6 +5304,7 @@ def _render_bundle_impl(
                     )
                 expected = candidates[0]
             staged_files[format_name] = expected
+        _notify_report_progress(progress, "Publishing report artifacts")
         output_path.mkdir(parents=True, exist_ok=True)
         _copy_tree_contents(rendered_stage, output_path)
         for filename in (
@@ -5320,6 +5337,7 @@ def _render_bundle_impl(
             for figure in working_bundle.data.get("figures", [])
             if isinstance(figure, Mapping)
         )
+        _notify_report_progress(progress, "Report export completed")
         return ReportArtifacts(
             output_dir=output_path,
             report_json=output_path / REPORT_BUNDLE_FILENAME,
@@ -5353,6 +5371,7 @@ def render_report_bundle(
     audience: str | None = None,
     sections: Sequence[str] | str | None = None,
     executable: bool = False,
+    progress: Callable[[str], None] | None = None,
 ) -> ReportArtifacts:
     """Render a precomputed report bundle with the external Quarto CLI.
 
@@ -5412,6 +5431,9 @@ def render_report_bundle(
         through a Jupyter kernel in the project uv environment, verifies the
         manifest and requires the optional ``execute`` extra; default rendering
         always uses ``--no-execute``.
+    progress : callable, optional
+        Optional callback receiving human-readable stage messages while
+        preparing, rendering and publishing the report.
 
     Returns
     -------
@@ -5438,6 +5460,7 @@ def render_report_bundle(
             "Executable report mode requires the academic manuscript template; "
             "pass audience='academic' or template='academic'."
         )
+    _notify_report_progress(progress, "Checking Quarto and report settings")
     (
         output_path,
         format_names,
@@ -5480,6 +5503,7 @@ def render_report_bundle(
         result=result,
         model=model,
         run_executable=executable,
+        progress=progress,
     )
 
 
@@ -5521,6 +5545,7 @@ def render_report(
     stoplight_thresholds: Sequence[float] | float | None = None,
     stoplight_tail: str | None = None,
     stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> ReportArtifacts:
     """Build and render a Quarto report from a precomputed simulation result.
 
@@ -5581,6 +5606,9 @@ def render_report(
         through a Jupyter kernel in the project uv environment, verifies the
         manifest and requires the optional ``execute`` extra. Default rendering
         always uses precomputed results with ``--no-execute``.
+    progress : callable, optional
+        Optional callback receiving human-readable stage messages while
+        building, rendering and publishing the report.
 
     Returns
     -------
@@ -5594,6 +5622,7 @@ def render_report(
             "Executable report mode requires the academic manuscript template; "
             "pass audience='academic' or template='academic'."
         )
+    _notify_report_progress(progress, "Checking Quarto and report settings")
     (
         output_path,
         format_names,
@@ -5613,6 +5642,7 @@ def render_report(
         overwrite=overwrite,
         run_executable=executable,
     )
+    _notify_report_progress(progress, "Building versioned report bundle")
     bundle = build_report_bundle(
         model,
         result,
@@ -5654,6 +5684,7 @@ def render_report(
         result=None,
         model=model,
         run_executable=executable,
+        progress=progress,
     )
 
 

@@ -112,6 +112,7 @@ __all__ = [
     "ModelTemplate",
     "ModelWorkspaceEntry",
     "ResultSummary",
+    "REPORT_EXPORT_FORMATS",
     "DashboardExportArtifacts",
     "ResultChart",
     "ResultDashboard",
@@ -155,7 +156,10 @@ __all__ = [
     "remove_model_node",
     "rename_model_node",
     "render_model_yaml",
+    "render_run_report",
     "replace_model_node",
+    "report_branding_preset",
+    "report_export_options",
     "result_dashboard_csv",
     "resolve_safe_path",
     "save_model_document",
@@ -178,6 +182,57 @@ __all__ = [
 
 DEFAULT_MODEL_FILENAME = "model.yaml"
 ProgressCallback = Callable[[Any], None]
+ReportProgressCallback = Callable[[str], None]
+REPORT_EXPORT_FORMATS = ("html", "pdf", "docx")
+_REPORT_TEMPLATE_OPTIONS: tuple[dict[str, str], ...] = (
+    {
+        "value": "report",
+        "label": "Consulting report",
+        "description": "Professional consulting report with executive summary, tables and figures.",
+    },
+    {
+        "value": "academic",
+        "label": "Academic manuscript",
+        "description": "Scholarly manuscript layout with introduction, methods, results and discussion.",
+    },
+)
+_REPORT_BRANDING_PRESETS: dict[str, dict[str, Any]] = {
+    "default": {},
+    "consulting": {
+        "name": "Consulting report",
+        "colors": {
+            "primary": "#ef3332",
+            "secondary": "#fe9506",
+            "accent": "#05071e",
+        },
+        "footer": "Prepared with scikit-risk.",
+        "classification": "Confidential",
+    },
+    "corporate": {
+        "name": "Corporate risk",
+        "colors": {
+            "primary": "#1d4ed8",
+            "secondary": "#0f766e",
+            "accent": "#0f172a",
+        },
+        "footer": "Corporate risk analysis.",
+    },
+    "academic": {
+        "name": "Academic manuscript",
+        "colors": {
+            "primary": "#334155",
+            "secondary": "#7c3aed",
+            "accent": "#0f172a",
+        },
+        "footer": "Academic manuscript.",
+    },
+}
+_REPORT_BRANDING_PRESET_LABELS = {
+    "default": "Model metadata and report settings",
+    "consulting": "Consulting (red and slate)",
+    "corporate": "Corporate (blue and teal)",
+    "academic": "Academic (slate and violet)",
+}
 _SAFE_PATH_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
 _MODEL_SUFFIXES = (".yaml", ".yml")
 
@@ -5113,6 +5168,177 @@ def summarize_result(
     )
 
 
+def report_branding_preset(name: str) -> dict[str, Any]:
+    """Return a copy of a named report branding preset mapping."""
+    normalized = str(name or "default").strip().lower().replace("-", "_")
+    aliases = {"model": "default", "metadata": "default", "blue": "corporate"}
+    normalized = aliases.get(normalized, normalized)
+    if normalized not in _REPORT_BRANDING_PRESETS:
+        raise InvalidParameterError(
+            f"Unknown report branding preset {name!r}; choose from "
+            + ", ".join(_REPORT_BRANDING_PRESETS)
+        )
+    return copy.deepcopy(_REPORT_BRANDING_PRESETS[normalized])
+
+
+def report_export_options() -> dict[str, Any]:
+    """Return UI/report export options for templates, formats and branding."""
+    return _strict_json_value(
+        {
+            "templates": [dict(item) for item in _REPORT_TEMPLATE_OPTIONS],
+            "formats": list(REPORT_EXPORT_FORMATS),
+            "branding_presets": [
+                {
+                    "value": key,
+                    "label": _REPORT_BRANDING_PRESET_LABELS.get(key, key),
+                    "branding": copy.deepcopy(value),
+                }
+                for key, value in _REPORT_BRANDING_PRESETS.items()
+            ],
+        }
+    )
+
+
+def _resolve_report_model_path(
+    result_or_artifacts: SimulationResult | RunArtifacts,
+    model_path: str | Path | None,
+    workspace_root: str | Path | None,
+) -> Path:
+    candidate: str | Path | None = model_path
+    if candidate is None and isinstance(result_or_artifacts, RunArtifacts):
+        artifact_model_path = result_or_artifacts.model_path
+        if artifact_model_path is not None and Path(artifact_model_path).is_file():
+            candidate = artifact_model_path
+    if candidate is None:
+        raise InvalidParameterError(
+            "A source model path is required to export a report for a SimulationResult."
+        )
+    if workspace_root is not None:
+        resolved = resolve_safe_path(
+            candidate,
+            workspace_root=workspace_root,
+            must_exist=True,
+            expect="file",
+            allowed_suffixes=_MODEL_SUFFIXES,
+            max_bytes=10 * 1024 * 1024,
+        )
+    else:
+        resolved = Path(candidate).expanduser()
+        if not resolved.is_file():
+            raise FileNotFoundError(f"Model file not found: {resolved}")
+        resolved = resolved.resolve()
+    return resolved
+
+
+def _resolve_report_brand_file(
+    brand_file: str | Path | Mapping[str, Any] | None,
+    workspace_root: str | Path | None,
+) -> Path | Mapping[str, Any] | None:
+    if brand_file is None:
+        return None
+    if isinstance(brand_file, Mapping):
+        return _strict_json_value(copy.deepcopy(dict(brand_file)))
+    if workspace_root is not None:
+        return resolve_safe_path(
+            brand_file,
+            workspace_root=workspace_root,
+            must_exist=True,
+            expect="file",
+            allowed_suffixes=(".yaml", ".yml"),
+            max_bytes=1024 * 1024,
+        )
+    resolved = Path(brand_file).expanduser()
+    if not resolved.is_file():
+        raise FileNotFoundError(f"Report brand file not found: {resolved}")
+    return resolved.resolve()
+
+
+def render_run_report(
+    result_or_artifacts: SimulationResult | RunArtifacts,
+    *,
+    output_dir: str | Path,
+    workspace_root: str | Path | None = None,
+    model_path: str | Path | None = None,
+    formats: Sequence[str] | str | None = ("html",),
+    template: str | None = None,
+    audience: str | None = None,
+    brand_file: str | Path | Mapping[str, Any] | None = None,
+    branding: Mapping[str, Any] | None = None,
+    branding_preset: str | None = None,
+    outputs: str | Sequence[str] | None = None,
+    include_sensitivity: bool = True,
+    include_figures: bool = True,
+    stoplight_thresholds: Sequence[float] | float | None = None,
+    stoplight_tail: str | None = None,
+    stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
+    overwrite: bool = True,
+    keep_source: bool = False,
+    quarto: str | Path | None = None,
+    timeout: float = 300.0,
+    pdf_engine: str | None = None,
+    progress: ReportProgressCallback | None = None,
+) -> ReportArtifacts:
+    """Render a report from an existing UI/service run without re-simulating.
+
+    The run result, model metadata and run manifest are linked to the
+    workspace model version. ``output_dir`` is confined to the workspace when
+    ``workspace_root`` is supplied. ``progress`` receives human-readable
+    stage messages while the report is prepared, rendered and published.
+    """
+    if progress is not None and not callable(progress):
+        raise TypeError("progress must be callable or None.")
+    result = _extract_result(result_or_artifacts)
+    manifest: Mapping[str, Any] | None = None
+    if isinstance(result_or_artifacts, RunArtifacts):
+        manifest = result_or_artifacts.manifest
+    if workspace_root is not None:
+        resolved_output = resolve_safe_path(output_dir, workspace_root=workspace_root)
+    else:
+        resolved_output = Path(output_dir).expanduser()
+    resolved_model_path = _resolve_report_model_path(
+        result_or_artifacts,
+        model_path,
+        workspace_root,
+    )
+    resolved_brand_file = _resolve_report_brand_file(brand_file, workspace_root)
+    effective_branding: dict[str, Any] = {}
+    if branding_preset is not None and str(branding_preset).strip().lower() not in {
+        "",
+        "default",
+    }:
+        effective_branding.update(report_branding_preset(branding_preset))
+    if branding is not None:
+        if not isinstance(branding, Mapping):
+            raise InvalidParameterError("branding must be a mapping.")
+        effective_branding.update(copy.deepcopy(dict(branding)))
+    if progress is not None:
+        progress("Loading model and preparing report export")
+    model = load_model(resolved_model_path)
+    return render_report(
+        model,
+        result,
+        resolved_output,
+        manifest=manifest,
+        formats=formats,
+        template=template,
+        audience=audience,
+        brand_file=resolved_brand_file,
+        branding=effective_branding or None,
+        outputs=outputs,
+        include_sensitivity=include_sensitivity,
+        include_figures=include_figures,
+        stoplight_thresholds=stoplight_thresholds,
+        stoplight_tail=stoplight_tail,
+        stoplight_labels=stoplight_labels,
+        overwrite=overwrite,
+        keep_source=keep_source,
+        quarto=quarto,
+        timeout=timeout,
+        pdf_engine=pdf_engine,
+        progress=progress,
+    )
+
+
 def run_report(
     model_path: str | Path | None = None,
     *,
@@ -5143,6 +5369,7 @@ def run_report(
     stoplight_thresholds: Sequence[float] | float | None = None,
     stoplight_tail: str | None = None,
     stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
+    progress: ReportProgressCallback | None = None,
 ) -> ReportArtifacts:
     """Run a model (or load a bundle) and render a Quarto report.
 
@@ -5211,6 +5438,8 @@ def run_report(
         Stoplight tail; defaults to the report risk tail.
     stoplight_labels : sequence of str or mapping, optional
         Stoplight band labels or node display labels.
+    progress : callable, optional
+        Optional callback receiving human-readable report rendering stages.
 
     Returns
     -------
@@ -5224,6 +5453,10 @@ def run_report(
         raise InvalidParameterError(
             "Specify either model_path or bundle_path, not both."
         )
+    if progress is not None and not callable(progress):
+        raise TypeError("progress must be callable or None.")
+    if progress is not None:
+        progress("Preparing report export")
     model_source: Path | None = None
     bundle_source: Path | None = None
     model: Model | None = None
@@ -5316,6 +5549,7 @@ def run_report(
             audience=audience,
             sections=sections,
             executable=executable,
+            progress=progress,
         )
     assert model is not None
     result = model.run(
@@ -5349,6 +5583,7 @@ def run_report(
         stoplight_thresholds=stoplight_thresholds,
         stoplight_tail=stoplight_tail,
         stoplight_labels=stoplight_labels,
+        progress=progress,
     )
 
 
@@ -6365,6 +6600,117 @@ class ApplicationService:
     def list_model_templates(self) -> tuple[ModelTemplate, ...]:
         """Return available starter and reference model templates."""
         return list_model_templates()
+
+    def report_export_options(self) -> dict[str, Any]:
+        """Return report templates, formats and branding preset options."""
+        return report_export_options()
+
+    def render_report(
+        self,
+        source: SimulationResult | RunArtifacts | str | Path | None = None,
+        *,
+        output_dir: str | Path,
+        **options: Any,
+    ) -> ReportArtifacts:
+        """Render a report from a workspace model path or existing run result.
+
+        Path sources run the model through :func:`run_report`; precomputed
+        :class:`SimulationResult` or :class:`RunArtifacts` instances render
+        directly via :func:`render_run_report` without re-simulating. A
+        ``model_path`` or ``bundle_path`` keyword may be supplied instead of a
+        positional source.
+        """
+        if source is None:
+            model_path = options.pop("model_path", None)
+            bundle_path = options.pop("bundle_path", None)
+            if model_path is not None and bundle_path is not None:
+                raise InvalidParameterError(
+                    "Specify either model_path or bundle_path, not both."
+                )
+            if model_path is not None:
+                return self.run_report(
+                    model_path,
+                    output_dir=output_dir,
+                    **options,
+                )
+            if bundle_path is not None:
+                return self.run_report(
+                    None,
+                    output_dir=output_dir,
+                    bundle_path=bundle_path,
+                    **options,
+                )
+            raise InvalidParameterError(
+                "Specify a run result, existing result, model_path or bundle_path."
+            )
+        if isinstance(source, (str, os.PathLike)):
+            return self.run_report(source, output_dir=output_dir, **options)
+        if "bundle_path" in options:
+            raise InvalidParameterError(
+                "bundle_path cannot be combined with a precomputed run result."
+            )
+        return self.render_run_report(source, output_dir=output_dir, **options)
+
+    def render_run_report(
+        self,
+        result_or_artifacts: SimulationResult | RunArtifacts,
+        *,
+        output_dir: str | Path,
+        **options: Any,
+    ) -> ReportArtifacts:
+        """Render a report from an existing result confined to this workspace."""
+        return render_run_report(
+            result_or_artifacts,
+            output_dir=output_dir,
+            workspace_root=self.workspace_root,
+            **options,
+        )
+
+    def run_report(
+        self,
+        path: str | Path | None = None,
+        *,
+        output_dir: str | Path,
+        **options: Any,
+    ) -> ReportArtifacts:
+        """Run or replay a workspace model and render its report with confined paths."""
+        options = dict(options)
+        destination = self.resolve_path(output_dir)
+        if path is None:
+            bundle_path = options.get("bundle_path")
+            if bundle_path is None:
+                raise InvalidParameterError(
+                    "Specify either a model path or bundle_path."
+                )
+            options["bundle_path"] = self.resolve_path(
+                bundle_path,
+                must_exist=True,
+                expect="file",
+                allowed_suffixes=(".json",),
+                max_bytes=10 * 1024 * 1024,
+            )
+            return run_report(None, output_dir=destination, **options)
+        model_path = self.resolve_path(
+            path,
+            must_exist=True,
+            expect="file",
+            allowed_suffixes=_MODEL_SUFFIXES,
+            max_bytes=10 * 1024 * 1024,
+        )
+        brand_file = options.get("brand_file")
+        if brand_file is not None and not isinstance(brand_file, Mapping):
+            options["brand_file"] = self.resolve_path(
+                brand_file,
+                must_exist=True,
+                expect="file",
+                allowed_suffixes=(".yaml", ".yml"),
+                max_bytes=1024 * 1024,
+            )
+        return run_report(
+            model_path,
+            output_dir=destination,
+            **options,
+        )
 
     def distribution_catalog(self) -> list[dict[str, Any]]:
         """Return metadata for registered distributions."""

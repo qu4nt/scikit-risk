@@ -241,7 +241,8 @@ def build_run_page(
             )
             progress_label = (
                 ui.label("Idle")
-                .classes("text-xs text-slate-500")
+                .classes("text-xs text-slate-600")
+                .props('aria-live="polite"')
                 .mark("run-progress-status")
             )
         result_area = ui.column().classes("w-full gap-3 mt-2").mark("run-result")
@@ -1385,6 +1386,7 @@ def build_results_page(
                 dashboard_status_label = (
                     ui.label("Computing dashboard...")
                     .classes("text-xs text-slate-500")
+                    .props('aria-live="polite"')
                     .mark("dashboard-status")
                 )
                 export_files_container = (

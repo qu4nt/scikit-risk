@@ -704,7 +704,15 @@ def test_cli_ui_defaults_remote_opt_in_and_missing_dependency(tmp_path, monkeypa
     option_names = {
         option for param in command.params for option in getattr(param, "opts", ())
     }
-    for option in ("--host", "--port", "--allow-remote", "--workspace", "--show"):
+    for option in (
+        "--host",
+        "--port",
+        "--allow-remote",
+        "--workspace",
+        "--show",
+        "--native",
+        "--window-size",
+    ):
         assert option in option_names
 
     calls: list[dict] = []
@@ -758,6 +766,18 @@ def test_cli_ui_defaults_remote_opt_in_and_missing_dependency(tmp_path, monkeypa
     assert calls[-1]["allow_remote"] is True
     assert calls[-1]["workspace_root"] == tmp_path
     assert calls[-1]["show"] is False
+
+    calls.clear()
+    native = runner.invoke(
+        app,
+        ["ui", "--native", "--window-size", "1024x768", "--no-show"],
+    )
+    assert native.exit_code == EXIT_OK, native.stderr
+    assert calls[-1]["native"] is True
+    assert calls[-1]["window_size"] == (1024, 768)
+    bad_size = runner.invoke(app, ["ui", "--window-size", "bad"])
+    assert bad_size.exit_code == EXIT_USAGE
+    assert "WIDTHxHEIGHT" in bad_size.stderr
 
     calls.clear()
 

@@ -71,6 +71,10 @@ async def test_run_results_and_export_pages_render_in_shell(user: User):
         "Output directory",
         "Seed",
         "Simulations",
+        "Sampler",
+        "Chunk size",
+        "Outputs (optional)",
+        "Cancel simulation",
         "Run simulation",
     ):
         await user.should_see(expected)
@@ -87,6 +91,8 @@ async def test_run_results_and_export_pages_render_in_shell(user: User):
         "Include Quarto report",
         "Overwrite existing archive",
         "Export package",
+        "Export Quarto report",
+        "Export report",
     ):
         await user.should_see(expected)
 
@@ -104,3 +110,79 @@ async def test_navigation_buttons_switch_sub_pages(user: User):
     await user.should_see("Export reproducibility package")
     user.find("nav-home").click()
     await user.should_see("Monte Carlo workbench")
+
+
+async def test_accessibility_shell_affordances(user: User):
+    await user.open("/")
+    await user.should_see("Monte Carlo workbench")
+    skip_links = user.find("skip-to-content").elements
+    assert skip_links
+    skip = next(iter(skip_links))
+    assert skip.props.get("href") == "#main-content"
+    assert "Skip to main content" in str(skip.text)
+    assert user.find("nav-model").elements
+    logos = user.find("brand-logo").elements
+    assert logos
+    logo = next(iter(logos))
+    assert logo.props.get("fit") == "contain"
+    assert logo.props.get("alt") == "scikit-risk logo"
+    assert str(logo.props.get("src", "")).startswith("data:image/png;base64,")
+    assert "skrisk-logo" in logo.classes
+
+
+def test_ui_brand_css_and_chart_palette_match_logo_colors():
+    from skrisk.ui.app import _APP_CSS
+    from skrisk.ui.branding import (
+        UI_BRAND_ACCENT,
+        UI_BRAND_PRIMARY,
+        UI_BRAND_SECONDARY,
+        UI_CHART_PALETTE,
+    )
+    from skrisk.ui.dashboard import (
+        _convergence_chart_options,
+        _scenario_chart_options,
+        _tornado_chart_options,
+    )
+
+    for color in (UI_BRAND_PRIMARY, UI_BRAND_SECONDARY, UI_BRAND_ACCENT):
+        assert color in _APP_CSS
+    for token in (
+        ".skrisk-header",
+        ".skrisk-footer",
+        ".skrisk-logo",
+        "width: 2.75rem;",
+        "height: 2.75rem;",
+        "object-fit: contain;",
+        ".skrisk-nav-active",
+        ".skrisk-icon-primary",
+        ".skrisk-icon-secondary",
+    ):
+        assert token in _APP_CSS, token
+
+    convergence = _convergence_chart_options(
+        "profit",
+        {
+            "running_mean": [1.0, 2.0],
+            "batch_means": [1.0],
+        },
+    )
+    tornado = _tornado_chart_options(
+        [
+            {
+                "factor": "demand",
+                "label": "Demand",
+                "output_low": 1.0,
+                "output_high": 4.0,
+                "absolute_swing": 3.0,
+            }
+        ]
+    )
+    scenarios = _scenario_chart_options(
+        [
+            {"scenario": "base", "node": "profit", "mean": 10.0},
+            {"scenario": "high", "node": "profit", "mean": 20.0},
+        ]
+    )
+    assert convergence["color"] == list(UI_CHART_PALETTE)
+    assert tornado is not None and tornado["color"] == list(UI_CHART_PALETTE)
+    assert scenarios is not None and scenarios["color"] == list(UI_CHART_PALETTE)

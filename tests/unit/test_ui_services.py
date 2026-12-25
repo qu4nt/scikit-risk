@@ -1,11 +1,14 @@
 import io
 import json
 import os
+import sys
+import types
 import zipfile
 from pathlib import Path
 
 import pandas as pd
 import pytest
+import skrisk.ui as ui_module
 from skrisk import Model, Normal, dump_model
 from skrisk.engine import ProgressEvent
 from skrisk.exceptions import InvalidParameterError, SimulationCancelled, SkriskError
@@ -303,6 +306,49 @@ def test_ui_launch_defaults_use_loopback_and_validate_port(monkeypatch):
     with pytest.raises(UiBindingError, match="Refusing to bind"):
         launch_ui(host="0.0.0.0")
     assert "host" in inspect.signature(launch_ui).parameters
+    assert "native" in inspect.signature(launch_ui).parameters
+    assert "window_size" in inspect.signature(launch_ui).parameters
+    with pytest.raises(InvalidParameterError, match="window_size"):
+        launch_ui(window_size=(0, 100))
+    with pytest.raises(UiBindingError, match="loopback|Refusing to bind"):
+        launch_ui(host="0.0.0.0", allow_remote=True, native=True)
+
+
+def test_launch_ui_native_window_options_and_pywebview_guidance(monkeypatch):
+    calls = []
+    fake_nicegui = types.SimpleNamespace(
+        ui=types.SimpleNamespace(
+            run=lambda **kwargs: calls.append(kwargs),
+        )
+    )
+    fake_state = types.SimpleNamespace(root_page=lambda: None)
+    monkeypatch.setitem(sys.modules, "nicegui", fake_nicegui)
+    monkeypatch.setattr(ui_module, "_require_nicegui", lambda: None)
+    monkeypatch.setattr(ui_module, "build_ui", lambda *args, **kwargs: fake_state)
+    monkeypatch.setattr(
+        ui_module.importlib.util,
+        "find_spec",
+        lambda name: object() if name == "webview" else None,
+    )
+    returned = ui_module.launch_ui(
+        host="127.0.0.1",
+        port=9123,
+        native=True,
+        window_size=(1024, 768),
+        show=True,
+    )
+    assert returned is fake_state
+    assert calls[-1]["native"] is True
+    assert calls[-1]["window_size"] == (1024, 768)
+    assert calls[-1]["host"] == "127.0.0.1"
+    assert calls[-1]["port"] == 9123
+    from skrisk.ui.branding import UI_LOGO_PATH
+
+    assert calls[-1]["favicon"] == str(UI_LOGO_PATH)
+
+    monkeypatch.setattr(ui_module.importlib.util, "find_spec", lambda name: None)
+    with pytest.raises(UiDependencyError, match="pywebview"):
+        ui_module.launch_ui(native=True)
 
 
 def test_ui_brand_palette_and_logo_asset_are_consistent():

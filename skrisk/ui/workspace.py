@@ -208,7 +208,9 @@ def build_model_workspace(
                 on_upload=_upload_dispatch,
                 auto_upload=True,
                 max_file_size=10 * 1024 * 1024,
-            ).props("accept=.yaml,.yml").classes("w-full").mark("upload-model")
+            ).props('accept=.yaml,.yml aria-label="Import YAML model"').classes(
+                "w-full"
+            ).mark("upload-model")
             ui.label(
                 "Uploads load into the editor only. Nothing is written until "
                 "you click Save model."

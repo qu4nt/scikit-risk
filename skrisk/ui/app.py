@@ -82,8 +82,36 @@ _APP_CSS = """
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
 }
-.skrisk-muted { color: #64748b; }
+.skrisk-muted { color: #475569; }
 .skrisk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.skrisk-skip-link {
+  position: fixed;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 10000;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #1d4ed8;
+  border-radius: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.skrisk-skip-link:focus,
+.skrisk-skip-link:focus-visible { left: 0.5rem; }
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #1d4ed8 !important;
+  outline-offset: 2px !important;
+}
+.q-field--focused .q-field__control {
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 .skrisk-dag { width: 100%; }
 .skrisk-dag-legend {
   display: flex;
@@ -498,6 +526,9 @@ def build_ui(
         with ui.header(elevated=True).classes(
             "skrisk-header text-white items-center justify-between px-6 py-3"
         ):
+            ui.link("Skip to main content", "#main-content").classes(
+                "skrisk-skip-link"
+            ).mark("skip-to-content")
             with ui.row().classes("items-center gap-3"):
                 ui.image(UI_LOGO_DATA_URI).props(
                     f'alt="{UI_LOGO_ALT}" fit=contain'
@@ -514,7 +545,7 @@ def build_ui(
                     "text-xs text-slate-300 hidden md:block"
                 )
                 ui.button(icon="dark_mode", on_click=dark.toggle).props(
-                    "flat round color=white"
+                    'flat round color=white aria-label="Toggle dark mode"'
                 ).tooltip("Toggle dark mode")
         with ui.left_drawer(value=True, bordered=True).classes("bg-slate-50 p-4 gap-2"):
             ui.label("Navigation").classes(
@@ -592,7 +623,11 @@ def build_ui(
                     button.classes(remove="skrisk-nav-active")
 
         router.on_path_changed(update_active)
-        with ui.column().classes("w-full max-w-6xl mx-auto p-6 gap-4"):
+        with (
+            ui.column()
+            .classes("w-full max-w-6xl mx-auto p-6 gap-4")
+            .props("id=main-content")
+        ):
             ui.sub_pages(
                 {
                     "/": home_page,

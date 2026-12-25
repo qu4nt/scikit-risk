@@ -7,15 +7,19 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from skrisk import Model, Normal, dump_model
-from skrisk.exceptions import InvalidParameterError, SkriskError
+from skrisk.engine import ProgressEvent
+from skrisk.exceptions import InvalidParameterError, SimulationCancelled, SkriskError
+from skrisk.reproducibility import node_checksums
 from skrisk.schema import load_model, loads_model
 from skrisk.services import (
     ApplicationService,
     ModelDocument,
     ModelEditHistory,
     ResultSummary,
+    RunProgressTracker,
     add_model_node,
     build_model_graph,
+    build_result_chart,
     create_distribution_node_from_fit,
     create_model_document,
     distribution_catalog,
@@ -31,9 +35,11 @@ from skrisk.services import (
     list_model_nodes,
     list_model_templates,
     list_workspace_models,
+    list_workspace_runs,
     metadata_editor_fields,
     model_node_view,
     open_model_file,
+    open_run_artifacts,
     operation_catalog,
     parse_model_node_value,
     preview_distribution,
@@ -42,6 +48,7 @@ from skrisk.services import (
     rename_model_node,
     replace_model_node,
     resolve_safe_path,
+    result_dashboard_csv,
     save_model_document,
     set_model_correlation_group,
     summarize_result,
@@ -1099,4 +1106,379 @@ def test_correlation_editor_validation_heatmap_payload_and_model_updates(tmp_pat
             model,
             ["base_bid", "project_cost"],
             [[1.0, 0.2], [0.2, 1.0]],
+        )
+
+
+def _copy_miller(workspace: Path) -> Path:
+    source = Path(__file__).resolve().parents[2] / "examples" / "models" / "miller.yaml"
+    target = workspace / "examples" / "models" / "miller.yaml"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(source.read_bytes())
+    return target
+
+
+def test_progress_tracker_reports_chunks_and_cancels_service_run(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    _write_model(workspace / "model.yaml")
+    service = ApplicationService(workspace)
+
+    tracker = RunProgressTracker()
+    assert tracker.snapshot().status == "idle"
+    tracker.start()
+    assert tracker.snapshot().status == "running"
+    events = []
+    artifacts = service.run_model(
+        "model.yaml",
+        output_dir="runs/progress",
+        seed=42,
+        nsim=30,
+        chunk_size=10,
+        progress=lambda event: (events.append(event), tracker.callback(event))[1],
+    )
+    assert [event.completed for event in events] == [10, 20, 30]
+    assert [event.chunk_index for event in events] == [0, 1, 2]
+    assert tracker.snapshot().completed == 30
+    assert tracker.snapshot().total == 30
+    assert tracker.snapshot().fraction == pytest.approx(1.0)
+    assert tracker.snapshot().chunk_count == 3
+    assert artifacts.result.nsim == 30
+    completed = tracker.mark_completed()
+    assert completed.status == "completed"
+    assert completed.fraction == pytest.approx(1.0)
+    json.dumps(completed.to_dict(), allow_nan=False)
+
+    cancelling = RunProgressTracker()
+    cancelling.start()
+    seen = []
+
+    def progress(event: ProgressEvent) -> bool:
+        seen.append(event.completed)
+        keep_going = cancelling.callback(event)
+        if event.completed == 10:
+            cancelling.cancel()
+        return keep_going
+
+    with pytest.raises(SimulationCancelled, match="cancelled after 20/30"):
+        service.run_model(
+            "model.yaml",
+            output_dir="runs/cancelled",
+            seed=42,
+            nsim=30,
+            chunk_size=10,
+            progress=progress,
+        )
+    assert seen == [10, 20]
+    snapshot = cancelling.snapshot()
+    assert snapshot.status == "cancelling"
+    assert snapshot.completed == 20
+    assert snapshot.fraction == pytest.approx(20 / 30)
+    assert cancelling.callback(ProgressEvent(30, 30, 2, 3)) is False
+    cancelled = cancelling.mark_cancelled()
+    assert cancelled.status == "cancelled"
+    assert not (workspace / "runs" / "cancelled" / "manifest.json").exists()
+    failed = cancelling.mark_failed("boom")
+    assert failed.status == "failed"
+    assert failed.message == "boom"
+
+
+def test_saved_run_roundtrip_dashboard_charts_csv_and_exports(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    _copy_miller(workspace)
+    service = ApplicationService(workspace)
+    assert service.sampling_methods() == (
+        "monte_carlo",
+        "latin_hypercube",
+        "sobol",
+        "halton",
+    )
+    assert service.model_output_names("examples/models/miller.yaml") == ("profit",)
+
+    tracker = RunProgressTracker()
+    tracker.start()
+    artifacts = service.run_model(
+        "examples/models/miller.yaml",
+        output_dir="runs/roundtrip",
+        seed=17,
+        nsim=60,
+        sampler="latin_hypercube",
+        chunk_size=20,
+        progress=tracker.callback,
+    )
+    assert tracker.snapshot().completed == 60
+    assert tracker.snapshot().chunk_count == 3
+    run_dir = workspace / "runs" / "roundtrip"
+    for filename in (
+        "manifest.json",
+        "results.json",
+        "summary.csv",
+        "samples.csv",
+        "all_samples.csv",
+    ):
+        assert (run_dir / filename).is_file(), filename
+    assert artifacts.all_samples_path == run_dir / "all_samples.csv"
+    samples_frame = pd.read_csv(run_dir / "samples.csv")
+    assert list(samples_frame.columns) == ["profit"]
+    all_samples_frame = pd.read_csv(run_dir / "all_samples.csv")
+    assert set(artifacts.result.keys()) <= set(all_samples_frame.columns)
+    assert results_payload_files(artifacts)["all_samples"] == "all_samples.csv"
+    assert set(artifacts.results_payload["node_values"]) == set(artifacts.result.keys())
+
+    entries = list_workspace_runs(workspace, limit=5)
+    assert entries
+    entry = next(item for item in entries if item.relative_path == "runs/roundtrip")
+    assert entry.seed == 17
+    assert entry.nsim == 60
+    assert entry.sampling_method == "latin_hypercube"
+    assert entry.model_hash == artifacts.manifest["model_hash"]
+    assert entry.result_checksum == artifacts.manifest["result_checksum"]
+    assert entry.model_path == "examples/models/miller.yaml"
+    assert entry.summary_path == run_dir / "summary.csv"
+    assert entry.samples_path == run_dir / "samples.csv"
+    assert entry.to_dict()["relative_path"] == "runs/roundtrip"
+
+    reopened = service.open_run("runs/roundtrip")
+    assert reopened.output_dir == run_dir.resolve()
+    assert reopened.result.result_checksum == artifacts.result.result_checksum
+    assert reopened.result.output_names == artifacts.result.output_names
+    assert node_checksums(reopened.result) == node_checksums(artifacts.result)
+    assert reopened.result.model_hash == artifacts.manifest["model_hash"]
+    assert reopened.model_path == workspace / "examples" / "models" / "miller.yaml"
+    assert reopened.result.metadata == artifacts.result.metadata
+    assert reopened.result.node_metadata == artifacts.result.node_metadata
+    assert reopened.result.run_config == artifacts.result.run_config
+    assert reopened.result.sampling_config == artifacts.result.sampling_config
+    assert reopened.result.sampling_method == "latin_hypercube"
+    manifest = reopened.result.run_manifest()
+    assert manifest["result_checksum"] == artifacts.manifest["result_checksum"]
+    assert manifest["result"]["checksums"] == artifacts.manifest["result"]["checksums"]
+    assert manifest["model"]["path"] == "../../examples/models/miller.yaml"
+
+    dashboard = service.build_result_dashboard(
+        reopened,
+        outputs=["profit"],
+        stoplight_thresholds="0,500",
+        confidence_levels=(0.9, 0.95),
+    )
+    assert dashboard.outputs == ("profit",)
+    assert dashboard.selected_output == "profit"
+    assert dashboard.stoplight_thresholds == (0.0, 500.0)
+    assert dashboard.warnings == ()
+    assert len(dashboard.summary) == 1
+    core_summary = reopened.result.summary(nodes=["profit"])["profit"].to_dict()
+    summary_record = dashboard.summary[0]
+    for key in (
+        "node",
+        "kind",
+        "count",
+        "valid_count",
+        "mean",
+        "std",
+        "min",
+        "max",
+        "median",
+        "skewness",
+        "kurtosis",
+        "mean_std_error",
+        "mean_ci_lower",
+        "mean_ci_upper",
+        "effective_sample_size",
+        "converged",
+    ):
+        assert summary_record[key] == core_summary[key], key
+    assert summary_record["percentiles"] == core_summary["percentiles"]
+    core_convergence = core_summary["convergence"]
+    dashboard_convergence = dashboard.convergence[0]
+    assert dashboard_convergence["node"] == "profit"
+    for key in (
+        "method",
+        "n_valid",
+        "n_batches",
+        "batch_size",
+        "running_mean",
+        "batch_means",
+        "mean_std_error",
+        "ci_half_width",
+        "relative_ci_half_width",
+        "effective_sample_size",
+        "converged",
+        "tolerance",
+    ):
+        assert dashboard_convergence[key] == core_convergence[key], key
+
+    core_risk = reopened.result.risk_metrics(
+        nodes=["profit"],
+        confidence_levels=(0.9, 0.95),
+        tail="upper",
+    ).to_records()
+    assert list(dashboard.risk_metrics) == json.loads(json.dumps(core_risk))
+    core_stoplight = reopened.result.stoplight(
+        ["profit"], (0.0, 500.0), tail="upper"
+    ).to_records()
+    assert list(dashboard.stoplight) == json.loads(json.dumps(core_stoplight))
+    core_sensitivity = reopened.result.sensitivity_analysis("profit").to_records()
+    assert list(dashboard.sensitivity) == json.loads(json.dumps(core_sensitivity))
+    core_tornado = reopened.result.tornado_data("profit").to_records()
+    assert list(dashboard.tornado) == json.loads(json.dumps(core_tornado))
+    dashboard_payload = dashboard.to_dict()
+    assert dashboard_payload["selected_output"] == "profit"
+    json.dumps(dashboard_payload, allow_nan=False)
+
+    for kind, kwargs in (
+        ("histogram", {}),
+        ("density", {}),
+        ("cdf", {}),
+        ("exceedance", {"threshold": 0.0}),
+        ("tornado", {}),
+    ):
+        chart = service.build_result_chart(reopened, "profit", kind, **kwargs)
+        assert chart.node == "profit"
+        assert chart.kind == kind
+        assert chart.filename == f"{kind}-profit.png"
+        assert chart.png_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+        assert len(chart.png_bytes) > 1000
+        expected_spec = reopened.result.chart_spec("profit", kind)
+        assert chart.spec == json.loads(json.dumps(expected_spec))
+    histogram = build_result_chart(reopened, "profit", "histogram")
+    assert (
+        histogram.png_bytes
+        == build_result_chart(reopened, "profit", "histogram").png_bytes
+    )
+
+    summary_csv = result_dashboard_csv(
+        reopened,
+        "summary",
+        outputs=["profit"],
+        stoplight_thresholds="0,500",
+    )
+    assert summary_csv == (
+        reopened.result.summary(nodes=["profit"]).to_dataframe().to_csv(index=False)
+    )
+    risk_csv = result_dashboard_csv(
+        reopened,
+        "risk_metrics",
+        outputs=["profit"],
+        confidence_levels=(0.9, 0.95),
+    )
+    assert risk_csv == (
+        reopened.result.risk_metrics(
+            nodes=["profit"],
+            confidence_levels=(0.9, 0.95),
+            tail="upper",
+        )
+        .to_dataframe()
+        .to_csv(index=False)
+    )
+    stoplight_csv = result_dashboard_csv(
+        reopened,
+        "stoplight",
+        outputs=["profit"],
+        stoplight_thresholds="0,500",
+    )
+    assert stoplight_csv == (
+        reopened.result.stoplight(["profit"], (0.0, 500.0), tail="upper")
+        .to_dataframe()
+        .to_csv(index=False)
+    )
+    sensitivity_csv = result_dashboard_csv(reopened, "sensitivity", outputs=["profit"])
+    sensitivity_lines = sensitivity_csv.splitlines()
+    assert "factor" in sensitivity_lines[0]
+    assert len(sensitivity_lines) > 1
+    assert "profit" in sensitivity_lines[1]
+    tornado_csv = result_dashboard_csv(reopened, "tornado", outputs=["profit"])
+    tornado_lines = tornado_csv.splitlines()
+    assert "factor" in tornado_lines[0]
+    assert len(tornado_lines) > 1
+    assert "profit" in tornado_lines[1]
+
+    exported = service.export_result_dashboard(
+        reopened,
+        "exports/dashboard",
+        outputs=["profit"],
+        chart_kind="density",
+        stoplight_thresholds="0,500",
+    )
+    exported_dir = workspace / "exports" / "dashboard"
+    assert exported.output_dir == exported_dir.resolve()
+    assert set(exported.files) == {
+        "dashboard-summary.csv",
+        "dashboard-risk-metrics.csv",
+        "dashboard-stoplight.csv",
+        "dashboard-sensitivity.csv",
+        "dashboard-tornado.csv",
+        "dashboard-density-profit.png",
+    }
+    for name, path in exported.files.items():
+        assert path.is_file(), name
+        assert path.parent == exported_dir.resolve()
+    assert (exported_dir / "dashboard-summary.csv").read_bytes().decode(
+        "utf-8"
+    ) == result_dashboard_csv(
+        reopened,
+        "summary",
+        outputs=["profit"],
+        stoplight_thresholds="0,500",
+    )
+    assert (
+        (exported_dir / "dashboard-density-profit.png")
+        .read_bytes()
+        .startswith(b"\x89PNG\r\n\x1a\n")
+    )
+
+    scenarios = service.compare_scenarios(
+        "examples/models/miller.yaml",
+        scenarios={
+            "base": {},
+            "high_bid": {"inputs": {"my_bid": 11500}},
+        },
+        seed=17,
+        nsim=25,
+    )
+    assert scenarios.payload["scenario_names"] == ["base", "high_bid"]
+    assert len(scenarios.payload["summary"]) == 2
+    assert not scenarios.summary_frame.empty
+    assert scenarios.output_dir is None
+    assert scenarios.model_path == workspace / "examples" / "models" / "miller.yaml"
+
+
+def results_payload_files(artifacts):
+    files = artifacts.results_payload.get("files")
+    assert isinstance(files, dict)
+    return files
+
+
+def test_open_run_artifacts_fallback_and_validation_for_legacy_sample_table(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    _write_model(workspace / "model.yaml")
+    service = ApplicationService(workspace)
+    artifacts = service.run_model(
+        "model.yaml", output_dir="runs/legacy", seed=42, nsim=20
+    )
+    run_dir = workspace / "runs" / "legacy"
+    (run_dir / "all_samples.csv").unlink()
+    reopened = open_run_artifacts(run_dir, workspace_root=workspace)
+    assert reopened.result.output_names == ("profit",)
+    assert "profit" in reopened.result
+    assert reopened.result["profit"].tolist() == artifacts.result["profit"].tolist()
+    assert reopened.all_samples_path is None
+
+    with pytest.raises(InvalidParameterError, match="positive integer"):
+        list_workspace_runs(workspace, limit=0)
+    with pytest.raises(FileNotFoundError, match="Path not found"):
+        service.open_run("runs/missing")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    with pytest.raises(InvalidParameterError, match="workspace"):
+        open_run_artifacts(elsewhere, workspace_root=workspace)
+    with pytest.raises(InvalidParameterError, match="Unknown output"):
+        service.build_result_dashboard(artifacts, outputs=["missing"])
+    with pytest.raises(InvalidParameterError, match="Unsupported chart kind"):
+        service.build_result_chart(artifacts, "profit", "pie")
+    with pytest.raises(InvalidParameterError, match="strictly increasing"):
+        service.build_result_dashboard(
+            artifacts,
+            outputs=["profit"],
+            stoplight_thresholds="10,5",
         )

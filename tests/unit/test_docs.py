@@ -267,6 +267,17 @@ def test_ui_architecture_adr_and_workbench_docs():
         "PDF/PMF",
         "positive semidefinite",
         "run.io_bound",
+        "RunProgressTracker",
+        "Cancel simulation",
+        "Saved runs",
+        "build_result_dashboard",
+        "build_result_chart",
+        "open_run_artifacts",
+        "export_result_dashboard",
+        "all_samples.csv",
+        "Exceedance",
+        "Tornado",
+        "Scenario comparison",
     ):
         assert expected in workbench or expected in contributing, expected
     dag_adr = (DOCS / "adr" / "0008-dag-canvas-spike.md").read_text(encoding="utf-8")

@@ -21,7 +21,8 @@ from ..services import (
     ResultSummary,
     RunArtifacts,
 )
-from .workspace import build_model_workspace, render_validation_panel
+from .dashboard import build_results_page, build_run_page
+from .workspace import build_model_workspace
 
 __all__ = ["NAV_ITEMS", "UIState", "build_ui"]
 
@@ -117,6 +118,8 @@ class UIState:
     open_document: ModelDocument | None = None
     last_artifacts: RunArtifacts | None = None
     last_summary: ResultSummary | None = None
+    last_scenarios: Any | None = None
+    last_selected_outputs: tuple[str, ...] = ()
     last_export: Any | None = None
     notifications: list[str] = field(default_factory=list)
     editor_snapshot: dict[str, str] | None = None
@@ -149,53 +152,6 @@ def _notify_error(state: UIState, error: Exception) -> None:
 def _notify_success(state: UIState, message: str) -> None:
     state.record_notification(message)
     ui.notify(message, type="positive", timeout=4000)
-
-
-def _summary_percentile(record: dict[str, Any], key: str) -> Any:
-    percentiles = record.get("percentiles")
-    if isinstance(percentiles, dict):
-        return percentiles.get(key)
-    return None
-
-
-def _summary_table_data(
-    summary: ResultSummary,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    summary_rows = [
-        {
-            "node": record.get("node"),
-            "mean": record.get("mean"),
-            "median": record.get("median"),
-            "p05": _summary_percentile(record, "p05"),
-            "p95": _summary_percentile(record, "p95"),
-            "converged": record.get("converged"),
-        }
-        for record in summary.summary
-    ]
-    risk_rows = []
-    for record in summary.risk_metrics:
-        var_value = record.get("var_95")
-        cvar_value = record.get("cvar_95")
-        if var_value is None:
-            for key, value in record.items():
-                if key.startswith("var_"):
-                    var_value = value
-                    break
-        if cvar_value is None:
-            for key, value in record.items():
-                if key.startswith("cvar_"):
-                    cvar_value = value
-                    break
-        risk_rows.append(
-            {
-                "node": record.get("node"),
-                "tail": record.get("tail"),
-                "var": var_value,
-                "cvar": cvar_value,
-                "mean": record.get("mean"),
-            }
-        )
-    return summary_rows, risk_rows
 
 
 def _extract_value(input_value: Any, default: Any) -> Any:
@@ -327,162 +283,6 @@ def build_ui(
                     "text-sm text-slate-500"
                 )
 
-    def _render_run_result(container: Any, artifacts: RunArtifacts) -> None:
-        container.clear()
-        with container:
-            with ui.row().classes("w-full gap-4 flex-wrap"):
-                _stat_card(
-                    "Result checksum",
-                    str(artifacts.manifest.get("result_checksum")),
-                    "verified",
-                )
-                _stat_card(
-                    "Simulations",
-                    str(artifacts.manifest.get("nsim")),
-                    "numbers",
-                )
-                _stat_card(
-                    "Sampling",
-                    str(artifacts.manifest.get("sampling_method")),
-                    "tune",
-                )
-            ui.label(f"Output directory: {artifacts.output_dir}").classes(
-                "text-xs skrisk-mono"
-            )
-            if not artifacts.summary_frame.empty:
-                ui.label("Summary").classes("text-lg font-semibold mt-2")
-                rows = artifacts.summary_frame.replace({float("nan"): None}).to_dict(
-                    orient="records"
-                )
-                columns = [
-                    {"name": str(name), "label": str(name), "field": str(name)}
-                    for name in artifacts.summary_frame.columns
-                ]
-                ui.table(columns=columns, rows=rows, pagination=10).classes("w-full")
-
-    def _render_summary(container: Any, summary: ResultSummary) -> None:
-        container.clear()
-        with container:
-            with ui.row().classes("w-full gap-4 flex-wrap"):
-                _stat_card("Model hash", str(summary.model_hash), "fingerprint")
-                _stat_card("Result checksum", str(summary.result_checksum), "verified")
-                _stat_card(
-                    "Run",
-                    f"seed {summary.seed} · nsim {summary.nsim}",
-                    "play_circle",
-                )
-            summary_rows, risk_rows = _summary_table_data(summary)
-            ui.label("Summary statistics").classes("text-xl font-semibold mt-2")
-            if summary_rows:
-                ui.table(
-                    columns=[
-                        {
-                            "name": "node",
-                            "label": "Output",
-                            "field": "node",
-                            "align": "left",
-                        },
-                        {
-                            "name": "mean",
-                            "label": "Mean",
-                            "field": "mean",
-                            "align": "right",
-                        },
-                        {
-                            "name": "median",
-                            "label": "Median",
-                            "field": "median",
-                            "align": "right",
-                        },
-                        {
-                            "name": "p05",
-                            "label": "P05",
-                            "field": "p05",
-                            "align": "right",
-                        },
-                        {
-                            "name": "p95",
-                            "label": "P95",
-                            "field": "p95",
-                            "align": "right",
-                        },
-                        {
-                            "name": "converged",
-                            "label": "Converged",
-                            "field": "converged",
-                            "align": "center",
-                        },
-                    ],
-                    rows=summary_rows,
-                    row_key="node",
-                ).classes("w-full")
-            else:
-                ui.label("No summary records available.").classes(
-                    "text-sm text-slate-500"
-                )
-            ui.label("Tail risk").classes("text-xl font-semibold mt-2")
-            if risk_rows:
-                ui.table(
-                    columns=[
-                        {
-                            "name": "node",
-                            "label": "Output",
-                            "field": "node",
-                            "align": "left",
-                        },
-                        {
-                            "name": "tail",
-                            "label": "Tail",
-                            "field": "tail",
-                            "align": "left",
-                        },
-                        {
-                            "name": "var",
-                            "label": "VaR",
-                            "field": "var",
-                            "align": "right",
-                        },
-                        {
-                            "name": "cvar",
-                            "label": "CVaR",
-                            "field": "cvar",
-                            "align": "right",
-                        },
-                        {
-                            "name": "mean",
-                            "label": "Mean",
-                            "field": "mean",
-                            "align": "right",
-                        },
-                    ],
-                    rows=risk_rows,
-                    row_key="node",
-                ).classes("w-full")
-            else:
-                ui.label("No risk metrics available.").classes("text-sm text-slate-500")
-            if summary.sensitivity:
-                ui.label("Sensitivity drivers").classes("text-xl font-semibold mt-2")
-                rows = [
-                    {
-                        "factor": record.get("factor"),
-                        "output": record.get("output"),
-                        "role": record.get("role"),
-                        "spearman": record.get("spearman"),
-                        "pearson": record.get("pearson"),
-                    }
-                    for record in summary.sensitivity
-                ]
-                ui.table(
-                    columns=[
-                        {"name": "factor", "label": "Factor", "field": "factor"},
-                        {"name": "output", "label": "Output", "field": "output"},
-                        {"name": "role", "label": "Role", "field": "role"},
-                        {"name": "spearman", "label": "Spearman", "field": "spearman"},
-                        {"name": "pearson", "label": "Pearson", "field": "pearson"},
-                    ],
-                    rows=rows,
-                ).classes("w-full")
-
     def home_page() -> None:
         _page_heading(
             "Monte Carlo workbench",
@@ -527,7 +327,8 @@ def build_ui(
             )
             _action_card(
                 "Results",
-                "Inspect summary statistics, tail risk and sensitivity drivers.",
+                "Explore convergence, distributions, risk, sensitivity and "
+                "scenarios, reopen saved runs and export CSV/PNG.",
                 "/results",
                 "bar_chart",
             )
@@ -549,116 +350,22 @@ def build_ui(
         )
 
     def run_page() -> None:
-        _page_heading(
-            "Run simulation",
-            "Run a workspace model through the shared simulation service and inspect the result.",
+        build_run_page(
+            state,
+            page_heading=_page_heading,
+            stat_card=_stat_card,
+            notify_error=_notify_error,
+            notify_success=_notify_success,
         )
-        with ui.card().classes("skrisk-card w-full max-w-3xl"):
-            model_input = (
-                ui.input("Model path", value="examples/models/miller.yaml")
-                .props("outlined dense")
-                .classes("w-full")
-                .mark("run-model-path")
-            )
-            output_input = (
-                ui.input("Output directory", value="runs/ui-run")
-                .props("outlined dense")
-                .classes("w-full")
-                .mark("run-output-dir")
-            )
-            with ui.row().classes("gap-4"):
-                seed_input = (
-                    ui.number("Seed", value=42, precision=0)
-                    .props("outlined dense")
-                    .mark("run-seed")
-                )
-                nsim_input = (
-                    ui.number("Simulations", value=200, min=1, precision=0)
-                    .props("outlined dense")
-                    .mark("run-nsim")
-                )
-            run_validation_area = (
-                ui.column().classes("w-full gap-1 mt-2").mark("run-validation")
-            )
-            result_area = ui.column().classes("w-full gap-3 mt-2").mark("run-result")
-
-            def run_handler() -> None:
-                candidate = str(model_input.value or "").strip()
-                try:
-                    report = state.service.validate_model(candidate)
-                except Exception as exc:  # noqa: BLE001 - UI boundary notification
-                    render_validation_panel(
-                        run_validation_area,
-                        None,
-                        source=candidate,
-                        error_message=str(exc),
-                    )
-                    _notify_error(state, exc)
-                    return
-                state.last_validation = report
-                state.last_validation_source = candidate
-                render_validation_panel(
-                    run_validation_area,
-                    report,
-                    source=candidate,
-                )
-                if not report.is_valid:
-                    message = (
-                        "Cannot run an invalid model. Fix the validation errors first."
-                    )
-                    state.record_notification(message)
-                    ui.notify(message, type="negative", multi_line=True)
-                    return
-                try:
-                    artifacts = state.service.run_model(
-                        str(model_input.value),
-                        output_dir=str(output_input.value),
-                        seed=int(seed_input.value)
-                        if seed_input.value is not None
-                        else None,
-                        nsim=int(nsim_input.value)
-                        if nsim_input.value is not None
-                        else None,
-                    )
-                    summary = state.service.summarize(
-                        artifacts.result,
-                        confidence_levels=(0.95,),
-                        risk_tail="upper",
-                        include_sensitivity=False,
-                    )
-                    state.last_artifacts = artifacts
-                    state.last_summary = summary
-                    _notify_success(
-                        state,
-                        f"Simulation completed: {artifacts.manifest.get('result_checksum')}",
-                    )
-                    _render_run_result(result_area, artifacts)
-                except Exception as exc:  # noqa: BLE001 - UI boundary notification
-                    _notify_error(state, exc)
-
-            ui.button("Run simulation", icon="play_arrow", on_click=run_handler).mark(
-                "run-simulation"
-            )
-        if state.last_artifacts is not None:
-            _render_run_result(result_area, state.last_artifacts)
 
     def results_page() -> None:
-        _page_heading(
-            "Results dashboard",
-            "Summary statistics, tail risk and local sensitivity from the latest completed run.",
+        build_results_page(
+            state,
+            page_heading=_page_heading,
+            stat_card=_stat_card,
+            notify_error=_notify_error,
+            notify_success=_notify_success,
         )
-        result_area = ui.column().classes("w-full gap-3").mark("results-summary")
-        if state.last_summary is None:
-            with result_area:
-                ui.label(
-                    "No run yet. Open the Run page to simulate a workspace model."
-                ).classes("text-sm text-slate-500")
-        else:
-            _render_summary(result_area, state.last_summary)
-        with ui.row().classes("gap-2 mt-2"):
-            ui.button(
-                "Go to Run", icon="play_arrow", on_click=lambda: ui.navigate.to("/run")
-            )
 
     def export_page() -> None:
         _page_heading(

@@ -21,6 +21,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the cancellable run dashboard with live progress, convergence and
+  interactive results analysis (P5-05): Run page controls for model path,
+  output directory, seed, simulation count, sampler, optional outputs and chunk
+  size, validated before launch and executed through `skrisk.services` in a
+  background worker (`run.io_bound`) with thread-safe `RunProgressTracker`
+  progress snapshots, live progress bar/status, `Cancel simulation` handling
+  `SimulationCancelled` and clear error notifications while keeping the event
+  loop responsive; Results page saved-run discovery/reopening via
+  `list_workspace_runs`/`open_run_artifacts` reconstructing results from
+  persisted manifest/results payload and `all_samples.csv` with checksum
+  verification and manifest model-version linking; deterministic
+  `build_result_dashboard` payloads matching core analytics for summary
+  uncertainty/convergence diagnostics, risk/VaR/CVaR metrics, stoplight bands,
+  local sensitivity and tornado data; histogram/density/CDF/exceedance/tornado
+  PNG charts via core visualization APIs (`build_result_chart`); interactive
+  ECharts convergence/tornado/scenario views and scenario comparison through
+  `ApplicationService.compare_scenarios`; CSV/PNG downloads and dashboard
+  exports (`result_dashboard_csv`, `export_result_dashboard`); persisted
+  `all_samples.csv` alongside unchanged `samples.csv`/manifest/results outputs;
+  service, progress/cancellation, saved-run round-trip, dashboard/export and
+  UI flow tests plus UI workbench documentation.
 - Added the distribution picker with live PDF/CDF previews, fitting wizard and
   correlation matrix editor (P5-04): registry-fed distribution editor forms for
   every built-in distribution with JSON/YAML parameter inputs, optional

@@ -1,0 +1,14 @@
+# Keep text files checked out with LF so committed artifact checksums are
+# identical across Linux, macOS and Windows.
+* text=auto eol=lf
+
+# Binary artifacts are never line-ending converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.zip binary
+*.xlsx binary
+*.docx binary
+*.parquet binary

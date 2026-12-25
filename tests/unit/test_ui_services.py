@@ -23,6 +23,7 @@ from skrisk.services import (
     build_result_chart,
     create_distribution_node_from_fit,
     create_model_document,
+    create_template_project,
     distribution_catalog,
     duplicate_model_document,
     export_model_yaml,
@@ -1485,6 +1486,61 @@ def test_open_run_artifacts_fallback_and_validation_for_legacy_sample_table(tmp_
             artifacts,
             outputs=["profit"],
             stoplight_thresholds="10,5",
+        )
+
+
+def test_template_gallery_metadata_and_runnable_projects(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    service = ApplicationService(workspace)
+    templates = {item.key: item for item in service.list_model_templates()}
+    assert {"starter", "miller", "camera_warranty"} <= set(templates)
+    assert templates["miller"].category == "Textbook example"
+    assert "rowwise" in templates["miller"].tags
+    assert templates["miller"].outputs == ("profit",)
+    assert templates["miller"].node_count >= 9
+    assert templates["miller"].seed == 42
+    assert templates["miller"].nsim == 2000
+    assert templates["camera_warranty"].outputs == ("npv_of_profit",)
+    assert "warranty" in templates["camera_warranty"].tags
+    payload = templates["miller"].to_dict()
+    json.dumps(payload, allow_nan=False)
+    assert payload["key"] == "miller"
+    assert payload["outputs"] == ["profit"]
+    assert list(report_export_options()["formats"]) == ["html", "pdf", "docx"]
+
+    for key in ("starter", "miller", "camera_warranty", "correlated_scenarios"):
+        assert key in templates, key
+        document = service.create_template_project(key)
+        relative = document.path.relative_to(workspace.resolve()).as_posix()
+        assert relative == f"projects/{key}.yaml"
+        assert document.path.is_file()
+        assert document.validation.is_valid
+        artifacts = service.run_model(
+            relative,
+            output_dir=f"runs/template-{key}",
+            seed=42,
+            nsim=20,
+        )
+        assert artifacts.result.nsim == 20
+        assert artifacts.result.output_names
+        with pytest.raises(FileExistsError, match="overwrite"):
+            service.create_template_project(key)
+        overwritten = service.create_template_project(key, overwrite=True)
+        assert overwritten.path == document.path
+
+    explicit = create_template_project(
+        "miller",
+        path="models/new-miller.yaml",
+        workspace_root=workspace,
+    )
+    assert explicit.path == (workspace / "models" / "new-miller.yaml").resolve()
+    assert explicit.path.is_file()
+    with pytest.raises(InvalidParameterError, match="traversal|outside workspace"):
+        create_template_project(
+            "miller",
+            path="../miller.yaml",
+            workspace_root=workspace,
         )
 
 

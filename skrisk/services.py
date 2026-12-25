@@ -128,6 +128,7 @@ __all__ = [
     "build_result_dashboard",
     "create_distribution_node_from_fit",
     "create_model_document",
+    "create_template_project",
     "distribution_catalog",
     "duplicate_model_document",
     "export_model_yaml",
@@ -184,6 +185,20 @@ DEFAULT_MODEL_FILENAME = "model.yaml"
 ProgressCallback = Callable[[Any], None]
 ReportProgressCallback = Callable[[str], None]
 REPORT_EXPORT_FORMATS = ("html", "pdf", "docx")
+_TEMPLATE_GALLERY_DEFAULTS: dict[str, dict[str, Any]] = {
+    "miller": {
+        "category": "Textbook example",
+        "tags": ("bidding", "rowwise", "scenarios"),
+    },
+    "camera_warranty": {
+        "category": "Reference model",
+        "tags": ("warranty", "gamma", "lognormal"),
+    },
+    "correlated_scenarios": {
+        "category": "Reference model",
+        "tags": ("correlations", "scenarios", "truncation"),
+    },
+}
 _REPORT_TEMPLATE_OPTIONS: tuple[dict[str, str], ...] = (
     {
         "value": "report",
@@ -356,6 +371,18 @@ class ModelTemplate:
         Source label/path (``built-in`` for the starter model).
     default_filename : str
         Suggested workspace-relative YAML filename.
+    category : str
+        Gallery category label.
+    tags : tuple of str
+        Gallery keyword tags.
+    outputs : tuple of str
+        Declared output node names.
+    node_count : int
+        Number of nodes in the template model.
+    seed : Any
+        Default model seed.
+    nsim : int or None
+        Default model simulation count.
     """
 
     key: str
@@ -363,6 +390,12 @@ class ModelTemplate:
     description: str
     source: str
     default_filename: str
+    category: str = "Reference model"
+    tags: tuple[str, ...] = ()
+    outputs: tuple[str, ...] = ()
+    node_count: int = 0
+    seed: Any = None
+    nsim: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-safe template summary."""
@@ -373,6 +406,12 @@ class ModelTemplate:
                 "description": self.description,
                 "source": self.source,
                 "default_filename": self.default_filename,
+                "category": self.category,
+                "tags": list(self.tags),
+                "outputs": list(self.outputs),
+                "node_count": self.node_count,
+                "seed": self.seed,
+                "nsim": self.nsim,
             }
         )
 
@@ -1426,6 +1465,12 @@ def list_model_templates() -> tuple[ModelTemplate, ...]:
             ),
             source="built-in",
             default_filename="new-model.yaml",
+            category="Starter template",
+            tags=("starter", "basic"),
+            outputs=("revenue",),
+            node_count=3,
+            seed=42,
+            nsim=1_000,
         )
     ]
     repo_root = Path(__file__).resolve().parents[1]
@@ -1445,6 +1490,13 @@ def list_model_templates() -> tuple[ModelTemplate, ...]:
                 source = path.relative_to(repo_root).as_posix()
             except ValueError:
                 source = path.as_posix()
+            gallery_defaults = _TEMPLATE_GALLERY_DEFAULTS.get(path.stem, {})
+            raw_tags = metadata.get("tags")
+            if isinstance(raw_tags, (list, tuple)):
+                tags = tuple(str(item) for item in raw_tags if str(item).strip())
+            else:
+                tags = tuple(gallery_defaults.get("tags", ()))
+            category = str(gallery_defaults.get("category") or "Reference model")
             templates.append(
                 ModelTemplate(
                     key=path.stem,
@@ -1452,6 +1504,12 @@ def list_model_templates() -> tuple[ModelTemplate, ...]:
                     description=description,
                     source=source,
                     default_filename=path.name,
+                    category=category,
+                    tags=tags,
+                    outputs=tuple(str(name) for name in model.output_names),
+                    node_count=len(model.node_names),
+                    seed=model.seed,
+                    nsim=model.nsim,
                 )
             )
     return tuple(templates)
@@ -1497,6 +1555,44 @@ def create_model_document(
         allowed_suffixes=_MODEL_SUFFIXES,
     )
     return _document_from_model(model, target)
+
+
+def create_template_project(
+    template: str = "starter",
+    *,
+    path: str | Path | None = None,
+    workspace_root: str | Path | None = None,
+    overwrite: bool = False,
+) -> ModelDocument:
+    """Create, validate and save a new workspace project from a template.
+
+    Unlike :func:`create_model_document`, which intentionally returns an
+    unsaved in-memory draft, this helper explicitly writes the template model
+    to a workspace path (default ``projects/<key>.yaml``) and returns the
+    saved document ready to open and run.
+    """
+    template_key = str(template or "starter").strip().lower()
+    aliases = {"blank": "starter", "default": "starter", "new": "starter"}
+    template_key = aliases.get(template_key, template_key)
+    catalog = {item.key: item for item in list_model_templates()}
+    selected = catalog.get(template_key)
+    if selected is None:
+        raise InvalidParameterError(
+            f"Unknown model template {template!r}; available templates: "
+            + ", ".join(catalog)
+        )
+    target_value = path if path is not None else f"projects/{selected.key}.yaml"
+    document = create_model_document(
+        selected.key,
+        path=target_value,
+        workspace_root=workspace_root,
+    )
+    return save_model_document(
+        document,
+        target_value,
+        workspace_root=workspace_root,
+        overwrite=overwrite,
+    )
 
 
 def import_model_document(
@@ -6972,6 +7068,21 @@ class ApplicationService:
             workspace_root=self.workspace_root,
             name=name,
             title=title,
+        )
+
+    def create_template_project(
+        self,
+        template: str = "starter",
+        *,
+        path: str | Path | None = None,
+        overwrite: bool = False,
+    ) -> ModelDocument:
+        """Create and save a new workspace project from a model template."""
+        return create_template_project(
+            template,
+            path=path,
+            workspace_root=self.workspace_root,
+            overwrite=overwrite,
         )
 
     def validate_model_object(self, model: Model) -> ValidationReport:

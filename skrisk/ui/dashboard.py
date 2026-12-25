@@ -103,13 +103,32 @@ def build_run_page(
         "Run simulation",
         "Run a workspace model through the shared simulation service in a background worker.",
     )
+    default_model_path = "examples/models/miller.yaml"
+    default_seed: Any = 42
+    default_nsim: Any = 200
+    if state.open_document is not None:
+        document_path = Path(state.open_document.path)
+        if state.persisted_path is not None and document_path.is_file():
+            try:
+                default_model_path = (
+                    document_path.resolve()
+                    .relative_to(state.workspace_root.resolve())
+                    .as_posix()
+                )
+            except (OSError, ValueError):
+                default_model_path = str(document_path)
+            template_model = state.open_document.model
+            if getattr(template_model, "seed", None) is not None:
+                default_seed = template_model.seed
+            if getattr(template_model, "nsim", None) is not None:
+                default_nsim = template_model.nsim
     active_run: dict[str, Any] = {
         "tracker": None,
         "running": False,
     }
     with ui.card().classes("skrisk-card w-full max-w-4xl"):
         model_input = (
-            ui.input("Model path", value="examples/models/miller.yaml")
+            ui.input("Model path", value=default_model_path)
             .props("outlined dense")
             .classes("w-full")
             .mark("run-model-path")
@@ -122,12 +141,12 @@ def build_run_page(
         )
         with ui.row().classes("w-full gap-4 flex-wrap items-start"):
             seed_input = (
-                ui.number("Seed", value=42, precision=0)
+                ui.number("Seed", value=default_seed, precision=0)
                 .props("outlined dense")
                 .mark("run-seed")
             )
             nsim_input = (
-                ui.number("Simulations", value=200, min=1, precision=0)
+                ui.number("Simulations", value=default_nsim, min=1, precision=0)
                 .props("outlined dense")
                 .mark("run-nsim")
             )

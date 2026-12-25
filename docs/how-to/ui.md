@@ -1,9 +1,12 @@
 # Launch the local UI workbench
 
 `skrisk ui` starts a local-first [NiceGUI](https://nicegui.io/) application
-shell for opening and validating models, running simulations, inspecting
-summaries and exporting reproducibility packages. The UI is an optional extra
-and delegates all model, simulation, summary and export work to the shared
+shell for opening and validating models, running cancellable simulations with
+live progress, exploring interactive results dashboards (convergence,
+distributions, risk/stoplight, sensitivity/tornado and scenario comparison),
+reopening saved runs and exporting reproducibility packages or dashboard
+CSV/PNG artifacts. The UI is an optional extra and delegates all model,
+simulation, analytics, chart, persistence and export work to the shared
 application service layer in `skrisk.services`.
 
 ## Install and launch
@@ -77,12 +80,23 @@ uv run skrisk ui --host 127.0.0.1 --port 9123 --no-show
   inside the workspace. Unsaved changes are marked in the editor and guarded
   by a confirmation dialog before replacing the current draft or leaving the
   workspace page.
-- **Run** — choose model path, workspace-relative output directory, seed and
-  simulation count. The model is validated before running: invalid models show
-  the validation panel with node/path errors and the run is blocked. Valid runs
-  show the result checksum and summary table in place.
-- **Results** — summary statistics, tail-risk metrics and local sensitivity
-  drivers from the latest completed run.
+- **Run** — choose model path, workspace-relative output directory, seed,
+  simulation count, sampler (`monte_carlo`, `latin_hypercube`, `sobol` or
+  `halton`), optional output subset and chunk size. The model is validated
+  before running: invalid models show the validation panel with node/path
+  errors and the run is blocked. Valid runs execute in a background worker so
+  the event loop stays responsive, update a live progress bar/status, and can
+  be stopped with **Cancel simulation** at the next chunk boundary. Completed
+  runs persist `manifest.json`, `results.json`, `summary.csv`, `samples.csv`
+  and `all_samples.csv` inside the output directory and show the result
+  checksum, model hash/version, seed, sampler and summary table in place, with
+  a shortcut to the results dashboard.
+- **Results** — reopen a previous saved run from the workspace list or by
+  path, then explore the interactive dashboard: summary statistics with
+  uncertainty/convergence diagnostics, convergence charts, distribution
+  histogram/density/CDF/exceedance charts, VaR/CVaR risk metrics and stoplight
+  bands, local sensitivity and tornado charts, scenario comparison, CSV/PNG
+  downloads and full dashboard export to a workspace directory.
 - **Export** — create a reproducibility package archive inside the workspace
   (Quarto report inclusion is opt-in from the form).
 
@@ -96,6 +110,65 @@ targets a workspace path. Invalid YAML/model errors appear in the validation
 panel with issue code, node and document path where available. UI event
 handlers only call the service layer and render returned data; simulation and
 analytics logic lives in `skrisk.services`.
+
+### Run dashboard, progress and cancellation
+
+The Run page submits the validated model to `ApplicationService.run_model`
+through a background worker (`run.io_bound`) while a `RunProgressTracker`
+receives engine `ProgressEvent` chunk updates from the worker thread. The UI
+polls thread-safe snapshots without blocking the NiceGUI event loop and shows
+the current completed/total observations, percentage, chunk count and status.
+Smaller **Chunk size** values produce more frequent progress updates and allow
+cancellation sooner; deterministic results are identical for any chunk size
+and match the CLI for the same model, seed, sampler and `nsim`.
+
+**Cancel simulation** sets the tracker's cancellation event. The next progress
+callback returns `False`, so the engine raises `SimulationCancelled` and stops
+without writing a manifest; the page shows a cancelled status and warning
+notification. Model/path/parameter errors are shown in the validation panel
+and as error notifications, and the Run button is re-enabled after completion,
+failure or cancellation.
+
+### Results dashboard, saved runs and exports
+
+Runs are discovered from `manifest.json` files inside the workspace (including
+`runs/` and CLI-style `out/` directories) by `list_workspace_runs`. The
+**Saved runs** list shows relative path, optional model title, seed, `nsim` and
+a short model hash; enter or pick a run directory and click **Open saved run**
+to call `open_run_artifacts`. Reopening reconstructs the `SimulationResult` from the
+saved manifest/results payload and `all_samples.csv` (falling back to the output
+`samples.csv` table for older runs), verifies the stored result checksum and
+links the run back to its model version through the manifest model path/hash.
+Opening a saved run never re-executes the simulation or modifies its manifest.
+
+The Results page is backed by deterministic service payloads:
+
+- `build_result_dashboard` returns JSON-safe records built from the core
+  `SimulationResult` analytics APIs for summary statistics, uncertainty and
+  convergence diagnostics (running mean, batch means, ESS, relative confidence
+  interval half-width and convergence target), VaR/CVaR risk metrics, stoplight
+  threshold bands, local sensitivity drivers and tornado data. The UI renders
+  these as tables plus an ECharts running-mean/batch-means convergence chart
+  and a Tornado chart.
+- `build_result_chart` renders histogram, density/KDE, empirical CDF,
+  exceedance/CCDF (with optional threshold) and tornado PNGs through the core
+  `SimulationResult` visualization APIs; chart specs come from
+  `SimulationResult.chart_spec`. The selected distribution chart is shown in
+  the dashboard and can be downloaded as PNG.
+- **Output**, **Distribution chart**, **Exceedance threshold** and
+  **Stoplight thresholds** controls recompute dashboard data and charts off the
+  event loop, so switching views keeps the UI responsive.
+- **Scenario comparison** runs the model's declared scenarios from the model
+  version linked to the run, using the run seed/sampler and rendering a
+  scenario summary table and mean-output bar chart.
+- **Download summary CSV** and **Download chart PNG** use
+  `result_dashboard_csv` and `build_result_chart`; **Export dashboard CSV/PNG**
+  writes `dashboard-summary.csv`, `dashboard-risk-metrics.csv`,
+  `dashboard-stoplight.csv`, optional `dashboard-sensitivity.csv` /
+  `dashboard-tornado.csv`, and the selected `dashboard-<chart>.png` into the
+  chosen workspace export directory through `export_result_dashboard`. All
+  paths remain confined to the workspace and all values match the core
+  analytics/CLI computations for the same seed and model.
 
 ### Model workspace details
 
@@ -222,12 +295,14 @@ The UI stack choice, alternatives and layer boundaries are recorded in
 outcome is recorded in [ADR 0008](../adr/0008-dag-canvas-spike.md). The
 `skrisk.ui` package is the NiceGUI presentation layer; `skrisk.services`
 (`ApplicationService`, `open_model_file`, `validate_model_path`,
-`run_model_file`, `summarize_result`, `run_export`, and the model-editor
-services such as `add_model_node`, `replace_model_node`, `rename_model_node`,
-`remove_model_node`, `validate_formula_expression`, `build_model_graph` and
-`ModelEditHistory`) is shared by the CLI and UI. The documented escape hatch
-allows isolated custom Vue/JS components; `DagCanvas` is the first such
-component.
+`run_model_file`, `summarize_result`, `run_export`, `RunProgressTracker`,
+`list_workspace_runs`, `open_run_artifacts`, `build_result_dashboard`,
+`build_result_chart`, `result_dashboard_csv`, `export_result_dashboard`, and
+the model-editor services such as `add_model_node`, `replace_model_node`,
+`rename_model_node`, `remove_model_node`, `validate_formula_expression`,
+`build_model_graph` and `ModelEditHistory`) is shared by the CLI and UI. The
+documented escape hatch allows isolated custom Vue/JS components; `DagCanvas`
+is the first such component.
 
 Service-layer tests run without NiceGUI:
 
@@ -246,12 +321,18 @@ uv run pytest tests/ui
 
 The UI job in CI installs `--extra ui` and runs these tests. UI-flow coverage
 simulates file open/save, template creation, uploads, validation errors,
-export downloads, run blocking, unsaved-changes confirmation, form-based node
-editing (add/rename/delete, distributions, operations, outputs), formula/cycle
-validation, undo/redo including keyboard shortcuts, graph node selection via
-the custom component event, building the full Miller model structure through
-forms, configuring and previewing all built-in distributions with invalid
-parameter/truncation feedback, CSV/XLSX fitting wizard uploads/ranking/node
-creation and off-loop execution, and correlation matrix validation, heatmap
-updates, save/edit/remove flows. The base install and default CLI/reporting
-workflows remain independent of NiceGUI.
+export downloads, run blocking, slow-run progress/cancellation and responsive
+event-loop checks, dashboard table/chart/scenario rendering, CSV/PNG downloads
+and dashboard export, reopening saved runs before any live UI run,
+unsaved-changes confirmation, form-based node editing (add/rename/delete,
+distributions, operations, outputs), formula/cycle validation, undo/redo
+including keyboard shortcuts, graph node selection via the custom component
+event, building the full Miller model structure through forms, configuring and
+previewing all built-in distributions with invalid parameter/truncation
+feedback, CSV/XLSX fitting wizard uploads/ranking/node creation and off-loop
+execution, and correlation matrix validation, heatmap updates,
+save/edit/remove flows. Service-layer tests cover deterministic dashboard
+records matching the core analytics APIs, chart/CSV exports, saved-run
+round-trips with checksum restoration, progress snapshots and cancellation.
+The base install and default CLI/reporting workflows remain independent of
+NiceGUI.

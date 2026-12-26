@@ -3237,6 +3237,7 @@ def _pkg_render_readme(
     warnings: Sequence[str],
     slug: str,
     template_present: bool,
+    model_dag: Mapping[str, Any] | None = None,
 ) -> str:
     safe_metadata = sanitize_manifest_data(_strict_json_value(metadata))
     title = str(safe_metadata.get("title") or "scikit-risk reproducibility package")
@@ -3338,6 +3339,14 @@ def _pkg_render_readme(
                 "| `report/references.bib` | BibTeX bibliography used by the report. |",
             ]
         )
+    if isinstance(model_dag, Mapping) and model_dag.get("included"):
+        lines.extend(
+            [
+                "| `report/model_dag.svg` | Print-friendly model DAG vector diagram (also `quarto-source` copy). |",
+                "| `report/model_dag.png` | Deterministic raster fallback of the model DAG. |",
+                "| `report/figures/model_dag.*` | Duplicate model DAG assets under the report figures directory. |",
+            ]
+        )
     if template_present:
         lines.append(
             "| `report/quarto-source/` | Complete Quarto project source, branding, sections, figures and bibliography. |"
@@ -3435,7 +3444,8 @@ def _pkg_render_readme(
                 "",
                 "Expected outputs under `reproduced/report/`: `report."
                 + "`, `report.".join(report_formats)
-                + "`, `report.json`, `manifest.json`, `references.bib` and figures."
+                + "`, `report.json`, `manifest.json`, `model_dag.svg`, "
+                "`model_dag.png`, `references.bib` and figures."
                 + (
                     f" Quarto version recorded during export: `{report_quarto_version}`."
                     if report_quarto_version
@@ -4042,6 +4052,8 @@ def export_reproducibility_package(
     stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
     include_sensitivity: bool = True,
     include_figures: bool = True,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
     include_samples: bool = True,
     confidence_levels: Sequence[float] | float = (0.95,),
     risk_tail: str = "upper",
@@ -4106,8 +4118,9 @@ def export_reproducibility_package(
         Forwarded to :func:`skrisk.reporting.render_report`.
     audience, sections, outputs, branding, stoplight_thresholds,
     stoplight_tail, stoplight_labels, include_sensitivity, include_figures,
-    confidence_levels, risk_tail, labels, units
-        Forwarded to report/result generation.
+    include_model_dag, model_dag, confidence_levels, risk_tail, labels, units
+        Forwarded to report/result generation. ``include_model_dag`` and
+        ``model_dag`` also control packaged model DAG asset generation.
     include_samples : bool, default True
         Include ``results/samples.csv``; set False for very large runs.
     lockfile_path : str or pathlib.Path, optional
@@ -4380,6 +4393,8 @@ def export_reproducibility_package(
                 keep_source=True,
                 include_sensitivity=include_sensitivity,
                 include_figures=include_figures,
+                include_model_dag=include_model_dag,
+                model_dag=model_dag,
                 confidence_levels=confidence_levels,
                 risk_tail=risk_tail,
                 labels=labels,
@@ -4431,6 +4446,162 @@ def export_reproducibility_package(
                 overwrite=True,
             )
             template_present = True
+        model_dag_descriptor: dict[str, Any] | None = None
+        model_dag_svg_bytes: bytes | None = None
+        model_dag_png_bytes: bytes | None = None
+        if report_artifacts is not None:
+            try:
+                report_contract_payload = json.loads(
+                    report_artifacts.report_json.read_text(encoding="utf-8")
+                )
+            except (OSError, json.JSONDecodeError):
+                report_contract_payload = {}
+            descriptor = report_contract_payload.get("model_dag")
+            if isinstance(descriptor, Mapping):
+                model_dag_descriptor = copy.deepcopy(dict(descriptor))
+            if (
+                report_artifacts.model_dag_svg is not None
+                and report_artifacts.model_dag_svg.is_file()
+            ):
+                model_dag_svg_bytes = report_artifacts.model_dag_svg.read_bytes()
+            if (
+                report_artifacts.model_dag_png is not None
+                and report_artifacts.model_dag_png.is_file()
+            ):
+                model_dag_png_bytes = report_artifacts.model_dag_png.read_bytes()
+        if model_dag_svg_bytes is None or model_dag_png_bytes is None:
+            from .dag import build_model_dag, render_model_dag
+            from .reporting import (
+                _build_model_dag_descriptor,
+                _parse_brand_document,
+                _resolve_model_dag_config,
+            )
+
+            merged_for_dag = copy.deepcopy(dict(getattr(model, "metadata", {}) or {}))
+            if isinstance(metadata, Mapping):
+                merged_for_dag.update(copy.deepcopy(dict(metadata)))
+            dag_branding: dict[str, Any] = (
+                copy.deepcopy(dict(branding)) if isinstance(branding, Mapping) else {}
+            )
+            if brand_file is not None:
+                _brand_quarto, brand_report_options, _brand_base = (
+                    _parse_brand_document(brand_file)
+                )
+                dag_branding.update(brand_report_options)
+            config = _resolve_model_dag_config(
+                model,
+                {"title": merged_for_dag.get("title"), "raw": merged_for_dag},
+                dag_branding,
+                include_model_dag=include_model_dag,
+                model_dag=model_dag,
+            )
+            if model_dag_descriptor is None:
+                model_dag_descriptor = _build_model_dag_descriptor(
+                    model,
+                    merged_for_dag,
+                    config,
+                    manifest_data=manifest_data,
+                )
+            if bool((model_dag_descriptor or {}).get("enabled", True)):
+                dag_title = str(
+                    (model_dag_descriptor or {}).get("title")
+                    or merged_for_dag.get("title")
+                    or "Model DAG"
+                )
+                dag = build_model_dag(
+                    model,
+                    report=model.validate(),
+                    title=dag_title,
+                )
+                theme = str((model_dag_descriptor or {}).get("theme") or "light")
+                show_params = bool(
+                    (model_dag_descriptor or {}).get("show_params", True)
+                )
+                compact = bool((model_dag_descriptor or {}).get("compact", False))
+                include_validation = bool(
+                    (model_dag_descriptor or {}).get("include_validation", True)
+                )
+                if model_dag_svg_bytes is None:
+                    rendered_svg = render_model_dag(
+                        dag,
+                        format="svg",
+                        theme=theme,
+                        show_params=show_params,
+                        compact=compact,
+                        include_validation=include_validation,
+                    )
+                    model_dag_svg_bytes = (
+                        rendered_svg.encode("utf-8")
+                        if isinstance(rendered_svg, str)
+                        else rendered_svg
+                    )
+                if model_dag_png_bytes is None:
+                    rendered_png = render_model_dag(
+                        dag,
+                        format="png",
+                        theme=theme,
+                        show_params=show_params,
+                        compact=compact,
+                        include_validation=include_validation,
+                    )
+                    model_dag_png_bytes = (
+                        rendered_png.encode("utf-8")
+                        if isinstance(rendered_png, str)
+                        else rendered_png
+                    )
+        model_dag_included = bool(
+            isinstance(model_dag_descriptor, Mapping)
+            and bool(model_dag_descriptor.get("enabled", True))
+            and model_dag_svg_bytes is not None
+            and model_dag_png_bytes is not None
+        )
+        if model_dag_included:
+            assert model_dag_svg_bytes is not None
+            assert model_dag_png_bytes is not None
+            _pkg_write_bytes(
+                package_root,
+                "report/model_dag.svg",
+                model_dag_svg_bytes,
+            )
+            _pkg_write_bytes(
+                package_root,
+                "report/model_dag.png",
+                model_dag_png_bytes,
+            )
+            _pkg_write_bytes(
+                package_root,
+                "report/figures/model_dag.svg",
+                model_dag_svg_bytes,
+            )
+            _pkg_write_bytes(
+                package_root,
+                "report/figures/model_dag.png",
+                model_dag_png_bytes,
+            )
+            if template_present:
+                _pkg_write_bytes(
+                    package_root,
+                    "report/quarto-source/model_dag.svg",
+                    model_dag_svg_bytes,
+                )
+                _pkg_write_bytes(
+                    package_root,
+                    "report/quarto-source/model_dag.png",
+                    model_dag_png_bytes,
+                )
+        model_dag_summary: dict[str, Any] = {
+            "included": model_dag_included,
+            "svg": "report/model_dag.svg" if model_dag_included else None,
+            "png": "report/model_dag.png" if model_dag_included else None,
+            "title": (model_dag_descriptor or {}).get("title"),
+            "caption": (model_dag_descriptor or {}).get("caption"),
+            "alt_text": (model_dag_descriptor or {}).get("alt_text"),
+            "node_count": (model_dag_descriptor or {}).get("node_count"),
+            "edge_count": (model_dag_descriptor or {}).get("edge_count"),
+            "legend": copy.deepcopy(
+                list((model_dag_descriptor or {}).get("legend") or [])
+            ),
+        }
         environment["package_export"]["tools"]["quarto"] = report_quarto_version
         _pkg_write_json(
             package_root,
@@ -4468,6 +4639,7 @@ def export_reproducibility_package(
             warnings=warnings,
             slug=slug,
             template_present=template_present,
+            model_dag=model_dag_summary,
         )
         _pkg_write_text(package_root, "README.md", readme_text)
         environment_summary = {
@@ -4485,6 +4657,7 @@ def export_reproducibility_package(
             "rendered_formats": list(rendered_report_formats),
             "quarto_version": report_quarto_version,
             "source_template": "report/quarto-source" if template_present else None,
+            "model_dag": model_dag_summary,
         }
         package_manifest_base = {
             "kind": REPRODUCIBILITY_PACKAGE_KIND,

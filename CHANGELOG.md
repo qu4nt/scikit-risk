@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Authored the Riverbend Coffee flagship tutorial chapters 0-4 (P7-05):
+  tutorial setup, learning tracks, conventions and final-DAG tour in chapter 0;
+  deterministic monthly profit baseline in chapter 1; first uncertainty with
+  truncated continuous, discrete and proportion distributions in chapter 2;
+  safe expressions, capacity, served/lost sales, spoilage and profitability
+  indicators in chapter 3; and the row-wise festival contract with ragged
+  competitor bids, built-in operations and combined profit in chapter 4.
+  Added standalone Python and matching portable YAML checkpoints under
+  `examples/tutorials/coffee_cart/checkpoints/`, deterministic synthetic
+  historical sales data with generator and provenance documentation, generated
+  terminal/SVG/Mermaid full and `--diff-from` DAG assets, Workbench screenshots
+  for each modeling step, navigation updates, and docs/checkpoint/data/DAG
+  verification tests.
 - Embedded shared model DAG diagrams in report bundles, Quarto templates and
   the Workbench (P7-04): additive optional `model_dag` descriptor in report
   bundles/`report.json` (title, caption, alt text, legend, node/edge counts,

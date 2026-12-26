@@ -104,7 +104,7 @@ examples/tutorials/<tutorial-slug>/
 The shared model-DAG representation is delivered by the DAG visualization issues before tutorial diagram assets are finalized. Authoring rules:
 
 - Every model-building chapter must include a DAG view showing the full model at that step and, where practical, a diff/highlight view showing the nodes and edges added or changed since the previous step.
-- Generate diagrams from checkpoint models with the shared CLI/API once available (`skrisk graph ...`), not by hand-editing SVG/PNG or drawing a separate picture. Store generated assets under `docs/assets/tutorials/<tutorial-slug>/` with names such as `dag-step-02.svg` and `dag-step-02-diff.svg`.
+- Generate diagrams from checkpoint models with the shared CLI (`skrisk graph ...`), not by hand-editing SVG/PNG or drawing a separate picture. For example: `uv run skrisk graph checkpoints/step-02.yaml --format svg --output docs/assets/tutorials/<tutorial-slug>/dag-step-02.svg` and `uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml --compact --output docs/assets/tutorials/<tutorial-slug>/dag-step-02-diff.svg`. Store generated assets under `docs/assets/tutorials/<tutorial-slug>/` with names such as `dag-step-02.svg` and `dag-step-02-diff.svg`. Use `--no-params`, `--theme`, `--json` or Mermaid output when a chapter needs a compact variant or machine-readable checkpoint summary. The helper `uv run python scripts/generate_tutorial_dags.py` auto-discovers flagship checkpoint YAML files, generates SVG/Mermaid/text plus `-diff` assets, and supports `--check` for stale-asset CI verification.
 - Prefer SVG for documentation and reports; use PNG only as a raster fallback where required. Keep a Mermaid or terminal-text alternative when it helps readers inspect the graph in plain text.
 - Show node type, node name, key parameter/formula/operation summary, rowwise badges, outputs and validation status. Include a legend or caption that explains shapes/colors without relying on color alone.
 - Use accessible Markdown images with descriptive alt text and captions, for example: `![Model DAG after adding demand, capacity and lost sales](...)`.
@@ -202,7 +202,7 @@ uv run skrisk --help
 uv run skrisk --version
 ```
 
-The main commands are `ui`, `init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
+The main commands are `ui`, `init`, `validate`, `graph`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
 
 ## 1\. Create and validate a model
 
@@ -213,6 +213,17 @@ uv run skrisk validate out/pricing/model.yaml
 ```
 
 `validate` uses the same safe YAML loader and JSON Schema as `load_model` and reports issues with node names and schema paths.
+
+## 1b. Inspect and diff the model DAG
+
+```
+uv run skrisk graph out/pricing/model.yaml
+uv run skrisk graph out/pricing/model.yaml --format svg \
+  --output out/pricing/dag.svg --theme brand
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
+```
+
+The default terminal renderer shows node kinds, compact parameter/formula summaries, rowwise/output/validation badges and edges. `--format` also accepts `ascii`, `mermaid` and `png` (PNG requires an explicit `--output` path), while `--diff-from` highlights added, removed, changed and unchanged nodes/edges and prints a readable change summary. See the [model DAG guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>).
 
 ## 2\. Run with explicit output
 
@@ -266,7 +277,19 @@ uv run skrisk replay out/miller/manifest.json --json
 The CLI delegates to `skrisk.services`, so scripts can call the same services without printing Rich output:
 
 ```
-from skrisk.services import run_model_file, run_report, run_sensitivity_analysis
+from skrisk.services import (
+    render_model_graph_file,
+    run_model_file,
+    run_report,
+    run_sensitivity_analysis,
+)
+
+graph = render_model_graph_file(
+    "examples/models/miller.yaml",
+    format="svg",
+    output_path="out/miller-graph.svg",
+)
+print(graph.to_dict()["node_count"])
 
 run = run_model_file(
     "examples/models/miller.yaml",
@@ -424,6 +447,16 @@ Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github
 > **DAG-first learning**
 >
 > Starting with chapter 1, every step is shown as a model DAG. The shared diagram renderer (CLI `skrisk graph`, report diagrams and Workbench preview) highlights which nodes and edges are new, so you always see how the model grew rather than only the final file.
+>
+> Inspect each checkpoint from the terminal and generate docs assets with:
+>
+> ```
+> uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
+> uv run skrisk graph checkpoints/step-02.yaml --format svg \
+>   --output docs/assets/tutorials/coffee-cart/dag-step-02.svg
+> ```
+>
+> The default terminal view includes the legend, node parameters/formulas, rowwise/output/validation badges and edges. `--diff-from` prints the exact added, removed, changed and unchanged nodes/edges summary for that step; `--json` emits the same structured graph/diff metadata for automation.
 
 ## Planned companion capstones
 
@@ -1058,7 +1091,7 @@ Source of truth: `skrisk.__all__` and the grouped public API table in the [publi
 | **Operations and expressions**: `OperationSpec`, `OPERATION_REGISTRY`, `available_operations`, `get_operation`, `operation_name`, `operation`, `register_operation`, `operation_to_dict`, `operation_from_dict`, `npv`, `irr`, `Expression`, `compile_expression`, `parse_expression`, `validate_expression`, `evaluate_expression`, `expression_from_dict` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) | Planned Ch 3–4, 16 | `validate`, `run`, `report` | Direct: formula/operation node editor, variable picker, rowwise toggle | Planned; custom registration is a hybrid extension lab |
 | **Correlations**: `CorrelationGroupSampler`, `validate_correlation_matrix`, `latent_correlation_from_spearman`, `spearman_correlation_matrix`, `correlation_diagnostics` | [Copulas and correlation](<https://qu4nt.github.io/scikit-risk/dev/theory/copulas-correlation.html>) | Planned Ch 5 | `run` | Direct: Correlation matrix editor and heatmap | Planned |
 | **Model files and hashing**: `load_model`, `loads_model`, `dump_model`, `dumps_model`, `model_from_dict`, `model_to_dict`, `validate_model_file`, `validate_model_dict`, `validate_model_data`, `model_schema`, `model_schema_json`, `MODEL_FORMAT_VERSION`, `FORMAT_VERSION`, `MODEL_HASH_ALGORITHM`, `SCHEMA_PATH`, `MIGRATIONS`, `MIGRATION_REGISTRY`, `register_migration`, `unregister_migration`, `migrate_model_data`, `canonical_model_dict`, `canonical_model_json`, `canonical_model_hash`, `model_hash` | [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) | Planned Ch 11, 16 | `init`, `validate`, `schema`, `replay` | Direct: open/save/duplicate/export YAML; hybrid schema/migration internals | Planned; migration helpers in Ch 16 lab |
-| **Model DAG representation**: `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `build_model_dag`, `render_model_dag` | [Model DAG guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) | Planned Ch 0–16 DAG views; P7-05/P7-06/P7-07 | CLI graph command planned P7-03; shared renderer backend | Direct: shared Workbench `DagCanvas` payload/layout; export planned P7-04 | Shared representation/renderers delivered by P7-02; CLI/report embedding planned P7-03/P7-04 |
+| **Model DAG representation**: `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `build_model_dag`, `diff_model_dags`, `render_model_dag` | [Model DAG guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) | Planned Ch 0–16 DAG views; P7-05/P7-06/P7-07 | `graph` (terminal/Mermaid/SVG/PNG export and `--diff-from` diff) | Direct: shared Workbench `DagCanvas` payload/layout; SVG/PNG export planned P7-04 | Shared representation/renderers and CLI delivered by P7-02/P7-03; report embedding planned P7-04 |
 | **Reproducibility and replay**: `ReplayVerification`, `ReplayMismatchError`, `replay_manifest`, `verify_replay`, `verify_result_against_manifest`, `build_run_manifest`, `write_run_manifest`, `load_run_manifest`, `manifest_json`, `environment_snapshot`, `model_provenance`, `result_checksum`, `result_checksum_details`, `node_checksums`, `sanitize_command`, `sanitize_manifest_data`, `scenario_result_checksum`, `ReproducibilityPackageArtifacts`, `export_reproducibility_package`, `build_reproducibility_package`, `verify_reproducibility_package`, `extract_reproducibility_package`, `REPRODUCIBILITY_PACKAGE_KIND`, `REPRODUCIBILITY_PACKAGE_VERSION`, `REPRODUCIBILITY_PACKAGE_FORMATS`, `MANIFEST_FORMAT_VERSION`, `MANIFEST_KIND`, `SCENARIO_MANIFEST_KIND`, `RESULT_CHECKSUM_FORMAT`, `RESULT_CHECKSUM_ALGORITHM`, `ENVIRONMENT_SNAPSHOT_FORMAT` | [RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>), [Reproducibility guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>) | Planned Ch 14 | `export`, `replay`, `run` | Direct: export package, saved-run reopen; hybrid verify/extract via CLI/Python | Planned with documented hybrid verification |
 | **Scenarios and sweeps**: `Scenario`, `ScenarioRun`, `ScenarioComparison`, `ScenarioStudy`, `ScenarioSweepResult`, `run_scenarios`, `compare_scenarios`, `run_scenario_sweep`, `scenario_sweep` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Scenarios guide](<https://qu4nt.github.io/scikit-risk/dev/guides/scenarios.html>) | Planned Ch 10 | `scenarios` | Hybrid: run declared scenarios and inspect comparison; authoring planned in P7-08; sweeps CLI/Python | Hybrid authoring + planned declared-scenario editor |
 | **Summary and risk analytics**: `SummaryResult`, `NodeSummary`, `ConvergenceDiagnostics`, `QuantileUncertainty`, `DEFAULT_PERCENTILES`, `summarize_result`, `RiskMetricsResult`, `NodeRiskMetrics`, `StoplightResult`, `StoplightBand`, `risk_metrics`, `stoplight_table`, `value_at_risk`, `conditional_value_at_risk`, `expected_shortfall`, `probability_of_profit`, `probability_of_target`, `empirical_cdf`, `empirical_percentile`, `exceedance_probability` | [VaR and CVaR](<https://qu4nt.github.io/scikit-risk/dev/theory/var-cvar.html>), [Convergence](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) | Planned Ch 8 | `run`, `report`, `sensitivity` | Direct: Results dashboard summary, convergence, risk/stoplight tables | Planned |
@@ -1078,7 +1111,7 @@ The CLI and Workbench delegate to these service APIs. They are public for automa
 
 | Area and public names | Tutorial coverage | CLI / Workbench exposure | Status / disposition |
 | --- | --- | --- | --- |
-| **Model workspace, editing, fitting inputs and validation**: `DEFAULT_MODEL_FILENAME`, `ApplicationService`, `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `ModelDocument`, `ModelWorkspaceEntry`, `ModelGraph`, `ModelGraphEdge`, `ModelGraphNode`, `ModelNodeView`, `ModelEditHistory`, `ModelTemplate`, `ModelCorrelationGroup`, `FormulaValidation`, `CorrelationValidation`, `add_model_node`, `build_model_dag`, `build_model_graph`, `create_model_document`, `create_template_project`, `distribution_catalog`, `duplicate_model_document`, `export_model_yaml`, `format_model_node_value`, `import_model_document`, `initialize_model_file`, `list_model_correlations`, `list_model_nodes`, `list_model_templates`, `list_workspace_models`, `metadata_editor_fields`, `model_node_dependents`, `model_node_view`, `open_model_file`, `operation_catalog`, `parse_model_node_value`, `remove_model_correlation_group`, `remove_model_node`, `rename_model_node`, `render_model_dag`, `render_model_yaml`, `replace_model_node`, `resolve_safe_path`, `save_model_document`, `set_model_correlation_group`, `update_model_metadata`, `validate_correlation_matrix_editor`, `validate_formula_expression`, `validate_model_correlation`, `validate_model_object`, `validate_model_yaml`, `validate_model_path` | Ch 1–5, 11, 15 | `init`, `validate`, `schema`, `ui` | Direct: Model workspace, node editor, DAG preview, metadata/save/duplicate, fitting/correlation editors |
+| **Model workspace, editing, fitting inputs and validation**: `DEFAULT_MODEL_FILENAME`, `ApplicationService`, `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `ModelDocument`, `GraphArtifacts`, `diff_model_dags`, `render_model_graph_file`, `ModelWorkspaceEntry`, `ModelGraph`, `ModelGraphEdge`, `ModelGraphNode`, `ModelNodeView`, `ModelEditHistory`, `ModelTemplate`, `ModelCorrelationGroup`, `FormulaValidation`, `CorrelationValidation`, `add_model_node`, `build_model_dag`, `build_model_graph`, `create_model_document`, `create_template_project`, `distribution_catalog`, `duplicate_model_document`, `export_model_yaml`, `format_model_node_value`, `import_model_document`, `initialize_model_file`, `list_model_correlations`, `list_model_nodes`, `list_model_templates`, `list_workspace_models`, `metadata_editor_fields`, `model_node_dependents`, `model_node_view`, `open_model_file`, `operation_catalog`, `parse_model_node_value`, `remove_model_correlation_group`, `remove_model_node`, `rename_model_node`, `render_model_dag`, `render_model_yaml`, `replace_model_node`, `resolve_safe_path`, `save_model_document`, `set_model_correlation_group`, `update_model_metadata`, `validate_correlation_matrix_editor`, `validate_formula_expression`, `validate_model_correlation`, `validate_model_object`, `validate_model_yaml`, `validate_model_path` | Ch 1–5, 11, 15 | `init`, `validate`, `schema`, `ui` | Direct: Model workspace, node editor, DAG preview, metadata/save/duplicate, fitting/correlation editors |
 | **Run, summary, dashboard and saved-run services**: `RunArtifacts`, `RunProgressSnapshot`, `RunProgressTracker`, `RunWorkspaceEntry`, `ResultSummary`, `ResultChart`, `ResultDashboard`, `DashboardExportArtifacts`, `run_model_file`, `summarize_result`, `build_result_chart`, `build_result_dashboard`, `export_result_dashboard`, `result_dashboard_csv`, `open_run_artifacts`, `list_workspace_runs` | Ch 6, 8, 9, 12 | `run`, `report`, `export` | Direct: Run page, Results dashboard, saved runs, CSV/PNG downloads and dashboard export |
 | **Fit, distribution preview, sensitivity and scenario services**: `FitArtifacts`, `FitUploadInspection`, `DistributionPreview`, `ScenarioArtifacts`, `SensitivityArtifacts`, `create_distribution_node_from_fit`, `fit_candidate_distributions`, `fit_default_candidates`, `fit_uploaded_data`, `inspect_fit_upload`, `preview_distribution`, `run_fit`, `run_scenario_comparison`, `run_sensitivity_analysis` | Ch 2, 5, 7, 9, 10 | `fit`, `scenarios`, `sensitivity` | Direct: distribution preview, fitting wizard, correlation/sensitivity panels, scenario comparison; Sobol/scenario authoring hybrid |
 | **Report export and reproducibility package services**: `REPORT_EXPORT_FORMATS`, `report_branding_preset`, `report_export_options`, `render_run_report`, `run_export`, `run_report` | Ch 13, 14 | `report`, `export` | Direct: Export page and report dialog; hybrid for advanced CLI options |
@@ -1098,6 +1131,7 @@ Source of truth: `skrisk --help`, subcommand help and [CLI guide](<https://qu4nt
 | Global | `--help`, `--version`; exit codes `0` success, `1` model/validation/run/I/O error, `2` usage error; `--json` error/service payloads | All chapters | CLI entry point | Planned/direct CLI verification |
 | `init` | `--output/-o`, `--name`, `--title`, `--force/--overwrite`, `--json` | Ch 11 | Python `create_model_document`/`dump_model`; Workbench starter/template flows | Planned CLI + Workbench parity |
 | `validate` | `--json`; schema/model/path validation issues with locations | Ch 1, 3, 11, 15 | Python `validate_model_file`/`load_model`; Workbench validation panel | Planned/direct |
+| `graph` | `--format unicode\|ascii\|mermaid\|svg\|png`, `--output/-o PATH`, `--diff-from PREVIOUS.yaml`, `--title`, `--theme light\|dark\|brand`, `--show-params/--no-params`, `--compact/--expand`, `--json`; streams text to stdout, writes explicit files only, PNG requires `--output`, diff legend/summary and structured JSON diff | Ch 1–16 DAG views; P7-05/P7-06/P7-07 | Python `build_model_dag`/`diff_model_dags`/`render_model_dag`/`render_model_graph_file`; Workbench DAG preview | Delivered P7-03; tutorial diagrams use `skrisk graph` at each checkpoint |
 | `list-distributions` | `--json`; registry parameters/defaults/truncation support | Ch 2, 16 | Python `available_distributions`/`distribution_catalog`; Workbench distribution picker | Planned/direct |
 | `run` | `--output/-o`, `--seed`, `--nsim`, `--sampler`, `--manifest`, `--chunk-size`, `--workers`, `--progress/--no-progress`, `--json` | Ch 1, 6, 8, 11, 15 | Python `Model.run`/`run_model_file`; Workbench Run page progress/cancel (workers hybrid in current UI) | Planned CLI; Workbench direct except workers |
 | `report` | `--model`, `--bundle`, `--output/-o`, `--format(s)`, `--template`, `--report-template`, `--brand`, `--csl`, `--execute/--no-execute`, `--pdf-engine`, `--seed`, `--nsim`, `--sampler`, `--chunk-size`, `--workers`, `--audience`, `--sections`, `--outputs`, `--stoplight-thresholds`, `--keep-source`, `--overwrite/--no-overwrite`, `--quarto`, `--timeout`, `--json` | Ch 13 | Python `render_report`/`build_report_bundle`; Workbench Export report dialog (advanced CSL/execute/sections hybrid) | Planned CLI; normal reports direct in Workbench |
@@ -1121,7 +1155,7 @@ Source of truth: `skrisk/ui/` and the [UI workbench guide](<https://qu4nt.github
 | **Model — upload** | Import from upload (`.yaml`/`.yml`, max 10 MiB, in-memory validate, dirty draft, explicit save) | Ch 1, 15 | Direct upload YAML models only; data fitting upload separate |
 | **Model — metadata editor** | Title, description, authors, assumptions, citations; validate, save, discard, export YAML; save path/overwrite; duplicate path | Ch 1, 13, 15 | Direct; preserves unknown metadata/settings/scenarios; extended report metadata hybrid/implement in P7-08 |
 | **Model — structure editor** | Add/select/clear node; name/type/description; input values; distribution parameters/truncation/preview; formula/expression validation and variable picker; operation catalog/input mapping/rowwise; output mode; save/delete node; undo/redo; keyboard shortcuts | Ch 1–4, 16 | Direct authoring for registered node types; custom callable definitions hybrid |
-| **Model — DAG preview** | Shared deterministic layered layout, node shapes/colors for input/distribution/formula/operation/output/missing, summary lines, rowwise/output/error/warning badges, precomputed edge paths/labels, selection into forms, edge list, node list, keyboard selection | Ch 1–16 | Direct inspect using shared `ModelDAG` payload (`P7-02`); SVG/PNG export and report embedding planned `P7-04` |
+| **Model — DAG preview** | Shared deterministic layered layout, node shapes/colors for input/distribution/formula/operation/output/missing, summary lines, rowwise/output/error/warning badges, precomputed edge paths/labels, selection into forms, edge list, node list, keyboard selection | Ch 1–16 | Direct inspect using shared `ModelDAG` payload (`P7-02`); CLI terminal/SVG/PNG/Mermaid export and diff delivered (`P7-03`); Workbench download/report embedding planned `P7-04` |
 | **Model — validation panel** | Valid/invalid status, issue count, severity/node/path/message, inline validation, dirty state, unsaved changes confirmation | Ch 3, 11, 15 | Direct; planned/direct |
 | **Model — fitting wizard** | Upload CSV/TSV/TXT/XLSX/XLSM, target column, candidates, MLE/moments, seed, AD Monte Carlo samples, run fit, ranked table, **Use fit** to create node | Ch 7 | Direct; Python `fit_distributions` equivalent |
 | **Model — correlation matrix editor** | Select distribution nodes, add/new group, symmetric upper-triangle cells, fixed diagonal, validation/PSD warnings, heatmap, save/remove groups, undoable | Ch 5 | Direct; Python `set_correlations` equivalent |
@@ -1208,7 +1242,7 @@ These features are already exposed in the current shell and are the backbone of 
 | G10 | Replay verification and package extraction/verification | Workbench can export a package and reopen saved runs, but `skrisk replay`, `verify_reproducibility_package` and `extract_reproducibility_package` are CLI/Python workflows. | Ch 14 verifies strict replay and package checksums. | **Hybrid bridge:** export from Workbench if desired, then run `skrisk replay`/Python verification and show expected output; no replay button planned for 1.0 tutorials. |
 | G11 | Advanced report options: executable academic mode, custom CSL, custom template directory, explicit sections | Report dialog supports packaged template/audience/branding/brand\_file/formats/Quarto path/overwrite/keep-source; `--execute`, `--csl`, custom section lists and `--template DIR` are CLI/Python. | Ch 13 demonstrates normal reporting in Workbench and optional academic executable mode. | **Hybrid bridge:** normal reports in Workbench; advanced academic/citation/executable options via CLI/Python with clear warnings and links to reporting docs. |
 | G12 | Run/export workers control | Run page has chunk size but no workers field; service/CLI supports workers for parallel chunk execution. | Ch 6 compares chunking/parallel reproducibility. | **Implement in P7-08 (small field):** add optional workers input to Run page wired to the service; keep `chunk_size` control and validate positive integers. |
-| G13 | Shared DAG export and graph-diff visualization in Workbench | Workbench has a read-only DAG preview, but no shared renderer/SVG export or step-diff highlighting. | Tutorial DAG snapshots/diffs and reports need consistent visual language and downloadable assets. | **Planned separately (P7-02/P7-04):** `P7-02` now provides the shared `ModelDAG` layout/renderers consumed by the Workbench preview; graph-diff/export and report embedding remain planned in `P7-04`, and tutorial chapters then consume the shared asset. |
+| G13 | Shared DAG export and graph-diff visualization in Workbench | Workbench has a read-only DAG preview, but no shared renderer/SVG export or step-diff highlighting. | Tutorial DAG snapshots/diffs and reports need consistent visual language and downloadable assets. | **Planned separately (P7-02/P7-03/P7-04):** `P7-02` provides the shared `ModelDAG` layout/renderers consumed by the Workbench preview; `P7-03` provides `skrisk graph` terminal/Mermaid/SVG/PNG export and `--diff-from` diffs; Workbench download/report embedding remain planned in `P7-04`, and tutorial chapters then consume the shared asset. |
 | G14 | Schema inspection and migration helpers | CLI `skrisk schema` and Python schema/migration APIs are not exposed as Workbench panels; YAML save/validation is available. | Ch 11/16 show schema JSON and legacy migration. | **Hybrid bridge:** use `skrisk schema`/Python API and document migration lab; no UI schema browser planned for 1.0. |
 | G15 | Full model input-data/external-file and lockfile configuration | Workbench loads YAML models and browser-uploaded YAML; external CSV data references, `lockfile_path`/`input_data_files` and reproducibility package advanced options are authored in YAML/CLI/Python. | Ch 7/14 cover data hashes/external inputs and package contents. | **Hybrid bridge:** author in YAML/Python, validate/open in Workbench; record hashes and expected package contents; optional extras documented. |
 
@@ -2505,6 +2539,9 @@ uv run skrisk --help
 uv run skrisk --version
 uv run skrisk init model.yaml
 uv run skrisk validate model.yaml
+uv run skrisk graph model.yaml
+uv run skrisk graph model.yaml --format svg --output graph.svg --theme brand
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
 uv run skrisk run model.yaml --output results/run --seed 42 --nsim 2000
 uv run skrisk list-distributions
 uv run skrisk schema --compact
@@ -2532,6 +2569,36 @@ Every command supports `--json` where meaningful for scripts, CI and consulting 
 The engine remains free of printing: progress is passed into `Model.run` as a callback and all rendering is handled by the CLI layer.
 
 ## Commands
+
+### `skrisk graph`
+
+Render a model DAG to the terminal or write export assets without requiring Graphviz:
+
+```
+# Friendly Unicode terminal DAG (default)
+uv run skrisk graph examples/models/miller.yaml
+
+# Explicit formats and output paths
+uv run skrisk graph examples/models/miller.yaml --format mermaid --output graph.mmd
+uv run skrisk graph examples/models/miller.yaml --format svg --output graph.svg --theme brand
+uv run skrisk graph examples/models/miller.yaml --format png --output graph.png --no-params --compact
+
+# Compare consecutive checkpoints and show exact changes
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml --json
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml \
+  --format svg --output dag-step-02-diff.svg
+```
+
+Options: `MODEL` or `--model PATH`; `--format` `unicode|ascii|mermaid|svg|png` (aliases `text`/`terminal`/`mmd` accepted; default `unicode`, or inferred from the `--output` suffix when `--format` is omitted); `--output/-o PATH` writing an explicit file; `--diff-from PREVIOUS.yaml`; `--title`; `--theme light|dark|brand` (default `light`); `--show-params/--no-params` (default show); `--compact/--expand` (default expand); `--json`.
+
+Text formats stream to stdout when `--output` is omitted; no files are written without an explicit `--output` path. `--format png` requires `--output` (usage exit code `2` when omitted). Output formats:
+
+- `unicode`/`ascii` — friendly DAG view with legend, layers, node summaries, rowwise/output/validation badges and edge list;
+- `mermaid` — deterministic Mermaid `flowchart LR` with per-kind shapes/classes;
+- `svg` — accessible standalone vector diagram with theme/print styling, escaping, title/desc and legend;
+- `png` — Matplotlib raster output matching the same layout/visual language.
+
+`--diff-from` annotates every node and edge as added, removed, changed or unchanged (removed nodes/edges are kept as highlighted ghost elements), adds a diff legend and prints a readable change summary with changed field names and edge label changes. Invalid/missing model files and invalid formats/themes return exit code `1` with actionable validation diagnostics (or `--json` error payloads). `--json` returns `status`, `model`, `diff_from`, `format`, `theme`, `title`, `output`, `written`, node/edge/error/warning/cycle/valid counts, `outputs`, `nodes`, `edges`, `layout`, `diff` and the complete `graph` payload.
 
 ### `skrisk init`
 
@@ -2810,6 +2877,7 @@ The CLI commands delegate work to `skrisk.services` and the public Python API ra
 
 - `initialize_model_file` — build a starter `Model` and save it with `dump_model`;
 - `validate_model_path` — call `validate_model_file`/schema validation;
+- `render_model_graph_file` — load/validate a model (optionally with `diff_from`), build the shared `ModelDAG`/diff payload, render terminal, Mermaid, SVG or PNG output and write only an explicit output path;
 - `run_model_file` — call `load_model` and `Model.run`, write result artifacts and the manifest via `result.run_manifest`/`write_run_manifest`;
 - `distribution_catalog` — inspect the same distribution registry used by `Model.add_distribution`;
 - `run_sensitivity_analysis` — call `sensitivity_analysis`, `tornado_data` or `sobol_indices` after running the model;
@@ -3458,6 +3526,21 @@ print(dag.nodes[0].to_dict()["summary"])
 
 `ModelDAG.to_dict()` and `ModelDAG.from_dict()` round-trip the payload for JSON transport and tests. The historical `ModelGraph`, `ModelGraphNode`, `ModelGraphEdge` and `build_model_graph` names in `skrisk.services` remain as backward-compatible aliases over the same classes and builder.
 
+### Compare two checkpoints
+
+`diff_model_dags(previous, current, *, title=None)` compares two models or DAG payloads and returns a diff-annotated current graph. Every node and edge has a `diff_status` of `added`, `removed`, `changed` or `unchanged`; changed nodes/edges also record `diff_fields` (for example `expression`, `parameters`, `value`, `label`). Removed nodes and edges from the previous checkpoint are retained as ghost elements so all renderers can show removals, not only additions. The `diff` mapping on the returned payload includes `counts`, grouped `nodes` and `edges` lists, `node_changes`, `edge_changes` and convenience `added_nodes`/`removed_nodes`/`changed_nodes`/`unchanged_nodes` (and matching edge lists).
+
+```
+from skrisk import build_model_dag, diff_model_dags, load_model
+
+previous = build_model_dag(load_model("checkpoints/step-01.yaml"))
+current = build_model_dag(load_model("checkpoints/step-02.yaml"))
+diff = diff_model_dags(previous, current)
+print(diff.diff["added_nodes"], diff.diff["changed_nodes"])
+```
+
+All renderers add a diff legend, a readable change summary, status markers (`+` added, `-` removed, `~` changed, `=` unchanged) and visual highlighting when rendering a diff-annotated graph.
+
 ### Layout guarantees
 
 The `layered-lr-v1` layout places dependency-free nodes in layer 0 and each dependent node one column to the right of its deepest dependency. Node order within a layer follows model declaration order (missing references are appended after declared nodes), columns are laid out left to right and rows top to bottom with fixed readable spacing, and edges are routed with deterministic cubic Bezier paths and spread ports. Disconnected components, ragged layers (columns with different node counts), cycles and missing references are all laid out without recursion limits or overlapping boxes. Rebuilding the same model produces identical coordinates and render output.
@@ -3507,7 +3590,30 @@ Node kinds have both a distinct shape and color (never color alone):
 
 Validation state is shown with `error` and `warning` badges, red/amber node outlines and `invalid`/`cycle` edge styling. Mapped operation inputs carry edge labels; multiple mappings between the same source and target are merged deterministically. Every renderer includes the model title and display metadata (`description`, authors, organization, units) where space permits, and the validation summary/issue list when enabled.
 
-The Workbench `DagCanvas` consumes the same node dimensions, shapes, badges and precomputed edge paths from `ModelDAG.to_dict()`. CLI and report workflows can reuse the same payload and renderer instead of implementing parallel layout or SVG code. The `skrisk graph` command (P7-03) and report-bundle diagram embedding (P7-04) build on this shared layer.
+The Workbench `DagCanvas` consumes the same node dimensions, shapes, badges and precomputed edge paths from `ModelDAG.to_dict()`. The `skrisk graph` CLI command renders this shared payload to the terminal or writes explicit Mermaid/SVG/PNG files, and report-bundle diagram embedding (P7-04) builds on the same layer.
+
+## Command-line usage
+
+```
+# Default friendly Unicode terminal DAG
+uv run skrisk graph examples/models/miller.yaml
+
+# Export deterministic docs/report assets to explicit paths
+uv run skrisk graph examples/models/miller.yaml --format svg --output graph.svg
+uv run skrisk graph examples/models/miller.yaml --format png --output graph.png --theme dark
+uv run skrisk graph examples/models/miller.yaml --format mermaid --output graph.mmd   --no-params --compact
+
+# Compare consecutive tutorial checkpoints with a diff legend and summary
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml   --format svg --output dag-step-02-diff.svg
+
+# Structured metadata/stats and diff payload for automation
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml --json
+```
+
+The CLI streams text formats (`unicode`, `ascii`, `mermaid`, `svg`) to stdout when `--output` is omitted, never writes files implicitly, requires an explicit `--output` for binary PNG output, and supports `--title`, `--theme`, `--show-params/--no-params` and `--compact/--expand`. Invalid or missing model files return the standard exit code `1` with actionable issue diagnostics (or a JSON error payload). When `--format` is omitted and `--output` has a known suffix (`.svg`, `.png`, `.mmd`, `.mermaid`, `.txt`, `.ascii`), the format is inferred from the path.
+
+For flagship tutorial checkpoints, `uv run python scripts/generate_tutorial_dags.py` auto-discovers `examples/tutorials/coffee_cart/checkpoints/*.yaml` and writes SVG, Mermaid, terminal text and `-diff` assets deterministically; `--check` verifies committed assets are current.
 
 ## Escaping, accessibility and determinism
 
@@ -3916,7 +4022,7 @@ The top-level package is organized into these functional groups:
 | Operations and expressions | `OperationSpec`, `OPERATION_REGISTRY`, `available_operations`, `get_operation`, `operation_name`, `operation`, `register_operation`, `operation_to_dict`, `operation_from_dict`, `npv`, `irr`, `Expression`, `compile_expression`, `parse_expression`, `validate_expression`, `evaluate_expression`, `expression_from_dict` |
 | Correlations | `CorrelationGroupSampler`, `validate_correlation_matrix`, `latent_correlation_from_spearman`, `spearman_correlation_matrix`, `correlation_diagnostics` |
 | Model files and hashing | `load_model`, `loads_model`, `dump_model`, `dumps_model`, `model_from_dict`, `model_to_dict`, `validate_model_file`, `validate_model_dict`, `validate_model_data`, `model_schema`, `model_schema_json`, `MODEL_FORMAT_VERSION`, `FORMAT_VERSION`, `MODEL_HASH_ALGORITHM`, `SCHEMA_PATH`, `MIGRATIONS`, `MIGRATION_REGISTRY`, `register_migration`, `unregister_migration`, `migrate_model_data`, `canonical_model_dict`, `canonical_model_json`, `canonical_model_hash`, `model_hash` |
-| Model DAG representation | `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `build_model_dag`, `render_model_dag` |
+| Model DAG representation | `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `build_model_dag`, `diff_model_dags`, `render_model_dag` |
 | Reproducibility and replay | `ReplayVerification`, `ReplayMismatchError`, `replay_manifest`, `verify_replay`, `verify_result_against_manifest`, `build_run_manifest`, `write_run_manifest`, `load_run_manifest`, `manifest_json`, `environment_snapshot`, `model_provenance`, `result_checksum`, `result_checksum_details`, `node_checksums`, `sanitize_command`, `sanitize_manifest_data`, `scenario_result_checksum`, `ReproducibilityPackageArtifacts`, `export_reproducibility_package`, `build_reproducibility_package`, `verify_reproducibility_package`, `extract_reproducibility_package`, `REPRODUCIBILITY_PACKAGE_KIND`, `REPRODUCIBILITY_PACKAGE_VERSION`, `REPRODUCIBILITY_PACKAGE_FORMATS`, `MANIFEST_FORMAT_VERSION`, `MANIFEST_KIND`, `SCENARIO_MANIFEST_KIND`, `RESULT_CHECKSUM_FORMAT`, `RESULT_CHECKSUM_ALGORITHM`, `ENVIRONMENT_SNAPSHOT_FORMAT` |
 | Scenarios and sweeps | `Scenario`, `ScenarioRun`, `ScenarioComparison`, `ScenarioStudy`, `ScenarioSweepResult`, `run_scenarios`, `compare_scenarios`, `run_scenario_sweep`, `scenario_sweep` |
 | Summary and risk analytics | `SummaryResult`, `NodeSummary`, `ConvergenceDiagnostics`, `QuantileUncertainty`, `DEFAULT_PERCENTILES`, `summarize_result`, `RiskMetricsResult`, `NodeRiskMetrics`, `StoplightResult`, `StoplightBand`, `risk_metrics`, `stoplight_table`, `value_at_risk`, `conditional_value_at_risk`, `expected_shortfall`, `probability_of_profit`, `probability_of_target`, `empirical_cdf`, `empirical_percentile`, `exceedance_probability` |
@@ -3930,7 +4036,7 @@ The top-level package is organized into these functional groups:
 | Validation and exceptions | `ValidationIssue`, `ValidationReport`, `SkriskError`, `ModelValidationError`, `CycleError`, `InvalidParameterError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionError`, `ExpressionSyntaxError`, `UnsafeExpressionError`, `UnknownVariableError`, `SerializationError`, `ModelSchemaError`, `ReplayMismatchError`, `SimulationCancelled` |
 | Legacy compatibility | `RiskProject` (deprecated compatibility shim; see the [migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>)) |
 
-The reference documentation also documents the public modules that implement these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`, `skrisk.distributions`, `skrisk.sampling`, `skrisk.rng`, `skrisk.operations`, `skrisk.expressions`, `skrisk.correlations`, `skrisk.analytics`, `skrisk.sensitivity`, `skrisk.sobol`, `skrisk.calibration`, `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`, `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`, `skrisk.data`, `skrisk.export`, `skrisk.reporting`, `skrisk.dag`, `skrisk.benchmarks`, `skrisk.base`, `skrisk.services` (shared CLI/Python service functions, including `ApplicationService`, `open_model_file`, `resolve_safe_path` and `summarize_result`), optional `skrisk.ui` (NiceGUI presentation layer) and `skrisk.utils` (legacy helpers). Compatibility modules `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration re-exports) remain available as stable aliases. CLI usage is available through `python -m skrisk` / the `skrisk` console script (`ui`, `init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay` commands); see the [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
+The reference documentation also documents the public modules that implement these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`, `skrisk.distributions`, `skrisk.sampling`, `skrisk.rng`, `skrisk.operations`, `skrisk.expressions`, `skrisk.correlations`, `skrisk.analytics`, `skrisk.sensitivity`, `skrisk.sobol`, `skrisk.calibration`, `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`, `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`, `skrisk.data`, `skrisk.export`, `skrisk.reporting`, `skrisk.dag`, `skrisk.benchmarks`, `skrisk.base`, `skrisk.services` (shared CLI/Python service functions, including `ApplicationService`, `open_model_file`, `resolve_safe_path` and `summarize_result`), optional `skrisk.ui` (NiceGUI presentation layer) and `skrisk.utils` (legacy helpers). Compatibility modules `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration re-exports) remain available as stable aliases. CLI usage is available through `python -m skrisk` / the `skrisk` console script (`ui`, `init`, `validate`, `graph`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay` commands); see the [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
 
 ### Convenience helpers
 
@@ -3939,7 +4045,7 @@ The top-level package re-exports the convenience helpers used by the v2 workflow
 - model I/O and validation: `load_model`, `loads_model`, `dump_model`, `dumps_model`, `model_to_dict`, `model_from_dict`, `validate_model_file`, `validate_model_dict`, `model_schema`, `model_schema_json`;
 - identity and provenance: `model_hash`, `canonical_model_hash`, `canonical_model_dict`, `canonical_model_json`, `replay_manifest`, `write_run_manifest`, `load_run_manifest`, `environment_snapshot`, `export_reproducibility_package`, `build_reproducibility_package`, `verify_reproducibility_package`, `extract_reproducibility_package`;
 - data and exports: `load_data`, `load_csv`, `load_excel`, `hash_dataframe`, `export_results`, `export_csv`, `export_parquet`, `samples_dataframe`, `summary_dataframe`, `risk_metrics_dataframe`, `metadata_payload`;
-- model DAGs: `build_model_dag`, `render_model_dag` (plus `ModelDAG`, `ModelDAGNode` and `ModelDAGEdge` payload types);
+- model DAGs: `build_model_dag`, `diff_model_dags`, `render_model_dag` (plus `ModelDAG`, `ModelDAGNode` and `ModelDAGEdge` payload types);
 - reports: `build_report_bundle`, `write_report_bundle`, `load_report_bundle`, `render_report`, `render_report_bundle`, `copy_report_template`, `find_quarto`, `quarto_version`;
 - registries: `available_distributions`, `get_distribution`, `register_distribution`, `available_operations`, `get_operation`, `register_operation`, `operation`;
 - analysis shortcuts: `summarize_result`, `risk_metrics`, `stoplight_table`, `sensitivity_analysis`, `tornado_data`, `sobol_indices`, `compare_simulated_observed`, `fit_distribution`, `benchmark_parallel_execution`;
@@ -7809,6 +7915,16 @@ The Workbench DAG preview consumes this payload and its node coordinates; the CL
 
 ## `_DAG_MIN_WIDTH = 600.0`
 
+## `_DIFF_EDGE_FIELDS = ('label', 'invalid', 'cycle')`
+
+## `_DIFF_LABELS = {'added': 'Added', 'removed': 'Removed', 'changed': 'Changed', 'unchanged': 'Unchanged'}`
+
+## `_DIFF_MARKERS = {'added': '+', 'removed': '-', 'changed': '~', 'unchanged': '='}`
+
+## `_DIFF_NODE_FIELDS = ('node_type', 'description', 'is_missing', 'is_output', 'rowwise', 'value', 'distribution_type', 'parameters', 'truncation', 'expression', 'operation', 'inputs', 'dependencies', 'unit')`
+
+## `_DIFF_STATUSES = ('added', 'removed', 'changed', 'unchanged')`
+
 ## `_FORMAT_ALIASES = {'ascii': 'ascii', 'text': 'unicode', 'unicode': 'unicode', 'term': 'unicode', 'terminal': 'unicode', 'mermaid': 'mermaid', 'mmd': 'mermaid', 'svg': 'svg', 'png': 'png'}`
 
 ## `_FORMULA_SLANT = 16.0`
@@ -7823,9 +7939,9 @@ The Workbench DAG preview consumes this payload and its node coordinates; the CL
 
 ## `_SUPPORTED_FORMATS = ('ascii', 'mermaid', 'png', 'svg', 'unicode')`
 
-## `_THEMES = {'light': {'background': '#f8fafc', 'panel': '#ffffff', 'text': '#0f172a', 'muted': '#64748b', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#cbd5e1', 'kinds': {'input': {'stroke': '#2563eb', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0d9488', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#ea580c', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}, 'dark': {'background': '#0f172a', 'panel': '#111827', 'text': '#e2e8f0', 'muted': '#94a3b8', 'edge': '#94a3b8', 'error': '#f87171', 'warning': '#fbbf24', 'grid': '#334155', 'kinds': {'input': {'stroke': '#60a5fa', 'fill': '#172554', 'text': '#dbeafe'}, 'distribution': {'stroke': '#c084fc', 'fill': '#2e1065', 'text': '#ede9fe'}, 'formula': {'stroke': '#2dd4bf', 'fill': '#134e4a', 'text': '#ccfbf1'}, 'operation': {'stroke': '#818cf8', 'fill': '#1e1b4b', 'text': '#e0e7ff'}, 'output': {'stroke': '#fb923c', 'fill': '#431407', 'text': '#ffedd5'}, 'missing': {'stroke': '#f87171', 'fill': '#450a0a', 'text': '#fee2e2'}}}, 'brand': {'background': '#fffaf5', 'panel': '#ffffff', 'text': '#05071e', 'muted': '#675f57', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#ef3332', 'kinds': {'input': {'stroke': '#1d4ed8', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0f766e', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#fe9506', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}}`
+## `_THEMES = {'light': {'background': '#f8fafc', 'panel': '#ffffff', 'text': '#0f172a', 'muted': '#64748b', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#cbd5e1', 'diff': {'added': '#16a34a', 'removed': '#dc2626', 'changed': '#d97706', 'unchanged': '#64748b'}, 'kinds': {'input': {'stroke': '#2563eb', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0d9488', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#ea580c', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}, 'dark': {'background': '#0f172a', 'panel': '#111827', 'text': '#e2e8f0', 'muted': '#94a3b8', 'edge': '#94a3b8', 'error': '#f87171', 'warning': '#fbbf24', 'grid': '#334155', 'diff': {'added': '#4ade80', 'removed': '#f87171', 'changed': '#fbbf24', 'unchanged': '#94a3b8'}, 'kinds': {'input': {'stroke': '#60a5fa', 'fill': '#172554', 'text': '#dbeafe'}, 'distribution': {'stroke': '#c084fc', 'fill': '#2e1065', 'text': '#ede9fe'}, 'formula': {'stroke': '#2dd4bf', 'fill': '#134e4a', 'text': '#ccfbf1'}, 'operation': {'stroke': '#818cf8', 'fill': '#1e1b4b', 'text': '#e0e7ff'}, 'output': {'stroke': '#fb923c', 'fill': '#431407', 'text': '#ffedd5'}, 'missing': {'stroke': '#f87171', 'fill': '#450a0a', 'text': '#fee2e2'}}}, 'brand': {'background': '#fffaf5', 'panel': '#ffffff', 'text': '#05071e', 'muted': '#675f57', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#ef3332', 'diff': {'added': '#16a34a', 'removed': '#dc2626', 'changed': '#d97706', 'unchanged': '#64748b'}, 'kinds': {'input': {'stroke': '#1d4ed8', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0f766e', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#fe9506', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}}`
 
-## `__all__ = ['ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'build_model_dag', 'render_model_dag']`
+## `__all__ = ['ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'build_model_dag', 'diff_model_dags', 'render_model_dag']`
 
 ## `Distribution`
 
@@ -8249,8 +8365,11 @@ Attributes:
 | `validation` | `dict` | Validation summary with error/warning issue payloads. |
 | `layout` | `dict` | Layout metadata (direction, spacing, layer count and algorithm). |
 | `legend` | `tuple of dict` | Shared visual vocabulary entries for node kinds, badges and edges. |
+| `diff` | `dict or None` | Structured diff summary (statuses, changed fields, counts and added/removed/changed/unchanged node/edge lists) when built with :func:`diff_model_dags`. |
 
 ### `description = ''`
+
+### `diff = None`
 
 ### `edges`
 
@@ -8292,7 +8411,7 @@ Whether the payload contains no validation errors.
 
 ### `width`
 
-### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=())`
+### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=(), diff=None)`
 
 ### `from_dict(data)`
 
@@ -8307,6 +8426,10 @@ Return a strict JSON-safe dictionary representation.
 One dependency edge with deterministic routed path coordinates.
 
 ### `cycle = False`
+
+### `diff_fields = ()`
+
+### `diff_status = 'unchanged'`
 
 ### `id`
 
@@ -8324,7 +8447,7 @@ One dependency edge with deterministic routed path coordinates.
 
 ### `target`
 
-### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0)`
+### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0, diff_status='unchanged', diff_fields=())`
 
 ### `from_dict(data)`
 
@@ -8343,6 +8466,10 @@ The first fields mirror the historical :class:`ModelGraphNode` payload for compa
 ### `dependencies = ()`
 
 ### `description = ''`
+
+### `diff_fields = ()`
+
+### `diff_status = 'unchanged'`
 
 ### `distribution_type = None`
 
@@ -8394,7 +8521,7 @@ The first fields mirror the historical :class:`ModelGraphNode` payload for compa
 
 ### `y = 0.0`
 
-### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None)`
+### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None, diff_status='unchanged', diff_fields=())`
 
 ### `from_dict(data)`
 
@@ -8487,11 +8614,31 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_cycle_edges(model, dependency_map)`
 
+## `_diff_active(graph)`
+
+## `_diff_canonical(value)`
+
+## `_diff_color(theme, status)`
+
+## `_diff_edge_text(item)`
+
+## `_diff_header_items(graph)`
+
+## `_diff_label(status)`
+
+## `_diff_marker(status)`
+
+## `_diff_node_text(name, *, status, diff)`
+
+## `_diff_sections(graph)`
+
 ## `_display_title(graph, title)`
 
 ## `_distribution_details(spec)`
 
 ## `_draw_legend_entry_svg(entry, x, y, theme)`
+
+## `_edge_diff_fields(previous, current)`
 
 ## `_edge_geometry(source, target, *, source_index, source_count, target_index, target_count)`
 
@@ -8511,9 +8658,11 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 Convert arbitrary node payload values to strict JSON-safe data.
 
+## `_mermaid_comment(value)`
+
 ## `_mermaid_edge_label(value)`
 
-## `_mermaid_node_label(node, *, show_params, compact)`
+## `_mermaid_node_label(node, *, show_params, compact, diff_active=False)`
 
 ## `_mermaid_text(value)`
 
@@ -8523,11 +8672,13 @@ Convert arbitrary node payload values to strict JSON-safe data.
 
 ## `_node_dependencies(spec)`
 
+## `_node_diff_fields(previous, current)`
+
 ## `_node_issue_map(report)`
 
 ## `_node_port_inset(node_type)`
 
-## `_node_shape_svg(node, *, x_offset, y_offset, theme)`
+## `_node_shape_svg(node, *, x_offset, y_offset, theme, diff_active=False)`
 
 ## `_node_summary(*, node_type, value, distribution_type, parameters, truncation, expression, operation, inputs, is_missing)`
 
@@ -8598,6 +8749,26 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `ModelDAG` | JSON-safe graph payload with deterministic layered left-to-right coordinates, edge route paths, summaries, units, legend entries and validation annotations. |
+
+## `diff_model_dags(previous, current, *, title=None)`
+
+Build a deterministic diff-annotated DAG from two model graphs.
+
+Nodes and edges present in both graphs are marked `unchanged` or `changed` (with the changed field names recorded); nodes and edges only in the current graph are marked `added`. Nodes and edges only in the previous graph are retained as ghost elements marked `removed` so every renderer can highlight the complete evolution between two checkpoints.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `previous` | `(ModelDAG, Model or mapping)` | Previous/current graph payloads or models to compare. Models are converted with :func:`build_model_dag`; a mapping is accepted through :meth:`ModelDAG.from_dict`. | *required* |
+| `current` | `(ModelDAG, Model or mapping)` | Previous/current graph payloads or models to compare. Models are converted with :func:`build_model_dag`; a mapping is accepted through :meth:`ModelDAG.from_dict`. | *required* |
+| `title` | `str` | Title override for the resulting current-model graph. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDAG` | Current graph payload with diff statuses on every node/edge, recomputed deterministic layout coordinates and a `diff` summary mapping (added/removed/changed/unchanged node and edge lists, changed field details and counts). |
 
 ## `operation_name(value)`
 
@@ -16292,7 +16463,7 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_TEMPLATE_GALLERY_DEFAULTS = {'miller': {'category': 'Textbook example', 'tags': ('bidding', 'rowwise', 'scenarios')}, 'camera_warranty': {'category': 'Reference model', 'tags': ('warranty', 'gamma', 'lognormal')}, 'correlated_scenarios': {'category': 'Reference model', 'tags': ('correlations', 'scenarios', 'truncation')}}`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_dag', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_dag', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'GraphArtifacts', 'ModelCorrelationGroup', 'ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_dag', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'diff_model_dags', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_dag', 'render_model_graph_file', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -16881,6 +17052,54 @@ Whether the formula compiles and references valid inputs.
 
 Return a JSON-safe validation summary.
 
+## `GraphArtifacts`
+
+Rendered model DAG output and metadata produced for the CLI.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `model_path` | `Path` | Model file that was loaded for the DAG. |
+| `previous_model_path` | `Path or None` | Comparison model path when `diff_from` was supplied. |
+| `format` | `str` | Canonical renderer format (`"unicode"`, `"ascii"`, `"mermaid"`, `"svg"` or `"png"`). |
+| `theme` | `str` | Validated renderer theme name. |
+| `title` | `str` | Effective diagram title. |
+| `show_params, compact` | `bool` | Renderer presentation options. |
+| `output_path` | `Path or None` | Explicit file path written by the service, when supplied. |
+| `rendered` | `str or bytes` | Deterministic rendered output. |
+| `graph` | `ModelDAG` | Shared graph payload (including diff annotations when applicable). |
+
+### `compact`
+
+### `format`
+
+### `graph`
+
+### `model_path`
+
+### `output_path`
+
+### `previous_model_path`
+
+### `rendered`
+
+### `show_params`
+
+### `theme`
+
+### `title`
+
+### `written`
+
+Whether rendered output was written to an explicit output path.
+
+### `__init__(model_path, previous_model_path, format, theme, title, show_params, compact, output_path, rendered, graph)`
+
+### `to_dict()`
+
+Return a strict JSON-safe automation payload for the CLI.
+
 ## `InvalidParameterError`
 
 Bases: `ModelValidationError`
@@ -17249,8 +17468,11 @@ Attributes:
 | `validation` | `dict` | Validation summary with error/warning issue payloads. |
 | `layout` | `dict` | Layout metadata (direction, spacing, layer count and algorithm). |
 | `legend` | `tuple of dict` | Shared visual vocabulary entries for node kinds, badges and edges. |
+| `diff` | `dict or None` | Structured diff summary (statuses, changed fields, counts and added/removed/changed/unchanged node/edge lists) when built with :func:`diff_model_dags`. |
 
 ### `description = ''`
+
+### `diff = None`
 
 ### `edges`
 
@@ -17292,7 +17514,7 @@ Whether the payload contains no validation errors.
 
 ### `width`
 
-### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=())`
+### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=(), diff=None)`
 
 ### `from_dict(data)`
 
@@ -17307,6 +17529,10 @@ Return a strict JSON-safe dictionary representation.
 One dependency edge with deterministic routed path coordinates.
 
 ### `cycle = False`
+
+### `diff_fields = ()`
+
+### `diff_status = 'unchanged'`
 
 ### `id`
 
@@ -17324,7 +17550,7 @@ One dependency edge with deterministic routed path coordinates.
 
 ### `target`
 
-### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0)`
+### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0, diff_status='unchanged', diff_fields=())`
 
 ### `from_dict(data)`
 
@@ -17343,6 +17569,10 @@ The first fields mirror the historical :class:`ModelGraphNode` payload for compa
 ### `dependencies = ()`
 
 ### `description = ''`
+
+### `diff_fields = ()`
+
+### `diff_status = 'unchanged'`
 
 ### `distribution_type = None`
 
@@ -17394,7 +17624,7 @@ The first fields mirror the historical :class:`ModelGraphNode` payload for compa
 
 ### `y = 0.0`
 
-### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None)`
+### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None, diff_status='unchanged', diff_fields=())`
 
 ### `from_dict(data)`
 
@@ -18790,6 +19020,8 @@ Describe enough type information to reconstruct saved node values.
 
 ## `_normalize_chart_kind(kind)`
 
+## `_normalize_dag_format(value)`
+
 ## `_normalize_dashboard_nodes(result, outputs)`
 
 ## `_normalize_layout(audience, sections)`
@@ -18853,6 +19085,8 @@ Describe enough type information to reconstruct saved node values.
 ## `_strict_json_value(value)`
 
 Recursively enforce strict JSON values (no NaN/Infinity, str keys).
+
+## `_validate_dag_theme(value)`
 
 ## `_validate_editor_node_name(name)`
 
@@ -18919,6 +19153,26 @@ No file is written; the caller must invoke :func:`save_model_document` for an ex
 Create, validate and save a new workspace project from a template.
 
 Unlike :func:`create_model_document`, which intentionally returns an unsaved in-memory draft, this helper explicitly writes the template model to a workspace path (default `projects/<key>.yaml`) and returns the saved document ready to open and run.
+
+## `diff_model_dags(previous, current, *, title=None)`
+
+Build a deterministic diff-annotated DAG from two model graphs.
+
+Nodes and edges present in both graphs are marked `unchanged` or `changed` (with the changed field names recorded); nodes and edges only in the current graph are marked `added`. Nodes and edges only in the previous graph are retained as ghost elements marked `removed` so every renderer can highlight the complete evolution between two checkpoints.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `previous` | `(ModelDAG, Model or mapping)` | Previous/current graph payloads or models to compare. Models are converted with :func:`build_model_dag`; a mapping is accepted through :meth:`ModelDAG.from_dict`. | *required* |
+| `current` | `(ModelDAG, Model or mapping)` | Previous/current graph payloads or models to compare. Models are converted with :func:`build_model_dag`; a mapping is accepted through :meth:`ModelDAG.from_dict`. | *required* |
+| `title` | `str` | Title override for the resulting current-model graph. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDAG` | Current graph payload with diff statuses on every node/edge, recomputed deterministic layout coordinates and a `diff` summary mapping (added/removed/changed/unchanged node and edge lists, changed field details and counts). |
 
 ## `distribution_catalog()`
 
@@ -19292,6 +19546,32 @@ Raises:
 | Type | Description |
 | --- | --- |
 | `InvalidParameterError` | If the source, format, theme or options are invalid. |
+
+## `render_model_graph_file(model_path, *, diff_from=None, format='unicode', output_path=None, title=None, theme='light', show_params=True, compact=False, include_validation=True)`
+
+Load a model file and render its shared model DAG.
+
+The model (and optional comparison model for `diff_from`) is loaded through the same safe YAML/schema loader used by other CLI commands. Output is written only when an explicit `output_path` is supplied; otherwise `GraphArtifacts.rendered` is returned for stdout or programmatic use.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `model_path` | `str or Path` | YAML model file to inspect. Missing/invalid files raise actionable filesystem or `ModelSchemaError`/`SerializationError` exceptions. | *required* |
+| `diff_from` | `str or Path` | Previous checkpoint model. When supplied the returned graph has deterministic added/removed/changed/unchanged annotations and summary. | `None` |
+| `format` | `('unicode', 'ascii', 'mermaid', 'svg', 'png')` | Renderer format (aliases such as `"text"`/`"mmd"` are accepted). | `"unicode"` |
+| `output_path` | `str or Path` | Explicit file path receiving rendered output. Parent directories are created; existing files are overwritten. | `None` |
+| `title` | `str` | Diagram title override. | `None` |
+| `theme` | `('light', 'dark', 'brand')` | Palette for Mermaid/SVG/PNG renderers. | `"light"` |
+| `show_params` | `bool` | Renderer presentation controls. | `True` |
+| `compact` | `bool` | Renderer presentation controls. | `True` |
+| `include_validation` | `bool` | Renderer presentation controls. | `True` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `GraphArtifacts` | Shared graph payload, rendered output, paths and JSON-safe metadata. |
 
 ## `render_model_yaml(model)`
 

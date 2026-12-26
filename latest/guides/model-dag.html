@@ -1140,6 +1140,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#compare-two-checkpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compare two checkpoints
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#layout-guarantees" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1171,6 +1182,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Visual language
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#command-line-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Command-line usage
       </span>
     </span>
   </a>
@@ -2677,6 +2699,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#compare-two-checkpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compare two checkpoints
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#layout-guarantees" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2708,6 +2741,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Visual language
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#command-line-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Command-line usage
       </span>
     </span>
   </a>
@@ -2902,6 +2946,27 @@ no <code>ValidationReport</code> is supplied and returns a frozen <code>ModelDAG
 JSON transport and tests. The historical <code>ModelGraph</code>, <code>ModelGraphNode</code>,
 <code>ModelGraphEdge</code> and <code>build_model_graph</code> names in <code>skrisk.services</code> remain as
 backward-compatible aliases over the same classes and builder.</p>
+<h3 id="compare-two-checkpoints">Compare two checkpoints<a class="headerlink" href="#compare-two-checkpoints" title="Permanent link">&para;</a></h3>
+<p><code>diff_model_dags(previous, current, *, title=None)</code> compares two models or
+DAG payloads and returns a diff-annotated current graph. Every node and edge
+has a <code>diff_status</code> of <code>added</code>, <code>removed</code>, <code>changed</code> or <code>unchanged</code>;
+changed nodes/edges also record <code>diff_fields</code> (for example <code>expression</code>,
+<code>parameters</code>, <code>value</code>, <code>label</code>). Removed nodes and edges from the previous
+checkpoint are retained as ghost elements so all renderers can show removals,
+not only additions. The <code>diff</code> mapping on the returned payload includes
+<code>counts</code>, grouped <code>nodes</code> and <code>edges</code> lists, <code>node_changes</code>, <code>edge_changes</code>
+and convenience <code>added_nodes</code>/<code>removed_nodes</code>/<code>changed_nodes</code>/<code>unchanged_nodes</code>
+(and matching edge lists).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_model_dag</span><span class="p">,</span> <span class="n">diff_model_dags</span><span class="p">,</span> <span class="n">load_model</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">previous</span> <span class="o">=</span> <span class="n">build_model_dag</span><span class="p">(</span><span class="n">load_model</span><span class="p">(</span><span class="s2">"checkpoints/step-01.yaml"</span><span class="p">))</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">current</span> <span class="o">=</span> <span class="n">build_model_dag</span><span class="p">(</span><span class="n">load_model</span><span class="p">(</span><span class="s2">"checkpoints/step-02.yaml"</span><span class="p">))</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">diff</span> <span class="o">=</span> <span class="n">diff_model_dags</span><span class="p">(</span><span class="n">previous</span><span class="p">,</span> <span class="n">current</span><span class="p">)</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">diff</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"added_nodes"</span><span class="p">],</span> <span class="n">diff</span><span class="o">.</span><span class="n">diff</span><span class="p">[</span><span class="s2">"changed_nodes"</span><span class="p">])</span>
+</code></pre></div>
+<p>All renderers add a diff legend, a readable change summary, status markers
+(<code>+</code> added, <code>-</code> removed, <code>~</code> changed, <code>=</code> unchanged) and visual highlighting
+when rendering a diff-annotated graph.</p>
 <h3 id="layout-guarantees">Layout guarantees<a class="headerlink" href="#layout-guarantees" title="Permanent link">&para;</a></h3>
 <p>The <code>layered-lr-v1</code> layout places dependency-free nodes in layer 0 and each
 dependent node one column to the right of its deepest dependency. Node order
@@ -2913,13 +2978,13 @@ cubic Bezier paths and spread ports. Disconnected components, ragged layers
 laid out without recursion limits or overlapping boxes. Rebuilding the same
 model produces identical coordinates and render output.</p>
 <h2 id="render-the-same-model">Render the same model<a class="headerlink" href="#render-the-same-model" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">render_model_dag</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"unicode"</span><span class="p">))</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"ascii"</span><span class="p">))</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">mermaid</span> <span class="o">=</span> <span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"mermaid"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"light"</span><span class="p">)</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">svg</span> <span class="o">=</span> <span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"svg"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"light"</span><span class="p">,</span> <span class="n">show_params</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">png</span> <span class="o">=</span> <span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"png"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"brand"</span><span class="p">,</span> <span class="n">compact</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">render_model_dag</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"unicode"</span><span class="p">))</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"ascii"</span><span class="p">))</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">mermaid</span> <span class="o">=</span> <span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"mermaid"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"light"</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">svg</span> <span class="o">=</span> <span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"svg"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"light"</span><span class="p">,</span> <span class="n">show_params</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">png</span> <span class="o">=</span> <span class="n">render_model_dag</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"png"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"brand"</span><span class="p">,</span> <span class="n">compact</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 <p><code>render_model_dag(source, format="unicode", *, title=None, theme="light",
 show_params=True, compact=False, include_validation=True)</code> accepts either a
@@ -3017,10 +3082,39 @@ deterministically. Every renderer includes the model title and display
 metadata (<code>description</code>, authors, organization, units) where space permits,
 and the validation summary/issue list when enabled.</p>
 <p>The Workbench <code>DagCanvas</code> consumes the same node dimensions, shapes, badges
-and precomputed edge paths from <code>ModelDAG.to_dict()</code>. CLI and report workflows
-can reuse the same payload and renderer instead of implementing parallel
-layout or SVG code. The <code>skrisk graph</code> command (P7-03) and report-bundle
-diagram embedding (P7-04) build on this shared layer.</p>
+and precomputed edge paths from <code>ModelDAG.to_dict()</code>. The <code>skrisk graph</code> CLI
+command renders this shared payload to the terminal or writes explicit
+Mermaid/SVG/PNG files, and report-bundle diagram embedding (P7-04) builds on
+the same layer.</p>
+<h2 id="command-line-usage">Command-line usage<a class="headerlink" href="#command-line-usage" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Default friendly Unicode terminal DAG</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/models/miller.yaml
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Export deterministic docs/report assets to explicit paths</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span>--format<span class="w"> </span>svg<span class="w"> </span>--output<span class="w"> </span>graph.svg
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span>--format<span class="w"> </span>png<span class="w"> </span>--output<span class="w"> </span>graph.png<span class="w"> </span>--theme<span class="w"> </span>dark
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span>--format<span class="w"> </span>mermaid<span class="w"> </span>--output<span class="w"> </span>graph.mmd<span class="w">   </span>--no-params<span class="w"> </span>--compact
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="c1"># Compare consecutive tutorial checkpoints with a diff legend and summary</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>checkpoints/step-02.yaml<span class="w"> </span>--diff-from<span class="w"> </span>checkpoints/step-01.yaml
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>checkpoints/step-02.yaml<span class="w"> </span>--diff-from<span class="w"> </span>checkpoints/step-01.yaml<span class="w">   </span>--format<span class="w"> </span>svg<span class="w"> </span>--output<span class="w"> </span>dag-step-02-diff.svg
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="c1"># Structured metadata/stats and diff payload for automation</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>checkpoints/step-02.yaml<span class="w"> </span>--diff-from<span class="w"> </span>checkpoints/step-01.yaml<span class="w"> </span>--json
+</code></pre></div>
+<p>The CLI streams text formats (<code>unicode</code>, <code>ascii</code>, <code>mermaid</code>, <code>svg</code>) to stdout
+when <code>--output</code> is omitted, never writes files implicitly, requires an explicit
+<code>--output</code> for binary PNG output, and supports <code>--title</code>, <code>--theme</code>,
+<code>--show-params/--no-params</code> and <code>--compact/--expand</code>. Invalid or missing model
+files return the standard exit code <code>1</code> with actionable issue diagnostics (or a
+JSON error payload). When <code>--format</code> is omitted and <code>--output</code> has a known
+suffix (<code>.svg</code>, <code>.png</code>, <code>.mmd</code>, <code>.mermaid</code>, <code>.txt</code>, <code>.ascii</code>), the format is
+inferred from the path.</p>
+<p>For flagship tutorial checkpoints,
+<code>uv run python scripts/generate_tutorial_dags.py</code> auto-discovers
+<code>examples/tutorials/coffee_cart/checkpoints/*.yaml</code> and writes SVG, Mermaid,
+terminal text and <code>-diff</code> assets deterministically; <code>--check</code> verifies
+committed assets are current.</p>
 <h2 id="escaping-accessibility-and-determinism">Escaping, accessibility and determinism<a class="headerlink" href="#escaping-accessibility-and-determinism" title="Permanent link">&para;</a></h2>
 <ul>
 <li>SVG text and attributes escape XML metacharacters and strip invalid control

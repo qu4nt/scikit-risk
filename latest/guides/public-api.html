@@ -2869,7 +2869,7 @@ PEP 484/604 annotations and NumPy-style docstrings; the package ships a
 </tr>
 <tr>
 <td>Model DAG representation</td>
-<td><code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>build_model_dag</code>, <code>render_model_dag</code></td>
+<td><code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>build_model_dag</code>, <code>diff_model_dags</code>, <code>render_model_dag</code></td>
 </tr>
 <tr>
 <td>Reproducibility and replay</td>
@@ -2937,7 +2937,8 @@ including <code>ApplicationService</code>, <code>open_model_file</code>, <code>r
 (legacy helpers). Compatibility modules
 <code>skrisk.risk</code> (risk metric re-exports) and <code>skrisk.backtesting</code> (calibration
 re-exports) remain available as stable aliases. CLI usage is available through
-<code>python -m skrisk</code> / the <code>skrisk</code> console script (<code>ui</code>, <code>init</code>, <code>validate</code>, <code>run</code>,
+<code>python -m skrisk</code> / the <code>skrisk</code> console script (<code>ui</code>, <code>init</code>, <code>validate</code>, <code>graph</code>,
+<code>run</code>,
 <code>list-distributions</code>, <code>sensitivity</code>, <code>fit</code>, <code>scenarios</code>, <code>report</code>, <code>export</code>,
 <code>schema</code> and <code>replay</code> commands); see the <a href="cli.html">CLI guide</a>.</p>
 <h3 id="convenience-helpers">Convenience helpers<a class="headerlink" href="#convenience-helpers" title="Permanent link">&para;</a></h3>
@@ -2955,7 +2956,7 @@ workflow so common tasks need one import:</p>
 <li>data and exports: <code>load_data</code>, <code>load_csv</code>, <code>load_excel</code>, <code>hash_dataframe</code>,
   <code>export_results</code>, <code>export_csv</code>, <code>export_parquet</code>, <code>samples_dataframe</code>,
   <code>summary_dataframe</code>, <code>risk_metrics_dataframe</code>, <code>metadata_payload</code>;</li>
-<li>model DAGs: <code>build_model_dag</code>, <code>render_model_dag</code> (plus <code>ModelDAG</code>, <code>ModelDAGNode</code> and <code>ModelDAGEdge</code> payload types);</li>
+<li>model DAGs: <code>build_model_dag</code>, <code>diff_model_dags</code>, <code>render_model_dag</code> (plus <code>ModelDAG</code>, <code>ModelDAGNode</code> and <code>ModelDAGEdge</code> payload types);</li>
 <li>reports: <code>build_report_bundle</code>, <code>write_report_bundle</code>, <code>load_report_bundle</code>,
   <code>render_report</code>, <code>render_report_bundle</code>, <code>copy_report_template</code>,
   <code>find_quarto</code>, <code>quarto_version</code>;</li>

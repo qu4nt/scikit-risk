@@ -2031,6 +2031,16 @@ The Workbench DAG preview consumes this payload and its node coordinates; the CL
 
 ## `_DAG_MIN_WIDTH = 600.0`
 
+## `_DIFF_EDGE_FIELDS = ('label', 'invalid', 'cycle')`
+
+## `_DIFF_LABELS = {'added': 'Added', 'removed': 'Removed', 'changed': 'Changed', 'unchanged': 'Unchanged'}`
+
+## `_DIFF_MARKERS = {'added': '+', 'removed': '-', 'changed': '~', 'unchanged': '='}`
+
+## `_DIFF_NODE_FIELDS = ('node_type', 'description', 'is_missing', 'is_output', 'rowwise', 'value', 'distribution_type', 'parameters', 'truncation', 'expression', 'operation', 'inputs', 'dependencies', 'unit')`
+
+## `_DIFF_STATUSES = ('added', 'removed', 'changed', 'unchanged')`
+
 ## `_FORMAT_ALIASES = {'ascii': 'ascii', 'text': 'unicode', 'unicode': 'unicode', 'term': 'unicode', 'terminal': 'unicode', 'mermaid': 'mermaid', 'mmd': 'mermaid', 'svg': 'svg', 'png': 'png'}`
 
 ## `_FORMULA_SLANT = 16.0`
@@ -2045,9 +2055,9 @@ The Workbench DAG preview consumes this payload and its node coordinates; the CL
 
 ## `_SUPPORTED_FORMATS = ('ascii', 'mermaid', 'png', 'svg', 'unicode')`
 
-## `_THEMES = {'light': {'background': '#f8fafc', 'panel': '#ffffff', 'text': '#0f172a', 'muted': '#64748b', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#cbd5e1', 'kinds': {'input': {'stroke': '#2563eb', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0d9488', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#ea580c', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}, 'dark': {'background': '#0f172a', 'panel': '#111827', 'text': '#e2e8f0', 'muted': '#94a3b8', 'edge': '#94a3b8', 'error': '#f87171', 'warning': '#fbbf24', 'grid': '#334155', 'kinds': {'input': {'stroke': '#60a5fa', 'fill': '#172554', 'text': '#dbeafe'}, 'distribution': {'stroke': '#c084fc', 'fill': '#2e1065', 'text': '#ede9fe'}, 'formula': {'stroke': '#2dd4bf', 'fill': '#134e4a', 'text': '#ccfbf1'}, 'operation': {'stroke': '#818cf8', 'fill': '#1e1b4b', 'text': '#e0e7ff'}, 'output': {'stroke': '#fb923c', 'fill': '#431407', 'text': '#ffedd5'}, 'missing': {'stroke': '#f87171', 'fill': '#450a0a', 'text': '#fee2e2'}}}, 'brand': {'background': '#fffaf5', 'panel': '#ffffff', 'text': '#05071e', 'muted': '#675f57', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#ef3332', 'kinds': {'input': {'stroke': '#1d4ed8', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0f766e', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#fe9506', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}}`
+## `_THEMES = {'light': {'background': '#f8fafc', 'panel': '#ffffff', 'text': '#0f172a', 'muted': '#64748b', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#cbd5e1', 'diff': {'added': '#16a34a', 'removed': '#dc2626', 'changed': '#d97706', 'unchanged': '#64748b'}, 'kinds': {'input': {'stroke': '#2563eb', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0d9488', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#ea580c', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}, 'dark': {'background': '#0f172a', 'panel': '#111827', 'text': '#e2e8f0', 'muted': '#94a3b8', 'edge': '#94a3b8', 'error': '#f87171', 'warning': '#fbbf24', 'grid': '#334155', 'diff': {'added': '#4ade80', 'removed': '#f87171', 'changed': '#fbbf24', 'unchanged': '#94a3b8'}, 'kinds': {'input': {'stroke': '#60a5fa', 'fill': '#172554', 'text': '#dbeafe'}, 'distribution': {'stroke': '#c084fc', 'fill': '#2e1065', 'text': '#ede9fe'}, 'formula': {'stroke': '#2dd4bf', 'fill': '#134e4a', 'text': '#ccfbf1'}, 'operation': {'stroke': '#818cf8', 'fill': '#1e1b4b', 'text': '#e0e7ff'}, 'output': {'stroke': '#fb923c', 'fill': '#431407', 'text': '#ffedd5'}, 'missing': {'stroke': '#f87171', 'fill': '#450a0a', 'text': '#fee2e2'}}}, 'brand': {'background': '#fffaf5', 'panel': '#ffffff', 'text': '#05071e', 'muted': '#675f57', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#ef3332', 'diff': {'added': '#16a34a', 'removed': '#dc2626', 'changed': '#d97706', 'unchanged': '#64748b'}, 'kinds': {'input': {'stroke': '#1d4ed8', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0f766e', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#fe9506', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}}`
 
-## `__all__ = ['ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'build_model_dag', 'render_model_dag']`
+## `__all__ = ['ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'build_model_dag', 'diff_model_dags', 'render_model_dag']`
 
 ## `Distribution`
 
@@ -2471,8 +2481,11 @@ Attributes:
 | `validation` | `dict` | Validation summary with error/warning issue payloads. |
 | `layout` | `dict` | Layout metadata (direction, spacing, layer count and algorithm). |
 | `legend` | `tuple of dict` | Shared visual vocabulary entries for node kinds, badges and edges. |
+| `diff` | `dict or None` | Structured diff summary (statuses, changed fields, counts and added/removed/changed/unchanged node/edge lists) when built with :func:`diff_model_dags`. |
 
 ### `description = ''`
+
+### `diff = None`
 
 ### `edges`
 
@@ -2514,7 +2527,7 @@ Whether the payload contains no validation errors.
 
 ### `width`
 
-### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=())`
+### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=(), diff=None)`
 
 ### `from_dict(data)`
 
@@ -2529,6 +2542,10 @@ Return a strict JSON-safe dictionary representation.
 One dependency edge with deterministic routed path coordinates.
 
 ### `cycle = False`
+
+### `diff_fields = ()`
+
+### `diff_status = 'unchanged'`
 
 ### `id`
 
@@ -2546,7 +2563,7 @@ One dependency edge with deterministic routed path coordinates.
 
 ### `target`
 
-### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0)`
+### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0, diff_status='unchanged', diff_fields=())`
 
 ### `from_dict(data)`
 
@@ -2565,6 +2582,10 @@ The first fields mirror the historical :class:`ModelGraphNode` payload for compa
 ### `dependencies = ()`
 
 ### `description = ''`
+
+### `diff_fields = ()`
+
+### `diff_status = 'unchanged'`
 
 ### `distribution_type = None`
 
@@ -2616,7 +2637,7 @@ The first fields mirror the historical :class:`ModelGraphNode` payload for compa
 
 ### `y = 0.0`
 
-### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None)`
+### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None, diff_status='unchanged', diff_fields=())`
 
 ### `from_dict(data)`
 
@@ -2709,11 +2730,31 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_cycle_edges(model, dependency_map)`
 
+## `_diff_active(graph)`
+
+## `_diff_canonical(value)`
+
+## `_diff_color(theme, status)`
+
+## `_diff_edge_text(item)`
+
+## `_diff_header_items(graph)`
+
+## `_diff_label(status)`
+
+## `_diff_marker(status)`
+
+## `_diff_node_text(name, *, status, diff)`
+
+## `_diff_sections(graph)`
+
 ## `_display_title(graph, title)`
 
 ## `_distribution_details(spec)`
 
 ## `_draw_legend_entry_svg(entry, x, y, theme)`
+
+## `_edge_diff_fields(previous, current)`
 
 ## `_edge_geometry(source, target, *, source_index, source_count, target_index, target_count)`
 
@@ -2733,9 +2774,11 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 Convert arbitrary node payload values to strict JSON-safe data.
 
+## `_mermaid_comment(value)`
+
 ## `_mermaid_edge_label(value)`
 
-## `_mermaid_node_label(node, *, show_params, compact)`
+## `_mermaid_node_label(node, *, show_params, compact, diff_active=False)`
 
 ## `_mermaid_text(value)`
 
@@ -2745,11 +2788,13 @@ Convert arbitrary node payload values to strict JSON-safe data.
 
 ## `_node_dependencies(spec)`
 
+## `_node_diff_fields(previous, current)`
+
 ## `_node_issue_map(report)`
 
 ## `_node_port_inset(node_type)`
 
-## `_node_shape_svg(node, *, x_offset, y_offset, theme)`
+## `_node_shape_svg(node, *, x_offset, y_offset, theme, diff_active=False)`
 
 ## `_node_summary(*, node_type, value, distribution_type, parameters, truncation, expression, operation, inputs, is_missing)`
 
@@ -2820,6 +2865,26 @@ Returns:
 | Type | Description |
 | --- | --- |
 | `ModelDAG` | JSON-safe graph payload with deterministic layered left-to-right coordinates, edge route paths, summaries, units, legend entries and validation annotations. |
+
+## `diff_model_dags(previous, current, *, title=None)`
+
+Build a deterministic diff-annotated DAG from two model graphs.
+
+Nodes and edges present in both graphs are marked `unchanged` or `changed` (with the changed field names recorded); nodes and edges only in the current graph are marked `added`. Nodes and edges only in the previous graph are retained as ghost elements marked `removed` so every renderer can highlight the complete evolution between two checkpoints.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `previous` | `(ModelDAG, Model or mapping)` | Previous/current graph payloads or models to compare. Models are converted with :func:`build_model_dag`; a mapping is accepted through :meth:`ModelDAG.from_dict`. | *required* |
+| `current` | `(ModelDAG, Model or mapping)` | Previous/current graph payloads or models to compare. Models are converted with :func:`build_model_dag`; a mapping is accepted through :meth:`ModelDAG.from_dict`. | *required* |
+| `title` | `str` | Title override for the resulting current-model graph. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDAG` | Current graph payload with diff statuses on every node/edge, recomputed deterministic layout coordinates and a `diff` summary mapping (added/removed/changed/unchanged node and edge lists, changed field details and counts). |
 
 ## `operation_name(value)`
 
@@ -10514,7 +10579,7 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_TEMPLATE_GALLERY_DEFAULTS = {'miller': {'category': 'Textbook example', 'tags': ('bidding', 'rowwise', 'scenarios')}, 'camera_warranty': {'category': 'Reference model', 'tags': ('warranty', 'gamma', 'lognormal')}, 'correlated_scenarios': {'category': 'Reference model', 'tags': ('correlations', 'scenarios', 'truncation')}}`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_dag', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_dag', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'GraphArtifacts', 'ModelCorrelationGroup', 'ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_dag', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'diff_model_dags', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_dag', 'render_model_graph_file', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -11103,6 +11168,54 @@ Whether the formula compiles and references valid inputs.
 
 Return a JSON-safe validation summary.
 
+## `GraphArtifacts`
+
+Rendered model DAG output and metadata produced for the CLI.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `model_path` | `Path` | Model file that was loaded for the DAG. |
+| `previous_model_path` | `Path or None` | Comparison model path when `diff_from` was supplied. |
+| `format` | `str` | Canonical renderer format (`"unicode"`, `"ascii"`, `"mermaid"`, `"svg"` or `"png"`). |
+| `theme` | `str` | Validated renderer theme name. |
+| `title` | `str` | Effective diagram title. |
+| `show_params, compact` | `bool` | Renderer presentation options. |
+| `output_path` | `Path or None` | Explicit file path written by the service, when supplied. |
+| `rendered` | `str or bytes` | Deterministic rendered output. |
+| `graph` | `ModelDAG` | Shared graph payload (including diff annotations when applicable). |
+
+### `compact`
+
+### `format`
+
+### `graph`
+
+### `model_path`
+
+### `output_path`
+
+### `previous_model_path`
+
+### `rendered`
+
+### `show_params`
+
+### `theme`
+
+### `title`
+
+### `written`
+
+Whether rendered output was written to an explicit output path.
+
+### `__init__(model_path, previous_model_path, format, theme, title, show_params, compact, output_path, rendered, graph)`
+
+### `to_dict()`
+
+Return a strict JSON-safe automation payload for the CLI.
+
 ## `InvalidParameterError`
 
 Bases: `ModelValidationError`
@@ -11471,8 +11584,11 @@ Attributes:
 | `validation` | `dict` | Validation summary with error/warning issue payloads. |
 | `layout` | `dict` | Layout metadata (direction, spacing, layer count and algorithm). |
 | `legend` | `tuple of dict` | Shared visual vocabulary entries for node kinds, badges and edges. |
+| `diff` | `dict or None` | Structured diff summary (statuses, changed fields, counts and added/removed/changed/unchanged node/edge lists) when built with :func:`diff_model_dags`. |
 
 ### `description = ''`
+
+### `diff = None`
 
 ### `edges`
 
@@ -11514,7 +11630,7 @@ Whether the payload contains no validation errors.
 
 ### `width`
 
-### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=())`
+### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=(), diff=None)`
 
 ### `from_dict(data)`
 
@@ -11529,6 +11645,10 @@ Return a strict JSON-safe dictionary representation.
 One dependency edge with deterministic routed path coordinates.
 
 ### `cycle = False`
+
+### `diff_fields = ()`
+
+### `diff_status = 'unchanged'`
 
 ### `id`
 
@@ -11546,7 +11666,7 @@ One dependency edge with deterministic routed path coordinates.
 
 ### `target`
 
-### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0)`
+### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0, diff_status='unchanged', diff_fields=())`
 
 ### `from_dict(data)`
 
@@ -11565,6 +11685,10 @@ The first fields mirror the historical :class:`ModelGraphNode` payload for compa
 ### `dependencies = ()`
 
 ### `description = ''`
+
+### `diff_fields = ()`
+
+### `diff_status = 'unchanged'`
 
 ### `distribution_type = None`
 
@@ -11616,7 +11740,7 @@ The first fields mirror the historical :class:`ModelGraphNode` payload for compa
 
 ### `y = 0.0`
 
-### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None)`
+### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None, diff_status='unchanged', diff_fields=())`
 
 ### `from_dict(data)`
 
@@ -13012,6 +13136,8 @@ Describe enough type information to reconstruct saved node values.
 
 ## `_normalize_chart_kind(kind)`
 
+## `_normalize_dag_format(value)`
+
 ## `_normalize_dashboard_nodes(result, outputs)`
 
 ## `_normalize_layout(audience, sections)`
@@ -13075,6 +13201,8 @@ Describe enough type information to reconstruct saved node values.
 ## `_strict_json_value(value)`
 
 Recursively enforce strict JSON values (no NaN/Infinity, str keys).
+
+## `_validate_dag_theme(value)`
 
 ## `_validate_editor_node_name(name)`
 
@@ -13141,6 +13269,26 @@ No file is written; the caller must invoke :func:`save_model_document` for an ex
 Create, validate and save a new workspace project from a template.
 
 Unlike :func:`create_model_document`, which intentionally returns an unsaved in-memory draft, this helper explicitly writes the template model to a workspace path (default `projects/<key>.yaml`) and returns the saved document ready to open and run.
+
+## `diff_model_dags(previous, current, *, title=None)`
+
+Build a deterministic diff-annotated DAG from two model graphs.
+
+Nodes and edges present in both graphs are marked `unchanged` or `changed` (with the changed field names recorded); nodes and edges only in the current graph are marked `added`. Nodes and edges only in the previous graph are retained as ghost elements marked `removed` so every renderer can highlight the complete evolution between two checkpoints.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `previous` | `(ModelDAG, Model or mapping)` | Previous/current graph payloads or models to compare. Models are converted with :func:`build_model_dag`; a mapping is accepted through :meth:`ModelDAG.from_dict`. | *required* |
+| `current` | `(ModelDAG, Model or mapping)` | Previous/current graph payloads or models to compare. Models are converted with :func:`build_model_dag`; a mapping is accepted through :meth:`ModelDAG.from_dict`. | *required* |
+| `title` | `str` | Title override for the resulting current-model graph. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDAG` | Current graph payload with diff statuses on every node/edge, recomputed deterministic layout coordinates and a `diff` summary mapping (added/removed/changed/unchanged node and edge lists, changed field details and counts). |
 
 ## `distribution_catalog()`
 
@@ -13514,6 +13662,32 @@ Raises:
 | Type | Description |
 | --- | --- |
 | `InvalidParameterError` | If the source, format, theme or options are invalid. |
+
+## `render_model_graph_file(model_path, *, diff_from=None, format='unicode', output_path=None, title=None, theme='light', show_params=True, compact=False, include_validation=True)`
+
+Load a model file and render its shared model DAG.
+
+The model (and optional comparison model for `diff_from`) is loaded through the same safe YAML/schema loader used by other CLI commands. Output is written only when an explicit `output_path` is supplied; otherwise `GraphArtifacts.rendered` is returned for stdout or programmatic use.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `model_path` | `str or Path` | YAML model file to inspect. Missing/invalid files raise actionable filesystem or `ModelSchemaError`/`SerializationError` exceptions. | *required* |
+| `diff_from` | `str or Path` | Previous checkpoint model. When supplied the returned graph has deterministic added/removed/changed/unchanged annotations and summary. | `None` |
+| `format` | `('unicode', 'ascii', 'mermaid', 'svg', 'png')` | Renderer format (aliases such as `"text"`/`"mmd"` are accepted). | `"unicode"` |
+| `output_path` | `str or Path` | Explicit file path receiving rendered output. Parent directories are created; existing files are overwritten. | `None` |
+| `title` | `str` | Diagram title override. | `None` |
+| `theme` | `('light', 'dark', 'brand')` | Palette for Mermaid/SVG/PNG renderers. | `"light"` |
+| `show_params` | `bool` | Renderer presentation controls. | `True` |
+| `compact` | `bool` | Renderer presentation controls. | `True` |
+| `include_validation` | `bool` | Renderer presentation controls. | `True` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `GraphArtifacts` | Shared graph payload, rendered output, paths and JSON-safe metadata. |
 
 ## `render_model_yaml(model)`
 

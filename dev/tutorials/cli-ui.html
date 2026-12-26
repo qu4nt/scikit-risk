@@ -760,6 +760,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#1b-inspect-and-diff-the-model-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1b. Inspect and diff the model DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2-run-with-explicit-output" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2692,6 +2703,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#1b-inspect-and-diff-the-model-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1b. Inspect and diff the model DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2-run-with-explicit-output" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2853,8 +2875,9 @@ render a report and export a reproducibility package.</p>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>--help
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>--version
 </code></pre></div>
-<p>The main commands are <code>ui</code>, <code>init</code>, <code>validate</code>, <code>run</code>, <code>list-distributions</code>,
-<code>sensitivity</code>, <code>fit</code>, <code>scenarios</code>, <code>report</code>, <code>export</code>, <code>schema</code> and <code>replay</code>.
+<p>The main commands are <code>ui</code>, <code>init</code>, <code>validate</code>, <code>graph</code>, <code>run</code>,
+<code>list-distributions</code>, <code>sensitivity</code>, <code>fit</code>, <code>scenarios</code>, <code>report</code>, <code>export</code>,
+<code>schema</code> and <code>replay</code>.
 Every command supports <code>--json</code> where meaningful; human mode prints Rich
 tables and progress to stderr.</p>
 <h2 id="1-create-and-validate-a-model">1. Create and validate a model<a class="headerlink" href="#1-create-and-validate-a-model" title="Permanent link">&para;</a></h2>
@@ -2864,9 +2887,20 @@ tables and progress to stderr.</p>
 </code></pre></div>
 <p><code>validate</code> uses the same safe YAML loader and JSON Schema as <code>load_model</code> and
 reports issues with node names and schema paths.</p>
+<h2 id="1b-inspect-and-diff-the-model-dag">1b. Inspect and diff the model DAG<a class="headerlink" href="#1b-inspect-and-diff-the-model-dag" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>out/pricing/model.yaml
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>out/pricing/model.yaml<span class="w"> </span>--format<span class="w"> </span>svg<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>--output<span class="w"> </span>out/pricing/dag.svg<span class="w"> </span>--theme<span class="w"> </span>brand
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>checkpoints/step-02.yaml<span class="w"> </span>--diff-from<span class="w"> </span>checkpoints/step-01.yaml
+</code></pre></div>
+<p>The default terminal renderer shows node kinds, compact parameter/formula
+summaries, rowwise/output/validation badges and edges. <code>--format</code> also accepts
+<code>ascii</code>, <code>mermaid</code> and <code>png</code> (PNG requires an explicit <code>--output</code> path), while
+<code>--diff-from</code> highlights added, removed, changed and unchanged nodes/edges and
+prints a readable change summary. See the <a href="../guides/model-dag.html">model DAG guide</a>.</p>
 <h2 id="2-run-with-explicit-output">2. Run with explicit output<a class="headerlink" href="#2-run-with-explicit-output" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--output<span class="w"> </span>out/miller<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--output<span class="w"> </span>out/miller<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span>
 </code></pre></div>
 <p>The run writes only inside the explicit output directory:</p>
 <table>
@@ -2898,27 +2932,27 @@ reports issues with node names and schema paths.</p>
 <p>Use <code>--chunk-size</code> for chunked evaluation, <code>--workers</code> for process parallelism
 on independent chunks, and <code>--json</code> for machine-readable metadata.</p>
 <h2 id="3-run-analytics-and-reports">3. Run analytics and reports<a class="headerlink" href="#3-run-analytics-and-reports" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--method<span class="w"> </span><span class="nb">local</span><span class="w"> </span>--output<span class="w"> </span>out/sensitivity<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>scenarios<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span>--output<span class="w"> </span>out/scenarios<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">1000</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span>--output<span class="w"> </span>out/report<span class="w"> </span>--format<span class="w"> </span>html<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span>--audience<span class="w"> </span>consulting
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">  </span>--output<span class="w"> </span>out/miller-reproducibility.zip<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">  </span>--format<span class="w"> </span>html
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>--method<span class="w"> </span><span class="nb">local</span><span class="w"> </span>--output<span class="w"> </span>out/sensitivity<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>scenarios<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>--output<span class="w"> </span>out/scenarios<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">1000</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span>--output<span class="w"> </span>out/report<span class="w"> </span>--format<span class="w"> </span>html<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span>--audience<span class="w"> </span>consulting
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span><span class="nb">export</span><span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">  </span>--output<span class="w"> </span>out/miller-reproducibility.zip<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span>--format<span class="w"> </span>html
 </code></pre></div>
 <p>Reports require the external Quarto CLI (and Typst for PDF); scikit-risk
 checks for missing tools and returns actionable errors instead of silently
 falling back. <code>--format all</code> renders HTML, PDF and DOCX from one staged
 project. See the <a href="../how-to/reports.html">reporting how-to</a>.</p>
 <h2 id="4-verify-reproducibility">4. Verify reproducibility<a class="headerlink" href="#4-verify-reproducibility" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/miller/manifest.json<span class="w"> </span>--strict-environment
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/miller/manifest.json<span class="w"> </span>--json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/miller/manifest.json<span class="w"> </span>--strict-environment
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>out/miller/manifest.json<span class="w"> </span>--json
 </code></pre></div>
 <p><code>replay</code> re-executes the recorded seed, simulation count, sampler and chunking
 settings, then compares model hash and per-node/result checksums. See the
@@ -2926,23 +2960,35 @@ settings, then compares model hash and per-node/result checksums. See the
 <h2 id="5-use-the-same-workflows-from-python">5. Use the same workflows from Python<a class="headerlink" href="#5-use-the-same-workflows-from-python" title="Permanent link">&para;</a></h2>
 <p>The CLI delegates to <code>skrisk.services</code>, so scripts can call the same services
 without printing Rich output:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk.services</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_model_file</span><span class="p">,</span> <span class="n">run_report</span><span class="p">,</span> <span class="n">run_sensitivity_analysis</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">run</span> <span class="o">=</span> <span class="n">run_model_file</span><span class="p">(</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="s2">"examples/models/miller.yaml"</span><span class="p">,</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">output_dir</span><span class="o">=</span><span class="s2">"out/miller"</span><span class="p">,</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p">)</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">manifest</span><span class="p">[</span><span class="s2">"result_checksum"</span><span class="p">])</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">sensitivity</span> <span class="o">=</span> <span class="n">run_sensitivity_analysis</span><span class="p">(</span>
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="s2">"examples/models/miller.yaml"</span><span class="p">,</span>
-<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="n">output_node</span><span class="o">=</span><span class="s2">"profit"</span><span class="p">,</span>
-<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
-<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>
-<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="p">)</span>
-<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="nb">print</span><span class="p">(</span><span class="n">sensitivity</span><span class="o">.</span><span class="n">table</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk.services</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">render_model_graph_file</span><span class="p">,</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">run_model_file</span><span class="p">,</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">run_report</span><span class="p">,</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">run_sensitivity_analysis</span><span class="p">,</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">)</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">graph</span> <span class="o">=</span> <span class="n">render_model_graph_file</span><span class="p">(</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="s2">"examples/models/miller.yaml"</span><span class="p">,</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="nb">format</span><span class="o">=</span><span class="s2">"svg"</span><span class="p">,</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="n">output_path</span><span class="o">=</span><span class="s2">"out/miller-graph.svg"</span><span class="p">,</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="p">)</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()[</span><span class="s2">"node_count"</span><span class="p">])</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="n">run</span> <span class="o">=</span> <span class="n">run_model_file</span><span class="p">(</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    <span class="s2">"examples/models/miller.yaml"</span><span class="p">,</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    <span class="n">output_dir</span><span class="o">=</span><span class="s2">"out/miller"</span><span class="p">,</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="p">)</span>
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">manifest</span><span class="p">[</span><span class="s2">"result_checksum"</span><span class="p">])</span>
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a><span class="n">sensitivity</span> <span class="o">=</span> <span class="n">run_sensitivity_analysis</span><span class="p">(</span>
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>    <span class="s2">"examples/models/miller.yaml"</span><span class="p">,</span>
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="n">output_node</span><span class="o">=</span><span class="s2">"profit"</span><span class="p">,</span>
+<a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>
+<a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a><span class="p">)</span>
+<a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a><span class="nb">print</span><span class="p">(</span><span class="n">sensitivity</span><span class="o">.</span><span class="n">table</span><span class="p">)</span>
 </code></pre></div>
 <p><code>skrisk</code> exits <code>0</code> on success, <code>1</code> on model/validation/run/I/O errors and <code>2</code>
 for command-line usage errors. With <code>--json</code>, errors are emitted as structured
@@ -2956,8 +3002,8 @@ local workspace for building/editing models, previewing distributions and
 correlations, running simulations, exploring results dashboards, comparing
 scenarios and exporting reports/packages.</p>
 <p>Install the optional UI extra and launch it on localhost:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui
 </code></pre></div>
 <p>The Workbench binds to <code>127.0.0.1</code> by default, confines paths to the workspace
 and has no authentication; see the <a href="../how-to/ui.html">Workbench guide</a> for its

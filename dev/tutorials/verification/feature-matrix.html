@@ -2947,12 +2947,12 @@
 <td>Planned; migration helpers in Ch 16 lab</td>
 </tr>
 <tr>
-<td><strong>Model DAG representation</strong>: <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>build_model_dag</code>, <code>render_model_dag</code></td>
+<td><strong>Model DAG representation</strong>: <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>build_model_dag</code>, <code>diff_model_dags</code>, <code>render_model_dag</code></td>
 <td><a href="../../guides/model-dag.html">Model DAG guide</a></td>
 <td>Planned Ch 0–16 DAG views; P7-05/P7-06/P7-07</td>
-<td>CLI graph command planned P7-03; shared renderer backend</td>
-<td>Direct: shared Workbench <code>DagCanvas</code> payload/layout; export planned P7-04</td>
-<td>Shared representation/renderers delivered by P7-02; CLI/report embedding planned P7-03/P7-04</td>
+<td><code>graph</code> (terminal/Mermaid/SVG/PNG export and <code>--diff-from</code> diff)</td>
+<td>Direct: shared Workbench <code>DagCanvas</code> payload/layout; SVG/PNG export planned P7-04</td>
+<td>Shared representation/renderers and CLI delivered by P7-02/P7-03; report embedding planned P7-04</td>
 </tr>
 <tr>
 <td><strong>Reproducibility and replay</strong>: <code>ReplayVerification</code>, <code>ReplayMismatchError</code>, <code>replay_manifest</code>, <code>verify_replay</code>, <code>verify_result_against_manifest</code>, <code>build_run_manifest</code>, <code>write_run_manifest</code>, <code>load_run_manifest</code>, <code>manifest_json</code>, <code>environment_snapshot</code>, <code>model_provenance</code>, <code>result_checksum</code>, <code>result_checksum_details</code>, <code>node_checksums</code>, <code>sanitize_command</code>, <code>sanitize_manifest_data</code>, <code>scenario_result_checksum</code>, <code>ReproducibilityPackageArtifacts</code>, <code>export_reproducibility_package</code>, <code>build_reproducibility_package</code>, <code>verify_reproducibility_package</code>, <code>extract_reproducibility_package</code>, <code>REPRODUCIBILITY_PACKAGE_KIND</code>, <code>REPRODUCIBILITY_PACKAGE_VERSION</code>, <code>REPRODUCIBILITY_PACKAGE_FORMATS</code>, <code>MANIFEST_FORMAT_VERSION</code>, <code>MANIFEST_KIND</code>, <code>SCENARIO_MANIFEST_KIND</code>, <code>RESULT_CHECKSUM_FORMAT</code>, <code>RESULT_CHECKSUM_ALGORITHM</code>, <code>ENVIRONMENT_SNAPSHOT_FORMAT</code></td>
@@ -3065,7 +3065,7 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Model workspace, editing, fitting inputs and validation</strong>: <code>DEFAULT_MODEL_FILENAME</code>, <code>ApplicationService</code>, <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>ModelDocument</code>, <code>ModelWorkspaceEntry</code>, <code>ModelGraph</code>, <code>ModelGraphEdge</code>, <code>ModelGraphNode</code>, <code>ModelNodeView</code>, <code>ModelEditHistory</code>, <code>ModelTemplate</code>, <code>ModelCorrelationGroup</code>, <code>FormulaValidation</code>, <code>CorrelationValidation</code>, <code>add_model_node</code>, <code>build_model_dag</code>, <code>build_model_graph</code>, <code>create_model_document</code>, <code>create_template_project</code>, <code>distribution_catalog</code>, <code>duplicate_model_document</code>, <code>export_model_yaml</code>, <code>format_model_node_value</code>, <code>import_model_document</code>, <code>initialize_model_file</code>, <code>list_model_correlations</code>, <code>list_model_nodes</code>, <code>list_model_templates</code>, <code>list_workspace_models</code>, <code>metadata_editor_fields</code>, <code>model_node_dependents</code>, <code>model_node_view</code>, <code>open_model_file</code>, <code>operation_catalog</code>, <code>parse_model_node_value</code>, <code>remove_model_correlation_group</code>, <code>remove_model_node</code>, <code>rename_model_node</code>, <code>render_model_dag</code>, <code>render_model_yaml</code>, <code>replace_model_node</code>, <code>resolve_safe_path</code>, <code>save_model_document</code>, <code>set_model_correlation_group</code>, <code>update_model_metadata</code>, <code>validate_correlation_matrix_editor</code>, <code>validate_formula_expression</code>, <code>validate_model_correlation</code>, <code>validate_model_object</code>, <code>validate_model_yaml</code>, <code>validate_model_path</code></td>
+<td><strong>Model workspace, editing, fitting inputs and validation</strong>: <code>DEFAULT_MODEL_FILENAME</code>, <code>ApplicationService</code>, <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>ModelDocument</code>, <code>GraphArtifacts</code>, <code>diff_model_dags</code>, <code>render_model_graph_file</code>, <code>ModelWorkspaceEntry</code>, <code>ModelGraph</code>, <code>ModelGraphEdge</code>, <code>ModelGraphNode</code>, <code>ModelNodeView</code>, <code>ModelEditHistory</code>, <code>ModelTemplate</code>, <code>ModelCorrelationGroup</code>, <code>FormulaValidation</code>, <code>CorrelationValidation</code>, <code>add_model_node</code>, <code>build_model_dag</code>, <code>build_model_graph</code>, <code>create_model_document</code>, <code>create_template_project</code>, <code>distribution_catalog</code>, <code>duplicate_model_document</code>, <code>export_model_yaml</code>, <code>format_model_node_value</code>, <code>import_model_document</code>, <code>initialize_model_file</code>, <code>list_model_correlations</code>, <code>list_model_nodes</code>, <code>list_model_templates</code>, <code>list_workspace_models</code>, <code>metadata_editor_fields</code>, <code>model_node_dependents</code>, <code>model_node_view</code>, <code>open_model_file</code>, <code>operation_catalog</code>, <code>parse_model_node_value</code>, <code>remove_model_correlation_group</code>, <code>remove_model_node</code>, <code>rename_model_node</code>, <code>render_model_dag</code>, <code>render_model_yaml</code>, <code>replace_model_node</code>, <code>resolve_safe_path</code>, <code>save_model_document</code>, <code>set_model_correlation_group</code>, <code>update_model_metadata</code>, <code>validate_correlation_matrix_editor</code>, <code>validate_formula_expression</code>, <code>validate_model_correlation</code>, <code>validate_model_object</code>, <code>validate_model_yaml</code>, <code>validate_model_path</code></td>
 <td>Ch 1–5, 11, 15</td>
 <td><code>init</code>, <code>validate</code>, <code>schema</code>, <code>ui</code></td>
 <td>Direct: Model workspace, node editor, DAG preview, metadata/save/duplicate, fitting/correlation editors</td>
@@ -3142,6 +3142,13 @@
 <td>Ch 1, 3, 11, 15</td>
 <td>Python <code>validate_model_file</code>/<code>load_model</code>; Workbench validation panel</td>
 <td>Planned/direct</td>
+</tr>
+<tr>
+<td><code>graph</code></td>
+<td><code>--format unicode|ascii|mermaid|svg|png</code>, <code>--output/-o PATH</code>, <code>--diff-from PREVIOUS.yaml</code>, <code>--title</code>, <code>--theme light|dark|brand</code>, <code>--show-params/--no-params</code>, <code>--compact/--expand</code>, <code>--json</code>; streams text to stdout, writes explicit files only, PNG requires <code>--output</code>, diff legend/summary and structured JSON diff</td>
+<td>Ch 1–16 DAG views; P7-05/P7-06/P7-07</td>
+<td>Python <code>build_model_dag</code>/<code>diff_model_dags</code>/<code>render_model_dag</code>/<code>render_model_graph_file</code>; Workbench DAG preview</td>
+<td>Delivered P7-03; tutorial diagrams use <code>skrisk graph</code> at each checkpoint</td>
 </tr>
 <tr>
 <td><code>list-distributions</code></td>
@@ -3267,7 +3274,7 @@
 <td><strong>Model — DAG preview</strong></td>
 <td>Shared deterministic layered layout, node shapes/colors for input/distribution/formula/operation/output/missing, summary lines, rowwise/output/error/warning badges, precomputed edge paths/labels, selection into forms, edge list, node list, keyboard selection</td>
 <td>Ch 1–16</td>
-<td>Direct inspect using shared <code>ModelDAG</code> payload (<code>P7-02</code>); SVG/PNG export and report embedding planned <code>P7-04</code></td>
+<td>Direct inspect using shared <code>ModelDAG</code> payload (<code>P7-02</code>); CLI terminal/SVG/PNG/Mermaid export and diff delivered (<code>P7-03</code>); Workbench download/report embedding planned <code>P7-04</code></td>
 </tr>
 <tr>
 <td><strong>Model — validation panel</strong></td>

@@ -173,6 +173,19 @@ typing and running the examples.
     preview) highlights which nodes and edges are new, so you always see how
     the model grew rather than only the final file.
 
+    Inspect each checkpoint from the terminal and generate docs assets with:
+
+    ```bash
+    uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
+    uv run skrisk graph checkpoints/step-02.yaml --format svg \
+      --output docs/assets/tutorials/coffee-cart/dag-step-02.svg
+    ```
+
+    The default terminal view includes the legend, node parameters/formulas,
+    rowwise/output/validation badges and edges. `--diff-from` prints the exact
+    added, removed, changed and unchanged nodes/edges summary for that step;
+    `--json` emits the same structured graph/diff metadata for automation.
+
 ## Planned companion capstones
 
 After or alongside the flagship, shorter complete tutorials reuse the same

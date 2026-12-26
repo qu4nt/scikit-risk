@@ -45,6 +45,32 @@ JSON transport and tests. The historical `ModelGraph`, `ModelGraphNode`,
 `ModelGraphEdge` and `build_model_graph` names in `skrisk.services` remain as
 backward-compatible aliases over the same classes and builder.
 
+### Compare two checkpoints
+
+`diff_model_dags(previous, current, *, title=None)` compares two models or
+DAG payloads and returns a diff-annotated current graph. Every node and edge
+has a `diff_status` of `added`, `removed`, `changed` or `unchanged`;
+changed nodes/edges also record `diff_fields` (for example `expression`,
+`parameters`, `value`, `label`). Removed nodes and edges from the previous
+checkpoint are retained as ghost elements so all renderers can show removals,
+not only additions. The `diff` mapping on the returned payload includes
+`counts`, grouped `nodes` and `edges` lists, `node_changes`, `edge_changes`
+and convenience `added_nodes`/`removed_nodes`/`changed_nodes`/`unchanged_nodes`
+(and matching edge lists).
+
+```python
+from skrisk import build_model_dag, diff_model_dags, load_model
+
+previous = build_model_dag(load_model("checkpoints/step-01.yaml"))
+current = build_model_dag(load_model("checkpoints/step-02.yaml"))
+diff = diff_model_dags(previous, current)
+print(diff.diff["added_nodes"], diff.diff["changed_nodes"])
+```
+
+All renderers add a diff legend, a readable change summary, status markers
+(`+` added, `-` removed, `~` changed, `=` unchanged) and visual highlighting
+when rendering a diff-annotated graph.
+
 ### Layout guarantees
 
 The `layered-lr-v1` layout places dependency-free nodes in layer 0 and each
@@ -115,10 +141,44 @@ metadata (`description`, authors, organization, units) where space permits,
 and the validation summary/issue list when enabled.
 
 The Workbench `DagCanvas` consumes the same node dimensions, shapes, badges
-and precomputed edge paths from `ModelDAG.to_dict()`. CLI and report workflows
-can reuse the same payload and renderer instead of implementing parallel
-layout or SVG code. The `skrisk graph` command (P7-03) and report-bundle
-diagram embedding (P7-04) build on this shared layer.
+and precomputed edge paths from `ModelDAG.to_dict()`. The `skrisk graph` CLI
+command renders this shared payload to the terminal or writes explicit
+Mermaid/SVG/PNG files, and report-bundle diagram embedding (P7-04) builds on
+the same layer.
+
+## Command-line usage
+
+```bash
+# Default friendly Unicode terminal DAG
+uv run skrisk graph examples/models/miller.yaml
+
+# Export deterministic docs/report assets to explicit paths
+uv run skrisk graph examples/models/miller.yaml --format svg --output graph.svg
+uv run skrisk graph examples/models/miller.yaml --format png --output graph.png --theme dark
+uv run skrisk graph examples/models/miller.yaml --format mermaid --output graph.mmd   --no-params --compact
+
+# Compare consecutive tutorial checkpoints with a diff legend and summary
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml   --format svg --output dag-step-02-diff.svg
+
+# Structured metadata/stats and diff payload for automation
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml --json
+```
+
+The CLI streams text formats (`unicode`, `ascii`, `mermaid`, `svg`) to stdout
+when `--output` is omitted, never writes files implicitly, requires an explicit
+`--output` for binary PNG output, and supports `--title`, `--theme`,
+`--show-params/--no-params` and `--compact/--expand`. Invalid or missing model
+files return the standard exit code `1` with actionable issue diagnostics (or a
+JSON error payload). When `--format` is omitted and `--output` has a known
+suffix (`.svg`, `.png`, `.mmd`, `.mermaid`, `.txt`, `.ascii`), the format is
+inferred from the path.
+
+For flagship tutorial checkpoints,
+`uv run python scripts/generate_tutorial_dags.py` auto-discovers
+`examples/tutorials/coffee_cart/checkpoints/*.yaml` and writes SVG, Mermaid,
+terminal text and `-diff` assets deterministically; `--check` verifies
+committed assets are current.
 
 ## Escaping, accessibility and determinism
 

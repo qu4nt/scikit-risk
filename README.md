@@ -133,13 +133,15 @@ available through `replay_manifest()` / `model.replay()` and
 and [run manifests and deterministic replay guide](https://qu4nt.github.io/scikit-risk/latest/guides/reproducibility.html)
 for details.
 
-Use the CLI for scaffolding, validation, simulation, schema output and replay
-verification:
+Use the CLI for scaffolding, validation, DAG rendering/diffing, simulation,
+schema output and replay verification:
 
 ```bash
 uv run skrisk --help
 uv run skrisk init model.yaml
 uv run skrisk validate model.yaml
+uv run skrisk graph model.yaml --format svg --output out/graph.svg
+uv run skrisk graph model.yaml --diff-from previous.yaml --compact
 uv run skrisk run model.yaml --output out/model --seed 42 --nsim 2000
 uv run skrisk list-distributions --json
 uv run skrisk sensitivity model.yaml --method sobol --nsim 256 --output out/sobol

@@ -10,6 +10,9 @@ uv run skrisk --help
 uv run skrisk --version
 uv run skrisk init model.yaml
 uv run skrisk validate model.yaml
+uv run skrisk graph model.yaml
+uv run skrisk graph model.yaml --format svg --output graph.svg --theme brand
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
 uv run skrisk run model.yaml --output results/run --seed 42 --nsim 2000
 uv run skrisk list-distributions
 uv run skrisk schema --compact
@@ -43,6 +46,54 @@ The engine remains free of printing: progress is passed into `Model.run` as a
 callback and all rendering is handled by the CLI layer.
 
 ## Commands
+
+### `skrisk graph`
+
+Render a model DAG to the terminal or write export assets without requiring
+Graphviz:
+
+```bash
+# Friendly Unicode terminal DAG (default)
+uv run skrisk graph examples/models/miller.yaml
+
+# Explicit formats and output paths
+uv run skrisk graph examples/models/miller.yaml --format mermaid --output graph.mmd
+uv run skrisk graph examples/models/miller.yaml --format svg --output graph.svg --theme brand
+uv run skrisk graph examples/models/miller.yaml --format png --output graph.png --no-params --compact
+
+# Compare consecutive checkpoints and show exact changes
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml --json
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml \
+  --format svg --output dag-step-02-diff.svg
+```
+
+Options: `MODEL` or `--model PATH`; `--format`
+`unicode|ascii|mermaid|svg|png` (aliases `text`/`terminal`/`mmd` accepted;
+default `unicode`, or inferred from the `--output` suffix when `--format` is
+omitted); `--output/-o PATH` writing an explicit file; `--diff-from
+PREVIOUS.yaml`; `--title`; `--theme light|dark|brand` (default `light`);
+`--show-params/--no-params` (default show); `--compact/--expand` (default
+expand); `--json`.
+
+Text formats stream to stdout when `--output` is omitted; no files are written
+without an explicit `--output` path. `--format png` requires `--output` (usage
+exit code `2` when omitted). Output formats:
+
+- `unicode`/`ascii` — friendly DAG view with legend, layers, node summaries,
+  rowwise/output/validation badges and edge list;
+- `mermaid` — deterministic Mermaid `flowchart LR` with per-kind shapes/classes;
+- `svg` — accessible standalone vector diagram with theme/print styling,
+  escaping, title/desc and legend;
+- `png` — Matplotlib raster output matching the same layout/visual language.
+
+`--diff-from` annotates every node and edge as added, removed, changed or
+unchanged (removed nodes/edges are kept as highlighted ghost elements), adds a
+diff legend and prints a readable change summary with changed field names and
+edge label changes. Invalid/missing model files and invalid formats/themes
+return exit code `1` with actionable validation diagnostics (or `--json` error
+payloads). `--json` returns `status`, `model`, `diff_from`, `format`, `theme`,
+`title`, `output`, `written`, node/edge/error/warning/cycle/valid counts,
+`outputs`, `nodes`, `edges`, `layout`, `diff` and the complete `graph` payload.
 
 ### `skrisk init`
 
@@ -481,6 +532,9 @@ rather than duplicating logic:
 - `initialize_model_file` — build a starter `Model` and save it with
   `dump_model`;
 - `validate_model_path` — call `validate_model_file`/schema validation;
+- `render_model_graph_file` — load/validate a model (optionally with
+  `diff_from`), build the shared `ModelDAG`/diff payload, render terminal,
+  Mermaid, SVG or PNG output and write only an explicit output path;
 - `run_model_file` — call `load_model` and `Model.run`, write result artifacts
   and the manifest via `result.run_manifest`/`write_run_manifest`;
 - `distribution_catalog` — inspect the same distribution registry used by

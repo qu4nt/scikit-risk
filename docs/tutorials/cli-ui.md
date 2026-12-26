@@ -13,8 +13,9 @@ uv run skrisk --help
 uv run skrisk --version
 ```
 
-The main commands are `ui`, `init`, `validate`, `run`, `list-distributions`,
-`sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`.
+The main commands are `ui`, `init`, `validate`, `graph`, `run`,
+`list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`,
+`schema` and `replay`.
 Every command supports `--json` where meaningful; human mode prints Rich
 tables and progress to stderr.
 
@@ -28,6 +29,21 @@ uv run skrisk validate out/pricing/model.yaml
 
 `validate` uses the same safe YAML loader and JSON Schema as `load_model` and
 reports issues with node names and schema paths.
+
+## 1b. Inspect and diff the model DAG
+
+```bash
+uv run skrisk graph out/pricing/model.yaml
+uv run skrisk graph out/pricing/model.yaml --format svg \
+  --output out/pricing/dag.svg --theme brand
+uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
+```
+
+The default terminal renderer shows node kinds, compact parameter/formula
+summaries, rowwise/output/validation badges and edges. `--format` also accepts
+`ascii`, `mermaid` and `png` (PNG requires an explicit `--output` path), while
+`--diff-from` highlights added, removed, changed and unchanged nodes/edges and
+prints a readable change summary. See the [model DAG guide](../guides/model-dag.md).
 
 ## 2. Run with explicit output
 
@@ -88,7 +104,19 @@ The CLI delegates to `skrisk.services`, so scripts can call the same services
 without printing Rich output:
 
 ```python
-from skrisk.services import run_model_file, run_report, run_sensitivity_analysis
+from skrisk.services import (
+    render_model_graph_file,
+    run_model_file,
+    run_report,
+    run_sensitivity_analysis,
+)
+
+graph = render_model_graph_file(
+    "examples/models/miller.yaml",
+    format="svg",
+    output_path="out/miller-graph.svg",
+)
+print(graph.to_dict()["node_count"])
 
 run = run_model_file(
     "examples/models/miller.yaml",

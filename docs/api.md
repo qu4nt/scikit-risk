@@ -24,6 +24,10 @@ covered in detail by the
 
 ::: skrisk.utils
 
+## Model DAG representation and renderers
+
+::: skrisk.dag
+
 ## Model files, schema and hashing
 
 ::: skrisk.schema

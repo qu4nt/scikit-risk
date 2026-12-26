@@ -307,7 +307,9 @@ and metadata editor:
   shortcuts **Ctrl+Z** (undo), **Ctrl+Shift+Z** or **Ctrl+Y** (redo). Buttons
   and graph nodes have accessible labels/focus styling; Tab moves through
   controls and Enter/Space activates focused buttons and graph nodes.
-- **DAG preview** — a read-only custom Vue/SVG component auto-lays out the
+- **DAG preview** — a read-only custom Vue/SVG component consumes the shared
+  `ModelDAG` deterministic layered layout, shape/badge vocabulary and edge paths
+  and auto-lays out the
   current nodes and dependency edges, highlights errors, warnings, missing
   references and cycles, and selects a node into the form on click or
   Enter/Space. The P5-03 spike chose this read-only preview plus structured
@@ -449,7 +451,8 @@ outcome is recorded in [ADR 0008](../adr/0008-dag-canvas-spike.md). The
 `report_branding_preset`, and the model-editor services such as
 `add_model_node`, `replace_model_node`,
 `rename_model_node`, `remove_model_node`, `validate_formula_expression`,
-`build_model_graph` and `ModelEditHistory`) is shared by the CLI and UI. The
+`build_model_dag`/`render_model_dag` (and the backward-compatible
+`build_model_graph` alias) and `ModelEditHistory`) is shared by the CLI and UI. The
 documented escape hatch allows isolated custom Vue/JS components; `DagCanvas`
 is the first such component.
 

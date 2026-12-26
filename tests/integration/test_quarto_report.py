@@ -294,6 +294,7 @@ def _assert_html_report(path, *, expected_formats: tuple[str, ...]) -> None:
             "Scope and methodology",
             "Assumptions and limitations",
             "Data provenance",
+            "Model structure",
             "Model specification",
             "Correlations",
             "Convergence diagnostics",
@@ -903,8 +904,14 @@ def test_cli_export_miller_reproducibility_package_with_report(tmp_path):
             "report/report.json",
             "report/manifest.json",
             "report/references.bib",
+            "report/model_dag.svg",
+            "report/model_dag.png",
+            "report/figures/model_dag.svg",
+            "report/figures/model_dag.png",
             "report/quarto-source/report.qmd",
             "report/quarto-source/_quarto.yml",
+            "report/quarto-source/model_dag.svg",
+            "report/quarto-source/model_dag.png",
         ):
             assert expected in members
         package_manifest = json.loads(archive.read("package-manifest.json"))
@@ -915,6 +922,9 @@ def test_cli_export_miller_reproducibility_package_with_report(tmp_path):
     assert package_manifest["run"]["nsim"] == 80
     assert package_manifest["report"]["rendered"] is True
     assert package_manifest["report"]["rendered_formats"] == list(report_formats)
+    assert package_manifest["report"]["model_dag"]["included"] is True
+    assert package_manifest["report"]["model_dag"]["svg"] == "report/model_dag.svg"
+    assert package_manifest["report"]["model_dag"]["png"] == "report/model_dag.png"
     result_checksum = run_manifest["result_checksum"]
     assert result_checksum == package_manifest["run"]["result_checksum"]
     assert result_checksum in readme
@@ -925,6 +935,8 @@ def test_cli_export_miller_reproducibility_package_with_report(tmp_path):
     assert "Miller Contract Bidding Model" in readme
     assert "Miller Contract Bidding Model" in report_html
     assert "Executive summary" in report_html
+    assert "Model structure" in report_html
+    assert "fig-model_dag" in report_html
 
     extracted = tmp_path / "miller-extracted"
     extract_reproducibility_package(output_path, extracted)
@@ -1054,6 +1066,7 @@ def test_academic_manuscript_renders_all_formats_with_citations_and_provenance(
     for filename in (
         "introduction.qmd",
         "methods.qmd",
+        "model_dag.qmd",
         "results.qmd",
         "discussion.qmd",
         "conclusions.qmd",
@@ -1061,6 +1074,8 @@ def test_academic_manuscript_renders_all_formats_with_citations_and_provenance(
         "bibliography.qmd",
     ):
         assert filename in sections
+    assert "# Model structure" in sections["model_dag.qmd"]
+    assert "fig-model_dag" in sections["model_dag.qmd"]
     model_hash = result.run_manifest()["model_hash"]
     for content in (sections["methods.qmd"], sections["appendices.qmd"]):
         assert model_hash in content
@@ -1086,6 +1101,7 @@ def test_academic_manuscript_renders_all_formats_with_citations_and_provenance(
         "Abstract",
         "Introduction",
         "Methods",
+        "Model structure",
         "Results",
         "Discussion",
         "Conclusions",
@@ -1114,6 +1130,7 @@ def test_academic_manuscript_renders_all_formats_with_citations_and_provenance(
         "Abstract",
         "Introduction",
         "Methods",
+        "Model structure",
         "Results",
         "Discussion",
         "Conclusions",
@@ -1323,3 +1340,170 @@ def test_reference_reports_generator_check():
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "OK miller" in result.stdout
+
+
+def test_quarto_report_model_dag_section_assets_and_branding_suppression(tmp_path):
+    _require_quarto()
+    formats = _available_formats()
+    model = _model()
+    result = model.run()
+    output_dir = tmp_path / "dag-report"
+    artifacts = render_report(
+        model,
+        result,
+        output_dir,
+        formats=formats,
+        keep_source=True,
+    )
+    contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    descriptor = contract["model_dag"]
+    assert descriptor["enabled"] is True
+    assert descriptor["node_count"] == 4
+    assert descriptor["edge_count"] == 3
+    assert descriptor["title"] == "Quarto Smoke Report"
+    assert "fig-model_dag" in artifacts.rendered["html"].read_text(encoding="utf-8")
+    assert artifacts.model_dag_svg == output_dir / "model_dag.svg"
+    assert artifacts.model_dag_png == output_dir / "model_dag.png"
+    assert artifacts.model_dag_svg.is_file()
+    assert artifacts.model_dag_png.is_file()
+    assert (output_dir / "figures" / "model_dag.svg").is_file()
+    assert (output_dir / "figures" / "model_dag.png").is_file()
+    assert artifacts.project_dir is not None
+    for name in (
+        "model_dag.svg",
+        "model_dag.png",
+        "_sections/model_dag.qmd",
+    ):
+        assert (artifacts.project_dir / name).is_file(), name
+    svg = artifacts.model_dag_svg.read_text(encoding="utf-8")
+    ET.fromstring(svg)
+    assert "<title" in svg and "<desc" in svg
+    assert "Quarto Smoke Report" in svg
+    assert "@media print" in svg
+    assert "price" in svg and "profit" in svg
+    assert artifacts.model_dag_png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+    html_path = artifacts.rendered["html"]
+    html = html_path.read_text(encoding="utf-8")
+    headings, captions = _html_components(html_path)
+    assert any("Model structure" in heading for heading in headings)
+    assert captions
+    assert all("Source:" in caption for caption in captions)
+    assert "fig-model_dag" in html
+    assert "tbl-model-structure" in html
+    assert "tbl-model-dag-legend" in html
+    assert "Model DAG for Quarto Smoke Report" in html
+    assert "Directed acyclic graph for Quarto Smoke Report" in html
+    assert "Diagram provenance" in html
+    assert "data:image/svg+xml" in html
+    assert "data:image/png;base64" in html
+
+    docx_path = artifacts.rendered["docx"]
+    docx_text, docx_tables, docx_media = _docx_content(docx_path)
+    for expected in (
+        "Model structure",
+        "Model DAG for Quarto Smoke Report",
+        "Model structure and node inventory",
+        "price",
+        "demand",
+        "cost",
+        "profit",
+        "Diagram provenance",
+    ):
+        assert expected in docx_text, expected
+    assert docx_tables >= 6
+    assert len(docx_media) >= 2
+
+    if "pdf" in formats:
+        reader, pdf_text, pdf_images = _pdf_content(artifacts.rendered["pdf"])
+        assert len(reader.pages) >= 2
+        for expected in (
+            "Model structure",
+            "Model DAG for Quarto Smoke Report",
+            "Model structure and node inventory",
+            "Quarto Smoke Report",
+            "profit",
+        ):
+            assert expected in pdf_text, expected
+        assert pdf_images >= 1
+
+    suppressed_dir = tmp_path / "suppressed-dag-report"
+    suppressed = render_report(
+        model,
+        result,
+        suppressed_dir,
+        format="html",
+        brand_file={"report": {"include_model_dag": False}},
+    )
+    suppressed_contract = json.loads(suppressed.report_json.read_text(encoding="utf-8"))
+    assert suppressed_contract["model_dag"]["enabled"] is False
+    assert suppressed.model_dag_svg is None
+    assert suppressed.model_dag_png is None
+    assert not (suppressed_dir / "model_dag.svg").exists()
+    assert not (suppressed_dir / "model_dag.png").exists()
+    suppressed_html = suppressed.rendered["html"].read_text(encoding="utf-8")
+    assert "fig-model_dag" not in suppressed_html
+    assert "Model structure and node inventory" not in suppressed_html
+    suppressed_headings, _ = _html_components(suppressed.rendered["html"])
+    assert not any("Model structure" in heading for heading in suppressed_headings)
+
+
+def test_quarto_report_model_dag_theme_and_missing_logo(tmp_path):
+    _require_quarto()
+    model = _model()
+    result = model.run()
+    template = copy_report_template(tmp_path / "no-logo-template")
+    (template / "logo.png").unlink()
+    brand_path = template / "brand.yml"
+    brand_lines = [
+        line
+        for line in brand_path.read_text(encoding="utf-8").splitlines()
+        if not line.strip().startswith(("logo:", "logo_alt:", "logo_width:"))
+    ]
+    brand_path.write_text("\n".join(brand_lines) + "\n", encoding="utf-8")
+    theme_brand = tmp_path / "theme-brand.yml"
+    theme_brand.write_text(
+        """
+report:
+  include_model_dag: true
+  model_dag:
+    theme: dark
+    show_params: false
+    compact: false
+    caption: "Dark themed DAG."
+    alt_text: "Dark themed DAG alt text."
+""".lstrip(),
+        encoding="utf-8",
+    )
+    artifacts = render_report(
+        model,
+        result,
+        tmp_path / "themed-report",
+        template_dir=template,
+        brand_file=theme_brand,
+        format="html",
+        keep_source=True,
+    )
+    assert artifacts.project_dir is not None
+    assert not (artifacts.project_dir / "logo.png").exists()
+    cover = (artifacts.project_dir / "_sections" / "cover.qmd").read_text(
+        encoding="utf-8"
+    )
+    assert "![](" not in cover
+    contract = json.loads(artifacts.report_json.read_text(encoding="utf-8"))
+    assert contract["branding"]["logo"] is None
+    descriptor = contract["model_dag"]
+    assert descriptor["enabled"] is True
+    assert descriptor["theme"] == "dark"
+    assert descriptor["show_params"] is False
+    assert descriptor["caption"] == "Dark themed DAG."
+    assert descriptor["alt_text"] == "Dark themed DAG alt text."
+    svg = artifacts.model_dag_svg.read_text(encoding="utf-8")
+    assert "#0f172a" in svg
+    assert "#172554" in svg
+    assert "Dark themed DAG" not in svg
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    assert "fig-model_dag" in html
+    assert "Dark themed DAG." in html
+    assert "Dark themed DAG alt text." in html
+    assert "scikit-risk logo" not in html

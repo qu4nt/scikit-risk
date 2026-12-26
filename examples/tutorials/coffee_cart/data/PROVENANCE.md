@@ -53,6 +53,44 @@ range 25-91). Sunny days average 62.7 cups, cloudy days 57.6 and rainy days
 motivate the demand, weather, cost and spoilage assumptions in chapters 2-3,
 while the data remain explicitly synthetic.
 
+## Fitting and holdout fixtures
+
+Chapter 7 derives two normalized-demand fixtures from `riverbend_sales.csv`:
+
+| Fixture | Period | Rows | SHA-256 |
+| --- | --- | ---: | --- |
+| `riverbend_demand_train_2024.csv` | 2024-01-02 through 2024-12-31 (training) | 313 | `64f754be2bfb8b4161e5c633ebfd5c9676a725b9742feefca77eeaf08a16e877` |
+| `riverbend_demand_holdout_2025.csv` | 2025-01-01 through 2025-12-31 (holdout) | 313 | `a5627f94ad80d7c8283fd62483396146b31f9b613c3dfe3e1362d244e156e170` |
+
+The fixtures keep the temporal split explicit: parameters are fitted on 2024
+only and calibration/backtesting is evaluated on 2025. Do not tune model
+parameters repeatedly on the 2025 holdout and present the same year as an
+unbiased test; use a new future period or a cross-validation design before
+claiming out-of-sample performance.
+
+Normalized demand is defined for each source row as:
+
+```text
+normalized_cups = cups_sold / weather_factor / weekend_factor
+```
+
+where `weather_factor` is `1.00` for sunny, `0.95` for cloudy and `0.78` for
+rainy days, and `weekend_factor` is `1.18` for Saturday/Sunday and `1.0` for
+Tuesday-Friday. This removes the two modeled multiplicative effects while
+leaving seasonal and temperature variation in the data; it is a teaching proxy
+for the model's `daily_demand_base` input, not a complete decomposition.
+
+Regenerate or verify the fixtures with:
+
+```bash
+uv run python examples/tutorials/coffee_cart/data/generate_demand_fixtures.py
+uv run python examples/tutorials/coffee_cart/data/generate_demand_fixtures.py --check
+```
+
+The fixtures each contain `date` and `normalized_cups` columns. Chapter 7 loads
+the 2024 fixture for fitting and the 2025 fixture strictly for holdout
+calibration comparisons.
+
 ## Columns
 
 | Column | Type | Units / values | Description |

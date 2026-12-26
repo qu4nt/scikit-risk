@@ -1,0 +1,236 @@
+format_version: 1
+metadata:
+  name: riverbend-coffee
+  title: 'Riverbend Coffee: second cart and festival contract'
+  description: Flagship Riverbend Coffee tutorial model; chapter 10 compares named strategies, weighted mixtures and festival
+    quote sweeps.
+  authors:
+  - Riverbend Coffee tutorial
+  organization: scikit-risk tutorials
+  assumptions:
+  - The cart operates 26 selling days per month (closed Mondays).
+  - Rainy days follow Binomial(26, 0.22); each reduces effective demand to 75%.
+  - The one-cart setup can serve at most 62 cups on each open day.
+  - Variable cost per cup is Triangular(1.35, 1.65, 2.05).
+  - Spoilage rate is Beta(2, 18) truncated to [0.02, 0.16].
+  - Festival competitor count is Binomial(4, 0.50).
+  - Daily demand, rainy days and spoilage follow target Spearman correlations of -0.35, 0.15 and 0.20.
+  - Correlations use a Gaussian copula for continuous marginals and Iman-Conover rank adjustment for discrete rainy days.
+  - Correlations are unconditional and each distribution belongs to one correlation group.
+  - Training data are the 2024 synthetic open-day records; 2025 is held out for calibration evaluation.
+  - Weather- and weekend-normalized daily demand is fitted by MLE; Normal(58.39, 9.75) wins by AIC.
+  - Fitted demand parameters are frozen from 2024 and truncated to [25, 95] cups/day.
+  - The checkpoint default is Latin Hypercube sampling with 4,096 observations and seed 42.
+  - Declared scenarios compare the base cart, a second cart, low and premium festival quotes, and a rainier season.
+  - Shared seeds use common random numbers across scenarios; weights form a deterministic mixture.
+  - Competitor quotes are triangular multipliers of the 3,800 USD reference bid.
+  - Riverbend quotes 4,200 USD, pays 450 USD to prepare the quote, and wins only if its quote is lowest.
+  - Festival delivery cost is Triangular(1,500, 1,900, 2,500) USD when the contract is won.
+  - Monthly fixed cost is 3,600 USD and menu price is 5.25 USD per cup.
+  citations:
+  - Riverbend Coffee synthetic teaching dataset and tutorial (2026).
+  - Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making (4th ed.).
+  - James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). An Introduction to Statistical Learning (2nd ed.). Springer.
+  - Glasserman, P. (2004). Monte Carlo Methods in Financial Engineering. Springer.
+  - Nelsen, R. B. (2006). An Introduction to Copulas (2nd ed.). Springer.
+  units:
+    daily_demand_base: cups/day
+    rainy_days: days/month
+    variable_cost_per_cup: USD/cup
+    spoilage_rate: fraction
+    daily_capacity_cups: cups/day
+    effective_selling_days: days/month
+    potential_cups: cups/month
+    monthly_capacity_cups: cups/month
+    served_cups: cups/month
+    lost_sales_cups: cups/month
+    purchased_cups: cups/month
+    spoilage_cups: cups/month
+    festival_num_competitors: vendors
+    festival_competing_bids: USD
+    festival_quote: USD
+    festival_delivery_cost: USD
+    festival_quote_prep_cost: USD
+    festival_profit: USD
+    monthly_revenue: USD
+    monthly_variable_cost: USD
+    monthly_fixed_cost: USD
+    cart_operating_profit: USD
+    monthly_profit: USD
+    total_profit: USD
+seed: 42
+nsim: 4096
+sampling: latin_hypercube
+inputs:
+  open_days:
+    value: 26
+    description: Selling days in a month (closed Mondays)
+  price_per_cup:
+    value: 5.25
+    description: Menu price per cup (USD)
+  monthly_fixed_cost:
+    value: 3600.0
+    description: Monthly fixed cost (USD)
+  rain_demand_factor:
+    value: 0.75
+    description: Demand multiplier on a rainy open day
+  daily_capacity_cups:
+    value: 62
+    description: Maximum cups the one-cart setup can serve per day
+  festival_quote:
+    value: 4200.0
+    description: Riverbend Coffee festival catering quote (USD)
+  festival_base_bid:
+    value: 3800.0
+    description: Reference festival quote used to scale competitors (USD)
+  festival_competitor_multipliers:
+    value:
+      left: 0.95
+      mode: 1.15
+      right: 1.45
+    description: Triangular multipliers for competing festival quotes
+  festival_quote_prep_cost:
+    value: 450.0
+    description: Cost paid to prepare and submit the festival quote (USD)
+distributions:
+  daily_demand_base:
+    type: normal
+    parameters:
+      mu: 58.389156731192166
+      sigma: 9.753544706881303
+    truncation:
+      lower: 25.0
+      upper: 95.0
+    description: Fitted weather-neutral daily demand, truncated to plausible range
+  rainy_days:
+    type: binomial
+    parameters:
+      n: 26
+      p: 0.22
+    description: Number of rainy open days in the month
+  variable_cost_per_cup:
+    type: triangular
+    parameters:
+      left: 1.35
+      mode: 1.65
+      right: 2.05
+    description: Contracted supplier cost per cup (USD)
+  spoilage_rate:
+    type: beta
+    parameters:
+      alpha: 2.0
+      beta: 18.0
+    truncation:
+      lower: 0.02
+      upper: 0.16
+    description: Share of purchased cups spoiled before sale, correlated with demand and weather
+  festival_num_competitors:
+    type: binomial
+    parameters:
+      n: 4
+      p: 0.5
+    description: Number of competing festival vendors
+  festival_delivery_cost:
+    type: triangular
+    parameters:
+      left: 1500.0
+      mode: 1900.0
+      right: 2500.0
+    description: Cost to deliver the festival contract if won (USD)
+formulas:
+  effective_selling_days:
+    expression: open_days - (1 - rain_demand_factor) * rainy_days
+    description: Rain-adjusted equivalent selling days
+  potential_cups:
+    expression: daily_demand_base * effective_selling_days
+    description: Monthly demand before capacity limits (cups)
+  monthly_capacity_cups:
+    expression: daily_capacity_cups * open_days
+    description: Monthly serving capacity (cups)
+  served_cups:
+    expression: min(potential_cups, monthly_capacity_cups)
+    description: Cups actually served after capacity limits
+  purchased_cups:
+    expression: served_cups / (1 - spoilage_rate)
+    description: Cups purchased to deliver served cups after spoilage
+  monthly_revenue:
+    expression: served_cups * price_per_cup
+    description: Monthly beverage revenue (USD)
+  monthly_variable_cost:
+    expression: purchased_cups * variable_cost_per_cup
+    description: Monthly ingredient and cup cost (USD)
+  cart_operating_profit:
+    expression: monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+    description: Monthly operating profit before festival contract (USD)
+  festival_profit:
+    expression: where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost
+    description: Festival contribution after delivery and quote preparation costs (USD)
+operations:
+  festival_competing_bids:
+    operation: competing_bids
+    inputs:
+      param_competitors: festival_competitor_multipliers
+      num_competitors: festival_num_competitors
+      base_bid: festival_base_bid
+    description: Ragged array of competing festival quotes per observation (USD)
+    rowwise: true
+  festival_win:
+    operation: beats_competing_bids
+    inputs:
+      competing_bids: festival_competing_bids
+      my_bid: festival_quote
+    description: True when Riverbend's festival quote beats every competitor
+    rowwise: true
+outputs:
+  lost_sales_cups:
+    expression: max(potential_cups - monthly_capacity_cups, 0)
+    description: Demand that cannot be served because capacity is full
+  spoilage_cups:
+    expression: purchased_cups - served_cups
+    description: Cups spoiled before sale
+  is_profitable:
+    expression: cart_operating_profit > 0
+    description: Indicator that monthly cart profit is positive
+  monthly_profit:
+    expression: cart_operating_profit
+    description: Monthly cart operating profit excluding festival contract (USD)
+  total_profit:
+    expression: cart_operating_profit + festival_profit
+    description: Combined monthly cart and festival profit (USD)
+correlations:
+- nodes:
+  - daily_demand_base
+  - rainy_days
+  - spoilage_rate
+  matrix:
+  - - 1.0
+    - -0.35
+    - 0.15
+  - - -0.35
+    - 1.0
+    - 0.2
+  - - 0.15
+    - 0.2
+    - 1.0
+scenarios:
+  base:
+    weight: 2.0
+    description: Current one-cart operation and 4,200 USD festival quote
+  second_cart:
+    inputs:
+      daily_capacity_cups: 100
+      monthly_fixed_cost: 6200.0
+    description: 'Open second cart: capacity 100 cups/day and fixed cost 6,200 USD'
+  festival_low_quote:
+    inputs:
+      festival_quote: 3800.0
+    description: Aggressive low festival quote
+  festival_premium_quote:
+    inputs:
+      festival_quote: 4600.0
+    description: Premium festival quote
+  rainy_season:
+    distributions:
+      rainy_days:
+        p: 0.32
+    description: Rainier season with 32% rainy-day probability

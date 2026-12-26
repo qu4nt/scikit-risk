@@ -36,7 +36,7 @@ uv run zensical build --strict
 
 | Section | Purpose | Location |
 | --- | --- | --- |
-| **Tutorials** | Guided lessons for new users: first model, distributions, correlations, sensitivity, scenarios and CLI. | `docs/tutorials/` |
+| **Tutorials** | Guided lessons for new users: progressive flagship course, focused topic tutorials and tutorial verification docs. | `docs/tutorials/` |
 | **How-to guides** | Goal-oriented recipes: fitting, reports, reproducibility and RiskProject migration, plus detailed subsystem guides. | `docs/how-to/`, `docs/guides/` |
 | **Theory and methods** | Formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence. | `docs/theory/` |
 | **API Reference** | Source-docstring reference rendered with `mkdocstrings`. | `docs/api.md` |
@@ -46,6 +46,22 @@ uv run zensical build --strict
 
 Do not add automatic translation plugins or unsupported MkDocs plugins. Keep
 Markdown portable and add new pages to `nav` in `zensical.toml` explicitly.
+
+## Educational tutorial contributions
+
+New tutorial chapters must follow the [tutorial authoring guide](tutorials/authoring-guide.md):
+explain the problem and theory before code, build the model node by node,
+provide Python/YAML/Workbench paths, include DAG/screenshot conventions and
+finish with a tested checkpoint and chapter checklist. The
+[capability matrix](tutorials/verification/feature-matrix.md) and
+[Workbench parity audit](tutorials/verification/workbench-parity-audit.md)
+must stay current when public APIs, CLI commands, Workbench controls or
+tutorial coverage change.
+
+Tutorial docs tests check navigation, required outline sections, capability
+matrix coverage of every public API/CLI/UI feature and explicit hybrid
+dispositions. Full checkpoint execution, YAML parity, DAG snapshot and UI/E2E
+tutorial tests are added by the follow-up tutorial test-suite work.
 
 ## Search, offline use and `llms.txt`
 

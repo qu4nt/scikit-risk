@@ -1,0 +1,89 @@
+%% Model DAG: Riverbend Coffee: second cart and festival contract
+%% Nodes: 16, Edges: 19, Errors: 0, Warnings: 0
+%% Legend: rectangle=input, hexagon=distribution, parallelogram=formula, subroutine=operation, stadium=output, rounded-dashed=missing
+%% Diff: + added, - removed, ~ changed, = unchanged
+%% Diff against: Riverbend Coffee: second cart and festival contract
+%% Added nodes: rain_demand_factor, daily_demand_base, rainy_days, spoilage_rate, effective_selling_days, potential_cups, purchased_cups
+%% Removed nodes: cups_per_day
+%% Changed nodes: variable_cost_per_cup (node_type, description, value, distribution_type, parameters, unit), monthly_revenue (expression, inputs, dependencies), monthly_variable_cost (expression, inputs, dependencies), monthly_profit (description)
+%% Unchanged nodes: open_days, price_per_cup, monthly_fixed_cost, cart_operating_profit
+%% Added edges: open_days -&gt; effective_selling_days, rain_demand_factor -&gt; effective_selling_days, rainy_days -&gt; effective_selling_days, daily_demand_base -&gt; potential_cups, effective_selling_days -&gt; potential_cups, potential_cups -&gt; purchased_cups, spoilage_rate -&gt; purchased_cups, potential_cups -&gt; monthly_revenue, purchased_cups -&gt; monthly_variable_cost
+%% Removed edges: open_days -&gt; monthly_revenue, cups_per_day -&gt; monthly_revenue, open_days -&gt; monthly_variable_cost, cups_per_day -&gt; monthly_variable_cost
+%% Unchanged edges: price_per_cup -&gt; monthly_revenue, variable_cost_per_cup -&gt; monthly_variable_cost, monthly_revenue -&gt; cart_operating_profit, monthly_variable_cost -&gt; cart_operating_profit, monthly_fixed_cost -&gt; cart_operating_profit, cart_operating_profit -&gt; monthly_profit
+flowchart LR
+  n0[/"[=] open_days<br/>Unchanged · Input<br/>26<br/>Selling days in a month (closed Mondays)"/]
+  n1[/"[=] price_per_cup<br/>Unchanged · Input<br/>5.25<br/>Menu price per cup (USD)"/]
+  n2[/"[=] monthly_fixed_cost<br/>Unchanged · Input · USD<br/>3600<br/>Monthly fixed cost (USD)"/]
+  n3[/"[+] rain_demand_factor<br/>Added · Input<br/>0.75<br/>Demand multiplier on a rainy open day"/]
+  n4{{"[+] daily_demand_base<br/>Added · Distribution · cups/day<br/>normal(mu=60, sigma=10)[lower=25, upper=95]<br/>Weather-neutral daily demand, truncated to plausible range"}}
+  n5{{"[+] rainy_days<br/>Added · Distribution · days/month<br/>binomial(n=26, p=0.22)<br/>Number of rainy open days in the month"}}
+  n6{{"[~] variable_cost_per_cup<br/>Changed · Distribution · USD/cup<br/>triangular(left=1.35, mode=1.65, right=2.05)<br/>Contracted supplier cost per cup (USD)"}}
+  n7{{"[+] spoilage_rate<br/>Added · Distribution · fraction<br/>beta(alpha=2, beta=18)[lower=0.02, upper=0.16]<br/>Share of purchased cups spoiled before sale"}}
+  n8[/"[+] effective_selling_days<br/>Added · Formula · days/month<br/>open_days - (1 - rain_demand_factor) * rainy_days<br/>Rain-adjusted equivalent selling days"\]
+  n9[/"[+] potential_cups<br/>Added · Formula · cups/month<br/>daily_demand_base * effective_selling_days<br/>Monthly demand before capacity limits (cups)"\]
+  n10[/"[+] purchased_cups<br/>Added · Formula · cups/month<br/>potential_cups / (1 - spoilage_rate)<br/>Cups purchased to deliver potential demand after spoilage"\]
+  n11[/"[~] monthly_revenue<br/>Changed · Formula · USD<br/>potential_cups * price_per_cup<br/>Monthly beverage revenue (USD)"\]
+  n12[/"[~] monthly_variable_cost<br/>Changed · Formula · USD<br/>purchased_cups * variable_cost_per_cup<br/>Monthly ingredient and cup cost (USD)"\]
+  n13[/"[=] cart_operating_profit<br/>Unchanged · Formula · USD<br/>monthly_revenue - monthly_variable_cost - monthly_fixed_cost<br/>Monthly operating profit before festival contract (USD)"\]
+  n14(["[~] monthly_profit<br/>Changed · Output · output · USD<br/>cart_operating_profit<br/>Monthly operating profit (USD)"])
+  n15[/"[-] cups_per_day<br/>Removed · Input<br/>60<br/>Deterministic cups sold per open day"/]
+  n0 --> n8
+  n3 --> n8
+  n5 --> n8
+  n4 --> n9
+  n8 --> n9
+  n9 --> n10
+  n7 --> n10
+  n9 --> n11
+  n1 --> n11
+  n10 --> n12
+  n6 --> n12
+  n11 --> n13
+  n12 --> n13
+  n2 --> n13
+  n13 --> n14
+  n0 -.-> n11
+  n15 -.-> n11
+  n0 -.-> n12
+  n15 -.-> n12
+  classDef input fill:#eff6ff,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+  classDef distribution fill:#f5f3ff,stroke:#7c3aed,color:#5b21b6,stroke-width:2px
+  classDef formula fill:#f0fdfa,stroke:#0d9488,color:#115e59,stroke-width:2px
+  classDef operation fill:#eef2ff,stroke:#4f46e5,color:#3730a3,stroke-width:2px
+  classDef output fill:#fff7ed,stroke:#ea580c,color:#9a3412,stroke-width:2px
+  classDef missing fill:#fef2f2,stroke:#dc2626,color:#991b1b,stroke-dasharray:5 4,stroke-width:2px
+  classDef hasError stroke:#dc2626,stroke-width:3px
+  classDef hasWarning stroke:#d97706,stroke-width:3px
+  classDef diffAdded stroke:#16a34a,stroke-width:3px
+  classDef diffRemoved stroke:#dc2626,stroke-width:3px,stroke-dasharray:6 4
+  classDef diffChanged stroke:#d97706,stroke-width:3px,stroke-dasharray:3 2
+  classDef diffUnchanged stroke-width:2px,opacity:0.75
+  class n0 input,diffUnchanged
+  class n1 input,diffUnchanged
+  class n2 input,diffUnchanged
+  class n3 input,diffAdded
+  class n4 distribution,diffAdded
+  class n5 distribution,diffAdded
+  class n6 distribution,diffChanged
+  class n7 distribution,diffAdded
+  class n8 formula,diffAdded
+  class n9 formula,diffAdded
+  class n10 formula,diffAdded
+  class n11 formula,diffChanged
+  class n12 formula,diffChanged
+  class n13 formula,diffUnchanged
+  class n14 output,diffChanged
+  class n15 input,diffRemoved
+  linkStyle 0 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 1 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 2 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 3 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 4 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 5 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 6 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 7 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 9 stroke:#16a34a,stroke-width:2.4px
+  linkStyle 15 stroke:#dc2626,stroke-width:2.4px,stroke-dasharray:6 4
+  linkStyle 16 stroke:#dc2626,stroke-width:2.4px,stroke-dasharray:6 4
+  linkStyle 17 stroke:#dc2626,stroke-width:2.4px,stroke-dasharray:6 4
+  linkStyle 18 stroke:#dc2626,stroke-width:2.4px,stroke-dasharray:6 4

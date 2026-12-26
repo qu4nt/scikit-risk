@@ -1,0 +1,4376 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Monte Carlo probabilistic modeling and risk analysis in Python.">
+      
+      
+        <meta name="author" content="qu4nt">
+      
+      
+        <link rel="canonical" href="https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/04-rowwise-festival.html">
+      
+      
+      
+        <link rel="describedby" href="../../llms.txt">
+        
+          <link rel="alternate" type="text/markdown" href="./04-rowwise-festival.md">
+        
+      
+      
+        <link rel="prev" href="./03-formulas-and-capacity.html">
+      
+      
+        <link rel="next" href="../authoring-guide.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>4. Festival contract with row-wise operations - scikit-risk</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+        <script src="https://unpkg.com/iframe-worker/shim" type="text/javascript"></script>
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../index.html" title="scikit-risk" class="md-header__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            scikit-risk
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              4. Festival contract with row-wise operations
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../index.html" title="scikit-risk" class="md-nav__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    scikit-risk
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flagship: Riverbend Coffee
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Flagship: Riverbend Coffee
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./00-how-to-use.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0. How to use this tutorial
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./01-problem-and-baseline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Problem and deterministic baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./02-distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. First uncertainty: distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./03-formulas-and-capacity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Safe formulas and capacity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="04-rowwise-festival.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-festival-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The festival decision
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-row-wise-operations-are-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why row-wise operations are needed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deterministic-rng-per-row" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Deterministic RNG per row
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assumptions-and-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assumptions and limitations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#new-inputs-distributions-operations-and-formulas" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New inputs, distributions, operations and formulas
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 3
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#festival-inputs-and-distributions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Festival inputs and distributions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#row-wise-built-in-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Row-wise built-in operations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#festival-profit-and-total-profit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Festival profit and total profit
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validate-run-and-inspect-the-ragged-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validate, run and inspect the ragged result
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#start-from-the-chapter-3-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Start from the chapter 3 checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add-the-row-wise-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add the row-wise operations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add-the-formulas-and-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add the formulas and output
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-the-finished-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open the finished checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoring-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorial verification
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorial verification
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/feature-matrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Capability matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/workbench-parity-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI and output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How-to guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/fitting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fit distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build reproducibility packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate from RiskProject
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RiskProject migration walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report bundle and Quarto details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/data-import-export.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data import and result export
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/correlated-inputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sensitivity-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sampling-and-global-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sampling and global Sobol (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/risk-metrics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Risk metrics (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/summary-statistics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Summary and convergence (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Calibration and backtesting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rowwise-operations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parallel-execution.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel and chunked execution
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/public-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Public API and versioning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Theory and methods
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Theory and methods
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/monte-carlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo simulation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/rng-streams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deterministic RNG streams
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/copulas-correlation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlations and copulas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/var-cvar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VaR and CVaR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/sobol.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Global Sobol sensitivity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/convergence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Convergence diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  References
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gallery and downloads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retirement-planning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Investing for Retirement (textbook §16.6)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/selling-condos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Selling Condos at Blackstone Development (textbook §16.9)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/march-madness.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  March Madness (textbook §16.11)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adr/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0001-core-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0001 Core architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0002-deterministic-rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0002 Deterministic RNG
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0003-model-format-and-expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0003 Model format and expressions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0004-api-and-deprecation-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0004 API and deprecation policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0005-docs-and-reporting-toolchain.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0005 Docs and reporting toolchain
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0006-development-tooling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../es/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Español
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Español
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/ejemplos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ejemplos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/instalacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instalación
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo contribuir
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/funcionamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo funciona
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/montecarlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/qu4nt/scikit-risk" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-festival-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The festival decision
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-row-wise-operations-are-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why row-wise operations are needed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deterministic-rng-per-row" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Deterministic RNG per row
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assumptions-and-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assumptions and limitations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#new-inputs-distributions-operations-and-formulas" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New inputs, distributions, operations and formulas
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 3
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#festival-inputs-and-distributions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Festival inputs and distributions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#row-wise-built-in-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Row-wise built-in operations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#festival-profit-and-total-profit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Festival profit and total profit
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validate-run-and-inspect-the-ragged-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validate, run and inspect the ragged result
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#start-from-the-chapter-3-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Start from the chapter 3 checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add-the-row-wise-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add the row-wise operations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add-the-formulas-and-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add the formulas and output
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-the-finished-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open the finished checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../index.html" class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Tutorials
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="./index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Flagship: Riverbend Coffee
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="chapter-4-a-festival-contract-with-row-wise-operations">Chapter 4: A festival contract with row-wise operations<a class="headerlink" href="#chapter-4-a-festival-contract-with-row-wise-operations" title="Permanent link">&para;</a></h1>
+<p>Riverbend Coffee has a second opportunity: bidding for a seasonal festival
+catering contract. The guild chooses the lowest valid quote among competing
+vendors. Maya must decide what to quote: a higher quote earns more if she wins
+but makes winning less likely, and preparing the quote costs money whether or
+not she wins.</p>
+<p>This chapter adds the festival decision to the cart model. It introduces
+<strong>row-wise operations</strong>, ragged arrays and deterministic per-observation random
+number generation, using the built-in <code>competing_bids</code> and
+<code>beats_competing_bids</code> operations.</p>
+<h2 id="what-you-will-build">What you will build<a class="headerlink" href="#what-you-will-build" title="Permanent link">&para;</a></h2>
+<p>Starting from the chapter 3 model, you will add:</p>
+<ul>
+<li>inputs for the quote and competition:</li>
+<li><code>festival_quote = 4,200</code> USD;</li>
+<li><code>festival_base_bid = 3,800</code> USD;</li>
+<li><code>festival_competitor_multipliers = {"left": 0.95, "mode": 1.15, "right": 1.45}</code>;</li>
+<li><code>festival_quote_prep_cost = 450</code> USD;</li>
+<li>two distributions:</li>
+<li><code>festival_num_competitors ~ Binomial(n=4, p=0.50)</code>;</li>
+<li><code>festival_delivery_cost ~ Triangular(1500, 1900, 2500)</code> USD;</li>
+<li>two row-wise operations:</li>
+<li><code>festival_competing_bids</code> using built-in <code>competing_bids</code>;</li>
+<li><code>festival_win</code> using built-in <code>beats_competing_bids</code>;</li>
+<li>one festival profit formula:</li>
+<li><code>festival_profit = where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost</code>;</li>
+<li>one new terminal output:</li>
+<li><code>total_profit = cart_operating_profit + festival_profit</code>.</li>
+</ul>
+<p>The existing <code>monthly_profit</code> output remains the cart-only profit. The finished
+core model has 31 nodes and 35 edges, with zero validation errors and zero
+warnings.</p>
+<h2 id="learning-goals">Learning goals<a class="headerlink" href="#learning-goals" title="Permanent link">&para;</a></h2>
+<p>By the end of this chapter you will be able to:</p>
+<ul>
+<li>explain when a calculation needs a <strong>row-wise</strong> operation instead of a
+  vectorized formula;</li>
+<li>describe how ragged arrays represent a variable number of competitor bids per
+  simulated month;</li>
+<li>use the built-in <code>competing_bids</code> and <code>beats_competing_bids</code> operations with
+  explicit input mappings and <code>rowwise=True</code>;</li>
+<li>explain deterministic per-observation RNG streams and why row-wise nodes are
+  reproducible;</li>
+<li>model a conditional festival profit with sunk quote-preparation cost and a
+  separate delivery cost; and</li>
+<li>read festival win probability and expected contribution in the chapter 4
+  checkpoint.</li>
+</ul>
+<h2 id="theory-in-context">Theory in context<a class="headerlink" href="#theory-in-context" title="Permanent link">&para;</a></h2>
+<h3 id="the-festival-decision">The festival decision<a class="headerlink" href="#the-festival-decision" title="Permanent link">&para;</a></h3>
+<p>Let:</p>
+<ul>
+<li><span class="arithmatex">\(q = 4{,}200\)</span> USD be Riverbend's festival quote (<code>festival_quote</code>);</li>
+<li><span class="arithmatex">\(B = 3{,}800\)</span> USD be the reference bid (<code>festival_base_bid</code>);</li>
+<li><span class="arithmatex">\(K \sim \text{Binomial}(4, 0.50)\)</span> be the number of competing vendors
+  (<code>festival_num_competitors</code>);</li>
+<li><span class="arithmatex">\(M_i \sim \text{Triangular}(0.95, 1.15, 1.45)\)</span> for each competitor
+  <span class="arithmatex">\(i = 1, \ldots, K\)</span>, represented by <code>festival_competitor_multipliers</code>;</li>
+<li>competitor quote <span class="arithmatex">\(i\)</span> be <span class="arithmatex">\(X_i = B M_i\)</span>; and</li>
+<li><span class="arithmatex">\(D_{\text{fest}} \sim \text{Triangular}(1500, 1900, 2500)\)</span> USD be delivery
+  cost if Riverbend wins (<code>festival_delivery_cost</code>).</li>
+</ul>
+<p>The win indicator is:</p>
+<div class="arithmatex">\[
+W = \mathbf{1}\left\{ q &lt; \min_{i=1,\ldots,K} X_i \right\}
+\]</div>
+<p>If there are no competitors (<span class="arithmatex">\(K=0\)</span>), the minimum over an empty set is treated
+as infinity, so Riverbend wins. The built-in <code>beats_competing_bids</code> operation
+implements exactly this logic for a ragged array of bids.</p>
+<p>The festival contribution is:</p>
+<div class="arithmatex">\[
+\Pi_{\text{fest}}
+= \mathbf{1}\{W\}\,(q - D_{\text{fest}})
+- C_{\text{prep}}
+\]</div>
+<p>where <span class="arithmatex">\(C_{\text{prep}} = 450\)</span> USD is paid regardless of the outcome. The quote
+preparation cost is <em>sunk</em> once the quote is submitted; delivery cost occurs only
+if Riverbend wins. Total monthly profit is:</p>
+<div class="arithmatex">\[
+\Pi_{\text{total}} = \Pi_{\text{cart}} + \Pi_{\text{fest}}
+\]</div>
+<h3 id="why-row-wise-operations-are-needed">Why row-wise operations are needed<a class="headerlink" href="#why-row-wise-operations-are-needed" title="Permanent link">&para;</a></h3>
+<p>Most scikit-risk nodes are <strong>vectorized</strong>: they receive NumPy arrays for a
+chunk of simulated months and return arrays of matching length. That works
+beautifully for arithmetic such as <code>served_cups * price_per_cup</code>.</p>
+<p>The competition calculation is different. Each simulated month can have a
+different number of competitors: 0, 1, 2, 3 or 4. Therefore each month needs a
+different-length list of bids. A rectangular NumPy array would force padding or
+a fixed length, and a vectorized call cannot easily loop over variable-length
+arrays. A <strong>row-wise</strong> operation is called once per simulated observation:</p>
+<ul>
+<li>for a row with <span class="arithmatex">\(K=0\)</span>, <code>competing_bids</code> returns an empty array;</li>
+<li>for a row with <span class="arithmatex">\(K=3\)</span>, it returns an array of three competitor quotes;</li>
+<li>the result stored in the simulation has dtype <code>object</code>, with one entry per
+  observation.</li>
+</ul>
+<p>The downstream <code>festival_win</code> operation is also row-wise because it consumes
+one ragged bid array per observation and returns one boolean per observation.
+Once the result is reduced to scalar/boolean arrays, normal vectorized formulas
+can use it. This is the recommended pattern: keep row-wise nodes small and use
+them only for genuinely ragged, variable-size or per-observation calculations.</p>
+<p>See <a href="../../guides/rowwise-operations.html">Row-wise operations and ragged values</a>
+for the full semantics, performance guidance and validation rules.</p>
+<h3 id="deterministic-rng-per-row">Deterministic RNG per row<a class="headerlink" href="#deterministic-rng-per-row" title="Permanent link">&para;</a></h3>
+<p><code>competing_bids</code> declares an <code>rng</code> keyword parameter. When <code>rowwise=True</code>, the
+engine injects a fresh deterministic <code>numpy.random.Generator</code> for each
+observation, derived from the model seed, the operation node name and the
+absolute observation index. That means:</p>
+<ul>
+<li>repeated runs with the same seed give identical bids and festival profits;</li>
+<li>changing <code>chunk_size</code> or <code>workers</code> does not change the result;</li>
+<li>increasing <code>nsim</code> keeps earlier observations unchanged; and</li>
+<li>renaming the operation creates a new RNG stream.</li>
+</ul>
+<p>Never use NumPy's global random state inside a row-wise callable. The built-in
+<code>competing_bids</code> operation uses the injected <code>rng</code> correctly and raises an
+actionable error if called without a deterministic generator.</p>
+<h3 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Competitor bids are independent triangular multiples of the 3,800 USD
+  reference bid; there is no correlation with Riverbend's cart demand or cost
+  (chapter 5 can add correlation for shared inputs).</li>
+<li>Riverbend's quote is fixed at 4,200 USD in this chapter. Chapter 10 sweeps
+  quotes and compares strategies.</li>
+<li>The quote preparation cost 450 USD is sunk whether or not the contract is won.</li>
+<li>The festival delivery cost applies only on a win; the model has no capacity
+  interaction between festival delivery and cart staffing in chapters 0-4.</li>
+<li><code>beats_competing_bids</code> returns a boolean win indicator, not the cheapest
+  competitor bid. If you want to inspect the minimum competitor quote, add a
+  small row-wise helper later and register it as an operation.</li>
+</ul>
+<h2 id="change-the-model-node-by-node">Change the model, node by node<a class="headerlink" href="#change-the-model-node-by-node" title="Permanent link">&para;</a></h2>
+<h3 id="new-inputs-distributions-operations-and-formulas">New inputs, distributions, operations and formulas<a class="headerlink" href="#new-inputs-distributions-operations-and-formulas" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Kind</th>
+<th>Unit</th>
+<th>Why it exists / rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>festival_quote</code></td>
+<td>Input</td>
+<td>USD</td>
+<td>Riverbend's submitted festival quote (4,200).</td>
+</tr>
+<tr>
+<td><code>festival_base_bid</code></td>
+<td>Input</td>
+<td>USD</td>
+<td>Reference quote used to scale competitor bids (3,800).</td>
+</tr>
+<tr>
+<td><code>festival_competitor_multipliers</code></td>
+<td>Input</td>
+<td>mapping</td>
+<td><code>{"left": 0.95, "mode": 1.15, "right": 1.45}</code> passed to <code>competing_bids</code>.</td>
+</tr>
+<tr>
+<td><code>festival_quote_prep_cost</code></td>
+<td>Input</td>
+<td>USD</td>
+<td>Sunk cost to prepare the quote (450).</td>
+</tr>
+<tr>
+<td><code>festival_num_competitors</code></td>
+<td>Distribution</td>
+<td>vendors</td>
+<td>Binomial(<code>n=4</code>, <code>p=0.50</code>).</td>
+</tr>
+<tr>
+<td><code>festival_delivery_cost</code></td>
+<td>Distribution</td>
+<td>USD</td>
+<td>Triangular(<code>1500</code>, <code>1900</code>, <code>2500</code>) if the contract is won.</td>
+</tr>
+<tr>
+<td><code>festival_competing_bids</code></td>
+<td>Operation (row-wise)</td>
+<td>USD</td>
+<td>Built-in <code>competing_bids</code>; returns one ragged array of competitor quotes per simulated month.</td>
+</tr>
+<tr>
+<td><code>festival_win</code></td>
+<td>Operation (row-wise)</td>
+<td>boolean</td>
+<td>Built-in <code>beats_competing_bids</code>; true when <code>festival_quote</code> is lower than every competitor bid (or there are none).</td>
+</tr>
+<tr>
+<td><code>festival_profit</code></td>
+<td>Formula</td>
+<td>USD</td>
+<td><code>where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost</code>.</td>
+</tr>
+<tr>
+<td><code>total_profit</code></td>
+<td>Output</td>
+<td>USD</td>
+<td><code>cart_operating_profit + festival_profit</code>; combined cart and festival profit.</td>
+</tr>
+</tbody>
+</table>
+<p>The existing cart nodes from chapter 3 are unchanged except that
+<code>monthly_profit</code> now has the description "Monthly cart operating profit
+excluding festival contract (USD)" so readers do not confuse it with
+<code>total_profit</code>.</p>
+<h3 id="full-dag">Full DAG<a class="headerlink" href="#full-dag" title="Permanent link">&para;</a></h3>
+<p><img alt="Riverbend Coffee chapter 4 DAG with row-wise festival competitor bids, win indicator, festival profit and total profit" src="../../assets/tutorials/coffee-cart/dag-step-04-festival.svg" /></p>
+<p><em>Figure 4.1 — The chapter 4 core model has 31 nodes and 35 edges. The two
+rounded-rectangle operations carry rowwise badges; <code>monthly_profit</code> and
+<code>total_profit</code> are separate terminal outputs.</em></p>
+<p>The compact terminal DAG view shows the rowwise festival branch:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Model DAG: Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>31 nodes · 35 edges · valid (0 errors · 0 warnings)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Layers (left → right)
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>  Layer 0: ▭ open_days [Input] = 26  ▭ price_per_cup [Input] = 5.25  ▭ monthly_fixed_cost [Input] = 3600  ▭ rain_demand_factor [Input] = 0.75  ▭ daily_capacity_cups [Input] = 62  ▭ festival_quote [Input] = 4200  ▭ festival_base_bid [Input] = 3800  ▭ festival_competitor_multipliers [Input] = {left: 0.95, mode: 1.15, right: 1.45}  ▭ festival_quote_prep_cost [Input] = 450  ⬡ daily_demand_base [Distribution] = normal(mu=60, sigma=10)[lower=25, upper=95]  ⬡ rainy_days [Distribution] = binomial(n=26, p=0.22)  ⬡ variable_cost_per_cup [Distribution] = triangular(left=1.35, mode=1.65, right=2.05)  ⬡ spoilage_rate [Distribution] = beta(alpha=2, beta=18)[lower=0.02, upper=0.16]  ⬡ festival_num_competitors [Distribution] = binomial(n=4, p=0.5)  ⬡ festival_delivery_cost [Distribution] = triangular(left=1500, mode=1900, right=2500)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  Layer 1: ▱ effective_selling_days [Formula] = open_days - (1 - rain_demand_factor) * rainy_days  ▱ monthly_capacity_cups [Formula] = daily_capacity_cups * open_days  ▢ festival_competing_bids [Operation · rowwise] = competing_bids(base_bid=festival_base_bid, num_competitors=festival_num_competitors, param_competitors=festival_competitor_multipliers)
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  Layer 2: ▱ potential_cups [Formula] = daily_demand_base * effective_selling_days  ▢ festival_win [Operation · rowwise] = beats_competing_bids(competing_bids=festival_competing_bids, my_bid=festival_quote)
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>  Layer 3: ▱ served_cups [Formula] = min(potential_cups, monthly_capacity_cups)  ▱ festival_profit [Formula] = where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost  ◉ lost_sales_cups [Output · output] = max(potential_cups - monthly_capacity_cups, 0)
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>  Layer 4: ▱ purchased_cups [Formula] = served_cups / (1 - spoilage_rate)  ▱ monthly_revenue [Formula] = served_cups * price_per_cup
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>  Layer 5: ▱ monthly_variable_cost [Formula] = purchased_cups * variable_cost_per_cup  ◉ spoilage_cups [Output · output] = purchased_cups - served_cups
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>  Layer 6: ▱ cart_operating_profit [Formula] = monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>  Layer 7: ◉ is_profitable [Output · output] = cart_operating_profit &gt; 0  ◉ monthly_profit [Output · output] = cart_operating_profit  ◉ total_profit [Output · output] = cart_operating_profit + festival_profit
+</code></pre></div>
+<p><em>Terminal Figure 4.2 — Compact view from <code>skrisk graph ... --compact</code>; full
+output including all 35 edge lines is in
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival.txt"><code>dag-step-04-festival.txt</code></a>.</em></p>
+<h3 id="diff-from-chapter-3">Diff from chapter 3<a class="headerlink" href="#diff-from-chapter-3" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<p><img alt="Diff-highlighted DAG from chapter 3 to chapter 4 showing added festival inputs, distributions, row-wise operations and total profit output" src="../../assets/tutorials/coffee-cart/dag-step-04-festival-diff.svg" /></p>
+<p><em>Figure 4.3 — The diff view highlights the 10 added festival nodes with <code>[+]</code>
+and shows mapped operation edges with parameter labels such as
+<code>param_competitors</code>, <code>num_competitors</code> and <code>base_bid</code>.</em></p>
+<p>Terminal diff summary:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Diff against previous model: Riverbend Coffee: second cart and festival contract -&gt; Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  Added nodes (10): festival_quote, festival_base_bid, festival_competitor_multipliers, festival_quote_prep_cost, festival_num_competitors, festival_delivery_cost, festival_profit, festival_competing_bids, festival_win, total_profit
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  Removed nodes (0): (none)
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  Changed nodes (1): monthly_profit (description)
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  Unchanged nodes (20): open_days, price_per_cup, monthly_fixed_cost, rain_demand_factor, daily_capacity_cups, daily_demand_base, rainy_days, variable_cost_per_cup, spoilage_rate, effective_selling_days, potential_cups, monthly_capacity_cups, served_cups, purchased_cups, monthly_revenue, monthly_variable_cost, cart_operating_profit, lost_sales_cups, spoilage_cups, is_profitable
+</code></pre></div>
+<p>The complete terminal text is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival-diff.txt"><code>dag-step-04-festival-diff.txt</code></a>
+and the full graph text is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival.txt"><code>dag-step-04-festival.txt</code></a>.</p>
+<h2 id="build-it-in-python">Build it in Python<a class="headerlink" href="#build-it-in-python" title="Permanent link">&para;</a></h2>
+<h3 id="festival-inputs-and-distributions">Festival inputs and distributions<a class="headerlink" href="#festival-inputs-and-distributions" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">model</span><span class="o">.</span><span class="n">add_input</span><span class="p">(</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">"festival_quote"</span><span class="p">,</span> <span class="mf">4_200.0</span><span class="p">,</span> <span class="s2">"Riverbend Coffee festival catering quote (USD)"</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">model</span><span class="o">.</span><span class="n">add_input</span><span class="p">(</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="s2">"festival_base_bid"</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="mf">3_800.0</span><span class="p">,</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="s2">"Reference festival quote used to scale competitors (USD)"</span><span class="p">,</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">)</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">model</span><span class="o">.</span><span class="n">add_input</span><span class="p">(</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="s2">"festival_competitor_multipliers"</span><span class="p">,</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="p">{</span><span class="s2">"left"</span><span class="p">:</span> <span class="mf">0.95</span><span class="p">,</span> <span class="s2">"mode"</span><span class="p">:</span> <span class="mf">1.15</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">:</span> <span class="mf">1.45</span><span class="p">},</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="s2">"Triangular multipliers for competing festival quotes"</span><span class="p">,</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">)</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="n">model</span><span class="o">.</span><span class="n">add_input</span><span class="p">(</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="s2">"festival_quote_prep_cost"</span><span class="p">,</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="mf">450.0</span><span class="p">,</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>    <span class="s2">"Cost paid to prepare and submit the festival quote (USD)"</span><span class="p">,</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="p">)</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="n">model</span><span class="o">.</span><span class="n">add_distribution</span><span class="p">(</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="s2">"festival_num_competitors"</span><span class="p">,</span>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>    <span class="n">Binomial</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">0.50</span><span class="p">),</span>
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="n">description</span><span class="o">=</span><span class="s2">"Number of competing festival vendors"</span><span class="p">,</span>
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="p">)</span>
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="n">model</span><span class="o">.</span><span class="n">add_distribution</span><span class="p">(</span>
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>    <span class="s2">"festival_delivery_cost"</span><span class="p">,</span>
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>    <span class="n">Triangular</span><span class="p">(</span><span class="n">left</span><span class="o">=</span><span class="mf">1_500.0</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="mf">1_900.0</span><span class="p">,</span> <span class="n">right</span><span class="o">=</span><span class="mf">2_500.0</span><span class="p">),</span>
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>    <span class="n">description</span><span class="o">=</span><span class="s2">"Cost to deliver the festival contract if won (USD)"</span><span class="p">,</span>
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="p">)</span>
+</code></pre></div>
+<p>The mapping input <code>festival_competitor_multipliers</code> stores the triangular
+parameters for competitor quotes. In a portable YAML file it appears as a
+normal YAML mapping under <code>inputs.festival_competitor_multipliers.value</code>.</p>
+<h3 id="row-wise-built-in-operations">Row-wise built-in operations<a class="headerlink" href="#row-wise-built-in-operations" title="Permanent link">&para;</a></h3>
+<p>The operation name is the key to the built-in implementation; the mapping
+connects Python parameter names to model node names:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">model</span><span class="o">.</span><span class="n">add_operation</span><span class="p">(</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="s2">"festival_competing_bids"</span><span class="p">,</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="s2">"competing_bids"</span><span class="p">,</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="p">{</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        <span class="s2">"param_competitors"</span><span class="p">:</span> <span class="s2">"festival_competitor_multipliers"</span><span class="p">,</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="s2">"num_competitors"</span><span class="p">:</span> <span class="s2">"festival_num_competitors"</span><span class="p">,</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="s2">"base_bid"</span><span class="p">:</span> <span class="s2">"festival_base_bid"</span><span class="p">,</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="p">},</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">description</span><span class="o">=</span><span class="s2">"Ragged array of competing festival quotes per observation (USD)"</span><span class="p">,</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">rowwise</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">)</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">model</span><span class="o">.</span><span class="n">add_operation</span><span class="p">(</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="s2">"festival_win"</span><span class="p">,</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="s2">"beats_competing_bids"</span><span class="p">,</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="p">{</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>        <span class="s2">"competing_bids"</span><span class="p">:</span> <span class="s2">"festival_competing_bids"</span><span class="p">,</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>        <span class="s2">"my_bid"</span><span class="p">:</span> <span class="s2">"festival_quote"</span><span class="p">,</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="p">},</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    <span class="n">description</span><span class="o">=</span><span class="s2">"True when Riverbend's festival quote beats every competitor"</span><span class="p">,</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>    <span class="n">rowwise</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="p">)</span>
+</code></pre></div>
+<p>Notice that the second operation maps the parameter name <code>my_bid</code> (the
+operation's public parameter) to the node name <code>festival_quote</code>. Mapped input
+names appear as edge labels in the DAG diff and make the reuse of the built-in
+operation clear. Both operations must set <code>rowwise=True</code>: <code>competing_bids</code>
+needs the per-observation <code>rng</code> injection, and <code>festival_win</code> consumes the
+ragged bid array one observation at a time.</p>
+<h3 id="festival-profit-and-total-profit">Festival profit and total profit<a class="headerlink" href="#festival-profit-and-total-profit" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">model</span><span class="o">.</span><span class="n">add_formula</span><span class="p">(</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="s2">"festival_profit"</span><span class="p">,</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="s2">"where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost"</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">description</span><span class="o">=</span><span class="s2">"Festival contribution after delivery and quote preparation costs (USD)"</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">model</span><span class="o">.</span><span class="n">add_output_formula</span><span class="p">(</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="s2">"monthly_profit"</span><span class="p">,</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="s2">"cart_operating_profit"</span><span class="p">,</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">description</span><span class="o">=</span><span class="s2">"Monthly cart operating profit excluding festival contract (USD)"</span><span class="p">,</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">)</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">model</span><span class="o">.</span><span class="n">add_output_formula</span><span class="p">(</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="s2">"total_profit"</span><span class="p">,</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="s2">"cart_operating_profit + festival_profit"</span><span class="p">,</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="n">description</span><span class="o">=</span><span class="s2">"Combined monthly cart and festival profit (USD)"</span><span class="p">,</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="p">)</span>
+</code></pre></div>
+<p><code>where(condition, value_if_true, value_if_false)</code> chooses elementwise whether
+delivery cost is incurred. The preparation cost is subtracted outside <code>where</code>,
+so it is paid even when <code>festival_win</code> is false. <code>total_profit</code> uses the
+formula <code>cart_operating_profit</code>, not the <code>monthly_profit</code> output, because
+outputs cannot feed other nodes.</p>
+<h3 id="validate-run-and-inspect-the-ragged-result">Validate, run and inspect the ragged result<a class="headerlink" href="#validate-run-and-inspect-the-ragged-result" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">report</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">validate</span><span class="p">()</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">assert</span> <span class="n">report</span><span class="o">.</span><span class="n">is_valid</span><span class="p">,</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">issue</span><span class="p">)</span> <span class="k">for</span> <span class="n">issue</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">errors</span><span class="p">]</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">bids</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"festival_competing_bids"</span><span class="p">]</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">counts</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"festival_num_competitors"</span><span class="p">]</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">assert</span> <span class="n">bids</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="nb">object</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">bids</span><span class="p">]),</span> <span class="n">counts</span><span class="p">)</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="k">assert</span> <span class="n">result</span><span class="p">[</span><span class="s2">"festival_win"</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="nb">bool</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="k">assert</span> <span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"festival_profit"</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="o">-</span><span class="mf">450.0</span> <span class="o">-</span> <span class="mf">1e-9</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    <span class="n">result</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">],</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    <span class="n">result</span><span class="p">[</span><span class="s2">"monthly_profit"</span><span class="p">]</span> <span class="o">+</span> <span class="n">result</span><span class="p">[</span><span class="s2">"festival_profit"</span><span class="p">],</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="p">)</span>
+</code></pre></div>
+<p>The <code>bids</code> object array contains one NumPy array per observation. Its element
+<code>bids[i]</code> has length <code>counts[i]</code>: zero bids when no competitors enter, up to
+four bids when all four compete. <code>festival_win</code> is a boolean array; if you want
+to inspect a specific simulated month, index both arrays together.</p>
+<p>Run the complete checkpoint:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-04-festival.py
+</code></pre></div>
+<p>Expected summary:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Nodes: 31
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>Expected monthly cart profit: 1,280.94
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>Festival win probability: 61.1%
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>Expected festival contribution: 917.15
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>Expected total profit: 2,198.09
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>P(total profit &gt; 0): 95.1%
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>Model hash: 5a8a9d84a02a76ebdeb4b8fc62d0b3c67fb1f1ac83d3a68eccf9a7d639fc9d63
+</code></pre></div>
+<p>The full script is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-04-festival.py"><code>step-04-festival.py</code></a>.</p>
+<h2 id="build-it-from-yaml-and-the-cli">Build it from YAML and the CLI<a class="headerlink" href="#build-it-from-yaml-and-the-cli" title="Permanent link">&para;</a></h2>
+<p>The portable checkpoint expresses the operations with <code>operation</code>, <code>inputs</code>,
+<code>rowwise</code> and descriptions:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">inputs</span><span class="p">:</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">festival_quote</span><span class="p">:</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4200.0</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Riverbend Coffee festival catering quote (USD)</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="nt">festival_base_bid</span><span class="p">:</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3800.0</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Reference festival quote used to scale competitors (USD)</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">  </span><span class="nt">festival_competitor_multipliers</span><span class="p">:</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="nt">value</span><span class="p">:</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">      </span><span class="nt">left</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.95</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">      </span><span class="nt">right</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.45</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Triangular multipliers for competing festival quotes</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">  </span><span class="nt">festival_quote_prep_cost</span><span class="p">:</span>
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">450.0</span>
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cost paid to prepare and submit the festival quote (USD)</span>
+<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="nt">distributions</span><span class="p">:</span>
+<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">  </span><span class="nt">festival_num_competitors</span><span class="p">:</span>
+<a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binomial</span>
+<a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="w">    </span><span class="nt">parameters</span><span class="p">:</span>
+<a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a><span class="w">      </span><span class="nt">n</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a><span class="w">      </span><span class="nt">p</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.5</span>
+<a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Number of competing festival vendors</span>
+<a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a><span class="w">  </span><span class="nt">festival_delivery_cost</span><span class="p">:</span>
+<a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">triangular</span>
+<a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a><span class="w">    </span><span class="nt">parameters</span><span class="p">:</span>
+<a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a><span class="w">      </span><span class="nt">left</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1500.0</span>
+<a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a><span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1900.0</span>
+<a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a><span class="w">      </span><span class="nt">right</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2500.0</span>
+<a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cost to deliver the festival contract if won (USD)</span>
+<a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a><span class="nt">operations</span><span class="p">:</span>
+<a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a><span class="w">  </span><span class="nt">festival_competing_bids</span><span class="p">:</span>
+<a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a><span class="w">    </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">competing_bids</span>
+<a id="__codelineno-9-34" name="__codelineno-9-34" href="#__codelineno-9-34"></a><span class="w">    </span><span class="nt">inputs</span><span class="p">:</span>
+<a id="__codelineno-9-35" name="__codelineno-9-35" href="#__codelineno-9-35"></a><span class="w">      </span><span class="nt">param_competitors</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">festival_competitor_multipliers</span>
+<a id="__codelineno-9-36" name="__codelineno-9-36" href="#__codelineno-9-36"></a><span class="w">      </span><span class="nt">num_competitors</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">festival_num_competitors</span>
+<a id="__codelineno-9-37" name="__codelineno-9-37" href="#__codelineno-9-37"></a><span class="w">      </span><span class="nt">base_bid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">festival_base_bid</span>
+<a id="__codelineno-9-38" name="__codelineno-9-38" href="#__codelineno-9-38"></a><span class="w">    </span><span class="nt">rowwise</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-9-39" name="__codelineno-9-39" href="#__codelineno-9-39"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ragged array of competing festival quotes per observation (USD)</span>
+<a id="__codelineno-9-40" name="__codelineno-9-40" href="#__codelineno-9-40"></a><span class="w">  </span><span class="nt">festival_win</span><span class="p">:</span>
+<a id="__codelineno-9-41" name="__codelineno-9-41" href="#__codelineno-9-41"></a><span class="w">    </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">beats_competing_bids</span>
+<a id="__codelineno-9-42" name="__codelineno-9-42" href="#__codelineno-9-42"></a><span class="w">    </span><span class="nt">inputs</span><span class="p">:</span>
+<a id="__codelineno-9-43" name="__codelineno-9-43" href="#__codelineno-9-43"></a><span class="w">      </span><span class="nt">competing_bids</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">festival_competing_bids</span>
+<a id="__codelineno-9-44" name="__codelineno-9-44" href="#__codelineno-9-44"></a><span class="w">      </span><span class="nt">my_bid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">festival_quote</span>
+<a id="__codelineno-9-45" name="__codelineno-9-45" href="#__codelineno-9-45"></a><span class="w">    </span><span class="nt">rowwise</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-9-46" name="__codelineno-9-46" href="#__codelineno-9-46"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True when Riverbend's festival quote beats every competitor</span>
+<a id="__codelineno-9-47" name="__codelineno-9-47" href="#__codelineno-9-47"></a><span class="nt">formulas</span><span class="p">:</span>
+<a id="__codelineno-9-48" name="__codelineno-9-48" href="#__codelineno-9-48"></a><span class="w">  </span><span class="nt">festival_profit</span><span class="p">:</span>
+<a id="__codelineno-9-49" name="__codelineno-9-49" href="#__codelineno-9-49"></a><span class="w">    </span><span class="nt">expression</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost</span>
+<a id="__codelineno-9-50" name="__codelineno-9-50" href="#__codelineno-9-50"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Festival contribution after delivery and quote preparation costs (USD)</span>
+<a id="__codelineno-9-51" name="__codelineno-9-51" href="#__codelineno-9-51"></a><span class="nt">outputs</span><span class="p">:</span>
+<a id="__codelineno-9-52" name="__codelineno-9-52" href="#__codelineno-9-52"></a><span class="w">  </span><span class="nt">total_profit</span><span class="p">:</span>
+<a id="__codelineno-9-53" name="__codelineno-9-53" href="#__codelineno-9-53"></a><span class="w">    </span><span class="nt">expression</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cart_operating_profit + festival_profit</span>
+<a id="__codelineno-9-54" name="__codelineno-9-54" href="#__codelineno-9-54"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Combined monthly cart and festival profit (USD)</span>
+</code></pre></div>
+<p>Note that the YAML file also contains the chapter 3 cart nodes and the existing
+<code>monthly_profit</code> output; the fragment above focuses on the festival change.</p>
+<p>Validate, run and inspect the diff:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-step-04<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span>
+</code></pre></div>
+<p>The run summary includes outputs for lost sales, spoilage, profitability, cart
+profit and total profit. For <code>seed=42</code>, <code>nsim=2000</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Node            |   Mean |    Std |    Min | Median |   Max |    P05 |   P95
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>lost_sales_cups |  45.16 |  97.58 |      0 |      0 | 698.5 |      0 | 271.6
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>spoilage_cups   |    131 |  67.09 |  22.78 |  123.6 | 305.9 |  40.09 | 257.1
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>is_profitable   | 0.9475 | 0.2231 |  False |   True |  True |  False |  True
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>monthly_profit  |  1,281 |  689.6 | -1,287 |  1,408 | 2,561 | -11.45 | 2,205
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>total_profit    |  2,198 |  1,294 | -1,222 |  2,320 | 4,496 |  12.88 | 3,986
+</code></pre></div>
+<h2 id="build-it-in-the-workbench">Build it in the Workbench<a class="headerlink" href="#build-it-in-the-workbench" title="Permanent link">&para;</a></h2>
+<h3 id="start-from-the-chapter-3-checkpoint">Start from the chapter 3 checkpoint<a class="headerlink" href="#start-from-the-chapter-3-checkpoint" title="Permanent link">&para;</a></h3>
+<ol>
+<li>On the <strong>Model</strong> page, enter
+   <code>examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml</code> in
+   <strong>Model path</strong> and click <strong>Open model</strong>.</li>
+<li>Add the festival inputs with <strong>Add node</strong> → <strong>Node type</strong> <code>Input</code>. Remember
+   that the <strong>Value</strong> field accepts JSON or YAML scalars, lists and mappings.
+   For <code>festival_competitor_multipliers</code>, enter:
+   <code>{"left": 0.95, "mode": 1.15, "right": 1.45}</code>.</li>
+<li>Add the two festival distributions with <strong>Add node</strong> → <strong>Node type</strong>
+   <code>Distribution</code>:</li>
+<li><code>festival_num_competitors</code>: type <code>binomial</code>, <code>n = 4</code>, <code>p = 0.5</code>;</li>
+<li><code>festival_delivery_cost</code>: type <code>triangular</code>, <code>left = 1500</code>,
+     <code>mode = 1900</code>, <code>right = 2500</code>.</li>
+</ol>
+<h3 id="add-the-row-wise-operations">Add the row-wise operations<a class="headerlink" href="#add-the-row-wise-operations" title="Permanent link">&para;</a></h3>
+<p>For <code>festival_competing_bids</code>:</p>
+<ol>
+<li>Click <strong>Add node</strong> and set <strong>Node name</strong> to <code>festival_competing_bids</code>.</li>
+<li>Set <strong>Node type</strong> to <code>Operation (registered)</code>.</li>
+<li>In <strong>Registered operation</strong>, choose <code>competing_bids</code>. The form shows the
+   operation description and one input selector per parameter.</li>
+<li>Map the selectors:</li>
+<li><strong>Input: param_competitors</strong> → <code>festival_competitor_multipliers</code>;</li>
+<li><strong>Input: num_competitors</strong> → <code>festival_num_competitors</code>;</li>
+<li><strong>Input: base_bid</strong> → <code>festival_base_bid</code>.</li>
+<li>Check <strong>Rowwise (evaluate once per observation)</strong>.</li>
+<li>Add the description and click <strong>Save node</strong>.</li>
+</ol>
+<p>Repeat for <code>festival_win</code>:</p>
+<ul>
+<li><strong>Node type</strong>: <code>Operation (registered)</code></li>
+<li><strong>Registered operation</strong>: <code>beats_competing_bids</code></li>
+<li><strong>Input: competing_bids</strong> → <code>festival_competing_bids</code></li>
+<li><strong>Input: my_bid</strong> → <code>festival_quote</code></li>
+<li>Check <strong>Rowwise (evaluate once per observation)</strong></li>
+<li>Description: <code>True when Riverbend's festival quote beats every competitor</code></li>
+</ul>
+<p>If you forget to check <strong>Rowwise</strong> on <code>festival_competing_bids</code>, validation may
+accept the graph, but running it raises the actionable error
+<code>competing_bids requires a deterministic rng; use rowwise=True.</code> The Workbench
+shows this as an error notification and does not write a result.</p>
+<h3 id="add-the-formulas-and-output">Add the formulas and output<a class="headerlink" href="#add-the-formulas-and-output" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Add a <strong>Formula</strong> node named <code>festival_profit</code> with expression
+   <code>where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost</code>.</li>
+<li>Add an <strong>Output</strong> node named <code>total_profit</code> with expression
+   <code>cart_operating_profit + festival_profit</code> and description
+   <code>Combined monthly cart and festival profit (USD)</code>.</li>
+<li>Optional: select <code>monthly_profit</code>, update its description to
+   <code>Monthly cart operating profit excluding festival contract (USD)</code>, and click
+   <strong>Save node</strong>.</li>
+<li>Click <strong>Validate model</strong>. The expected state is <strong>Valid model</strong>, <code>0 error(s) ·
+   0 warning(s)</code>, <code>31 nodes · 35 edges</code>. Save your project if desired.</li>
+</ol>
+<h3 id="open-the-finished-checkpoint">Open the finished checkpoint<a class="headerlink" href="#open-the-finished-checkpoint" title="Permanent link">&para;</a></h3>
+<p>Open
+<code>examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml</code> to compare.
+Select <code>festival_competing_bids</code> in the <strong>Nodes</strong> list to see the mapped
+operation inputs and the checked <strong>Rowwise</strong> control. Select <code>festival_win</code> to
+see its <code>my_bid</code> mapping to <code>festival_quote</code>. The DAG preview uses square/rounded
+operation shapes with rowwise badges.</p>
+<p><img alt="Workbench Model page showing the chapter 4 checkpoint with 31 nodes, rowwise festival operations and a valid DAG preview" src="../../assets/tutorials/coffee-cart/workbench-model-step-04.png" /></p>
+<p><em>Figure 4.4 — The chapter 4 Workbench preview. The right side of the DAG shows
+the festival inputs, distributions, row-wise operations and the combined
+<code>total_profit</code> output alongside the cart-only <code>monthly_profit</code>.</em></p>
+<h2 id="run-it-and-interpret-the-result">Run it and interpret the result<a class="headerlink" href="#run-it-and-interpret-the-result" title="Permanent link">&para;</a></h2>
+<p>For <code>seed=42</code> and <code>nsim=2000</code>, the chapter 4 checkpoint gives:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align: right;">Value</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expected cart-only profit (<code>monthly_profit</code>)</td>
+<td style="text-align: right;">1,280.94 USD</td>
+<td>Same as chapter 3; adding the festival does not change cart operations in this model</td>
+</tr>
+<tr>
+<td>Festival win probability</td>
+<td style="text-align: right;">61.1%</td>
+<td>Riverbend has the lowest quote when every competitor bid is above 4,200 USD, or when no competitor enters</td>
+</tr>
+<tr>
+<td>Expected number of competitors</td>
+<td style="text-align: right;">1.99</td>
+<td>Binomial(4, 0.50) mean is 2</td>
+</tr>
+<tr>
+<td>Expected festival contribution (<code>festival_profit</code>)</td>
+<td style="text-align: right;">917.15 USD</td>
+<td>Average after quote preparation and delivery costs</td>
+</tr>
+<tr>
+<td>Expected total profit (<code>total_profit</code>)</td>
+<td style="text-align: right;">2,198.09 USD</td>
+<td>Cart plus festival expected contribution</td>
+</tr>
+<tr>
+<td>Probability total profit is positive</td>
+<td style="text-align: right;">95.1%</td>
+<td>Slightly higher than cart-only 94.8% in this run because the festival helps offset some low-cart months</td>
+</tr>
+<tr>
+<td>Probability festival contribution is negative</td>
+<td style="text-align: right;">38.9%</td>
+<td>Almost all of these are the -450 USD quote preparation cost when the quote loses; the festival is not guaranteed to add money</td>
+</tr>
+<tr>
+<td>Total profit 5th percentile</td>
+<td style="text-align: right;">12.88 USD</td>
+<td>The low tail improves compared with cart-only -11.45 USD in this sample</td>
+</tr>
+</tbody>
+</table>
+<p>The festival contract looks attractive on average, but it is not a sure thing.
+The expected contribution is positive because the quote is high enough to cover
+delivery cost easily when Riverbend wins, and the win probability is a little
+above 60%. But the quote preparation cost is paid even when Riverbend loses; in
+this simulation the festival contribution is negative in about 38.9% of months
+(mostly the -450 USD outcome). Meanwhile the upside is valuable: when
+Riverbend wins, contribution is roughly 1,850 USD or more depending on delivery
+cost. This asymmetry explains why the expected contribution is positive even
+though the median festival bid competition may feel risky.</p>
+<p>The decision question from the landing page is intentionally not finished here.
+Chapter 10 will vary <code>festival_quote</code> to trace the risk–return trade-off: a
+lower quote increases win probability but reduces revenue when winning, while a
+higher quote does the opposite. For now, compare the festival result with the
+cart-only result and notice how a row-wise ragged operation can be combined
+with normal vectorized formulas without sacrificing reproducibility.</p>
+<div class="admonition warning">
+<p class="admonition-title">Pitfall</p>
+<p><code>festival_win</code> is a <strong>boolean indicator</strong>, not the cheapest competitor bid.
+<code>beats_competing_bids</code> compares the quote to every competitor bid and returns
+true/false. If you need to inspect the minimum competitor quote, add a
+dedicated row-wise operation and register it; do not try to index the ragged
+array from a safe formula.</p>
+</div>
+<h2 id="checkpoint">Checkpoint<a class="headerlink" href="#checkpoint" title="Permanent link">&para;</a></h2>
+<p><strong>Python checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-04-festival.py"><code>step-04-festival.py</code></a><br />
+<strong>Portable YAML checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml"><code>step-04-festival.yaml</code></a><br />
+<strong>DAG assets</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival.svg">full SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival-diff.svg">diff SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival-diff.txt">terminal diff</a></p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Validation</td>
+<td>valid, 0 errors, 0 warnings</td>
+</tr>
+<tr>
+<td>Nodes / edges</td>
+<td>31 nodes / 35 edges</td>
+</tr>
+<tr>
+<td>Festival win probability</td>
+<td>61.1%</td>
+</tr>
+<tr>
+<td>Expected festival contribution</td>
+<td>917.15 USD</td>
+</tr>
+<tr>
+<td>Expected total profit</td>
+<td>2,198.09 USD</td>
+</tr>
+<tr>
+<td>Probability total profit &gt; 0</td>
+<td>95.1%</td>
+</tr>
+<tr>
+<td>Model hash</td>
+<td><code>5a8a9d84a02a76ebdeb4b8fc62d0b3c67fb1f1ac83d3a68eccf9a7d639fc9d63</code></td>
+</tr>
+<tr>
+<td>Result checksum</td>
+<td><code>c0c2a5cee2d04d6163986f4a6bceceeb70b19899f6a37130be653f220cd2c85f</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Checksums and platforms</p>
+<p>Model hashes are canonical and portable. Result checksums in the tables
+above were recorded on the Linux reference environment; the last bits of
+vectorized floating-point results can differ across operating systems or
+math libraries. On your own machine, compare the Python and YAML
+checkpoints with each other and use the model hash for exact model identity.</p>
+</div>
+<p>Verify from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-04-festival.py
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<p>The Python and YAML checkpoints have the same model hash and result checksum
+for <code>seed=42</code> and <code>nsim=2000</code>. <code>festival_competing_bids</code> is a ragged object
+array, so its per-observation lengths match <code>festival_num_competitors</code>; this is
+checked explicitly by the Python checkpoint.</p>
+<h2 id="common-pitfalls">Common pitfalls<a class="headerlink" href="#common-pitfalls" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Forgetting <code>rowwise=True</code> on <code>competing_bids</code>.</strong> The model may validate but
+  fail when run with <code>competing_bids requires a deterministic rng; use
+  rowwise=True.</code> Check the <strong>Rowwise</strong> box in the Workbench operation editor or
+  set <code>rowwise=True</code> in Python/YAML.</li>
+<li><strong>Mismatching operation parameter names.</strong> The mapping keys are defined by the
+  built-in operation (<code>param_competitors</code>, <code>num_competitors</code>, <code>base_bid</code> for
+  <code>competing_bids</code>; <code>competing_bids</code>, <code>my_bid</code> for <code>beats_competing_bids</code>).
+  Mapping <code>festival_win</code>'s <code>my_bid</code> to <code>festival_quote</code> is correct; using a
+  nonexistent parameter name produces an operation validation error.</li>
+<li><strong>Trying to index ragged bids in a formula.</strong> Safe formulas cannot subscript
+  arrays or access attributes. Use a registered row-wise operation to reduce a
+  ragged array to a scalar/boolean, then use vectorized formulas afterward.</li>
+<li><strong>Forgetting the sunk quote-preparation cost.</strong> If you only model delivery
+  cost when winning, you overstate expected profit and lose the realistic
+  downside of submitting a quote. <code>festival_profit</code> subtracts
+  <code>festival_quote_prep_cost</code> unconditionally.</li>
+<li><strong>Treating <code>monthly_profit</code> and <code>total_profit</code> as the same thing.</strong>
+  <code>monthly_profit</code> is cart-only; <code>total_profit</code> includes the festival. Reports
+  and exercises should state which output they mean.</li>
+<li><strong>Assuming more row-wise nodes are free.</strong> Row-wise operations invoke Python
+  once per observation and are slower than vectorized NumPy formulas. Keep the
+  ragged part small and convert back to scalar/boolean arrays as soon as
+  possible.</li>
+</ul>
+<h2 id="exercises-and-further-reading">Exercises and further reading<a class="headerlink" href="#exercises-and-further-reading" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Change the quote.</strong> In your own copy set <code>festival_quote</code> to <code>4,000</code> and
+   then <code>4,400</code>. Run with <code>seed=42</code> and compare win probability, expected
+   festival contribution and total profit. Which quote maximizes expected total
+   profit in this simple model? How does the risk of losing vary?</li>
+<li><strong>Change competition.</strong> Set <code>festival_num_competitors</code> to
+   Binomial(<code>n=6</code>, <code>p=0.60</code>) and rerun. What happens to win probability and
+   expected contribution? Explain using the order-statistics intuition.</li>
+<li><strong>Inspect the ragged arrays.</strong> In Python print <code>len(bids[0])</code>, <code>bids.dtype</code>
+   and the correlation between <code>festival_win</code> and whether <code>counts == 0</code>. Which
+   simulated months win automatically?</li>
+<li><strong>Reflect on capacity interaction.</strong> The festival delivery cost currently
+   does not affect cart capacity or demand. Write one sentence explaining what
+   additional assumption or node you would add to model shared staffing
+   constraints.</li>
+</ol>
+<p>Further reading:</p>
+<ul>
+<li><a href="../../guides/rowwise-operations.html">Row-wise operations and ragged values</a></li>
+<li><a href="../../guides/migrating-from-riskproject.html">Miller contract bidding guide</a>
+  and <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py"><code>examples/miller_rowwise.py</code></a>
+  — the same built-in operations in a classic bidding example.</li>
+<li><a href="../../guides/model-dag.html">Guide: model DAG representation</a> — diff views and
+  operation edge labels.</li>
+<li><a href="../coffee-cart/index.html">Next steps: correlations, risk and scenarios</a> —
+  chapters 5+ will extend this validated core model.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./03-formulas-and-capacity.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 3. Safe formulas and capacity">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                3. Safe formulas and capacity
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../authoring-guide.html" class="md-footer__link md-footer__link--next" aria-label="Next: Authoring guide">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Authoring guide
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2026 qu4nt
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

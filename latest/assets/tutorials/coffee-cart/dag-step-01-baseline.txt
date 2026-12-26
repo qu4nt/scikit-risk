@@ -1,0 +1,46 @@
+Model DAG: Riverbend Coffee: second cart and festival contract
+Description: Flagship Riverbend Coffee tutorial model; chapter 1 deterministic monthly cart profit baseline.
+Authors: Riverbend Coffee tutorial
+Organization: scikit-risk tutorials
+Assumptions: The cart operates 26 selling days per month (closed Mondays)., The deterministic baseline sells 60 cups per day., The menu price is 5.25 USD per cup and variable cost is 1.65 USD per cup., Monthly fixed cost is 3,600 USD (rent, permits, base staffing)., The baseline excludes taxes, financing, spoilage and weather variation.
+Citations: Riverbend Coffee synthetic teaching dataset and tutorial (2026).
+Units: cart_operating_profit: USD, monthly_fixed_cost: USD, monthly_profit: USD, monthly_revenue: USD, monthly_variable_cost: USD
+9 nodes · 10 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+
+Layers (left → right)
+  Layer 0
+    ▭ open_days [Input] = 26
+      Selling days in a month (closed Mondays)
+    ▭ cups_per_day [Input] = 60
+      Deterministic cups sold per open day
+    ▭ price_per_cup [Input] = 5.25
+      Menu price per cup (USD)
+    ▭ variable_cost_per_cup [Input] = 1.65
+      Ingredients and cup cost per cup (USD)
+    ▭ monthly_fixed_cost [Input] (USD) = 3600
+      Monthly fixed cost (USD)
+  Layer 1
+    ▱ monthly_revenue [Formula] (USD) = open_days * cups_per_day * price_per_cup
+      Monthly beverage revenue (USD)
+    ▱ monthly_variable_cost [Formula] (USD) = open_days * cups_per_day * variable_cost_per_cup
+      Monthly ingredient and cup cost (USD)
+  Layer 2
+    ▱ cart_operating_profit [Formula] (USD) = monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+      Monthly operating profit before festival contract (USD)
+  Layer 3
+    ◉ monthly_profit [Output, output] (USD) = cart_operating_profit
+      Deterministic monthly operating profit (USD)
+
+Edges (10)
+  open_days ──▶ monthly_revenue
+  cups_per_day ──▶ monthly_revenue
+  price_per_cup ──▶ monthly_revenue
+  open_days ──▶ monthly_variable_cost
+  cups_per_day ──▶ monthly_variable_cost
+  variable_cost_per_cup ──▶ monthly_variable_cost
+  monthly_revenue ──▶ cart_operating_profit
+  monthly_variable_cost ──▶ cart_operating_profit
+  monthly_fixed_cost ──▶ cart_operating_profit
+  cart_operating_profit ──▶ monthly_profit

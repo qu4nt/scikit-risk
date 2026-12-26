@@ -8,7 +8,12 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 
 - [Authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.md>)
 - [CLI and output](<https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.md>)
-- [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.md>)
+- [0\. How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.md>)
+- [1\. Problem and deterministic baseline](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/01-problem-and-baseline.md>)
+- [2\. First uncertainty: distributions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/02-distributions.md>)
+- [3\. Safe formulas and capacity](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/03-formulas-and-capacity.md>)
+- [4\. Festival contract with row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/04-rowwise-festival.md>)
+- [Tutorial overview](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.md>)
 - [Correlated inputs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/correlations.md>)
 - [Distributions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/distributions.md>)
 - [Your first model](<https://qu4nt.github.io/scikit-risk/dev/tutorials/first-model.md>)

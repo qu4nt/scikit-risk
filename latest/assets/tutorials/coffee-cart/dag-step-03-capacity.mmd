@@ -1,0 +1,78 @@
+%% Model DAG: Riverbend Coffee: second cart and festival contract
+%% Nodes: 21, Edges: 24, Errors: 0, Warnings: 0
+%% Legend: rectangle=input, hexagon=distribution, parallelogram=formula, subroutine=operation, stadium=output, rounded-dashed=missing
+flowchart LR
+  n0[/"open_days<br/>Input<br/>26<br/>Selling days in a month (closed Mondays)"/]
+  n1[/"price_per_cup<br/>Input<br/>5.25<br/>Menu price per cup (USD)"/]
+  n2[/"monthly_fixed_cost<br/>Input · USD<br/>3600<br/>Monthly fixed cost (USD)"/]
+  n3[/"rain_demand_factor<br/>Input<br/>0.75<br/>Demand multiplier on a rainy open day"/]
+  n4[/"daily_capacity_cups<br/>Input · cups/day<br/>62<br/>Maximum cups the one-cart setup can serve per day"/]
+  n5{{"daily_demand_base<br/>Distribution · cups/day<br/>normal(mu=60, sigma=10)[lower=25, upper=95]<br/>Weather-neutral daily demand, truncated to plausible range"}}
+  n6{{"rainy_days<br/>Distribution · days/month<br/>binomial(n=26, p=0.22)<br/>Number of rainy open days in the month"}}
+  n7{{"variable_cost_per_cup<br/>Distribution · USD/cup<br/>triangular(left=1.35, mode=1.65, right=2.05)<br/>Contracted supplier cost per cup (USD)"}}
+  n8{{"spoilage_rate<br/>Distribution · fraction<br/>beta(alpha=2, beta=18)[lower=0.02, upper=0.16]<br/>Share of purchased cups spoiled before sale"}}
+  n9[/"effective_selling_days<br/>Formula · days/month<br/>open_days - (1 - rain_demand_factor) * rainy_days<br/>Rain-adjusted equivalent selling days"\]
+  n10[/"potential_cups<br/>Formula · cups/month<br/>daily_demand_base * effective_selling_days<br/>Monthly demand before capacity limits (cups)"\]
+  n11[/"monthly_capacity_cups<br/>Formula · cups/month<br/>daily_capacity_cups * open_days<br/>Monthly serving capacity (cups)"\]
+  n12[/"served_cups<br/>Formula · cups/month<br/>min(potential_cups, monthly_capacity_cups)<br/>Cups actually served after capacity limits"\]
+  n13[/"purchased_cups<br/>Formula · cups/month<br/>served_cups / (1 - spoilage_rate)<br/>Cups purchased to deliver served cups after spoilage"\]
+  n14[/"monthly_revenue<br/>Formula · USD<br/>served_cups * price_per_cup<br/>Monthly beverage revenue (USD)"\]
+  n15[/"monthly_variable_cost<br/>Formula · USD<br/>purchased_cups * variable_cost_per_cup<br/>Monthly ingredient and cup cost (USD)"\]
+  n16[/"cart_operating_profit<br/>Formula · USD<br/>monthly_revenue - monthly_variable_cost - monthly_fixed_cost<br/>Monthly operating profit before festival contract (USD)"\]
+  n17(["lost_sales_cups<br/>Output · output · cups/month<br/>max(potential_cups - monthly_capacity_cups, 0)<br/>Demand that cannot be served because capacity is full"])
+  n18(["spoilage_cups<br/>Output · output · cups/month<br/>purchased_cups - served_cups<br/>Cups spoiled before sale"])
+  n19(["is_profitable<br/>Output · output<br/>cart_operating_profit &gt; 0<br/>Indicator that monthly cart profit is positive"])
+  n20(["monthly_profit<br/>Output · output · USD<br/>cart_operating_profit<br/>Monthly operating profit (USD)"])
+  n0 --> n9
+  n3 --> n9
+  n6 --> n9
+  n5 --> n10
+  n9 --> n10
+  n4 --> n11
+  n0 --> n11
+  n10 --> n12
+  n11 --> n12
+  n12 --> n13
+  n8 --> n13
+  n12 --> n14
+  n1 --> n14
+  n13 --> n15
+  n7 --> n15
+  n14 --> n16
+  n15 --> n16
+  n2 --> n16
+  n10 --> n17
+  n11 --> n17
+  n13 --> n18
+  n12 --> n18
+  n16 --> n19
+  n16 --> n20
+  classDef input fill:#eff6ff,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+  classDef distribution fill:#f5f3ff,stroke:#7c3aed,color:#5b21b6,stroke-width:2px
+  classDef formula fill:#f0fdfa,stroke:#0d9488,color:#115e59,stroke-width:2px
+  classDef operation fill:#eef2ff,stroke:#4f46e5,color:#3730a3,stroke-width:2px
+  classDef output fill:#fff7ed,stroke:#ea580c,color:#9a3412,stroke-width:2px
+  classDef missing fill:#fef2f2,stroke:#dc2626,color:#991b1b,stroke-dasharray:5 4,stroke-width:2px
+  classDef hasError stroke:#dc2626,stroke-width:3px
+  classDef hasWarning stroke:#d97706,stroke-width:3px
+  class n0 input
+  class n1 input
+  class n2 input
+  class n3 input
+  class n4 input
+  class n5 distribution
+  class n6 distribution
+  class n7 distribution
+  class n8 distribution
+  class n9 formula
+  class n10 formula
+  class n11 formula
+  class n12 formula
+  class n13 formula
+  class n14 formula
+  class n15 formula
+  class n16 formula
+  class n17 output
+  class n18 output
+  class n19 output
+  class n20 output

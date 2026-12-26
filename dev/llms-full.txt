@@ -323,6 +323,2225 @@ uv run skrisk ui
 
 The Workbench binds to `127.0.0.1` by default, confines paths to the workspace and has no authentication; see the [Workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) for its pages, screenshots, accessibility notes, local-first security model and optional native-window launch (`--native`, `--window-size`). The progressive [Riverbend Coffee tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) shows the same workflow through both Python/CLI and the Workbench. See also [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) and the full [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
 
+# Chapter 0: How to use the Riverbend Coffee tutorial
+
+Welcome to the flagship scikit-risk tutorial. You will build one realistic decision model a node at a time, learning why each piece exists before you build it. By the end of chapter 4 you will have a validated core model that combines uncertain cart demand, capacity constraints, spoilage and a row-wise festival contract.
+
+This chapter does not add model nodes yet. It sets up your environment, explains the conventions used throughout the course and lets you preview the model you are going to build.
+
+## What you will build
+
+The central question comes from [the Riverbend Coffee problem statement](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>):
+
+> **Should Riverbend Coffee open a second cart, and what festival quote gives a defensible risk–return trade-off?**
+
+Chapters 0-4 build the first half of that answer: a monthly profit model that turns assumptions into an explicit, validated directed acyclic graph (DAG). Later chapters will add correlation, fitting, risk analytics, sensitivity, scenarios, reporting and reproducibility.
+
+The core path in this part has four modeling checkpoints:
+
+| Chapter | Checkpoint | What it answers |
+| --- | --- | --- |
+| [1](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/01-problem-and-baseline.html>) | `step-01-baseline` | What is the deterministic monthly profit? |
+| [2](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/02-distributions.html>) | `step-02-distributions` | What happens when demand, weather, cost and spoilage vary? |
+| [3](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/03-formulas-and-capacity.html>) | `step-03-capacity` | How do capacity limits, lost sales and safe formulas change the result? |
+| [4](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/04-rowwise-festival.html>) | `step-04-festival` | How does the row-wise festival contract change total profit? |
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- install the core or Workbench environment needed for chapters 0-4;
+- choose a Python-first, CLI/YAML-first or Workbench-first learning track;
+- explain how a scikit-risk `Model` represents inputs, distributions, formulas, operations and outputs as a DAG;
+- run a setup check and locate the checkpoints, synthetic data and generated DAG assets used throughout the tutorial; and
+- preview the final core DAG and read the visual vocabulary used in every later chapter.
+
+## Theory in context
+
+### A model is a directed acyclic graph
+
+A scikit-risk model is a collection of named **nodes** connected by directed **edges**. An edge says "this node's value is needed to compute that node". The word *acyclic* means following edges can never lead back to the same node; that makes evaluation order deterministic and lets the validator reject cycles before a simulation starts.
+
+Every node belongs to one of five modeling roles:
+
+| Node kind | Purpose | Visual shape | Example in Riverbend Coffee |
+| --- | --- | --- | --- |
+| **Input** | A fixed decision, assumption or parameter | Rectangle | `price_per_cup` |
+| **Distribution** | A random variable drawn by the simulation | Hexagon | `daily_demand_base` |
+| **Formula** | A safe vectorized expression | Parallelogram | `served_cups` |
+| **Operation** | A registered or row-wise callable | Rounded rectangle | `festival_win` |
+| **Output** | A terminal quantity you want to analyze | Stadium | `total_profit` |
+
+An output cannot feed another node. If you need an intermediate quantity later, give it a formula name and create a separate output for the final quantity. The validator enforces this rule and reports an `output_as_input` error with the node and expression position. This may seem strict at first, but it keeps report tables, summaries and your final outputs unambiguous.
+
+The DAG is also a teaching tool. Every chapter includes a full graph and a `--diff-from` view that highlights added, removed, changed and unchanged nodes and edges. The same layout and vocabulary is used by the `skrisk graph` CLI, the Workbench preview and report diagrams.
+
+### Deterministic baseline, then uncertainty
+
+Chapters progress through three questions:
+
+1. **Baseline:** If every input is fixed, what is the business arithmetic?
+2. **Uncertainty:** Which quantities are genuinely unknown, what distributions represent them and how do we draw samples?
+3. **Rules and constraints:** What safe formulas, capacity limits, conditional logic and row-wise operations turn the sampled inputs into the decision?
+
+This ordering is deliberate. A deterministic baseline is easy to hand-check and becomes a reference for interpreting the more complex Monte Carlo model. Once a random input enters, we must also think in terms of *distributions of outcomes* rather than a single forecast.
+
+### Notation and conventions
+
+Use the same names in code, YAML, equations and DAG labels. All money amounts are in **US dollars (USD)**. A month has `open_days = 26` selling days because Riverbend Coffee is closed on Mondays.
+
+| Convention | Tutorial value |
+| --- | --- |
+| Currency | USD |
+| Time basis | One month = `open_days` selling days |
+| Shared teaching seed | `42` |
+| Checkpoint simulation count | `nsim = 2,000` |
+| Node names | `snake_case` |
+| Checkpoints | `examples/tutorials/coffee_cart/checkpoints/step-NN-slug.py` and `.yaml` |
+| Synthetic sales data | `examples/tutorials/coffee_cart/data/riverbend_sales.csv` |
+| Generated DAG views | `docs/assets/tutorials/coffee-cart/` |
+| Cross-platform checksums | Model hashes are portable; compare Python/YAML result checksums within the same platform |
+
+The synthetic sales data are **not real business records**. Their generation model, seed, columns and checksum are documented in [`examples/tutorials/coffee_cart/data/PROVENANCE.md`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/PROVENANCE.md>). Chapter 2 uses their descriptive patterns to motivate assumptions; chapter 7 will fit distributions and evaluate calibration on a held-out period.
+
+### Three learning tracks
+
+All tracks reach the same checkpoints:
+
+- **Python-first:** read the theory, type the incremental code, then use the Workbench path as a visual check.
+- **CLI/YAML-first:** inspect or edit portable YAML, run `skrisk validate` and `skrisk run`, and use `skrisk graph` to see what changed.
+- **Workbench-first:** build the graph with the Model workspace controls, read the validation panel and DAG preview, then compare with the Python/YAML explanation.
+
+Do not copy a checkpoint file as your first step. The narrative explains the modeling decisions; the checkpoint is for comparison after you have built the change yourself.
+
+## Change the model, node by node
+
+There is no model checkpoint in chapter 0: you are preparing the workspace and learning the workflow. The first model is created in [chapter 1](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/01-problem-and-baseline.html>).
+
+### Tour of the final core model
+
+Here is the model you will have after chapter 4. It includes the cart profit formulas, capacity and spoilage outputs, and the row-wise festival contract.
+
+![Full Riverbend Coffee core model DAG after chapter 4 showing 31 nodes and 35 edges](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-04-festival.svg>)
+
+*Figure 0.1 — The chapter 4 checkpoint DAG. Node shapes distinguish inputs, distributions, formulas, operations and outputs; badges mark rowwise operations and terminal outputs.*
+
+You can inspect the same graph in the terminal after your environment is ready:
+
+```
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml
+```
+
+The terminal view prints the model metadata, validation status, layer-by-layer nodes, units, descriptions and edges. It is generated from the same payload as the SVG, the Workbench preview and report diagrams.
+
+## Build it in Python
+
+### 1\. Install the core environment
+
+From the repository root, install the locked core dependencies:
+
+```
+uv sync --locked
+```
+
+This is enough for Python and CLI chapters that do not create charts, launch the Workbench or render reports. Optional extras are introduced when needed:
+
+| Capability | Install command | Used in |
+| --- | --- | --- |
+| Core Python/CLI | `uv sync --locked` | Chapters 0-4 Python and CLI paths |
+| Workbench | `uv sync --locked --extra ui` | Workbench path in every chapter |
+| Headless charts | `uv sync --locked --extra plot` | Later visualization chapters |
+| Reports | `uv sync --locked --extra report` + Quarto/Typst | Later reporting chapters |
+
+### 2\. Run the setup checkpoint
+
+The setup script checks that scikit-risk, NumPy and the synthetic tutorial data file are available. It does not create a model or write any files:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-00-setup.py
+```
+
+On a working checkout it prints the installed package version, module path, NumPy version, data path and `Riverbend Coffee setup OK`.
+
+### 3\. Understand the `Model` object
+
+Every checkpoint starts with a `Model` instance. The important constructor arguments are:
+
+```
+from skrisk import Model
+
+model = Model(seed=42, nsim=2_000)
+```
+
+- `seed` controls the deterministic random number stream. Use `42` throughout the core tutorial.
+- `nsim` is the number of simulated observations. The checkpoints use `2,000` for fast, reproducible lessons.
+- `metadata` carries the human-readable title, description, authors, assumptions, citations and units into reports and manifests.
+- `model.validate()` checks the schema, references, cycles, expression safety, distribution parameters and output rules.
+- `model.run()` returns a `SimulationResult`; it never writes files until you call an explicit export or report API.
+
+The full setup script is available as the [chapter 0 checkpoint](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-00-setup.py>). There is no YAML model checkpoint for chapter 0 because no model exists yet; the first portable YAML checkpoint is created in chapter 1.
+
+## Build it from YAML and the CLI
+
+Chapter 0 does not need a YAML model. Use the final core checkpoint to see the portable YAML and CLI workflow before you start building:
+
+```
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml
+```
+
+The first command prints `Valid model: ...` and exits with status `0`. The second prints the terminal DAG and a summary of the ten nodes added by the festival contract. The portable YAML files and Python checkpoints are paired: each YAML file was generated from the corresponding Python `build_model()` definition and produces the same model hash and result checksum.
+
+A portable model file is plain versioned YAML. You can inspect the top of the chapter 1 checkpoint in your editor or after a later chapter creates it:
+
+```
+format_version: 1
+seed: 42
+nsim: 2000
+inputs:
+  open_days:
+    value: 26
+    description: Selling days in a month (closed Mondays)
+outputs:
+  monthly_profit:
+    expression: cart_operating_profit
+```
+
+The complete YAML files are small enough to read end to end. The same model can be loaded from Python with `load_model("path/to/model.yaml")`.
+
+## Build it in the Workbench
+
+The Workbench is an optional local-first NiceGUI application. Install the UI extra and launch it from the repository root so the workspace contains the example models and tutorial checkpoints:
+
+```
+uv sync --locked --extra ui
+uv run skrisk ui --workspace . --no-show
+```
+
+Open `http://127.0.0.1:8080` in your browser. The navigation pages are **Home**, **Model**, **Run**, **Results** and **Export**. The tutorial builds models on the **Model** page:
+
+- **Workspace files** contains the **Model path** field, **Open model** and **Validate** buttons, a **Recent models** list and the **Reference templates** gallery.
+- **Model structure editor** contains the **DAG preview**, **Add node**, **Clear form**, **Undo**/**Redo**, the **Nodes** list and the **Node editor** with fields such as **Node name**, **Node type**, **Description**, and the kind-specific controls for inputs, distributions, formulas, operations and outputs.
+- The **Validation** card and inline validation messages report errors and warnings by severity, code, node and document path.
+
+To preview a checkpoint without rebuilding it manually, enter `examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml` in **Model path** and click **Open model**. The editor title shows the model name, the validation panel reports **Valid model**, and **DAG preview** shows 31 nodes and 35 edges. You can also choose **Download DAG SVG** or **Download DAG PNG** under the preview to export the same graph.
+
+> [!NOTE]
+>
+> **Workbench path**
+>
+> In chapters 1-4 you can either build each model by hand from the **Starter model** template or open the chapter's checkpoint YAML to compare. The Workbench never writes files merely by opening a model; use **Save model** only when you want to persist edits inside the workspace. All paths are workspace-relative and confined to the workspace directory.
+
+The screenshot below shows the Workbench after opening the chapter 4 checkpoint:
+
+![Workbench Model page after opening the chapter 4 Riverbend Coffee checkpoint showing a valid 31-node DAG preview and Download DAG controls](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-model-step-04.png>)
+
+*Figure 0.2 — The Model page with the chapter 4 checkpoint loaded. The DAG preview uses the same node shapes, colors, badges and edges as the CLI and report diagrams.*
+
+See the [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) for the full page and accessibility reference, including keyboard focus behavior, localhost-only binding and native-window options.
+
+## Run it and interpret the result
+
+Run the setup check, then validate the final core checkpoint and inspect its model hash:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-00-setup.py
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml
+```
+
+Expected result:
+
+- the setup line ends with `Riverbend Coffee setup OK`;
+- the validation command reports `Valid model`;
+- all four model checkpoints have zero validation errors and zero warnings.
+
+In the next chapters you will see how the model grows from 9 nodes in chapter 1 to 31 nodes in chapter 4. Each chapter explains what changed, why the change matters and how to verify it in Python, YAML/CLI and the Workbench.
+
+## Checkpoint
+
+**Chapter 0 setup checkpoint**: [`step-00-setup.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-00-setup.py>)
+
+There is no YAML checkpoint yet because chapter 0 creates no model. The checkpoint passes when the setup script prints `Riverbend Coffee setup OK` and both the repository data file and the portable YAML checkpoints for chapters 1-4 are present.
+
+> [!NOTE]
+>
+> **Checkpoint verification**
+>
+> ```
+> uv run python examples/tutorials/coffee_cart/checkpoints/step-00-setup.py
+> uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+> ```
+>
+> Compare your output rather than modifying the committed checkpoints.
+
+## Common pitfalls
+
+- **`ModuleNotFoundError: No module named 'skrisk'`** — run commands from the repository root with `uv run`, or install the package into your active environment.
+- **`skrisk ui` reports missing NiceGUI** — install the optional UI extra with `uv sync --locked --extra ui` before launching.
+- **Using the wrong workspace** — the Workbench **Model path** is relative to `--workspace` (the current directory by default). Use the repository root or copy the checkpoint into your workspace.
+- **Running checkpoint scripts from another directory** — the scripts resolve their data paths relative to their own file, but the repository commands in the tutorial assume you are at the repository root.
+- **Confusing a deterministic baseline with a forecast** — chapter 1 uses fixed inputs on purpose. It is a hand-checkable reference, not a claim that demand or cost is certain.
+
+## Exercises and further reading
+
+1. Run the `skrisk graph` command above and find every node with a `rowwise` badge. Which two operations are marked row-wise, and why do they need it?
+2. Open the final checkpoint in the Workbench and select `total_profit` in the **Nodes** list. Read its description and expression; then select a distribution node to see the live preview controls you will use in chapter 2.
+3. Read the [Riverbend Coffee landing page](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) and choose your learning track before starting chapter 1.
+
+Further reading:
+
+- [Tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) — chapter template and conventions used here.
+- [Model DAG representation](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) — shared shapes, legends, `skrisk graph` and diff views.
+- [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) — why repeated random draws estimate a distribution of outcomes.
+- [Your first model](<https://qu4nt.github.io/scikit-risk/dev/tutorials/first-model.html>) — a shorter standalone introduction.
+
+# Chapter 1: The problem and the deterministic baseline
+
+Maya, the owner of Riverbend Coffee, wants to know whether opening a second cart is worth the risk. Before adding uncertainty, financing or competition, we need a clean answer to a smaller question: **how much profit does the current cart make in a normal month if every assumption is fixed?**
+
+This chapter builds that baseline as a DAG of inputs, safe formulas and one output. You will see the calculation in Python, portable YAML, the CLI and the Workbench.
+
+## What you will build
+
+A deterministic monthly profit model named **Riverbend Coffee: second cart and festival contract**. The model has 9 nodes, 10 edges and one output, `monthly_profit`.
+
+At the baseline assumptions the cart:
+
+- is open `26` selling days per month (closed Mondays);
+- sells `60` cups per day;
+- charges `5.25` USD per cup;
+- pays `1.65` USD in ingredients and cup cost per cup; and
+- pays `3,600` USD in monthly fixed costs (rent, permits and base staffing).
+
+The arithmetic gives:
+
+```
+monthly_revenue       = 26 * 60 * 5.25                  = 8,190.00 USD
+monthly_variable_cost = 26 * 60 * 1.65                  = 2,574.00 USD
+monthly_profit        = 8,190 - 2,574 - 3,600           = 2,016.00 USD
+```
+
+Those numbers are simple enough to verify with a calculator, which is exactly why we build them first.
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- turn a business statement into explicit input, formula and output nodes;
+- explain fixed cost, variable cost and contribution margin in a monthly profit model;
+- read a model DAG and its terminal `skrisk graph` view;
+- create, validate and run the model with the public Python API and portable YAML;
+- build the same model from the Workbench **Model** page; and
+- check the `step-01-baseline` Python and YAML checkpoints against expected outputs.
+
+## Theory in context
+
+### From a business story to an equation
+
+Let:
+
+- \\(N\\) = `open_days`, the number of selling days in a month;
+- \\(C\\) = `cups_per_day`, cups sold on each selling day;
+- \\(p\\) = `price_per_cup`, revenue per cup in USD;
+- \\(v\\) = `variable_cost_per_cup`, ingredient and cup cost per cup in USD; and
+- \\(F\\) = `monthly_fixed_cost`, fixed monthly cost in USD.
+
+Monthly revenue is:
+
+\\\[ R = N \\cdot C \\cdot p \\\]
+
+Monthly variable cost is:
+
+\\\[ V = N \\cdot C \\cdot v \\\]
+
+Operating profit is revenue minus variable cost minus fixed cost:
+
+\\\[ \\Pi = R - V - F = N \\cdot C \\cdot (p - v) - F \\\]
+
+The difference \\(p - v = 5.25 - 1.65 = 3.60\\) USD per cup is the **contribution margin**. Every cup sold contributes 3.60 USD toward fixed costs and profit. Once fixed costs are covered, additional cups add 3.60 USD each. Break-even demand is:
+
+\\\[ C\_{\\text{break-even}} = \\frac{F}{N \\cdot (p - v)} = \\frac{3{,}600}{26 \\cdot 3.60} \\approx 38.46 \\text{ cups per day} \\\]
+
+At 60 cups per day, the cart sells 21.54 cups per day above break-even. That interpretation matters more than the bare number 2,016: it tells Maya how much cushion the business has before a bad month becomes a loss.
+
+### Assumptions and limits of the baseline
+
+The chapter 1 model deliberately assumes:
+
+- the cart is open 26 days each month and closed on Mondays;
+- demand is exactly 60 cups every open day (no seasonality or weather);
+- price and variable cost are fixed;
+- fixed cost is 3,600 USD per month;
+- there is no spoilage, capacity limit, festival contract, tax or financing cost; and
+- every cup demanded is served.
+
+These are **modeling assumptions**, not predictions. Chapters 2-4 relax them one at a time. Read the [Monte Carlo theory page](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) for the probability and simulation background used when fixed inputs are replaced by random variables.
+
+### Directed acyclic graph interpretation
+
+The equation can be drawn as nodes and directed edges. An input node has no dependencies. A formula node depends on every node it references in its expression. An output node is a terminal node used for summaries and reports. The graph is acyclic because all edges point from a dependency to a formula or output, so no node can depend on itself directly or indirectly.
+
+The model is called a **DAG** (directed acyclic graph) even in chapter 1 when it has no random distributions. The same graph structure and validation rules carry forward into the probabilistic chapters.
+
+## Change the model, node by node
+
+### Why each node exists
+
+| Node | Kind | Unit | Why it exists |
+| --- | --- | --- | --- |
+| `open_days` | Input | days/month | Controls how many selling days are in the month (26, closed Mondays). |
+| `cups_per_day` | Input | cups/day | The chapter 1 deterministic demand assumption. |
+| `price_per_cup` | Input | USD/cup | Translates cups into revenue. |
+| `variable_cost_per_cup` | Input | USD/cup | Translates purchased/served cups into variable cost. |
+| `monthly_fixed_cost` | Input | USD/month | Captures rent, permits and base staffing that do not vary per cup. |
+| `monthly_revenue` | Formula | USD/month | Computes `open_days * cups_per_day * price_per_cup`. |
+| `monthly_variable_cost` | Formula | USD/month | Computes `open_days * cups_per_day * variable_cost_per_cup`. |
+| `cart_operating_profit` | Formula | USD/month | Combines revenue, variable cost and fixed cost. Kept as an intermediate so later chapters can reuse it when adding the festival contract. |
+| `monthly_profit` | Output | USD/month | Terminal quantity summarized and reported in this chapter. |
+
+Every node has a description and the model metadata maps each node to a unit. The validator checks that expressions reference known nodes, that no node is used before it is defined, that there are no cycles and that outputs are not used as inputs.
+
+### From an empty model to the baseline DAG
+
+Before this chapter there is no model. After adding the five inputs, three formulas and one output, the DAG has 9 nodes and 10 edges:
+
+![Deterministic Riverbend Coffee baseline DAG with 9 nodes and 10 edges](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-01-baseline.svg>)
+
+*Figure 1.1 — The chapter 1 deterministic baseline. All inputs are rectangles, the three formulas are parallelograms and `monthly_profit` is the single stadium output.*
+
+Because this is the first checkpoint there is no previous model to diff against. Later chapters show a highlighted `--diff-from` view.
+
+### Terminal view from `skrisk graph`
+
+The following is the actual terminal output for the chapter 1 checkpoint:
+
+```
+Model DAG: Riverbend Coffee: second cart and festival contract
+Description: Flagship Riverbend Coffee tutorial model; chapter 1 deterministic monthly cart profit baseline.
+Authors: Riverbend Coffee tutorial
+Organization: scikit-risk tutorials
+Assumptions: The cart operates 26 selling days per month (closed Mondays)., The deterministic baseline sells 60 cups per day., The menu price is 5.25 USD per cup and variable cost is 1.65 USD per cup., Monthly fixed cost is 3,600 USD (rent, permits, base staffing)., The baseline excludes taxes, financing, spoilage and weather variation.
+Citations: Riverbend Coffee synthetic teaching dataset and tutorial (2026).
+Units: cart_operating_profit: USD, monthly_fixed_cost: USD, monthly_profit: USD, monthly_revenue: USD, monthly_variable_cost: USD
+9 nodes · 10 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+
+Layers (left → right)
+  Layer 0
+    ▭ open_days [Input] = 26
+      Selling days in a month (closed Mondays)
+    ▭ cups_per_day [Input] = 60
+      Deterministic cups sold per open day
+    ▭ price_per_cup [Input] = 5.25
+      Menu price per cup (USD)
+    ▭ variable_cost_per_cup [Input] = 1.65
+      Ingredients and cup cost per cup (USD)
+    ▭ monthly_fixed_cost [Input] (USD) = 3600
+      Monthly fixed cost (USD)
+  Layer 1
+    ▱ monthly_revenue [Formula] (USD) = open_days * cups_per_day * price_per_cup
+      Monthly beverage revenue (USD)
+    ▱ monthly_variable_cost [Formula] (USD) = open_days * cups_per_day * variable_cost_per_cup
+      Monthly ingredient and cup cost (USD)
+  Layer 2
+    ▱ cart_operating_profit [Formula] (USD) = monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+      Monthly operating profit before festival contract (USD)
+  Layer 3
+    ◉ monthly_profit [Output, output] (USD) = cart_operating_profit
+      Deterministic monthly operating profit (USD)
+
+Edges (10)
+  open_days ──▶ monthly_revenue
+  cups_per_day ──▶ monthly_revenue
+  price_per_cup ──▶ monthly_revenue
+  open_days ──▶ monthly_variable_cost
+  cups_per_day ──▶ monthly_variable_cost
+  variable_cost_per_cup ──▶ monthly_variable_cost
+  monthly_revenue ──▶ cart_operating_profit
+  monthly_variable_cost ──▶ cart_operating_profit
+  monthly_fixed_cost ──▶ cart_operating_profit
+  cart_operating_profit ──▶ monthly_profit
+```
+
+*Terminal Figure 1.1 — Generated with `uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml`. The layer numbers show evaluation depth from left to right.*
+
+## Build it in Python
+
+Create a file for your work (or edit your own copy of the checkpoint). Add the model step by step and read the comment beside each call.
+
+### Step 1: Create the model and metadata
+
+```
+from skrisk import Model
+
+model = Model(
+    seed=42,
+    nsim=2_000,
+    metadata={
+        "name": "riverbend-coffee",
+        "title": "Riverbend Coffee: second cart and festival contract",
+        "description": (
+            "Flagship Riverbend Coffee tutorial model; chapter 1 deterministic "
+            "monthly cart profit baseline."
+        ),
+        "authors": ["Riverbend Coffee tutorial"],
+        "organization": "scikit-risk tutorials",
+        "assumptions": [
+            "The cart operates 26 selling days per month (closed Mondays).",
+            "The deterministic baseline sells 60 cups per day.",
+            "The menu price is 5.25 USD per cup and variable cost is 1.65 USD per cup.",
+            "Monthly fixed cost is 3,600 USD (rent, permits, base staffing).",
+            "The baseline excludes taxes, financing, spoilage and weather variation.",
+        ],
+        "units": {
+            "monthly_revenue": "USD",
+            "monthly_variable_cost": "USD",
+            "monthly_fixed_cost": "USD",
+            "cart_operating_profit": "USD",
+            "monthly_profit": "USD",
+        },
+    },
+)
+```
+
+`Model` stores the seed and simulation count, but no random draws happen yet. The metadata is not decoration: it appears in `skrisk graph`, report bundles and run manifests.
+
+### Step 2: Add the fixed inputs
+
+```
+model.add_input("open_days", 26, "Selling days in a month (closed Mondays)")
+model.add_input("cups_per_day", 60, "Deterministic cups sold per open day")
+model.add_input("price_per_cup", 5.25, "Menu price per cup (USD)")
+model.add_input("variable_cost_per_cup", 1.65, "Ingredients and cup cost per cup (USD)")
+model.add_input("monthly_fixed_cost", 3_600.0, "Monthly fixed cost (USD)")
+```
+
+Each call takes a unique `snake_case` name, a value accepted by the model schema, and a description. The value can be a number, list or mapping; later chapters will also use mapping inputs for operation parameters.
+
+### Step 3: Add formulas and the terminal output
+
+```
+model.add_formula(
+    "monthly_revenue",
+    "open_days * cups_per_day * price_per_cup",
+    description="Monthly beverage revenue (USD)",
+)
+model.add_formula(
+    "monthly_variable_cost",
+    "open_days * cups_per_day * variable_cost_per_cup",
+    description="Monthly ingredient and cup cost (USD)",
+)
+model.add_formula(
+    "cart_operating_profit",
+    "monthly_revenue - monthly_variable_cost - monthly_fixed_cost",
+    description="Monthly operating profit before festival contract (USD)",
+)
+model.add_output_formula(
+    "monthly_profit",
+    "cart_operating_profit",
+    description="Deterministic monthly operating profit (USD)",
+)
+```
+
+`add_formula()` creates a non-terminal formula node. `add_output_formula()` creates a terminal output node. The expression engine parses these strings with a safe abstract syntax tree evaluator: arithmetic, comparisons, conditionals and whitelisted functions are allowed, while arbitrary Python calls and attribute access are rejected. Those rules become especially important in chapter 3.
+
+### Step 4: Validate and run
+
+```
+report = model.validate()
+assert report.is_valid, [str(issue) for issue in report.errors]
+
+result = model.run()
+monthly_profit = float(result["monthly_profit"])
+print(f"Monthly profit: {monthly_profit:,.2f} USD")
+```
+
+Because the baseline has no distributions, the result for `monthly_profit` is a single deterministic number: `2,016.00`. This is why the example uses `float(result["monthly_profit"])` rather than indexing an array. Once chapter 2 adds distributions, the same result access returns a NumPy array of 2,000 observations.
+
+The complete standalone script is [`step-01-baseline.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-01-baseline.py>). Run it with:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-01-baseline.py
+```
+
+Expected summary:
+
+```
+Nodes: 9
+Monthly revenue: 8,190.00
+Monthly variable cost: 2,574.00
+Monthly profit: 2,016.00
+Model hash: 38cddff77298275279c5b778cd3fcc44eedb663ec274ad504984dba5d8c5dab5
+```
+
+## Build it from YAML and the CLI
+
+The portable YAML checkpoint has the same model definition. A focused excerpt shows the structure (the complete file is [`step-01-baseline.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml>)):
+
+```
+format_version: 1
+seed: 42
+nsim: 2000
+inputs:
+  open_days:
+    value: 26
+    description: Selling days in a month (closed Mondays)
+  cups_per_day:
+    value: 60
+    description: Deterministic cups sold per open day
+  price_per_cup:
+    value: 5.25
+    description: Menu price per cup (USD)
+  variable_cost_per_cup:
+    value: 1.65
+    description: Ingredients and cup cost per cup (USD)
+  monthly_fixed_cost:
+    value: 3600.0
+    description: Monthly fixed cost (USD)
+formulas:
+  monthly_revenue:
+    expression: open_days * cups_per_day * price_per_cup
+    description: Monthly beverage revenue (USD)
+  monthly_variable_cost:
+    expression: open_days * cups_per_day * variable_cost_per_cup
+    description: Monthly ingredient and cup cost (USD)
+  cart_operating_profit:
+    expression: monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+    description: Monthly operating profit before festival contract (USD)
+outputs:
+  monthly_profit:
+    expression: cart_operating_profit
+    description: Deterministic monthly operating profit (USD)
+```
+
+Validate it from the repository root:
+
+```
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+```
+
+The command prints:
+
+```
+Valid model: examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+```
+
+Run the portable model with an explicit output directory. The CLI never writes to the current working directory unless you pass `--output`:
+
+```
+uv run skrisk run examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml \
+  --output /tmp/riverbend-step-01 --seed 42 --nsim 2000
+```
+
+The summary table reports `monthly_profit` with mean, median, minimum, maximum, P05 and P95 all equal to `2,016` because the model is deterministic. The run also writes `manifest.json`, `results.json`, `summary.csv` and `samples.csv` in the output directory.
+
+Inspect the DAG in the terminal or export an SVG:
+
+```
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml \
+  --format svg --output /tmp/riverbend-step-01.svg
+```
+
+## Build it in the Workbench
+
+This is the complete graphical path. It uses actual controls from the current Workbench; no manual YAML editing is required.
+
+> [!NOTE]
+>
+> **Workbench path**
+>
+> The Workbench does not have a "new empty file" button. Start from the built-in **Starter model** template, then remove its three example nodes. This gives you a clean draft without touching the filesystem until you click **Save model**.
+
+### 1\. Launch the Workbench
+
+```
+uv sync --locked --extra ui
+uv run skrisk ui --workspace . --no-show
+```
+
+Open `http://127.0.0.1:8080` and select **Model** in the left navigation.
+
+### 2\. Start a clean draft and edit metadata
+
+1. Under **Reference templates**, find the **Starter model** card and click **Use template**. The editor reports `Created starter draft (unsaved)`.
+2. In the **Nodes** list, select `revenue`, then click **Delete node** in the **Node editor**. Repeat for `demand`, then `unit_price`. The DAG preview becomes empty and the **Validation** panel prompts you to add outputs.
+3. In the **Metadata editor**, enter the title `Riverbend Coffee: second cart and festival contract`, the description, the author `Riverbend Coffee tutorial` and the baseline assumptions. Keep each assumption on its own line in the **Assumptions (one per line)** field.
+
+### 3\. Add the five inputs
+
+Click **Add node** and fill the **Node editor** for each input. For example, for `open_days`:
+
+| Field | Value |
+| --- | --- |
+| **Node name** | `open_days` |
+| **Node type** | `Input` |
+| **Description** | `Selling days in a month (closed Mondays)` |
+| **Value** | `26` |
+
+Click **Save node**. Repeat with **Add node** for:
+
+| Node name | Value | Description |
+| --- | --- | --- |
+| `cups_per_day` | `60` | `Deterministic cups sold per open day` |
+| `price_per_cup` | `5.25` | `Menu price per cup (USD)` |
+| `variable_cost_per_cup` | `1.65` | `Ingredients and cup cost per cup (USD)` |
+| `monthly_fixed_cost` | `3600` | `Monthly fixed cost (USD)` |
+
+After each save the **DAG preview** updates and the **Nodes** list grows.
+
+### 4\. Add the formulas and output
+
+For each formula, click **Add node**, set **Node type** to `Formula`, enter the **Expression** and optionally use the **Variable picker** buttons to insert a node name into the expression:
+
+| Node name | Expression | Description |
+| --- | --- | --- |
+| `monthly_revenue` | `open_days * cups_per_day * price_per_cup` | `Monthly beverage revenue (USD)` |
+| `monthly_variable_cost` | `open_days * cups_per_day * variable_cost_per_cup` | `Monthly ingredient and cup cost (USD)` |
+| `cart_operating_profit` | `monthly_revenue - monthly_variable_cost - monthly_fixed_cost` | `Monthly operating profit before festival contract (USD)` |
+
+As you type a formula, the inline validator under the expression shows `Formula valid · variables: ...` when all references resolve. Click **Save node**.
+
+Finally add the output:
+
+1. Click **Add node**.
+2. Set **Node name** to `monthly_profit`.
+3. Set **Node type** to `Output`; leave **Output mode** on `Expression`.
+4. Enter `cart_operating_profit` in **Expression**, set the description `Deterministic monthly operating profit (USD)`, and click **Save node**.
+
+### 5\. Validate and save
+
+Click **Validate model** in the metadata card. The **Validation** card should show **Valid model**, `0 error(s) · 0 warning(s)`, and the DAG summary should show `9 nodes · 10 edges`.
+
+Set **Save path (workspace-relative)** to `projects/riverbend-step-01.yaml`, click **Save model**, and expect `Saved projects/riverbend-step-01.yaml`. To compare with the tutorial checkpoint instead, enter `examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml` in **Model path** and click **Open model**.
+
+![Workbench Model page showing the chapter 1 baseline DAG with 9 nodes, a valid model status and Download DAG controls](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-model-step-01.png>)
+
+*Figure 1.2 — The chapter 1 checkpoint opened in the Workbench. Notice the rectangle inputs, parallelogram formulas, stadium output, edge labels and the shared visual-language legend above the graph.*
+
+### 6\. Run it in the Workbench (optional)
+
+The **Run** page can run the saved checkpoint or the opened checkpoint path. Choose **Run** in the navigation, verify the model path, set the seed to `42` and the simulation count to `2000`, choose an explicit workspace output directory such as `runs/riverbend-step-01`, and click **Run simulation**. The summary table shows `monthly_profit` equal to `2,016`; the output directory receives the same manifest/result artifacts as the CLI because both call the shared service and simulation engine.
+
+## Run it and interpret the result
+
+The Python, YAML/CLI and Workbench paths all produce the same number:
+
+| Quantity | Value | Interpretation |
+| --- | ---: | --- |
+| `monthly_revenue` | 8,190.00 USD | Revenue from 1,560 cups at 5.25 USD |
+| `monthly_variable_cost` | 2,574.00 USD | Cost of 1,560 cups at 1.65 USD |
+| `monthly_fixed_cost` | 3,600.00 USD | Monthly fixed cost |
+| `monthly_profit` | 2,016.00 USD | Operating profit at the baseline |
+| Contribution margin | 3.60 USD/cup | Profit before fixed cost per cup |
+| Break-even demand | 38.46 cups/day | Demand needed for zero monthly profit |
+
+The key insight is not the precise 2,016 USD number; it is the structure of the decision. At 60 cups per day the cart has a 21.5-cup-per-day cushion above break-even. Whether that cushion is safe depends on how much demand, weather, cost and spoilage vary. That is the question chapter 2 starts to answer.
+
+> [!WARNING]
+>
+> **Pitfall**
+>
+> The baseline is a **deterministic arithmetic model**, not a forecast and not a Monte Carlo result. Do not interpret P05 or P95 as risk ranges here: they all equal 2,016 because there is no randomness yet.
+
+## Checkpoint
+
+**Python checkpoint**: [`step-01-baseline.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-01-baseline.py>)  
+**Portable YAML checkpoint**: [`step-01-baseline.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml>)
+
+| Check | Expected value |
+| --- | --- |
+| Validation | valid, 0 errors, 0 warnings |
+| Node count | 9 nodes |
+| Edge count | 10 edges |
+| Output | `monthly_profit = 2,016.00` |
+| Model hash | `38cddff77298275279c5b778cd3fcc44eedb663ec274ad504984dba5d8c5dab5` |
+| Result checksum (`seed=42`, `nsim=2000`) | `5d236e5e711386bc6033b92c1df614f025146a7bb1829cd85c7a5d5d3a3c53fb` |
+
+Verify your work from the repository root:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-01-baseline.py
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+```
+
+Compare your outputs with the expected table. If you modified the model yourself, your model hash will change even if the baseline profit is the same; use the hash check when you want to compare an exact copy.
+
+## Common pitfalls
+
+- **Using `monthly_profit` as an input to another formula.** Outputs are terminal in scikit-risk. Keep reusable arithmetic in a separate formula node such as `cart_operating_profit`, then reference that formula from `monthly_profit`. A dependency on an output raises an `output_as_input` validation error.
+- **Mixing units.** `open_days * cups_per_day * price_per_cup` is USD; mixing a per-day value with a monthly total without multiplying by the number of days is a common modeling error. Check the unit column in the node table.
+- **Expecting an array from a deterministic model.** With no distribution nodes, `result["monthly_profit"]` is a scalar. `result["monthly_profit"][0]` raises `TypeError`; convert with `float(result["monthly_profit"])` instead.
+- **Forgetting fixed costs.** Fixed costs do not vary with cups, but they are real cash costs in the monthly decision. Excluding them overstates profit and changes the break-even interpretation.
+- **Leaving the starter template nodes in place.** The **Starter model** has `unit_price`, `demand` and `revenue`. Delete all three before adding the Riverbend nodes, otherwise old nodes remain in the graph and validation may show extra outputs or warnings.
+
+## Exercises and further reading
+
+1. **Check the break-even calculation.** Change `monthly_fixed_cost` to `4,000` in your own copy and calculate how many cups per day are needed to break even. Verify your answer by running the model and seeing whether monthly profit is positive or negative.
+2. **Change the price.** Raise `price_per_cup` by 0.50 USD while holding other inputs fixed. What is the new monthly profit? What happens to the contribution margin and break-even demand?
+3. **Read the graph as a plan.** Before chapter 2, write down which of the five fixed inputs you expect to become uncertain in real life, and why. You will replace several of them with distributions in the next chapter.
+
+Further reading:
+
+- [Your first model](<https://qu4nt.github.io/scikit-risk/dev/tutorials/first-model.html>) — a shorter standalone model tutorial.
+- [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) — random variables and repeated sampling.
+- [Model DAG representation](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) — visual language and CLI graph options.
+- [Next chapter: First uncertainty](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/02-distributions.html>)
+
+# Chapter 2: First uncertainty: distributions
+
+Chapter 1 assumed that Riverbend Coffee sells exactly 60 cups every day at a fixed cost. Real demand moves with weather and weekends, ingredient prices change, and some purchased inventory spoils before it can be sold. A single number cannot tell Maya how often a month loses money.
+
+In this chapter you replace the fixed demand and cost assumptions with **random variables**, choose appropriate distributions and run the first Monte Carlo simulation. You still assume no capacity limit and no festival contract; those come in chapters 3 and 4.
+
+## What you will build
+
+The chapter 2 model replaces `cups_per_day` with a weather-sensitive demand process and adds uncertain ingredient cost and spoilage:
+
+| Distribution | Definition | Role |
+| --- | --- | --- |
+| `daily_demand_base` | Normal(`mu=60`, `sigma=10`), truncated to `[25, 95]` | Weather-neutral daily demand |
+| `rainy_days` | Binomial(`n=26`, `p=0.22`) | Number of rainy open days in the month |
+| `variable_cost_per_cup` | Triangular(`left=1.35`, `mode=1.65`, `right=2.05`) | Supplier cost per cup |
+| `spoilage_rate` | Beta(`alpha=2`, `beta=18`), truncated to `[0.02, 0.16]` | Share of purchased cups wasted before sale |
+
+The new formulas convert rainy days into effective selling days, compute potential monthly demand, gross up purchases for spoilage and then feed the existing revenue, cost and profit formulas. The model has 15 nodes and 15 edges.
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- explain why a random variable is represented by a distribution rather than a point estimate;
+- choose continuous, truncated, discrete and proportion distributions for a business problem and justify the choice;
+- interpret distribution parameters, truncation bounds, means and standard deviations;
+- add distributions with Python objects and portable YAML;
+- use the Workbench **Distribution** node editor and live PDF/PMF and CDF preview; and
+- run the `step-02-distributions` checkpoint and interpret its expected profit and loss probability.
+
+## Theory in context
+
+### Random variables and distributions
+
+A **random variable** is a quantity whose value is not fixed in advance. In a simulation we draw values from a **probability distribution**:
+
+- a **probability density function** (PDF) describes relative likelihood for a continuous variable such as daily demand or spoilage rate;
+- a **probability mass function** (PMF) gives probabilities for discrete counts such as the number of rainy days; and
+- a **cumulative distribution function** (CDF) gives the probability that a variable is at most a value, \\(F(x) = \\Pr(X \\le x)\\).
+
+The **mean** \\(\\mu\\) is the long-run average and the **standard deviation** \\(\\sigma\\) measures typical spread around that mean. The variance is \\(\\sigma^2\\). For a Monte Carlo model with \\(N\\) observations, the sample mean \\(\\hat{\\mu}\_N\\) itself has simulation error approximately \\(\\sigma/\\sqrt{N}\\). With `nsim=2000` and a monthly profit standard deviation around 880 USD, the simulation standard error of the mean is roughly \\(880/\\sqrt{2000} \\approx 20\\) USD; changing seeds or simulation count will move the reported mean by a small amount of that order. See [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) and [convergence diagnostics](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>).
+
+### Notation and assumptions for chapter 2
+
+Let:
+
+- \\(B \\sim \\text{TruncatedNormal}(60, 10^2; 25, 95)\\) be weather-neutral daily demand in cups;
+- \\(R \\sim \\text{Binomial}(26, 0.22)\\) be rainy open days in the month;
+- \\(\\rho = 0.75\\) be `rain_demand_factor`, the fraction of normal demand retained on a rainy day;
+- \\(v \\sim \\text{Triangular}(1.35, 1.65, 2.05)\\) be variable cost per cup;
+- \\(s \\sim \\text{TruncatedBeta}(2, 18; 0.02, 0.16)\\) be the spoilage rate; and
+- \\(N = 26\\) be open days and \\(p = 5.25\\) be price per cup.
+
+The rain-adjusted equivalent selling days are:
+
+\\\[ N\_{\\text{eff}} = N - (1 - \\rho) R \\\]
+
+Potential demand in cups is:
+
+\\\[ D = B \\cdot N\_{\\text{eff}} \\\]
+
+To serve \\(D\\) cups when a fraction \\(s\\) of purchased cups spoils, purchases are:
+
+\\\[ Q = \\frac{D}{1 - s} \\\]
+
+Revenue and variable cost are \\(pD\\) and \\(vQ\\), so profit is:
+
+\\\[ \\Pi = pD - vQ - F \\\]
+
+where \\(F = 3{,}600\\) USD is monthly fixed cost.
+
+This model makes several simplifying assumptions:
+
+- the four uncertain inputs are **independent** in chapter 2 (chapter 5 adds correlation);
+- rainy days affect demand multiplicatively through a fixed factor 0.75;
+- spoilage is a single monthly proportion applied to all purchases;
+- Daily demand variation is summarized at the monthly level in this first version; chapter 3 adds a monthly capacity constraint; and
+- price and fixed cost remain fixed.
+
+### Why these distributions?
+
+Distributions are modeling choices, not truths. Each choice encodes what we know about the possible values and shape of a quantity:
+
+- **Daily demand — truncated Normal:** a symmetric “bell around 60 cups” is a natural first approximation, but a Normal distribution can produce impossible negative demand and extreme high values. Truncating to `[25, 95]` keeps draws plausible while preserving the central tendency. The synthetic history in [`riverbend_sales.csv`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/riverbend_sales.csv>) shows average daily sales around 58.6 cups, weekend sales higher than weekdays and rainy days lower; the parameters are simplified teaching anchors, not a fitted statistical estimate. Later chapter 7 fits distributions properly and checks calibration.
+- **Rainy days — Binomial:** there are 26 open days, each approximately rainy with probability 0.22, so the count of rainy days is a natural discrete count on 0 through 26. Its mean is \\(26 \\times 0.22 = 5.72\\) days.
+- **Variable cost — Triangular:** supplier quotes give a minimum, most likely and maximum cost per cup. Triangular is transparent for teaching when only those three anchors are known; it is bounded and easy to explain to a non-specialist.
+- **Spoilage — truncated Beta:** spoilage is a proportion between 0 and 1. Beta is conjugate-like and flexible for proportions; truncating to `[0.02, 0.16]` rules out impossible 0% or extreme 100% outcomes. The plotted mean is about 8.3% after truncation.
+
+For a wider distribution catalog and empirical/data-driven options, see the [Distributions tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/distributions.html>), [fit distributions how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>) and the [data import guide](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>).
+
+## Change the model, node by node
+
+### What changes from chapter 1
+
+- **Removed:** `cups_per_day` is too simplistic; it is replaced by `daily_demand_base`, `rainy_days` and `rain_demand_factor`.
+- **Added inputs:** `rain_demand_factor = 0.75`.
+- **Added distributions:** `daily_demand_base`, `rainy_days`, `variable_cost_per_cup`, `spoilage_rate`.
+- **Added formulas:** `effective_selling_days`, `potential_cups`, `purchased_cups`.
+- **Changed formulas:** `monthly_revenue` now uses `potential_cups`; `monthly_variable_cost` now uses `purchased_cups` and the uncertain `variable_cost_per_cup`.
+- **Unchanged:** `open_days`, `price_per_cup`, `monthly_fixed_cost`, `cart_operating_profit` and the terminal `monthly_profit` output (with an updated description).
+
+### Node details
+
+| Node | Kind | Unit | Purpose and rule |
+| --- | --- | --- | --- |
+| `rain_demand_factor` | Input | multiplier | Fraction of demand retained on a rainy day (0.75). |
+| `daily_demand_base` | Distribution | cups/day | Truncated Normal(`mu=60`, `sigma=10`, `lower=25`, `upper=95`). |
+| `rainy_days` | Distribution | days/month | Binomial(`n=26`, `p=0.22`); discrete count of rainy open days. |
+| `variable_cost_per_cup` | Distribution | USD/cup | Triangular(`left=1.35`, `mode=1.65`, `right=2.05`). |
+| `spoilage_rate` | Distribution | fraction | Beta(`alpha=2`, `beta=18`) truncated to `[0.02, 0.16]`. |
+| `effective_selling_days` | Formula | days/month | `open_days - (1 - rain_demand_factor) * rainy_days`; always between 22.75 and 26 for valid draws. |
+| `potential_cups` | Formula | cups/month | `daily_demand_base * effective_selling_days`. |
+| `purchased_cups` | Formula | cups/month | `potential_cups / (1 - spoilage_rate)`; grosses purchases up for spoilage. |
+| `monthly_revenue` | Formula | USD/month | `potential_cups * price_per_cup`. |
+| `monthly_variable_cost` | Formula | USD/month | `purchased_cups * variable_cost_per_cup`. |
+| `monthly_profit` | Output | USD/month | `cart_operating_profit`; terminal profit output. |
+
+Validation checks the distribution parameters and truncation bounds before the model can run. For example, `sigma` must be positive, Binomial `n` must be a non-negative integer and `p` must be between 0 and 1, and lower truncation must be below upper truncation. The full graph is:
+
+![Riverbend Coffee chapter 2 DAG showing truncated demand, rainy days, variable cost and spoilage distributions feeding revenue and profit formulas](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-02-distributions.svg>)
+
+*Figure 2.1 — The chapter 2 model (15 nodes, 15 edges). The hexagon nodes show the four new distributions; `cups_per_day` has been removed.*
+
+The compact terminal DAG view summarizes the chapter 2 layers:
+
+```
+Model DAG: Riverbend Coffee: second cart and festival contract
+15 nodes · 15 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+
+Layers (left → right)
+  Layer 0: ▭ open_days [Input] = 26  ▭ price_per_cup [Input] = 5.25  ▭ monthly_fixed_cost [Input] = 3600  ▭ rain_demand_factor [Input] = 0.75  ⬡ daily_demand_base [Distribution] = normal(mu=60, sigma=10)[lower=25, upper=95]  ⬡ rainy_days [Distribution] = binomial(n=26, p=0.22)  ⬡ variable_cost_per_cup [Distribution] = triangular(left=1.35, mode=1.65, right=2.05)  ⬡ spoilage_rate [Distribution] = beta(alpha=2, beta=18)[lower=0.02, upper=0.16]
+  Layer 1: ▱ effective_selling_days [Formula] = open_days - (1 - rain_demand_factor) * rainy_days
+  Layer 2: ▱ potential_cups [Formula] = daily_demand_base * effective_selling_days
+  Layer 3: ▱ purchased_cups [Formula] = potential_cups / (1 - spoilage_rate)  ▱ monthly_revenue [Formula] = potential_cups * price_per_cup
+  Layer 4: ▱ monthly_variable_cost [Formula] = purchased_cups * variable_cost_per_cup
+  Layer 5: ▱ cart_operating_profit [Formula] = monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+  Layer 6: ◉ monthly_profit [Output · output] = cart_operating_profit
+```
+
+*Terminal Figure 2.2 — Compact view from `skrisk graph ... --compact`; full output including all 15 edge lines is in [`dag-step-02-distributions.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-02-distributions.txt>).*
+
+### Diff from chapter 1
+
+Generate the diff view from the repository root:
+
+```
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml --compact
+```
+
+![Diff-highlighted DAG from chapter 1 to chapter 2 showing added distributions, formulas and removed cups\_per\_day node](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-02-distributions-diff.svg>)
+
+*Figure 2.3 — `--diff-from` highlights added nodes with `[+]`, removed nodes with `[-]`, changed nodes with `[~]` and unchanged nodes with `[=]`. It makes the replacement of the fixed demand input visible.*
+
+The terminal diff summary states the exact structural changes:
+
+```
+Diff against previous model: Riverbend Coffee: second cart and festival contract -> Riverbend Coffee: second cart and festival contract
+  Added nodes (7): rain_demand_factor, daily_demand_base, rainy_days, spoilage_rate, effective_selling_days, potential_cups, purchased_cups
+  Removed nodes (1): cups_per_day
+  Changed nodes (4): variable_cost_per_cup (node_type, description, value, distribution_type, parameters, unit), monthly_revenue (expression, inputs, dependencies), monthly_variable_cost (expression, inputs, dependencies), monthly_profit (description)
+  Unchanged nodes (4): open_days, price_per_cup, monthly_fixed_cost, cart_operating_profit
+```
+
+The full terminal text is available as [`dag-step-02-distributions-diff.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-02-distributions-diff.txt>). The plain terminal full graph is in [`dag-step-02-distributions.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-02-distributions.txt>).
+
+## Build it in Python
+
+The imports make the distribution families explicit:
+
+```
+from skrisk import Beta, Binomial, Model, Normal, Triangular
+```
+
+Create the model with the same metadata structure as chapter 1, then add the unchanged fixed inputs and the new rain factor:
+
+```
+model = Model(seed=42, nsim=2_000, metadata={...})
+model.add_input("open_days", 26, "Selling days in a month (closed Mondays)")
+model.add_input("price_per_cup", 5.25, "Menu price per cup (USD)")
+model.add_input("monthly_fixed_cost", 3_600.0, "Monthly fixed cost (USD)")
+model.add_input("rain_demand_factor", 0.75, "Demand multiplier on a rainy open day")
+```
+
+Use distribution objects when truncation is part of the definition. The object stores both the family parameters and optional bounds:
+
+```
+model.add_distribution(
+    "daily_demand_base",
+    Normal(mu=60.0, sigma=10.0, lower=25.0, upper=95.0),
+    description="Weather-neutral daily demand, truncated to plausible range",
+)
+model.add_distribution(
+    "rainy_days",
+    Binomial(n=26, p=0.22),
+    description="Number of rainy open days in the month",
+)
+model.add_distribution(
+    "variable_cost_per_cup",
+    Triangular(left=1.35, mode=1.65, right=2.05),
+    description="Contracted supplier cost per cup (USD)",
+)
+model.add_distribution(
+    "spoilage_rate",
+    Beta(alpha=2.0, beta=18.0, lower=0.02, upper=0.16),
+    description="Share of purchased cups spoiled before sale",
+)
+```
+
+The string form is equivalent for portable models, for example `model.add_distribution("rainy_days", "binomial", {"n": 26, "p": 0.22})`. Using the class form in Python makes the family obvious and catches parameter errors through dataclass validation.
+
+Now wire the formulas:
+
+```
+model.add_formula(
+    "effective_selling_days",
+    "open_days - (1 - rain_demand_factor) * rainy_days",
+    description="Rain-adjusted equivalent selling days",
+)
+model.add_formula(
+    "potential_cups",
+    "daily_demand_base * effective_selling_days",
+    description="Monthly demand before capacity limits (cups)",
+)
+model.add_formula(
+    "purchased_cups",
+    "potential_cups / (1 - spoilage_rate)",
+    description="Cups purchased to deliver potential demand after spoilage",
+)
+model.add_formula(
+    "monthly_revenue",
+    "potential_cups * price_per_cup",
+    description="Monthly beverage revenue (USD)",
+)
+model.add_formula(
+    "monthly_variable_cost",
+    "purchased_cups * variable_cost_per_cup",
+    description="Monthly ingredient and cup cost (USD)",
+)
+model.add_formula(
+    "cart_operating_profit",
+    "monthly_revenue - monthly_variable_cost - monthly_fixed_cost",
+    description="Monthly operating profit before festival contract (USD)",
+)
+model.add_output_formula(
+    "monthly_profit",
+    "cart_operating_profit",
+    description="Monthly operating profit (USD)",
+)
+```
+
+Safe expressions operate elementwise over arrays. `(1 - rain_demand_factor) * rainy_days` multiplies the scalar rain factor by the vector of rainy-day draws; `daily_demand_base * effective_selling_days` multiplies two aligned arrays. No Python loop is needed, and the expression evaluator rejects arbitrary code.
+
+Validate and run:
+
+```
+report = model.validate()
+assert report.is_valid, [str(issue) for issue in report.errors]
+result = model.run()
+profit = result["monthly_profit"]
+print(f"Expected monthly profit: {profit.mean():,.2f}")
+print(f"Probability of profit: {(profit > 0).mean():.1%}")
+```
+
+Compare `profit` with the chapter 1 result: it is now an array of 2,000 values, not a scalar. The checkpoint also asserts that draws respect the truncation bounds, that rainy days stay in `[0, 26]` and that profit has shape `(2000,)`.
+
+Run the complete script:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-02-distributions.py
+```
+
+Expected output:
+
+```
+Nodes: 15
+Expected monthly profit: 1,434.90
+Median monthly profit: 1,416.75
+Probability of profit: 94.8%
+Expected cups sold: 1,474.9
+Expected rainy days: 5.62
+Model hash: 8103c8249ce33b4e0c5d3339626caa15188523f8831f4902a83b91742b74ca67
+```
+
+The full script is [`step-02-distributions.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-02-distributions.py>).
+
+## Build it from YAML and the CLI
+
+The portable YAML checkpoint records the same distribution choices. A focused fragment:
+
+```
+distributions:
+  daily_demand_base:
+    type: normal
+    parameters:
+      mu: 60.0
+      sigma: 10.0
+    truncation:
+      lower: 25.0
+      upper: 95.0
+    description: Weather-neutral daily demand, truncated to plausible range
+  rainy_days:
+    type: binomial
+    parameters:
+      n: 26
+      p: 0.22
+    description: Number of rainy open days in the month
+  variable_cost_per_cup:
+    type: triangular
+    parameters:
+      left: 1.35
+      mode: 1.65
+      right: 2.05
+    description: Contracted supplier cost per cup (USD)
+  spoilage_rate:
+    type: beta
+    parameters:
+      alpha: 2.0
+      beta: 18.0
+    truncation:
+      lower: 0.02
+      upper: 0.16
+    description: Share of purchased cups spoiled before sale
+```
+
+The formulas are plain safe-expression strings:
+
+```
+formulas:
+  effective_selling_days:
+    expression: open_days - (1 - rain_demand_factor) * rainy_days
+  potential_cups:
+    expression: daily_demand_base * effective_selling_days
+  purchased_cups:
+    expression: potential_cups / (1 - spoilage_rate)
+  monthly_revenue:
+    expression: potential_cups * price_per_cup
+  monthly_variable_cost:
+    expression: purchased_cups * variable_cost_per_cup
+```
+
+Validate, run and compare graphs with the CLI:
+
+```
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+uv run skrisk run examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml \
+  --output /tmp/riverbend-step-02 --seed 42 --nsim 2000
+```
+
+The YAML and Python checkpoints are equivalent: both have the same model hash `8103c824...` and result checksum. The CLI run writes the summary and sample tables to the explicit `/tmp/riverbend-step-02` directory; it does not modify the repository.
+
+## Build it in the Workbench
+
+You can continue from the chapter 1 draft or open the chapter 2 checkpoint directly.
+
+### Option A: Continue from chapter 1
+
+1. On the **Model** page, select `cups_per_day` in the **Nodes** list and click **Delete node**. Because `monthly_revenue` and `monthly_variable_cost` still reference it, the validation panel shows errors until you edit those formulas below; this is expected and useful feedback.
+2. Click **Add node**, set **Node type** to `Distribution`, choose **Distribution type** `normal`. Enter `mu = 60`, `sigma = 10`, **Lower truncation (optional)** `25` and **Upper truncation (optional)** `95`. Set **Node name** to `daily_demand_base`, add a description, and click **Save node**.
+3. Repeat **Add node** → `Distribution` for:
+4. `rainy_days`: type `binomial`, parameters `n = 26`, `p = 0.22`;
+5. `variable_cost_per_cup`: type `triangular`, parameters `left = 1.35`, `mode = 1.65`, `right = 2.05`;
+6. `spoilage_rate`: type `beta`, parameters `alpha = 2`, `beta = 18`, lower truncation `0.02`, upper truncation `0.16`.
+7. While editing each distribution, watch the **Distribution picker preview (PDF / PMF and CDF)** chart and the green preview status line (`Valid ...    distribution · mean=... · std=...`). Invalid parameters show `Distribution error: ...` and withhold the chart.
+8. Add `rain_demand_factor` as an **Input** with value `0.75`.
+9. Add the three new formulas `effective_selling_days`, `potential_cups` and `purchased_cups` as **Formula** nodes, then select the existing `monthly_revenue` and `monthly_variable_cost` nodes and update their expressions using the **Expression** field and variable picker.
+10. Click **Validate model** and confirm **Valid model** with 15 nodes and 15 edges.
+
+### Option B: Open the checkpoint and inspect the change
+
+1. In **Model path**, enter `examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml` and click **Open model**.
+2. Select `daily_demand_base` in the **Nodes** list. Observe the distribution picker, parameter fields, truncation fields and live PDF/PMF + CDF preview.
+3. Select `spoilage_rate` and notice the Beta-specific `alpha` and `beta` fields plus the truncation bounds.
+4. Look at the **DAG preview** summary: `15 nodes · 15 edges · 0 error(s) ·    0 warning(s)`.
+
+![Workbench Model page showing the chapter 2 checkpoint with distribution nodes, live parser/validation status and 15-node DAG preview](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-model-step-02.png>)
+
+*Figure 2.4 — The chapter 2 Workbench preview. The DAG uses hexagons for the four contiguous distributions, and the validation panel reports no errors or warnings.*
+
+> [!NOTE]
+>
+> **Workbench path**
+>
+> The Workbench can author all four distribution families used here, including parameter validation, truncation bounds and live previews. For fitting distributions from the synthetic CSV, use the **Fitting wizard** in later chapters; that is a separate workflow from manual distribution authoring.
+
+## Run it and interpret the result
+
+The chapter 2 checkpoint gives these worked outputs for `seed=42` and `nsim=2000`:
+
+| Metric | Value | Interpretation |
+| --- | ---: | --- |
+| Expected monthly profit | 1,434.90 USD | Mean across simulations; below the 2,016 baseline because rain reduces effective demand and spoilage increases purchases |
+| Median monthly profit | 1,416.75 USD | Middle outcome; mean is slightly higher due to the right tail |
+| Standard deviation of profit | about 883 USD | Typical month-to-month variability in this model |
+| Probability of profit | 94.8% | About 5.2% of simulated months lose money |
+| 5th percentile profit | about -11.45 USD | Lower-tail month near break-even/small loss |
+| Expected potential cups | 1,474.9 cups/month | Mean monthly demand before capacity |
+| Expected rainy days | 5.62 days/month | Consistent with Binomial(26, 0.22) |
+| Expected spoilage rate | about 8.3% | Truncated Beta mean |
+| Expected variable cost | about 1.68 USD/cup | Triangular draw average |
+
+Two lessons stand out:
+
+1. **Uncertainty changes the decision, not just the range.** The expected profit falls from 2,016 to about 1,435 USD because the baseline ignored rainy demand reductions and spoilage. A point estimate of 2,016 was optimistic for this set of assumptions.
+2. **A 94.8% chance of profit still leaves meaningful downside.** Roughly one month in twenty is a loss, and the lower tail reaches negative territory. Chapter 3 will add the real one-cart capacity limit, which reduces profit further and introduces lost sales; chapter 8 will formalize tail risk and stoplight metrics.
+
+The probability of profit is `(profit > 0).mean()` on the simulated sample. It is an estimate with Monte Carlo error, not an exact population probability; with 2,000 simulations, a 95% rule-of-thumb error band for a probability near 0.95 is about \\(\\pm 1.96\\sqrt{0.95 \\cdot 0.05 / 2000} \\approx \\pm 0.96\\) percentage points.
+
+> [!WARNING]
+>
+> **Pitfall**
+>
+> Do not compare the chapter 2 profit mean to the chapter 1 baseline and call the difference “uncertainty cost” without checking the assumptions. Here rain reduces effective demand and spoilage raises purchases, so both a different mean and different variability contribute. Isolating individual effects comes with sensitivity analysis in chapter 9.
+
+## Checkpoint
+
+**Python checkpoint**: [`step-02-distributions.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-02-distributions.py>)  
+**Portable YAML checkpoint**: [`step-02-distributions.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml>)  
+**DAG assets**: [full SVG](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-02-distributions.svg>) · [diff SVG](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-02-distributions-diff.svg>) · [terminal diff](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-02-distributions-diff.txt>)
+
+| Check | Expected value |
+| --- | --- |
+| Validation | valid, 0 errors, 0 warnings |
+| Nodes / edges | 15 nodes / 15 edges |
+| Expected profit (`seed=42`, `nsim=2000`) | 1,434.90 USD |
+| Probability of profit | 94.8% |
+| Expected cups | 1,474.9 |
+| Model hash | `8103c8249ce33b4e0c5d3339626caa15188523f8831f4902a83b91742b74ca67` |
+| Result checksum | `6e6deb1f22739c76d79712e67b92e27fa25a41f04c0c95c91a318f44c0c0d7b8` |
+
+> [!NOTE]
+>
+> **Checksums and platforms**
+>
+> Model hashes are canonical and portable. Result checksums in the tables above were recorded on the Linux reference environment; the last bits of vectorized floating-point results can differ across operating systems or math libraries. On your own machine, compare the Python and YAML checkpoints with each other and use the model hash for exact model identity.
+
+Verify from the repository root:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-02-distributions.py
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml --compact
+```
+
+The Python script and YAML file have the same model hash and, for fixed seed and `nsim`, the same result checksum. Floating-point summary values are shown to two decimals; use the stored result checksum for exact comparison.
+
+## Common pitfalls
+
+- **Negative or impossible draws.** A Normal demand distribution without truncation can produce negative cups or unrealistic extremes. Check the truncation bounds and inspect `result["daily_demand_base"].min()` and `.max()`.
+- **Invalid truncation or parameters.** For `Normal`, `sigma` must be positive; for `Binomial`, `n` is an integer and `p` is in `[0, 1]`; for `Beta`, `alpha` and `beta` must be positive; lower truncation must be below upper. The validator reports the distribution node and a clear message.
+- **Using `[0]` on the result.** After adding distributions, `result["monthly_profit"]` is an array. Use `.mean()`, `np.quantile(profit, 0.05)` or `float(result.percentile("monthly_profit", 0.5))`; direct indexing gives only the first simulation.
+- **Forgetting independence.** This chapter assumes the four distributions are independent. Real demand, weather and spoilage may move together; chapter 5 introduces a target rank-correlation matrix.
+- **Confusing the synthetic data with fitted parameters.** The data file is a teaching fixture, not an empirical sample of Riverbend Coffee. Chapter 7 fits candidate distributions and evaluates calibration explicitly.
+
+## Exercises and further reading
+
+1. **Change demand variability.** In your own copy set `sigma=6` and then `sigma=15` for `daily_demand_base`. Run with `seed=42` and compare expected profit, standard deviation and probability of profit. Which changes more: the mean or the spread?
+2. **Change the rain frequency.** Set Binomial `p=0.10` and then `p=0.35`. Explain the direction of the effect on `effective_selling_days`, revenue and profit.
+3. **Inspect the live distribution preview.** Open the chapter 2 checkpoint in the Workbench, select `spoilage_rate`, and compare the Beta density shape with the `variable_cost_per_cup` triangular density. Which has a longer right tail?
+4. **Check simulation error.** Run the same model with `nsim=2000` and `nsim=8000` and compare the expected profit; use the standard error intuition from the theory section to explain the difference.
+
+Further reading:
+
+- [Distributions tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/distributions.html>) — catalog and additional families.
+- [Fit distributions](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>) — estimating distributions from data.
+- [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) and [convergence diagnostics](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) — simulation error and batch means.
+- [Synthetic sales data provenance](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/PROVENANCE.md>).
+- [Previous chapter](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/01-problem-and-baseline.html>) · [Next chapter](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/03-formulas-and-capacity.html>)
+
+# Chapter 3: Safe formulas and capacity decisions
+
+Chapter 2 modeled uncertainty but quietly assumed Riverbend Coffee can serve every cup customers want. A one-cart operation has a real daily limit: during a rush or a sunny Saturday, demand can exceed what Maya and her cart can prepare and serve.
+
+This chapter introduces the **capacity constraint**, **lost sales**, **spoilage accounting** and **event indicators**. It also teaches the safe-formula rules that keep expressions predictable and secure.
+
+## What you will build
+
+The chapter 3 model adds one input, five formulas/outputs and an event indicator to the chapter 2 model:
+
+- `daily_capacity_cups = 62` cups per open day;
+- `monthly_capacity_cups = daily_capacity_cups * open_days` (1,612 cups);
+- `served_cups = min(potential_cups, monthly_capacity_cups)`;
+- `lost_sales_cups = max(potential_cups - monthly_capacity_cups, 0)`;
+- `purchased_cups = served_cups / (1 - spoilage_rate)` (changed from `potential_cups` to `served_cups`);
+- `spoilage_cups = purchased_cups - served_cups`;
+- `monthly_revenue = served_cups * price_per_cup` (changed from `potential_cups`);
+- `is_profitable = cart_operating_profit > 0`; and
+- the terminal outputs `lost_sales_cups`, `spoilage_cups`, `is_profitable` and `monthly_profit`.
+
+The resulting DAG has 21 nodes and 24 edges. `lost_sales_cups`, `spoilage_cups` and `is_profitable` are terminal output nodes so they can be inspected and summarized without being unused intermediate formulas.
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- write safe vectorized expressions using arithmetic, `min`, `max`, comparisons and `where`;
+- distinguish a vectorized formula from a row-wise operation;
+- model a capacity constraint, served demand, lost sales and spoilage with explicit formulas;
+- create indicator formulas and read event probabilities from simulation results;
+- diagnose `unknown_variable`, `unsafe_expression` and `output_as_input` validation errors; and
+- build and validate the chapter 3 model in Python, YAML/CLI and Workbench.
+
+## Theory in context
+
+### Capacity and served demand
+
+Suppose monthly potential demand is \\(D\\) (from chapter 2) and monthly serving capacity is \\(C\_{\\text{month}}\\):
+
+\\\[ C\_{\\text{month}} = c\_{\\text{day}} \\cdot N = 62 \\cdot 26 = 1{,}612 \\text{ cups} \\\]
+
+Served demand is the smaller of demand and capacity:
+
+\\\[ S = \\min(D, C\_{\\text{month}}) \\\]
+
+Demand that cannot be served is:
+
+\\\[ L = \\max(D - C\_{\\text{month}}, 0) \\\]
+
+The `min` and `max` functions in the safe expression language operate elementwise on arrays, so these formulas apply to all 2,000 simulated months at once.
+
+### Spoilage accounting
+
+Let \\(s\\) be the spoilage rate. To end up with \\(S\\) sellable cups, the cart must purchase enough cups to account for the fraction that spoils:
+
+\\\[ Q = \\frac{S}{1 - s} \\\]
+
+The number of cups that spoil is:
+
+\\\[ \\text{spoil} = Q - S \\\]
+
+This is why changing `purchased_cups` from \\(D/(1-s)\\) in chapter 2 to \\(S/(1-s)\\) in chapter 3 makes economic sense: the cart only buys enough inventory to serve what capacity allows it to sell.
+
+### Profit and event probability
+
+Revenue and variable cost become:
+
+\\\[ R = p S, \\qquad V = v Q \\\]
+
+and profit is:
+
+\\\[ \\Pi = R - V - F \\\]
+
+The indicator:
+
+\\\[ I = \\mathbf{1}\\{\\Pi \> 0\\} \\\]
+
+is a boolean/output formula. Its sample mean \\(\\hat{\\Pr}(\\Pi \> 0)\\) is the simulated probability that a month is profitable. If your model uses `is_profitable` as an output, `result["is_profitable"].mean()` gives this estimate directly. It is the same idea as `result.probability_of_profit(...)` introduced systematically in chapter 8.
+
+### Assumptions and limitations
+
+- Capacity is modeled as a **monthly total** of 62 cups per open day times 26 open days. In reality capacity is per day; aggregating to a monthly cap is a teaching simplification. A later extension could draw daily demand and apply a daily cap inside a row-wise operation.
+- Lost sales are treated as lost, not backordered or carried to another day.
+- Purchases are based on served demand and the spoilage rate; there is no beginning inventory or waste from over-purchasing beyond spoilage.
+- Rain, demand, cost and spoilage remain independent in this chapter.
+- The model still excludes taxes, financing and the festival contract.
+
+### Safe expressions and validation
+
+Expressions are parsed with a safe abstract syntax tree evaluator. You can use arithmetic (`+`, `-`, `*`, `/`, `**`), comparisons (`>`, `>=`, `<`, `<=`, `==`, `!=`), boolean operators, conditional expressions via `where(condition, a, b)` and whitelisted functions such as `min`, `max`, `clip`, `abs`, `exp`, `log` and `sqrt`. You cannot import modules, access attributes, call arbitrary Python objects or use lambdas/comprehensions inside an expression.
+
+The public `model.validate()` call returns a validation report. Useful examples from this chapter include:
+
+| Mistake | Error code | What the reader sees |
+| --- | --- | --- |
+| Typo in a node name: `served_cupz` | `unknown_variable` | `Node 'lost_sales_cups' expression references unknown variable 'served_cupz' ...` |
+| Attempting Python call/attribute access: `__import__('os').system('echo hi')` | `unsafe_expression` | `Node '...' has an invalid expression: Attribute, subscript and computed function calls are not allowed ...` |
+| Feeding an output into another formula: `total_profit = monthly_profit + festival_profit` | `output_as_input` | `Output node 'monthly_profit' cannot be used as an input to node 'total_profit' ...` |
+
+These messages include the node name and the offending expression position, so you can fix the model at the source. The [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) documents the expression and schema rules in detail.
+
+## Change the model, node by node
+
+### Added and changed nodes
+
+| Node | Kind | Unit | Purpose and rule |
+| --- | --- | --- | --- |
+| `daily_capacity_cups` | Input | cups/day | Maximum cups the one-cart setup can serve per open day (62). |
+| `monthly_capacity_cups` | Formula | cups/month | `daily_capacity_cups * open_days`. |
+| `served_cups` | Formula | cups/month | `min(potential_cups, monthly_capacity_cups)`. |
+| `lost_sales_cups` | Output | cups/month | `max(potential_cups - monthly_capacity_cups, 0)`. |
+| `purchased_cups` | Formula | cups/month | Changed to `served_cups / (1 - spoilage_rate)`. |
+| `spoilage_cups` | Output | cups/month | `purchased_cups - served_cups`. |
+| `monthly_revenue` | Formula | USD/month | Changed to `served_cups * price_per_cup`. |
+| `is_profitable` | Output | boolean | `cart_operating_profit > 0`. |
+| `monthly_profit` | Output | USD/month | `cart_operating_profit` (now after capacity and spoilage effects). |
+
+Chapter 2 formulas for demand, rain, effective days and cost remain unchanged. `daily_capacity_cups` is a fixed input in this chapter; later chapters can compare scenarios with different capacity investments.
+
+### Full DAG
+
+![Riverbend Coffee chapter 3 DAG showing capacity, served cups, lost sales, spoilage and profitability outputs](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-03-capacity.svg>)
+
+*Figure 3.1 — The chapter 3 model with 21 nodes and 24 edges. Capacity and spoilage now feed revenue, cost and profit formulas; `lost_sales_cups`, `spoilage_cups` and `is_profitable` are terminal outputs.*
+
+The compact terminal DAG view shows the added capacity layers:
+
+```
+Model DAG: Riverbend Coffee: second cart and festival contract
+21 nodes · 24 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+
+Layers (left → right)
+  Layer 0: ▭ open_days [Input] = 26  ▭ price_per_cup [Input] = 5.25  ▭ monthly_fixed_cost [Input] = 3600  ▭ rain_demand_factor [Input] = 0.75  ▭ daily_capacity_cups [Input] = 62  ⬡ daily_demand_base [Distribution] = normal(mu=60, sigma=10)[lower=25, upper=95]  ⬡ rainy_days [Distribution] = binomial(n=26, p=0.22)  ⬡ variable_cost_per_cup [Distribution] = triangular(left=1.35, mode=1.65, right=2.05)  ⬡ spoilage_rate [Distribution] = beta(alpha=2, beta=18)[lower=0.02, upper=0.16]
+  Layer 1: ▱ effective_selling_days [Formula] = open_days - (1 - rain_demand_factor) * rainy_days  ▱ monthly_capacity_cups [Formula] = daily_capacity_cups * open_days
+  Layer 2: ▱ potential_cups [Formula] = daily_demand_base * effective_selling_days
+  Layer 3: ▱ served_cups [Formula] = min(potential_cups, monthly_capacity_cups)  ◉ lost_sales_cups [Output · output] = max(potential_cups - monthly_capacity_cups, 0)
+  Layer 4: ▱ purchased_cups [Formula] = served_cups / (1 - spoilage_rate)  ▱ monthly_revenue [Formula] = served_cups * price_per_cup
+  Layer 5: ▱ monthly_variable_cost [Formula] = purchased_cups * variable_cost_per_cup  ◉ spoilage_cups [Output · output] = purchased_cups - served_cups
+  Layer 6: ▱ cart_operating_profit [Formula] = monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+  Layer 7: ◉ is_profitable [Output · output] = cart_operating_profit > 0  ◉ monthly_profit [Output · output] = cart_operating_profit
+```
+
+*Terminal Figure 3.2 — Compact view from `skrisk graph ... --compact`; full output including all 24 edge lines is in [`dag-step-03-capacity.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-03-capacity.txt>).*
+
+### Diff from chapter 2
+
+```
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml --compact
+```
+
+![Diff-highlighted DAG from chapter 2 to chapter 3 showing added capacity, served/lost sales, spoilage and profitability nodes](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-03-capacity-diff.svg>)
+
+*Figure 3.3 — The diff view marks the added capacity input, formulas and output nodes with `[+]` and the changed formulas with `[~]`.*
+
+Terminal diff summary:
+
+```
+Diff against previous model: Riverbend Coffee: second cart and festival contract -> Riverbend Coffee: second cart and festival contract
+  Added nodes (6): daily_capacity_cups, monthly_capacity_cups, served_cups, lost_sales_cups, spoilage_cups, is_profitable
+  Removed nodes (0): (none)
+  Changed nodes (2): purchased_cups (description, expression, inputs, dependencies), monthly_revenue (expression, inputs, dependencies)
+  Unchanged nodes (13): open_days, price_per_cup, monthly_fixed_cost, rain_demand_factor, daily_demand_base, rainy_days, variable_cost_per_cup, spoilage_rate, effective_selling_days, potential_cups, monthly_variable_cost, cart_operating_profit, monthly_profit
+```
+
+See the complete terminal diff in [`dag-step-03-capacity-diff.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-03-capacity-diff.txt>) and the full terminal graph in [`dag-step-03-capacity.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-03-capacity.txt>).
+
+## Build it in Python
+
+Start with the chapter 2 model (or the chapter 3 checkpoint skeleton), add the capacity input, and then add the formulas in dependency order.
+
+### Add the capacity input and formula
+
+```
+model.add_input(
+    "daily_capacity_cups", 62, "Maximum cups the one-cart setup can serve per day"
+)
+model.add_formula(
+    "monthly_capacity_cups",
+    "daily_capacity_cups * open_days",
+    description="Monthly serving capacity (cups)",
+)
+```
+
+### Add served and lost sales, then update spoilage purchases
+
+```
+model.add_formula(
+    "served_cups",
+    "min(potential_cups, monthly_capacity_cups)",
+    description="Cups actually served after capacity limits",
+)
+model.add_output_formula(
+    "lost_sales_cups",
+    "max(potential_cups - monthly_capacity_cups, 0)",
+    description="Demand that cannot be served because capacity is full",
+)
+model.add_formula(
+    "purchased_cups",
+    "served_cups / (1 - spoilage_rate)",
+    description="Cups purchased to deliver served cups after spoilage",
+)
+model.add_output_formula(
+    "spoilage_cups",
+    "purchased_cups - served_cups",
+    description="Cups spoiled before sale",
+)
+```
+
+`lost_sales_cups` and `spoilage_cups` are outputs because they are terminal diagnostics that do not feed another formula. If you left them as ordinary formula nodes with no downstream use, validation would flag them as unreachable nodes. Making them outputs keeps the graph warning-free and makes them appear in the run summary table.
+
+### Update revenue and add the event indicator
+
+```
+model.add_formula(
+    "monthly_revenue",
+    "served_cups * price_per_cup",
+    description="Monthly beverage revenue (USD)",
+)
+model.add_output_formula(
+    "is_profitable",
+    "cart_operating_profit > 0",
+    description="Indicator that monthly cart profit is positive",
+)
+model.add_output_formula(
+    "monthly_profit",
+    "cart_operating_profit",
+    description="Monthly operating profit (USD)",
+)
+```
+
+The `>` comparison is vectorized: `is_profitable` is a boolean NumPy array of length `nsim`. The model still uses `monthly_variable_cost`, `monthly_fixed_cost` and `cart_operating_profit` from chapter 2, with `purchased_cups` now based on served cups.
+
+### Validate, run and inspect invariants
+
+```
+report = model.validate()
+assert report.is_valid, [str(issue) for issue in report.errors]
+result = model.run()
+
+served = result["served_cups"]
+lost = result["lost_sales_cups"]
+potential = result["potential_cups"]
+capacity = result["monthly_capacity_cups"]
+profit = result["monthly_profit"]
+
+assert (served <= potential + 1e-9).all()
+assert (served <= capacity + 1e-9).all()
+assert (lost >= -1e-9).all()
+assert ((lost > 0) == (potential > capacity)).all()
+assert result["is_profitable"].dtype == bool
+assert (result["is_profitable"] == (profit > 0)).all()
+```
+
+These invariants encode the accounting logic: you cannot serve more than demand or capacity, lost sales cannot be negative, and the indicator must agree with the sign of profit.
+
+Run the complete checkpoint:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-03-capacity.py
+```
+
+Expected summary:
+
+```
+Nodes: 21
+Expected monthly profit: 1,280.94
+Median monthly profit: 1,407.82
+Probability of profit: 94.8%
+Expected served cups: 1,429.8
+Expected lost sales: 45.2 cups
+Expected spoilage: 131.0 cups
+Model hash: aab57bddd8cf3181860863528115b33b46128dcb982cec071991cf54a04a45ae
+```
+
+The full script is [`step-03-capacity.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-03-capacity.py>).
+
+## Build it from YAML and the CLI
+
+The portable checkpoint adds the same nodes. A focused fragment of the formulas and outputs:
+
+```
+formulas:
+  monthly_capacity_cups:
+    expression: daily_capacity_cups * open_days
+    description: Monthly serving capacity (cups)
+  served_cups:
+    expression: min(potential_cups, monthly_capacity_cups)
+    description: Cups actually served after capacity limits
+  purchased_cups:
+    expression: served_cups / (1 - spoilage_rate)
+    description: Cups purchased to deliver served cups after spoilage
+  monthly_revenue:
+    expression: served_cups * price_per_cup
+    description: Monthly beverage revenue (USD)
+outputs:
+  lost_sales_cups:
+    expression: max(potential_cups - monthly_capacity_cups, 0)
+    description: Demand that cannot be served because capacity is full
+  spoilage_cups:
+    expression: purchased_cups - served_cups
+    description: Cups spoiled before sale
+  is_profitable:
+    expression: cart_operating_profit > 0
+    description: Indicator that monthly cart profit is positive
+  monthly_profit:
+    expression: cart_operating_profit
+    description: Monthly operating profit (USD)
+```
+
+Validate, inspect the diff and run:
+
+```
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml
+uv run skrisk run examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml \
+  --output /tmp/riverbend-step-03 --seed 42 --nsim 2000
+```
+
+The explicit `--output` directory receives `manifest.json`, `results.json`, `summary.csv` and `samples.csv`. The summary table includes `lost_sales_cups`, `spoilage_cups`, `is_profitable` and `monthly_profit`.
+
+### Try a validation failure
+
+You can reproduce the error behavior in Python without modifying the checkpoint:
+
+```
+from skrisk import Model
+from skrisk.services import validate_model_object
+
+broken = Model(seed=42, nsim=100)
+broken.add_input("served_cups", 100)
+broken.add_formula("bad_formula", "served_cupz * 5")
+report = validate_model_object(broken)
+print(report.is_valid)
+for issue in report.errors:
+    print(issue.code, issue.node, issue)
+```
+
+The first line is `False`; the error code is `unknown_variable` and the message names `served_cupz` and the node `bad_formula`. Try replacing the expression with `__import__('os').system('echo hi')` to see `unsafe_expression`, and try feeding an output into another output to see `output_as_input`. The Workbench shows the same messages in the node editor and **Validation** panel.
+
+## Build it in the Workbench
+
+### Start from the chapter 2 checkpoint
+
+1. Open the **Model** page.
+2. Enter `examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml` in **Model path** and click **Open model**.
+3. Click **Add node**, set **Node name** to `daily_capacity_cups`, choose **Node type** `Input`, enter value `62`, description `Maximum cups the one-cart setup can serve per day`, and click **Save node**.
+
+### Add the new formulas and outputs
+
+For each new expression, use **Add node**, choose the right **Node type**, type the **Expression**, and check the inline formula preview before clicking **Save node**:
+
+| Node | Node type | Expression |
+| --- | --- | --- |
+| `monthly_capacity_cups` | Formula | `daily_capacity_cups * open_days` |
+| `served_cups` | Formula | `min(potential_cups, monthly_capacity_cups)` |
+| `lost_sales_cups` | Output | `max(potential_cups - monthly_capacity_cups, 0)` |
+| `spoilage_cups` | Output | `purchased_cups - served_cups` |
+| `is_profitable` | Output | `cart_operating_profit > 0` |
+
+Then select `purchased_cups` in the **Nodes** list and update its expression to `served_cups / (1 - spoilage_rate)`, and select `monthly_revenue` and update it to `served_cups * price_per_cup`. Click **Save node** after each edit.
+
+Use the variable-picker buttons under **Expression** when names are long; they insert the exact node name and trigger formula validation. For an output such as `is_profitable`, keep **Output mode** on `Expression`; the output value can be a boolean array.
+
+### Validate and inspect
+
+Click **Validate model**. The expected state is **Valid model**, `0 error(s) · 0 warning(s)`, `21 nodes · 24 edges`. Save your work to `projects/riverbend-step-03.yaml` or inspect the checkpoint directly by opening `examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml`.
+
+Try an error in the editor:
+
+1. Select `lost_sales_cups` and add a typo in **Expression**, for example `max(potential_cups - monthly_capacity_cupz, 0)`.
+2. The inline area shows a `Formula error [unknown_variable]: ...` message before you save.
+3. Fix the name and confirm the green `Formula valid` message returns.
+4. Click **Discard changes** if you want to return to the saved file, or click **Undo** to revert the structural edit.
+
+![Workbench Model page showing the chapter 3 checkpoint with capacity, lost sales, spoilage and profitability outputs in a valid 21-node DAG preview](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-model-step-03.png>)
+
+*Figure 3.4 — The chapter 3 Workbench preview. The output nodes are stadiums, capacity and served formulas are parallelograms and the validation panel reports no errors or warnings.*
+
+## Run it and interpret the result
+
+For `seed=42` and `nsim=2000`, the checkpoint gives:
+
+| Metric | Chapter 2 | Chapter 3 | Interpretation |
+| --- | ---: | ---: | --- |
+| Expected monthly profit | 1,434.90 USD | 1,280.94 USD | Capacity limits and lower served revenue reduce mean profit |
+| Median monthly profit | 1,416.75 USD | 1,407.82 USD | Median remains close because most months are below capacity |
+| Probability of profit | 94.8% | 94.8% | About 5.2% of months still lose money |
+| 5th percentile profit | \-11.45 USD | \-11.45 USD | Lower tail is unchanged when demand is low |
+| Expected served cups | 1,474.9 | 1,429.8 | 45.2 cups/month are lost on average |
+| Expected lost sales | 0 | 45.2 cups/month | Capacity binds in 29.4% of simulated months |
+| Expected spoilage | n/a | 131.0 cups/month | Spoilage is counted from purchases, not demand |
+
+The mean falls by about 154 USD when capacity is introduced, even though capacity binds in only about 29% of months. This illustrates why capacity planning matters: the constraint cuts off the upside on high-demand months. The median profit changes less because more than half of months are below the monthly capacity of 1,612 cups. The probability of profit is unchanged because the lost-sales reduction is not enough to push additional simulated months below zero at these assumptions.
+
+Notice also that `is_profitable` is a boolean output; its mean is `0.9475`, which reads as 94.8% probability of profit. `lost_sales_cups` and `spoilage_cups` are output quantities you can inspect with `result` methods, run summaries or later report sections.
+
+> [!WARNING]
+>
+> **Pitfall**
+>
+> The monthly capacity `62 * 26 = 1,612` cups is an aggregate teaching simplification. It does not prevent a single day from being over capacity while another day is under capacity. Use it to learn the accounting and event logic; a fully daily operational model would simulate each day separately (a natural row-wise extension later).
+
+## Checkpoint
+
+**Python checkpoint**: [`step-03-capacity.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-03-capacity.py>)  
+**Portable YAML checkpoint**: [`step-03-capacity.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml>)  
+**DAG assets**: [full SVG](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-03-capacity.svg>) · [diff SVG](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-03-capacity-diff.svg>) · [terminal diff](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-03-capacity-diff.txt>)
+
+| Check | Expected value |
+| --- | --- |
+| Validation | valid, 0 errors, 0 warnings |
+| Nodes / edges | 21 nodes / 24 edges |
+| Expected profit | 1,280.94 USD |
+| Probability of profit | 94.8% |
+| Expected served cups | 1,429.8 |
+| Expected lost sales | 45.2 cups/month |
+| Expected spoilage | 131.0 cups/month |
+| Capacity binds | 29.4% of simulated months |
+| Model hash | `aab57bddd8cf3181860863528115b33b46128dcb982cec071991cf54a04a45ae` |
+| Result checksum | `73a913c648cb87e1f6fcbe8e9f011293f3907c36062fb3596c9d7d64da06e81f` |
+
+> [!NOTE]
+>
+> **Checksums and platforms**
+>
+> Model hashes are canonical and portable. Result checksums in the tables above were recorded on the Linux reference environment; the last bits of vectorized floating-point results can differ across operating systems or math libraries. On your own machine, compare the Python and YAML checkpoints with each other and use the model hash for exact model identity.
+
+Verify from the repository root:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-03-capacity.py
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml --compact
+```
+
+## Common pitfalls
+
+- **Using Python `min(list)` or conditional statements inside a safe expression.** The safe expression language supports elementwise `min(a, b)`, `max(a, b)` and `where(condition, true_value, false_value)`. Use those forms on arrays.
+- **Trying to use imports, attributes or methods in a formula.** Expressions are intentionally data-only. `__import__`, attribute access and arbitrary calls produce `unsafe_expression` errors; use a registered operation (chapter 4 and 16) if you need custom logic.
+- **Feeding `monthly_profit` into a later formula.** Output nodes cannot be dependencies; use the formula node `cart_operating_profit` as an intermediate and add a separate terminal output such as `total_profit` in chapter 4.
+- **Leaving `lost_sales_cups`, `spoilage_cups` or `is_profitable` as unused formulas.** Validation warns about unreachable nodes. Make diagnostic quantities terminal output nodes or connect them to a downstream calculation.
+- **Using `potential_cups` in the revenue formula after capacity is added.** Revenue should be based on `served_cups`; otherwise the model earns revenue on cups it cannot serve.
+- **Checking only the mean.** `lost_sales_cups` has mean 45.2 but a 95th percentile of 271.6 cups and is zero in many months. Use the distribution and tail summaries, not only the average.
+
+## Exercises and further reading
+
+1. **Draw a capacity-sensitivity comparison.** Change `daily_capacity_cups` from 62 to 70 in your own copy, rerun with `seed=42`, and compute the new expected profit, expected lost sales and probability that capacity binds. Explain why the effect is nonlinear with respect to the capacity increase.
+2. **Find a failing formula.** In your own model add a formula `broken = "min(potential_cups, monthly_capacity_cups"` (unbalanced parentheses) and inspect the validation report. Fix it, then try an unknown variable and observe the error code.
+3. **Read the indicator as a probability.** Run the model with a different seed and compare `result["is_profitable"].mean()` with `(result["monthly_profit"] > 0).mean()`. They should be identical; explain why.
+4. **Look at the lower tail.** Use `np.quantile(result["monthly_profit"], [0.05, 0.5, 0.95])` and compare with chapter 2. Which quantile changed most after capacity?
+
+Further reading:
+
+- [Model files and safe expressions](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>)
+- [Row-wise operations and ragged values](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>)
+- [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>)
+- [Next chapter: A festival contract with row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/04-rowwise-festival.html>)
+
+# Chapter 4: A festival contract with row-wise operations
+
+Riverbend Coffee has a second opportunity: bidding for a seasonal festival catering contract. The guild chooses the lowest valid quote among competing vendors. Maya must decide what to quote: a higher quote earns more if she wins but makes winning less likely, and preparing the quote costs money whether or not she wins.
+
+This chapter adds the festival decision to the cart model. It introduces **row-wise operations**, ragged arrays and deterministic per-observation random number generation, using the built-in `competing_bids` and `beats_competing_bids` operations.
+
+## What you will build
+
+Starting from the chapter 3 model, you will add:
+
+- inputs for the quote and competition:
+- `festival_quote = 4,200` USD;
+- `festival_base_bid = 3,800` USD;
+- `festival_competitor_multipliers = {"left": 0.95, "mode": 1.15, "right": 1.45}`;
+- `festival_quote_prep_cost = 450` USD;
+- two distributions:
+- `festival_num_competitors ~ Binomial(n=4, p=0.50)`;
+- `festival_delivery_cost ~ Triangular(1500, 1900, 2500)` USD;
+- two row-wise operations:
+- `festival_competing_bids` using built-in `competing_bids`;
+- `festival_win` using built-in `beats_competing_bids`;
+- one festival profit formula:
+- `festival_profit = where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost`;
+- one new terminal output:
+- `total_profit = cart_operating_profit + festival_profit`.
+
+The existing `monthly_profit` output remains the cart-only profit. The finished core model has 31 nodes and 35 edges, with zero validation errors and zero warnings.
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- explain when a calculation needs a **row-wise** operation instead of a vectorized formula;
+- describe how ragged arrays represent a variable number of competitor bids per simulated month;
+- use the built-in `competing_bids` and `beats_competing_bids` operations with explicit input mappings and `rowwise=True`;
+- explain deterministic per-observation RNG streams and why row-wise nodes are reproducible;
+- model a conditional festival profit with sunk quote-preparation cost and a separate delivery cost; and
+- read festival win probability and expected contribution in the chapter 4 checkpoint.
+
+## Theory in context
+
+### The festival decision
+
+Let:
+
+- \\(q = 4{,}200\\) USD be Riverbend's festival quote (`festival_quote`);
+- \\(B = 3{,}800\\) USD be the reference bid (`festival_base_bid`);
+- \\(K \\sim \\text{Binomial}(4, 0.50)\\) be the number of competing vendors (`festival_num_competitors`);
+- \\(M\_i \\sim \\text{Triangular}(0.95, 1.15, 1.45)\\) for each competitor \\(i = 1, \\ldots, K\\), represented by `festival_competitor_multipliers`;
+- competitor quote \\(i\\) be \\(X\_i = B M\_i\\); and
+- \\(D\_{\\text{fest}} \\sim \\text{Triangular}(1500, 1900, 2500)\\) USD be delivery cost if Riverbend wins (`festival_delivery_cost`).
+
+The win indicator is:
+
+\\\[ W = \\mathbf{1}\\left\\{ q \< \\min\_{i=1,\\ldots,K} X\_i \\right\\} \\\]
+
+If there are no competitors (\\(K=0\\)), the minimum over an empty set is treated as infinity, so Riverbend wins. The built-in `beats_competing_bids` operation implements exactly this logic for a ragged array of bids.
+
+The festival contribution is:
+
+\\\[ \\Pi\_{\\text{fest}} = \\mathbf{1}\\{W\\}\\,(q - D\_{\\text{fest}}) - C\_{\\text{prep}} \\\]
+
+where \\(C\_{\\text{prep}} = 450\\) USD is paid regardless of the outcome. The quote preparation cost is *sunk* once the quote is submitted; delivery cost occurs only if Riverbend wins. Total monthly profit is:
+
+\\\[ \\Pi\_{\\text{total}} = \\Pi\_{\\text{cart}} + \\Pi\_{\\text{fest}} \\\]
+
+### Why row-wise operations are needed
+
+Most scikit-risk nodes are **vectorized**: they receive NumPy arrays for a chunk of simulated months and return arrays of matching length. That works beautifully for arithmetic such as `served_cups * price_per_cup`.
+
+The competition calculation is different. Each simulated month can have a different number of competitors: 0, 1, 2, 3 or 4. Therefore each month needs a different-length list of bids. A rectangular NumPy array would force padding or a fixed length, and a vectorized call cannot easily loop over variable-length arrays. A **row-wise** operation is called once per simulated observation:
+
+- for a row with \\(K=0\\), `competing_bids` returns an empty array;
+- for a row with \\(K=3\\), it returns an array of three competitor quotes;
+- the result stored in the simulation has dtype `object`, with one entry per observation.
+
+The downstream `festival_win` operation is also row-wise because it consumes one ragged bid array per observation and returns one boolean per observation. Once the result is reduced to scalar/boolean arrays, normal vectorized formulas can use it. This is the recommended pattern: keep row-wise nodes small and use them only for genuinely ragged, variable-size or per-observation calculations.
+
+See [Row-wise operations and ragged values](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) for the full semantics, performance guidance and validation rules.
+
+### Deterministic RNG per row
+
+`competing_bids` declares an `rng` keyword parameter. When `rowwise=True`, the engine injects a fresh deterministic `numpy.random.Generator` for each observation, derived from the model seed, the operation node name and the absolute observation index. That means:
+
+- repeated runs with the same seed give identical bids and festival profits;
+- changing `chunk_size` or `workers` does not change the result;
+- increasing `nsim` keeps earlier observations unchanged; and
+- renaming the operation creates a new RNG stream.
+
+Never use NumPy's global random state inside a row-wise callable. The built-in `competing_bids` operation uses the injected `rng` correctly and raises an actionable error if called without a deterministic generator.
+
+### Assumptions and limitations
+
+- Competitor bids are independent triangular multiples of the 3,800 USD reference bid; there is no correlation with Riverbend's cart demand or cost (chapter 5 can add correlation for shared inputs).
+- Riverbend's quote is fixed at 4,200 USD in this chapter. Chapter 10 sweeps quotes and compares strategies.
+- The quote preparation cost 450 USD is sunk whether or not the contract is won.
+- The festival delivery cost applies only on a win; the model has no capacity interaction between festival delivery and cart staffing in chapters 0-4.
+- `beats_competing_bids` returns a boolean win indicator, not the cheapest competitor bid. If you want to inspect the minimum competitor quote, add a small row-wise helper later and register it as an operation.
+
+## Change the model, node by node
+
+### New inputs, distributions, operations and formulas
+
+| Node | Kind | Unit | Why it exists / rule |
+| --- | --- | --- | --- |
+| `festival_quote` | Input | USD | Riverbend's submitted festival quote (4,200). |
+| `festival_base_bid` | Input | USD | Reference quote used to scale competitor bids (3,800). |
+| `festival_competitor_multipliers` | Input | mapping | `{"left": 0.95, "mode": 1.15, "right": 1.45}` passed to `competing_bids`. |
+| `festival_quote_prep_cost` | Input | USD | Sunk cost to prepare the quote (450). |
+| `festival_num_competitors` | Distribution | vendors | Binomial(`n=4`, `p=0.50`). |
+| `festival_delivery_cost` | Distribution | USD | Triangular(`1500`, `1900`, `2500`) if the contract is won. |
+| `festival_competing_bids` | Operation (row-wise) | USD | Built-in `competing_bids`; returns one ragged array of competitor quotes per simulated month. |
+| `festival_win` | Operation (row-wise) | boolean | Built-in `beats_competing_bids`; true when `festival_quote` is lower than every competitor bid (or there are none). |
+| `festival_profit` | Formula | USD | `where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost`. |
+| `total_profit` | Output | USD | `cart_operating_profit + festival_profit`; combined cart and festival profit. |
+
+The existing cart nodes from chapter 3 are unchanged except that `monthly_profit` now has the description "Monthly cart operating profit excluding festival contract (USD)" so readers do not confuse it with `total_profit`.
+
+### Full DAG
+
+![Riverbend Coffee chapter 4 DAG with row-wise festival competitor bids, win indicator, festival profit and total profit](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-04-festival.svg>)
+
+*Figure 4.1 — The chapter 4 core model has 31 nodes and 35 edges. The two rounded-rectangle operations carry rowwise badges; `monthly_profit` and `total_profit` are separate terminal outputs.*
+
+The compact terminal DAG view shows the rowwise festival branch:
+
+```
+Model DAG: Riverbend Coffee: second cart and festival contract
+31 nodes · 35 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+
+Layers (left → right)
+  Layer 0: ▭ open_days [Input] = 26  ▭ price_per_cup [Input] = 5.25  ▭ monthly_fixed_cost [Input] = 3600  ▭ rain_demand_factor [Input] = 0.75  ▭ daily_capacity_cups [Input] = 62  ▭ festival_quote [Input] = 4200  ▭ festival_base_bid [Input] = 3800  ▭ festival_competitor_multipliers [Input] = {left: 0.95, mode: 1.15, right: 1.45}  ▭ festival_quote_prep_cost [Input] = 450  ⬡ daily_demand_base [Distribution] = normal(mu=60, sigma=10)[lower=25, upper=95]  ⬡ rainy_days [Distribution] = binomial(n=26, p=0.22)  ⬡ variable_cost_per_cup [Distribution] = triangular(left=1.35, mode=1.65, right=2.05)  ⬡ spoilage_rate [Distribution] = beta(alpha=2, beta=18)[lower=0.02, upper=0.16]  ⬡ festival_num_competitors [Distribution] = binomial(n=4, p=0.5)  ⬡ festival_delivery_cost [Distribution] = triangular(left=1500, mode=1900, right=2500)
+  Layer 1: ▱ effective_selling_days [Formula] = open_days - (1 - rain_demand_factor) * rainy_days  ▱ monthly_capacity_cups [Formula] = daily_capacity_cups * open_days  ▢ festival_competing_bids [Operation · rowwise] = competing_bids(base_bid=festival_base_bid, num_competitors=festival_num_competitors, param_competitors=festival_competitor_multipliers)
+  Layer 2: ▱ potential_cups [Formula] = daily_demand_base * effective_selling_days  ▢ festival_win [Operation · rowwise] = beats_competing_bids(competing_bids=festival_competing_bids, my_bid=festival_quote)
+  Layer 3: ▱ served_cups [Formula] = min(potential_cups, monthly_capacity_cups)  ▱ festival_profit [Formula] = where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost  ◉ lost_sales_cups [Output · output] = max(potential_cups - monthly_capacity_cups, 0)
+  Layer 4: ▱ purchased_cups [Formula] = served_cups / (1 - spoilage_rate)  ▱ monthly_revenue [Formula] = served_cups * price_per_cup
+  Layer 5: ▱ monthly_variable_cost [Formula] = purchased_cups * variable_cost_per_cup  ◉ spoilage_cups [Output · output] = purchased_cups - served_cups
+  Layer 6: ▱ cart_operating_profit [Formula] = monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+  Layer 7: ◉ is_profitable [Output · output] = cart_operating_profit > 0  ◉ monthly_profit [Output · output] = cart_operating_profit  ◉ total_profit [Output · output] = cart_operating_profit + festival_profit
+```
+
+*Terminal Figure 4.2 — Compact view from `skrisk graph ... --compact`; full output including all 35 edge lines is in [`dag-step-04-festival.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival.txt>).*
+
+### Diff from chapter 3
+
+```
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml --compact
+```
+
+![Diff-highlighted DAG from chapter 3 to chapter 4 showing added festival inputs, distributions, row-wise operations and total profit output](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-04-festival-diff.svg>)
+
+*Figure 4.3 — The diff view highlights the 10 added festival nodes with `[+]` and shows mapped operation edges with parameter labels such as `param_competitors`, `num_competitors` and `base_bid`.*
+
+Terminal diff summary:
+
+```
+Diff against previous model: Riverbend Coffee: second cart and festival contract -> Riverbend Coffee: second cart and festival contract
+  Added nodes (10): festival_quote, festival_base_bid, festival_competitor_multipliers, festival_quote_prep_cost, festival_num_competitors, festival_delivery_cost, festival_profit, festival_competing_bids, festival_win, total_profit
+  Removed nodes (0): (none)
+  Changed nodes (1): monthly_profit (description)
+  Unchanged nodes (20): open_days, price_per_cup, monthly_fixed_cost, rain_demand_factor, daily_capacity_cups, daily_demand_base, rainy_days, variable_cost_per_cup, spoilage_rate, effective_selling_days, potential_cups, monthly_capacity_cups, served_cups, purchased_cups, monthly_revenue, monthly_variable_cost, cart_operating_profit, lost_sales_cups, spoilage_cups, is_profitable
+```
+
+The complete terminal text is [`dag-step-04-festival-diff.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival-diff.txt>) and the full graph text is [`dag-step-04-festival.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival.txt>).
+
+## Build it in Python
+
+### Festival inputs and distributions
+
+```
+model.add_input(
+    "festival_quote", 4_200.0, "Riverbend Coffee festival catering quote (USD)"
+)
+model.add_input(
+    "festival_base_bid",
+    3_800.0,
+    "Reference festival quote used to scale competitors (USD)",
+)
+model.add_input(
+    "festival_competitor_multipliers",
+    {"left": 0.95, "mode": 1.15, "right": 1.45},
+    "Triangular multipliers for competing festival quotes",
+)
+model.add_input(
+    "festival_quote_prep_cost",
+    450.0,
+    "Cost paid to prepare and submit the festival quote (USD)",
+)
+model.add_distribution(
+    "festival_num_competitors",
+    Binomial(n=4, p=0.50),
+    description="Number of competing festival vendors",
+)
+model.add_distribution(
+    "festival_delivery_cost",
+    Triangular(left=1_500.0, mode=1_900.0, right=2_500.0),
+    description="Cost to deliver the festival contract if won (USD)",
+)
+```
+
+The mapping input `festival_competitor_multipliers` stores the triangular parameters for competitor quotes. In a portable YAML file it appears as a normal YAML mapping under `inputs.festival_competitor_multipliers.value`.
+
+### Row-wise built-in operations
+
+The operation name is the key to the built-in implementation; the mapping connects Python parameter names to model node names:
+
+```
+model.add_operation(
+    "festival_competing_bids",
+    "competing_bids",
+    {
+        "param_competitors": "festival_competitor_multipliers",
+        "num_competitors": "festival_num_competitors",
+        "base_bid": "festival_base_bid",
+    },
+    description="Ragged array of competing festival quotes per observation (USD)",
+    rowwise=True,
+)
+model.add_operation(
+    "festival_win",
+    "beats_competing_bids",
+    {
+        "competing_bids": "festival_competing_bids",
+        "my_bid": "festival_quote",
+    },
+    description="True when Riverbend's festival quote beats every competitor",
+    rowwise=True,
+)
+```
+
+Notice that the second operation maps the parameter name `my_bid` (the operation's public parameter) to the node name `festival_quote`. Mapped input names appear as edge labels in the DAG diff and make the reuse of the built-in operation clear. Both operations must set `rowwise=True`: `competing_bids` needs the per-observation `rng` injection, and `festival_win` consumes the ragged bid array one observation at a time.
+
+### Festival profit and total profit
+
+```
+model.add_formula(
+    "festival_profit",
+    "where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost",
+    description="Festival contribution after delivery and quote preparation costs (USD)",
+)
+model.add_output_formula(
+    "monthly_profit",
+    "cart_operating_profit",
+    description="Monthly cart operating profit excluding festival contract (USD)",
+)
+model.add_output_formula(
+    "total_profit",
+    "cart_operating_profit + festival_profit",
+    description="Combined monthly cart and festival profit (USD)",
+)
+```
+
+`where(condition, value_if_true, value_if_false)` chooses elementwise whether delivery cost is incurred. The preparation cost is subtracted outside `where`, so it is paid even when `festival_win` is false. `total_profit` uses the formula `cart_operating_profit`, not the `monthly_profit` output, because outputs cannot feed other nodes.
+
+### Validate, run and inspect the ragged result
+
+```
+report = model.validate()
+assert report.is_valid, [str(issue) for issue in report.errors]
+result = model.run()
+
+bids = result["festival_competing_bids"]
+counts = result["festival_num_competitors"]
+assert bids.dtype == object
+assert np.array_equal(np.array([len(item) for item in bids]), counts)
+assert result["festival_win"].dtype == bool
+assert (result["festival_profit"] >= -450.0 - 1e-9).all()
+assert np.allclose(
+    result["total_profit"],
+    result["monthly_profit"] + result["festival_profit"],
+)
+```
+
+The `bids` object array contains one NumPy array per observation. Its element `bids[i]` has length `counts[i]`: zero bids when no competitors enter, up to four bids when all four compete. `festival_win` is a boolean array; if you want to inspect a specific simulated month, index both arrays together.
+
+Run the complete checkpoint:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-04-festival.py
+```
+
+Expected summary:
+
+```
+Nodes: 31
+Expected monthly cart profit: 1,280.94
+Festival win probability: 61.1%
+Expected festival contribution: 917.15
+Expected total profit: 2,198.09
+P(total profit > 0): 95.1%
+Model hash: 5a8a9d84a02a76ebdeb4b8fc62d0b3c67fb1f1ac83d3a68eccf9a7d639fc9d63
+```
+
+The full script is [`step-04-festival.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-04-festival.py>).
+
+## Build it from YAML and the CLI
+
+The portable checkpoint expresses the operations with `operation`, `inputs`, `rowwise` and descriptions:
+
+```
+inputs:
+  festival_quote:
+    value: 4200.0
+    description: Riverbend Coffee festival catering quote (USD)
+  festival_base_bid:
+    value: 3800.0
+    description: Reference festival quote used to scale competitors (USD)
+  festival_competitor_multipliers:
+    value:
+      left: 0.95
+      mode: 1.15
+      right: 1.45
+    description: Triangular multipliers for competing festival quotes
+  festival_quote_prep_cost:
+    value: 450.0
+    description: Cost paid to prepare and submit the festival quote (USD)
+distributions:
+  festival_num_competitors:
+    type: binomial
+    parameters:
+      n: 4
+      p: 0.5
+    description: Number of competing festival vendors
+  festival_delivery_cost:
+    type: triangular
+    parameters:
+      left: 1500.0
+      mode: 1900.0
+      right: 2500.0
+    description: Cost to deliver the festival contract if won (USD)
+operations:
+  festival_competing_bids:
+    operation: competing_bids
+    inputs:
+      param_competitors: festival_competitor_multipliers
+      num_competitors: festival_num_competitors
+      base_bid: festival_base_bid
+    rowwise: true
+    description: Ragged array of competing festival quotes per observation (USD)
+  festival_win:
+    operation: beats_competing_bids
+    inputs:
+      competing_bids: festival_competing_bids
+      my_bid: festival_quote
+    rowwise: true
+    description: True when Riverbend's festival quote beats every competitor
+formulas:
+  festival_profit:
+    expression: where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost
+    description: Festival contribution after delivery and quote preparation costs (USD)
+outputs:
+  total_profit:
+    expression: cart_operating_profit + festival_profit
+    description: Combined monthly cart and festival profit (USD)
+```
+
+Note that the YAML file also contains the chapter 3 cart nodes and the existing `monthly_profit` output; the fragment above focuses on the festival change.
+
+Validate, run and inspect the diff:
+
+```
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml
+uv run skrisk run examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml \
+  --output /tmp/riverbend-step-04 --seed 42 --nsim 2000
+```
+
+The run summary includes outputs for lost sales, spoilage, profitability, cart profit and total profit. For `seed=42`, `nsim=2000`:
+
+```
+Node            |   Mean |    Std |    Min | Median |   Max |    P05 |   P95
+lost_sales_cups |  45.16 |  97.58 |      0 |      0 | 698.5 |      0 | 271.6
+spoilage_cups   |    131 |  67.09 |  22.78 |  123.6 | 305.9 |  40.09 | 257.1
+is_profitable   | 0.9475 | 0.2231 |  False |   True |  True |  False |  True
+monthly_profit  |  1,281 |  689.6 | -1,287 |  1,408 | 2,561 | -11.45 | 2,205
+total_profit    |  2,198 |  1,294 | -1,222 |  2,320 | 4,496 |  12.88 | 3,986
+```
+
+## Build it in the Workbench
+
+### Start from the chapter 3 checkpoint
+
+1. On the **Model** page, enter `examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml` in **Model path** and click **Open model**.
+2. Add the festival inputs with **Add node** → **Node type** `Input`. Remember that the **Value** field accepts JSON or YAML scalars, lists and mappings. For `festival_competitor_multipliers`, enter: `{"left": 0.95, "mode": 1.15, "right": 1.45}`.
+3. Add the two festival distributions with **Add node** → **Node type** `Distribution`:
+4. `festival_num_competitors`: type `binomial`, `n = 4`, `p = 0.5`;
+5. `festival_delivery_cost`: type `triangular`, `left = 1500`, `mode = 1900`, `right = 2500`.
+
+### Add the row-wise operations
+
+For `festival_competing_bids`:
+
+1. Click **Add node** and set **Node name** to `festival_competing_bids`.
+2. Set **Node type** to `Operation (registered)`.
+3. In **Registered operation**, choose `competing_bids`. The form shows the operation description and one input selector per parameter.
+4. Map the selectors:
+5. **Input: param\_competitors** → `festival_competitor_multipliers`;
+6. **Input: num\_competitors** → `festival_num_competitors`;
+7. **Input: base\_bid** → `festival_base_bid`.
+8. Check **Rowwise (evaluate once per observation)**.
+9. Add the description and click **Save node**.
+
+Repeat for `festival_win`:
+
+- **Node type**: `Operation (registered)`
+- **Registered operation**: `beats_competing_bids`
+- **Input: competing\_bids** → `festival_competing_bids`
+- **Input: my\_bid** → `festival_quote`
+- Check **Rowwise (evaluate once per observation)**
+- Description: `True when Riverbend's festival quote beats every competitor`
+
+If you forget to check **Rowwise** on `festival_competing_bids`, validation may accept the graph, but running it raises the actionable error `competing_bids requires a deterministic rng; use rowwise=True.` The Workbench shows this as an error notification and does not write a result.
+
+### Add the formulas and output
+
+1. Add a **Formula** node named `festival_profit` with expression `where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost`.
+2. Add an **Output** node named `total_profit` with expression `cart_operating_profit + festival_profit` and description `Combined monthly cart and festival profit (USD)`.
+3. Optional: select `monthly_profit`, update its description to `Monthly cart operating profit excluding festival contract (USD)`, and click **Save node**.
+4. Click **Validate model**. The expected state is **Valid model**, `0 error(s) ·    0 warning(s)`, `31 nodes · 35 edges`. Save your project if desired.
+
+### Open the finished checkpoint
+
+Open `examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml` to compare. Select `festival_competing_bids` in the **Nodes** list to see the mapped operation inputs and the checked **Rowwise** control. Select `festival_win` to see its `my_bid` mapping to `festival_quote`. The DAG preview uses square/rounded operation shapes with rowwise badges.
+
+![Workbench Model page showing the chapter 4 checkpoint with 31 nodes, rowwise festival operations and a valid DAG preview](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-model-step-04.png>)
+
+*Figure 4.4 — The chapter 4 Workbench preview. The right side of the DAG shows the festival inputs, distributions, row-wise operations and the combined `total_profit` output alongside the cart-only `monthly_profit`.*
+
+## Run it and interpret the result
+
+For `seed=42` and `nsim=2000`, the chapter 4 checkpoint gives:
+
+| Metric | Value | Interpretation |
+| --- | ---: | --- |
+| Expected cart-only profit (`monthly_profit`) | 1,280.94 USD | Same as chapter 3; adding the festival does not change cart operations in this model |
+| Festival win probability | 61.1% | Riverbend has the lowest quote when every competitor bid is above 4,200 USD, or when no competitor enters |
+| Expected number of competitors | 1.99 | Binomial(4, 0.50) mean is 2 |
+| Expected festival contribution (`festival_profit`) | 917.15 USD | Average after quote preparation and delivery costs |
+| Expected total profit (`total_profit`) | 2,198.09 USD | Cart plus festival expected contribution |
+| Probability total profit is positive | 95.1% | Slightly higher than cart-only 94.8% in this run because the festival helps offset some low-cart months |
+| Probability festival contribution is negative | 38.9% | Almost all of these are the -450 USD quote preparation cost when the quote loses; the festival is not guaranteed to add money |
+| Total profit 5th percentile | 12.88 USD | The low tail improves compared with cart-only -11.45 USD in this sample |
+
+The festival contract looks attractive on average, but it is not a sure thing. The expected contribution is positive because the quote is high enough to cover delivery cost easily when Riverbend wins, and the win probability is a little above 60%. But the quote preparation cost is paid even when Riverbend loses; in this simulation the festival contribution is negative in about 38.9% of months (mostly the -450 USD outcome). Meanwhile the upside is valuable: when Riverbend wins, contribution is roughly 1,850 USD or more depending on delivery cost. This asymmetry explains why the expected contribution is positive even though the median festival bid competition may feel risky.
+
+The decision question from the landing page is intentionally not finished here. Chapter 10 will vary `festival_quote` to trace the risk–return trade-off: a lower quote increases win probability but reduces revenue when winning, while a higher quote does the opposite. For now, compare the festival result with the cart-only result and notice how a row-wise ragged operation can be combined with normal vectorized formulas without sacrificing reproducibility.
+
+> [!WARNING]
+>
+> **Pitfall**
+>
+> `festival_win` is a **boolean indicator**, not the cheapest competitor bid. `beats_competing_bids` compares the quote to every competitor bid and returns true/false. If you need to inspect the minimum competitor quote, add a dedicated row-wise operation and register it; do not try to index the ragged array from a safe formula.
+
+## Checkpoint
+
+**Python checkpoint**: [`step-04-festival.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-04-festival.py>)  
+**Portable YAML checkpoint**: [`step-04-festival.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml>)  
+**DAG assets**: [full SVG](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival.svg>) · [diff SVG](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival-diff.svg>) · [terminal diff](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-04-festival-diff.txt>)
+
+| Check | Expected value |
+| --- | --- |
+| Validation | valid, 0 errors, 0 warnings |
+| Nodes / edges | 31 nodes / 35 edges |
+| Festival win probability | 61.1% |
+| Expected festival contribution | 917.15 USD |
+| Expected total profit | 2,198.09 USD |
+| Probability total profit \> 0 | 95.1% |
+| Model hash | `5a8a9d84a02a76ebdeb4b8fc62d0b3c67fb1f1ac83d3a68eccf9a7d639fc9d63` |
+| Result checksum | `c0c2a5cee2d04d6163986f4a6bceceeb70b19899f6a37130be653f220cd2c85f` |
+
+> [!NOTE]
+>
+> **Checksums and platforms**
+>
+> Model hashes are canonical and portable. Result checksums in the tables above were recorded on the Linux reference environment; the last bits of vectorized floating-point results can differ across operating systems or math libraries. On your own machine, compare the Python and YAML checkpoints with each other and use the model hash for exact model identity.
+
+Verify from the repository root:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-04-festival.py
+uv run skrisk validate examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-04-festival.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-03-capacity.yaml --compact
+```
+
+The Python and YAML checkpoints have the same model hash and result checksum for `seed=42` and `nsim=2000`. `festival_competing_bids` is a ragged object array, so its per-observation lengths match `festival_num_competitors`; this is checked explicitly by the Python checkpoint.
+
+## Common pitfalls
+
+- **Forgetting `rowwise=True` on `competing_bids`.** The model may validate but fail when run with `competing_bids requires a deterministic rng; use   rowwise=True.` Check the **Rowwise** box in the Workbench operation editor or set `rowwise=True` in Python/YAML.
+- **Mismatching operation parameter names.** The mapping keys are defined by the built-in operation (`param_competitors`, `num_competitors`, `base_bid` for `competing_bids`; `competing_bids`, `my_bid` for `beats_competing_bids`). Mapping `festival_win`'s `my_bid` to `festival_quote` is correct; using a nonexistent parameter name produces an operation validation error.
+- **Trying to index ragged bids in a formula.** Safe formulas cannot subscript arrays or access attributes. Use a registered row-wise operation to reduce a ragged array to a scalar/boolean, then use vectorized formulas afterward.
+- **Forgetting the sunk quote-preparation cost.** If you only model delivery cost when winning, you overstate expected profit and lose the realistic downside of submitting a quote. `festival_profit` subtracts `festival_quote_prep_cost` unconditionally.
+- **Treating `monthly_profit` and `total_profit` as the same thing.** `monthly_profit` is cart-only; `total_profit` includes the festival. Reports and exercises should state which output they mean.
+- **Assuming more row-wise nodes are free.** Row-wise operations invoke Python once per observation and are slower than vectorized NumPy formulas. Keep the ragged part small and convert back to scalar/boolean arrays as soon as possible.
+
+## Exercises and further reading
+
+1. **Change the quote.** In your own copy set `festival_quote` to `4,000` and then `4,400`. Run with `seed=42` and compare win probability, expected festival contribution and total profit. Which quote maximizes expected total profit in this simple model? How does the risk of losing vary?
+2. **Change competition.** Set `festival_num_competitors` to Binomial(`n=6`, `p=0.60`) and rerun. What happens to win probability and expected contribution? Explain using the order-statistics intuition.
+3. **Inspect the ragged arrays.** In Python print `len(bids[0])`, `bids.dtype` and the correlation between `festival_win` and whether `counts == 0`. Which simulated months win automatically?
+4. **Reflect on capacity interaction.** The festival delivery cost currently does not affect cart capacity or demand. Write one sentence explaining what additional assumption or node you would add to model shared staffing constraints.
+
+Further reading:
+
+- [Row-wise operations and ragged values](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>)
+- [Miller contract bidding guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) and [`examples/miller_rowwise.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/miller_rowwise.py>) — the same built-in operations in a classic bidding example.
+- [Guide: model DAG representation](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) — diff views and operation edge labels.
+- [Next steps: correlations, risk and scenarios](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) — chapters 5+ will extend this validated core model.
+
 # Riverbend Coffee: should we open a second cart?
 
 This is the flagship progressive tutorial for scikit-risk. Instead of copying a finished model, you will start with a real decision, explain the theory at each step, and build the model one node at a time through Python, YAML/CLI and the NiceGUI Workbench.
@@ -331,7 +2550,7 @@ This is the flagship progressive tutorial for scikit-risk. Instead of copying a 
 >
 > **Curriculum status**
 >
-> This landing page is the approved tutorial skeleton and chapter roadmap. Chapters are being authored incrementally (the chapter list below is the planned full path). Each finished chapter will link its checkpoints, diagrams and verification commands here.
+> Chapters 0-4 are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas and row-wise festival contract using the links in the roadmap below. Remaining chapters will link their checkpoints, diagrams and verification commands here as they are published.
 
 ## The problem statement
 
@@ -424,11 +2643,11 @@ Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github
 
 | Chapter | Title | Theory / focus | What you add / verify | Estimated time |
 | ---: | --- | --- | --- | ---: |
-| 0 | How to use this tutorial | Model boundaries, assumptions, notation, reproducibility conventions | Setup, two tracks, checkpoint workflow, expected outputs; understand the final DAG | 10 min |
-| 1 | The problem and the deterministic baseline | Fixed/variable cost, contribution margin, DAGs, units | Inputs and formulas for deterministic monthly profit; build in Python and Workbench; first DAG | 20 min |
-| 2 | First uncertainty: distributions | Random variables, distribution parameters, moments, truncation, independence, Monte Carlo standard error | Replace fixed demand/cost/spoilage/weather with distributions; distribution picker and live preview | 25 min |
-| 3 | Safe formulas and capacity decisions | Vectorized expressions, safe AST, conditional logic, `min`/`max`, indicators, event probabilities | Capacity, served cups, lost sales, spoilage and profitable indicator; formula validation | 25 min |
-| 4 | A festival contract with row-wise operations | Ragged arrays, per-observation RNG, competition/order statistics, row-wise cost trade-offs | Built-in competitor-bid operations, win indicator, festival profit and total profit; row-wise controls | 25 min |
+| 0 | [How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>) | Model boundaries, assumptions, notation, reproducibility conventions | Setup, two tracks, checkpoint workflow, expected outputs; understand the final DAG | 10 min |
+| 1 | [The problem and the deterministic baseline](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/01-problem-and-baseline.html>) | Fixed/variable cost, contribution margin, DAGs, units | Inputs and formulas for deterministic monthly profit; build in Python and Workbench; first DAG | 20 min |
+| 2 | [First uncertainty: distributions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/02-distributions.html>) | Random variables, distribution parameters, moments, truncation, independence, Monte Carlo standard error | Replace fixed demand/cost/spoilage/weather with distributions; distribution picker and live preview | 25 min |
+| 3 | [Safe formulas and capacity decisions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/03-formulas-and-capacity.html>) | Vectorized expressions, safe AST, conditional logic, `min`/`max`, indicators, event probabilities | Capacity, served cups, lost sales, spoilage and profitable indicator; formula validation | 25 min |
+| 4 | [A festival contract with row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/04-rowwise-festival.html>) | Ragged arrays, per-observation RNG, competition/order statistics, row-wise cost trade-offs | Built-in competitor-bid operations, win indicator, festival profit and total profit; row-wise controls | 25 min |
 | 5 | Correlated inputs | Spearman vs Pearson, Gaussian copula, Iman-Conover, PSD validation, target vs achieved | Correlated demand/weather/spoilage or cost assumptions; correlation matrix editor and diagnostics | 20 min |
 | 6 | Sampling, convergence and performance | LLN, CLT, batch means, ESS, convergence tolerance, LHS/Halton/Sobol sampling, deterministic streams | Compare samplers/`nsim`, chunk invariance, parallel workers, progress/cancellation | 25 min |
 | 7 | Data, fitting and calibration | Empirical/histogram distributions, MLE vs moments, AIC/BIC, KS/AD, PIT, calibration, CRPS | Synthetic sales CSV, fit candidates, create fitted node, holdout calibration/backtesting; fitting wizard | 30 min |
@@ -451,9 +2670,9 @@ Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github
 > Inspect each checkpoint from the terminal and generate docs assets with:
 >
 > ```
-> uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
-> uv run skrisk graph checkpoints/step-02.yaml --format svg \
->   --output docs/assets/tutorials/coffee-cart/dag-step-02.svg
+> uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml \
+>   --diff-from examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+> uv run python scripts/generate_tutorial_dags.py --check
 > ```
 >
 > The default terminal view includes the legend, node parameters/formulas, rowwise/output/validation badges and edges. `--diff-from` prints the exact added, removed, changed and unchanged nodes/edges summary for that step; `--json` emits the same structured graph/diff metadata for automation. Published reports carry the same diagram as a **Model structure** section with `model_dag.svg`/`model_dag.png` assets, and the Workbench preview offers **Download DAG SVG** / **Download DAG PNG** actions.
@@ -851,7 +3070,7 @@ uv run python examples/model_quickstart.py
 
 | Path | You will learn | Estimated time |
 | --- | --- | --- |
-| [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) | Build a complete decision model incrementally: problem statement, distributions, safe formulas, row-wise operations, correlations, calibration, risk, sensitivity, scenarios, YAML/CLI, visualization, reports, reproducibility, DAG diagrams and Workbench parity. | \~6–7 h full; \~3 h core path (chapters 0–8 + reporting) |
+| [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) | Build a complete decision model incrementally: problem statement, distributions, safe formulas, row-wise operations, correlations, calibration, risk, sensitivity, scenarios, YAML/CLI, visualization, reports, reproducibility, DAG diagrams and Workbench parity. Chapters 0–4 are available now. | \~6–7 h full; \~3 h core path (chapters 0–8 + reporting) |
 | [Tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) | The voice, chapter template, code/checkpoint/DAG/screenshot/equation/callout conventions and checklist used by all tutorials. | Reference (10 min) |
 | [Capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) | Draft audit mapping every public Python API, CLI command and Workbench feature to theory, planned tutorial chapters, labels and verification status. | Reference |
 | [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) | What the Workbench can author today, which gaps will be implemented for tutorials and which workflows are documented hybrid bridges. | Reference |

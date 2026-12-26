@@ -1,0 +1,101 @@
+Model DAG: Riverbend Coffee: second cart and festival contract
+Description: Flagship Riverbend Coffee tutorial model; chapter 3 adds cart capacity, served and lost sales, spoilage and event indicators.
+Authors: Riverbend Coffee tutorial
+Organization: scikit-risk tutorials
+Assumptions: The cart operates 26 selling days per month (closed Mondays)., Weather-neutral daily demand is Normal(60, 10) truncated to [25, 95]., Rainy days follow Binomial(26, 0.22); each reduces effective demand to 75%., The cart can serve at most 62 cups on each open day., Variable cost per cup is Triangular(1.35, 1.65, 2.05)., Spoilage rate is Beta(2, 18) truncated to [0.02, 0.16]., Purchases cover served cups grossed up for spoilage., Monthly fixed cost is 3,600 USD and menu price is 5.25 USD per cup.
+Citations: Riverbend Coffee synthetic teaching dataset and tutorial (2026)., James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). An Introduction to Statistical Learning (2nd ed.). Springer.
+Units: cart_operating_profit: USD, daily_capacity_cups: cups/day, daily_demand_base: cups/day, effective_selling_days: days/month, lost_sales_cups: cups/month, monthly_capacity_cups: cups/month, monthly_fixed_cost: USD, monthly_profit: USD, monthly_revenue: USD, monthly_variable_cost: USD, potential_cups: cups/month, purchased_cups: cups/month, rainy_days: days/month, served_cups: cups/month, spoilage_cups: cups/month, spoilage_rate: fraction, variable_cost_per_cup: USD/cup
+21 nodes · 26 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+Diff legend: + added · - removed · ~ changed · = unchanged
+
+Diff against previous model: Riverbend Coffee: second cart and festival contract -> Riverbend Coffee: second cart and festival contract
+  Added nodes (6): daily_capacity_cups, monthly_capacity_cups, served_cups, lost_sales_cups, spoilage_cups, is_profitable
+  Removed nodes (0): (none)
+  Changed nodes (2): purchased_cups (description, expression, inputs, dependencies), monthly_revenue (expression, inputs, dependencies)
+  Unchanged nodes (13): open_days, price_per_cup, monthly_fixed_cost, rain_demand_factor, daily_demand_base, rainy_days, variable_cost_per_cup, spoilage_rate, effective_selling_days, potential_cups, monthly_variable_cost, cart_operating_profit, monthly_profit
+  Added edges (11): daily_capacity_cups -> monthly_capacity_cups, open_days -> monthly_capacity_cups, potential_cups -> served_cups, monthly_capacity_cups -> served_cups, served_cups -> purchased_cups, served_cups -> monthly_revenue, potential_cups -> lost_sales_cups, monthly_capacity_cups -> lost_sales_cups, purchased_cups -> spoilage_cups, served_cups -> spoilage_cups, cart_operating_profit -> is_profitable
+  Removed edges (2): potential_cups -> purchased_cups, potential_cups -> monthly_revenue
+  Changed edges (0): (none)
+  Unchanged edges (13): open_days -> effective_selling_days, rain_demand_factor -> effective_selling_days, rainy_days -> effective_selling_days, daily_demand_base -> potential_cups, effective_selling_days -> potential_cups, spoilage_rate -> purchased_cups, price_per_cup -> monthly_revenue, purchased_cups -> monthly_variable_cost, variable_cost_per_cup -> monthly_variable_cost, monthly_revenue -> cart_operating_profit, monthly_variable_cost -> cart_operating_profit, monthly_fixed_cost -> cart_operating_profit, cart_operating_profit -> monthly_profit
+
+Layers (left → right)
+  Layer 0
+    [=] ▭ open_days [Input] = 26
+      Selling days in a month (closed Mondays)
+    [=] ▭ price_per_cup [Input] = 5.25
+      Menu price per cup (USD)
+    [=] ▭ monthly_fixed_cost [Input] (USD) = 3600
+      Monthly fixed cost (USD)
+    [=] ▭ rain_demand_factor [Input] = 0.75
+      Demand multiplier on a rainy open day
+    [+] ▭ daily_capacity_cups [Input] (cups/day) = 62
+      Maximum cups the one-cart setup can serve per day
+    [=] ⬡ daily_demand_base [Distribution] (cups/day) = normal(mu=60, sigma=10)[lower=25, upper=95]
+      Weather-neutral daily demand, truncated to plausible range
+    [=] ⬡ rainy_days [Distribution] (days/month) = binomial(n=26, p=0.22)
+      Number of rainy open days in the month
+    [=] ⬡ variable_cost_per_cup [Distribution] (USD/cup) = triangular(left=1.35, mode=1.65, right=2.05)
+      Contracted supplier cost per cup (USD)
+    [=] ⬡ spoilage_rate [Distribution] (fraction) = beta(alpha=2, beta=18)[lower=0.02, upper=0.16]
+      Share of purchased cups spoiled before sale
+  Layer 1
+    [=] ▱ effective_selling_days [Formula] (days/month) = open_days - (1 - rain_demand_factor) * rainy_days
+      Rain-adjusted equivalent selling days
+    [+] ▱ monthly_capacity_cups [Formula] (cups/month) = daily_capacity_cups * open_days
+      Monthly serving capacity (cups)
+  Layer 2
+    [=] ▱ potential_cups [Formula] (cups/month) = daily_demand_base * effective_selling_days
+      Monthly demand before capacity limits (cups)
+  Layer 3
+    [+] ▱ served_cups [Formula] (cups/month) = min(potential_cups, monthly_capacity_cups)
+      Cups actually served after capacity limits
+    [+] ◉ lost_sales_cups [Output, output] (cups/month) = max(potential_cups - monthly_capacity_cups, 0)
+      Demand that cannot be served because capacity is full
+  Layer 4
+    [~] ▱ purchased_cups [Formula] (cups/month) = served_cups / (1 - spoilage_rate)
+      Cups purchased to deliver served cups after spoilage
+    [~] ▱ monthly_revenue [Formula] (USD) = served_cups * price_per_cup
+      Monthly beverage revenue (USD)
+  Layer 5
+    [=] ▱ monthly_variable_cost [Formula] (USD) = purchased_cups * variable_cost_per_cup
+      Monthly ingredient and cup cost (USD)
+    [+] ◉ spoilage_cups [Output, output] (cups/month) = purchased_cups - served_cups
+      Cups spoiled before sale
+  Layer 6
+    [=] ▱ cart_operating_profit [Formula] (USD) = monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+      Monthly operating profit before festival contract (USD)
+  Layer 7
+    [+] ◉ is_profitable [Output, output] = cart_operating_profit > 0
+      Indicator that monthly cart profit is positive
+    [=] ◉ monthly_profit [Output, output] (USD) = cart_operating_profit
+      Monthly operating profit (USD)
+
+Edges (26)
+  [=] open_days ──▶ effective_selling_days
+  [=] rain_demand_factor ──▶ effective_selling_days
+  [=] rainy_days ──▶ effective_selling_days
+  [=] daily_demand_base ──▶ potential_cups
+  [=] effective_selling_days ──▶ potential_cups
+  [+] daily_capacity_cups ──▶ monthly_capacity_cups
+  [+] open_days ──▶ monthly_capacity_cups
+  [+] potential_cups ──▶ served_cups
+  [+] monthly_capacity_cups ──▶ served_cups
+  [+] served_cups ──▶ purchased_cups
+  [=] spoilage_rate ──▶ purchased_cups
+  [+] served_cups ──▶ monthly_revenue
+  [=] price_per_cup ──▶ monthly_revenue
+  [=] purchased_cups ──▶ monthly_variable_cost
+  [=] variable_cost_per_cup ──▶ monthly_variable_cost
+  [=] monthly_revenue ──▶ cart_operating_profit
+  [=] monthly_variable_cost ──▶ cart_operating_profit
+  [=] monthly_fixed_cost ──▶ cart_operating_profit
+  [+] potential_cups ──▶ lost_sales_cups
+  [+] monthly_capacity_cups ──▶ lost_sales_cups
+  [+] purchased_cups ──▶ spoilage_cups
+  [+] served_cups ──▶ spoilage_cups
+  [+] cart_operating_profit ──▶ is_profitable
+  [=] cart_operating_profit ──▶ monthly_profit
+  [-] potential_cups ──▶ purchased_cups
+  [-] potential_cups ──▶ monthly_revenue

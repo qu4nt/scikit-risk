@@ -29,6 +29,12 @@ nav = [
       { "2. First uncertainty: distributions" = "tutorials/coffee-cart/02-distributions.md" },
       { "3. Safe formulas and capacity" = "tutorials/coffee-cart/03-formulas-and-capacity.md" },
       { "4. Festival contract with row-wise operations" = "tutorials/coffee-cart/04-rowwise-festival.md" },
+      { "5. Correlated inputs" = "tutorials/coffee-cart/05-correlations.md" },
+      { "6. Sampling, convergence and performance" = "tutorials/coffee-cart/06-sampling.md" },
+      { "7. Data, fitting and calibration" = "tutorials/coffee-cart/07-fitting-calibration.md" },
+      { "8. Risk and stoplight analysis" = "tutorials/coffee-cart/08-risk-stoplight.md" },
+      { "9. Sensitivity analysis" = "tutorials/coffee-cart/09-sensitivity.md" },
+      { "10. Scenarios, weights and sweeps" = "tutorials/coffee-cart/10-scenarios-sweeps.md" },
     ] },
     { "Authoring guide" = "tutorials/authoring-guide.md" },
     { "Tutorial verification" = [

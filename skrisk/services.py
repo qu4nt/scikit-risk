@@ -37,8 +37,11 @@ from .dag import (
     ModelDAGEdge,
     ModelDAGNode,
     build_model_dag,
+    diff_model_dags,
     render_model_dag,
 )
+from .dag import _normalize_format as _normalize_dag_format
+from .dag import _theme as _validate_dag_theme
 from .data import load_data
 from .distributions import (
     DISTRIBUTION_REGISTRY,
@@ -109,6 +112,7 @@ __all__ = [
     "FitArtifacts",
     "FitUploadInspection",
     "FormulaValidation",
+    "GraphArtifacts",
     "ModelCorrelationGroup",
     "ModelDAG",
     "ModelDAGEdge",
@@ -140,6 +144,7 @@ __all__ = [
     "create_distribution_node_from_fit",
     "create_model_document",
     "create_template_project",
+    "diff_model_dags",
     "distribution_catalog",
     "duplicate_model_document",
     "export_model_yaml",
@@ -168,6 +173,7 @@ __all__ = [
     "remove_model_node",
     "rename_model_node",
     "render_model_dag",
+    "render_model_graph_file",
     "render_model_yaml",
     "render_run_report",
     "replace_model_node",
@@ -497,6 +503,90 @@ class ResultSummary:
                 "sensitivity": list(self.sensitivity),
                 "manifest": self.manifest,
                 "metadata": self.metadata,
+            }
+        )
+
+
+@dataclass(frozen=True)
+class GraphArtifacts:
+    """Rendered model DAG output and metadata produced for the CLI.
+
+    Attributes
+    ----------
+    model_path : pathlib.Path
+        Model file that was loaded for the DAG.
+    previous_model_path : pathlib.Path or None
+        Comparison model path when ``diff_from`` was supplied.
+    format : str
+        Canonical renderer format (``"unicode"``, ``"ascii"``,
+        ``"mermaid"``, ``"svg"`` or ``"png"``).
+    theme : str
+        Validated renderer theme name.
+    title : str
+        Effective diagram title.
+    show_params, compact : bool
+        Renderer presentation options.
+    output_path : pathlib.Path or None
+        Explicit file path written by the service, when supplied.
+    rendered : str or bytes
+        Deterministic rendered output.
+    graph : skrisk.dag.ModelDAG
+        Shared graph payload (including diff annotations when applicable).
+    """
+
+    model_path: Path
+    previous_model_path: Path | None
+    format: str
+    theme: str
+    title: str
+    show_params: bool
+    compact: bool
+    output_path: Path | None
+    rendered: str | bytes
+    graph: ModelDAG
+
+    @property
+    def written(self) -> bool:
+        """Whether rendered output was written to an explicit output path."""
+        return self.output_path is not None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a strict JSON-safe automation payload for the CLI."""
+        graph_data = self.graph.to_dict()
+        node_type_counts: dict[str, int] = {}
+        for node in self.graph.nodes:
+            node_type_counts[node.node_type] = (
+                node_type_counts.get(node.node_type, 0) + 1
+            )
+        return _strict_json_value(
+            {
+                "status": "ok",
+                "model": str(self.model_path),
+                "diff_from": (
+                    None
+                    if self.previous_model_path is None
+                    else str(self.previous_model_path)
+                ),
+                "format": self.format,
+                "theme": self.theme,
+                "title": self.title,
+                "show_params": self.show_params,
+                "compact": self.compact,
+                "output": (None if self.output_path is None else str(self.output_path)),
+                "written": self.written,
+                "node_count": len(self.graph.nodes),
+                "edge_count": len(self.graph.edges),
+                "error_count": self.graph.error_count,
+                "warning_count": self.graph.warning_count,
+                "has_cycle": self.graph.has_cycle,
+                "valid": self.graph.valid,
+                "outputs": list(self.graph.output_names),
+                "node_type_counts": dict(sorted(node_type_counts.items())),
+                "layout": copy.deepcopy(self.graph.layout),
+                "diff": copy.deepcopy(self.graph.diff),
+                "nodes": copy.deepcopy(graph_data["nodes"]),
+                "edges": copy.deepcopy(graph_data["edges"]),
+                "graph": graph_data,
             }
         )
 
@@ -3855,6 +3945,105 @@ def _sample_frame(result: SimulationResult) -> pd.DataFrame:
         return pd.DataFrame()
     names = list(result.output_names) or list(result.keys())
     return samples_dataframe(result, nodes=names)
+
+
+def render_model_graph_file(
+    model_path: str | Path,
+    *,
+    diff_from: str | Path | None = None,
+    format: str = "unicode",
+    output_path: str | Path | None = None,
+    title: str | None = None,
+    theme: str = "light",
+    show_params: bool = True,
+    compact: bool = False,
+    include_validation: bool = True,
+) -> GraphArtifacts:
+    """Load a model file and render its shared model DAG.
+
+    The model (and optional comparison model for ``diff_from``) is loaded
+    through the same safe YAML/schema loader used by other CLI commands.
+    Output is written only when an explicit ``output_path`` is supplied;
+    otherwise ``GraphArtifacts.rendered`` is returned for stdout or
+    programmatic use.
+
+    Parameters
+    ----------
+    model_path : str or pathlib.Path
+        YAML model file to inspect. Missing/invalid files raise actionable
+        filesystem or ``ModelSchemaError``/``SerializationError`` exceptions.
+    diff_from : str or pathlib.Path, optional
+        Previous checkpoint model. When supplied the returned graph has
+        deterministic added/removed/changed/unchanged annotations and summary.
+    format : {"unicode", "ascii", "mermaid", "svg", "png"}, default "unicode"
+        Renderer format (aliases such as ``"text"``/``"mmd"`` are accepted).
+    output_path : str or pathlib.Path, optional
+        Explicit file path receiving rendered output. Parent directories are
+        created; existing files are overwritten.
+    title : str, optional
+        Diagram title override.
+    theme : {"light", "dark", "brand"}, default "light"
+        Palette for Mermaid/SVG/PNG renderers.
+    show_params, compact, include_validation : bool
+        Renderer presentation controls.
+
+    Returns
+    -------
+    GraphArtifacts
+        Shared graph payload, rendered output, paths and JSON-safe metadata.
+    """
+    source = _normalize_model_path(model_path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Model file not found: {source}")
+    normalized_format = _normalize_dag_format(format)
+    normalized_theme = str(theme).strip().lower()
+    _validate_dag_theme(normalized_theme)
+    current_model = load_model(source)
+    current_report = validate_model_object(current_model)
+    current_graph = build_model_dag(current_model, current_report, title=title)
+    previous_source: Path | None = None
+    graph = current_graph
+    if diff_from is not None:
+        previous_source = _normalize_model_path(diff_from)
+        if not previous_source.is_file():
+            raise FileNotFoundError(
+                f"Comparison model file not found: {previous_source}"
+            )
+        previous_model = load_model(previous_source)
+        previous_report = validate_model_object(previous_model)
+        previous_graph = build_model_dag(previous_model, previous_report)
+        graph = diff_model_dags(previous_graph, current_graph, title=title)
+    rendered = render_model_dag(
+        graph,
+        format=normalized_format,
+        title=title,
+        theme=normalized_theme,
+        show_params=show_params,
+        compact=compact,
+        include_validation=include_validation,
+    )
+    target: Path | None = None
+    if output_path is not None:
+        target = Path(output_path).expanduser()
+        if target.exists() and target.is_dir():
+            raise IsADirectoryError(f"Graph output path is a directory: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(rendered, bytes):
+            target.write_bytes(rendered)
+        else:
+            target.write_text(rendered, encoding="utf-8", newline="\n")
+    return GraphArtifacts(
+        model_path=source,
+        previous_model_path=previous_source,
+        format=normalized_format,
+        theme=normalized_theme,
+        title=graph.title,
+        show_params=bool(show_params),
+        compact=bool(compact),
+        output_path=target,
+        rendered=rendered,
+        graph=graph,
+    )
 
 
 def run_model_file(

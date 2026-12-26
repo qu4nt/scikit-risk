@@ -220,6 +220,23 @@ def test_reference_report_drift_helpers_detect_changes():
     )
     assert "run.result_checksum" in differences
     assert "tables.summary[0].mean" in differences
+
+    # Last-bit floating-point noise from platform BLAS/CPU differences is
+    # tolerated, while meaningful numeric drift is still reported.
+    floating = copy.deepcopy(baseline)
+    floating["tables"]["summary"][0]["mean"] = 1.0 + 1e-14
+    assert (
+        generator._diff_paths(
+            generator._report_drift_payload(baseline),
+            generator._report_drift_payload(floating),
+        )
+        == []
+    )
+    floating["tables"]["summary"][0]["mean"] = 1.0 + 1e-6
+    assert generator._diff_paths(
+        generator._report_drift_payload(baseline),
+        generator._report_drift_payload(floating),
+    ) == ["tables.summary[0].mean"]
     assert generator._format_suffix("html") == ".html"
     assert generator._format_suffix("pdf") == ".pdf"
     assert generator._format_suffix("docx") == ".docx"

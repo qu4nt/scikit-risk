@@ -24,7 +24,7 @@ import math
 import numbers
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from xml.sax.saxutils import escape as _xml_escape
 
@@ -40,6 +40,7 @@ __all__ = [
     "ModelDAGEdge",
     "ModelDAGNode",
     "build_model_dag",
+    "diff_model_dags",
     "render_model_dag",
 ]
 
@@ -111,6 +112,12 @@ _THEMES: dict[str, dict[str, Any]] = {
         "error": "#dc2626",
         "warning": "#d97706",
         "grid": "#cbd5e1",
+        "diff": {
+            "added": "#16a34a",
+            "removed": "#dc2626",
+            "changed": "#d97706",
+            "unchanged": "#64748b",
+        },
         "kinds": {
             "input": {
                 "stroke": "#2563eb",
@@ -153,6 +160,12 @@ _THEMES: dict[str, dict[str, Any]] = {
         "error": "#f87171",
         "warning": "#fbbf24",
         "grid": "#334155",
+        "diff": {
+            "added": "#4ade80",
+            "removed": "#f87171",
+            "changed": "#fbbf24",
+            "unchanged": "#94a3b8",
+        },
         "kinds": {
             "input": {
                 "stroke": "#60a5fa",
@@ -195,6 +208,12 @@ _THEMES: dict[str, dict[str, Any]] = {
         "error": "#dc2626",
         "warning": "#d97706",
         "grid": "#ef3332",
+        "diff": {
+            "added": "#16a34a",
+            "removed": "#dc2626",
+            "changed": "#d97706",
+            "unchanged": "#64748b",
+        },
         "kinds": {
             "input": {
                 "stroke": "#1d4ed8",
@@ -692,6 +711,8 @@ class ModelDAGNode:
     dependencies: tuple[str, ...] = ()
     summary: str = ""
     unit: str | None = None
+    diff_status: str = "unchanged"
+    diff_fields: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Return a strict JSON-safe dictionary representation."""
@@ -731,6 +752,8 @@ class ModelDAGNode:
                 "dependencies": list(self.dependencies),
                 "summary": self.summary,
                 "unit": self.unit,
+                "diff_status": self.diff_status,
+                "diff_fields": list(self.diff_fields),
             }
         )
 
@@ -791,6 +814,8 @@ class ModelDAGNode:
             dependencies=tuple(str(item) for item in data.get("dependencies") or ()),
             summary=str(data.get("summary", "") or ""),
             unit=None if data.get("unit") is None else str(data.get("unit")),
+            diff_status=str(data.get("diff_status", "unchanged") or "unchanged"),
+            diff_fields=tuple(str(item) for item in data.get("diff_fields") or ()),
         )
 
 
@@ -807,6 +832,8 @@ class ModelDAGEdge:
     path: str = ""
     label_x: float = 0.0
     label_y: float = 0.0
+    diff_status: str = "unchanged"
+    diff_fields: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Return a strict JSON-safe dictionary representation."""
@@ -821,6 +848,8 @@ class ModelDAGEdge:
                 "path": self.path,
                 "label_x": self.label_x,
                 "label_y": self.label_y,
+                "diff_status": self.diff_status,
+                "diff_fields": list(self.diff_fields),
             }
         )
 
@@ -839,6 +868,8 @@ class ModelDAGEdge:
             path=str(data.get("path", "") or ""),
             label_x=float(data.get("label_x", 0.0) or 0.0),
             label_y=float(data.get("label_y", 0.0) or 0.0),
+            diff_status=str(data.get("diff_status", "unchanged") or "unchanged"),
+            diff_fields=tuple(str(item) for item in data.get("diff_fields") or ()),
         )
 
 
@@ -868,6 +899,10 @@ class ModelDAG:
         Layout metadata (direction, spacing, layer count and algorithm).
     legend : tuple of dict
         Shared visual vocabulary entries for node kinds, badges and edges.
+    diff : dict or None
+        Structured diff summary (statuses, changed fields, counts and
+        added/removed/changed/unchanged node/edge lists) when built with
+        :func:`diff_model_dags`.
     """
 
     nodes: tuple[ModelDAGNode, ...]
@@ -885,6 +920,7 @@ class ModelDAG:
     validation: dict[str, Any] = field(default_factory=dict)
     layout: dict[str, Any] = field(default_factory=dict)
     legend: tuple[dict[str, Any], ...] = ()
+    diff: dict[str, Any] | None = None
 
     @property
     def node_map(self) -> dict[str, ModelDAGNode]:
@@ -925,6 +961,7 @@ class ModelDAG:
                 "validation": copy.deepcopy(self.validation),
                 "layout": copy.deepcopy(self.layout),
                 "legend": [copy.deepcopy(item) for item in self.legend],
+                "diff": copy.deepcopy(self.diff),
             }
         )
 
@@ -965,6 +1002,11 @@ class ModelDAG:
                 copy.deepcopy(dict(item))
                 for item in legend_raw
                 if isinstance(item, Mapping)
+            ),
+            diff=(
+                copy.deepcopy(dict(data["diff"]))
+                if isinstance(data.get("diff"), Mapping)
+                else None
             ),
         )
 
@@ -1340,6 +1382,353 @@ def build_model_dag(
     )
 
 
+_DIFF_STATUSES = ("added", "removed", "changed", "unchanged")
+_DIFF_NODE_FIELDS = (
+    "node_type",
+    "description",
+    "is_missing",
+    "is_output",
+    "rowwise",
+    "value",
+    "distribution_type",
+    "parameters",
+    "truncation",
+    "expression",
+    "operation",
+    "inputs",
+    "dependencies",
+    "unit",
+)
+_DIFF_EDGE_FIELDS = ("label", "invalid", "cycle")
+
+
+def _diff_canonical(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {
+            str(key): _diff_canonical(value[key])
+            for key in sorted(value, key=lambda item: str(item))
+        }
+    if isinstance(value, (list, tuple)):
+        return [_diff_canonical(item) for item in value]
+    return value
+
+
+def _node_diff_fields(
+    previous: ModelDAGNode,
+    current: ModelDAGNode,
+) -> tuple[str, ...]:
+    fields: list[str] = []
+    for field_name in _DIFF_NODE_FIELDS:
+        if _diff_canonical(getattr(previous, field_name)) != _diff_canonical(
+            getattr(current, field_name)
+        ):
+            fields.append(field_name)
+    return tuple(fields)
+
+
+def _edge_diff_fields(
+    previous: ModelDAGEdge,
+    current: ModelDAGEdge,
+) -> tuple[str, ...]:
+    return tuple(
+        field_name
+        for field_name in _DIFF_EDGE_FIELDS
+        if getattr(previous, field_name) != getattr(current, field_name)
+    )
+
+
+def diff_model_dags(
+    previous: ModelDAG | Model | Mapping[str, Any],
+    current: ModelDAG | Model | Mapping[str, Any],
+    *,
+    title: str | None = None,
+) -> ModelDAG:
+    """Build a deterministic diff-annotated DAG from two model graphs.
+
+    Nodes and edges present in both graphs are marked ``unchanged`` or
+    ``changed`` (with the changed field names recorded); nodes and edges only
+    in the current graph are marked ``added``. Nodes and edges only in the
+    previous graph are retained as ghost elements marked ``removed`` so every
+    renderer can highlight the complete evolution between two checkpoints.
+
+    Parameters
+    ----------
+    previous, current : ModelDAG, Model or mapping
+        Previous/current graph payloads or models to compare. Models are
+        converted with :func:`build_model_dag`; a mapping is accepted through
+        :meth:`ModelDAG.from_dict`.
+    title : str, optional
+        Title override for the resulting current-model graph.
+
+    Returns
+    -------
+    ModelDAG
+        Current graph payload with diff statuses on every node/edge,
+        recomputed deterministic layout coordinates and a ``diff`` summary
+        mapping (added/removed/changed/unchanged node and edge lists, changed
+        field details and counts).
+    """
+    previous_graph = _resolve_graph(previous)
+    current_graph = _resolve_graph(current, title=title)
+    if title is not None and str(title).strip():
+        current_graph = replace(current_graph, title=str(title).strip())
+
+    previous_nodes = previous_graph.node_map
+    current_nodes = current_graph.node_map
+    ordered_nodes: list[ModelDAGNode] = []
+    for node in current_graph.nodes:
+        previous_node = previous_nodes.get(node.name)
+        if previous_node is None:
+            ordered_nodes.append(replace(node, diff_status="added", diff_fields=()))
+            continue
+        changed_fields = _node_diff_fields(previous_node, node)
+        ordered_nodes.append(
+            replace(
+                node,
+                diff_status="changed" if changed_fields else "unchanged",
+                diff_fields=changed_fields,
+            )
+        )
+    for node in previous_graph.nodes:
+        if node.name in current_nodes:
+            continue
+        ordered_nodes.append(
+            replace(
+                node,
+                diff_status="removed",
+                diff_fields=(),
+                has_error=False,
+                has_warning=False,
+                issue_codes=(),
+                issues=(),
+            )
+        )
+
+    previous_edges = {(edge.source, edge.target): edge for edge in previous_graph.edges}
+    current_edges = {(edge.source, edge.target): edge for edge in current_graph.edges}
+    previous_edge_labels = {key: edge.label for key, edge in previous_edges.items()}
+    edge_items: list[dict[str, Any]] = []
+    for edge in current_graph.edges:
+        key = (edge.source, edge.target)
+        previous_edge = previous_edges.get(key)
+        if previous_edge is None:
+            status = "added"
+            changed_fields: tuple[str, ...] = ()
+        else:
+            changed_fields = _edge_diff_fields(previous_edge, edge)
+            status = "changed" if changed_fields else "unchanged"
+        edge_items.append(
+            {
+                "source": edge.source,
+                "target": edge.target,
+                "label": edge.label,
+                "invalid": edge.invalid,
+                "cycle": edge.cycle,
+                "diff_status": status,
+                "diff_fields": changed_fields,
+            }
+        )
+    for edge in previous_graph.edges:
+        key = (edge.source, edge.target)
+        if key in current_edges:
+            continue
+        edge_items.append(
+            {
+                "source": edge.source,
+                "target": edge.target,
+                "label": edge.label,
+                "invalid": edge.invalid,
+                "cycle": edge.cycle,
+                "diff_status": "removed",
+                "diff_fields": (),
+            }
+        )
+
+    all_names = [node.name for node in ordered_nodes]
+    dependency_map: dict[str, list[str]] = {name: [] for name in all_names}
+    for node in ordered_nodes:
+        if node.name not in dependency_map:
+            continue
+        for dependency in node.dependencies:
+            if (
+                dependency in dependency_map
+                and dependency not in dependency_map[node.name]
+            ):
+                dependency_map[node.name].append(dependency)
+    for item in edge_items:
+        source = str(item["source"])
+        target = str(item["target"])
+        if (
+            source in dependency_map
+            and target in dependency_map
+            and source not in dependency_map[target]
+        ):
+            dependency_map[target].append(source)
+    positions, layers, layout_meta, width, height = _build_layout(
+        all_names, dependency_map
+    )
+    laid_nodes: list[ModelDAGNode] = []
+    for index, node in enumerate(ordered_nodes):
+        x, y = positions.get(node.name, (DAG_PADDING_X, DAG_PADDING_Y))
+        laid_nodes.append(
+            replace(
+                node,
+                x=x,
+                y=y,
+                width=DAG_NODE_WIDTH,
+                height=DAG_NODE_HEIGHT,
+                layer=layers.get(node.name, 0),
+                order=index,
+            )
+        )
+    node_by_name = {node.name: node for node in laid_nodes}
+
+    source_groups: dict[str, list[int]] = {}
+    target_groups: dict[str, list[int]] = {}
+    for index, item in enumerate(edge_items):
+        source_groups.setdefault(str(item["source"]), []).append(index)
+        target_groups.setdefault(str(item["target"]), []).append(index)
+
+    def edge_sort_key(index: int) -> tuple[Any, ...]:
+        item = edge_items[index]
+        target_node = node_by_name.get(str(item["target"]))
+        source_node = node_by_name.get(str(item["source"]))
+        return (
+            target_node.y if target_node is not None else 0.0,
+            str(item["target"]),
+            source_node.y if source_node is not None else 0.0,
+            str(item["source"]),
+            index,
+        )
+
+    source_positions: dict[int, tuple[int, int]] = {}
+    target_positions: dict[int, tuple[int, int]] = {}
+    for indices in source_groups.values():
+        ordered = sorted(indices, key=edge_sort_key)
+        for position_index, edge_index in enumerate(ordered):
+            source_positions[edge_index] = (position_index, len(ordered))
+    for indices in target_groups.values():
+        ordered = sorted(indices, key=edge_sort_key)
+        for position_index, edge_index in enumerate(ordered):
+            target_positions[edge_index] = (position_index, len(ordered))
+
+    graph_edges: list[ModelDAGEdge] = []
+    for edge_index, item in enumerate(edge_items):
+        source = str(item["source"])
+        target = str(item["target"])
+        source_node = node_by_name.get(source)
+        target_node = node_by_name.get(target)
+        if source_node is None or target_node is None:
+            path, label_x, label_y = "", 0.0, 0.0
+        else:
+            source_index, source_count = source_positions.get(edge_index, (0, 1))
+            target_index, target_count = target_positions.get(edge_index, (0, 1))
+            path, label_x, label_y = _edge_geometry(
+                source_node,
+                target_node,
+                source_index=source_index,
+                source_count=source_count,
+                target_index=target_index,
+                target_count=target_count,
+            )
+        graph_edges.append(
+            ModelDAGEdge(
+                id=f"edge-{edge_index}",
+                source=source,
+                target=target,
+                label=str(item["label"]),
+                invalid=bool(item["invalid"]),
+                cycle=bool(item["cycle"]),
+                path=path,
+                label_x=label_x,
+                label_y=label_y,
+                diff_status=str(item["diff_status"]),
+                diff_fields=tuple(str(field) for field in item["diff_fields"]),
+            )
+        )
+
+    node_groups: dict[str, list[str]] = {status: [] for status in _DIFF_STATUSES}
+    for node in laid_nodes:
+        node_groups.setdefault(node.diff_status, []).append(node.name)
+    edge_groups: dict[str, list[dict[str, Any]]] = {
+        status: [] for status in _DIFF_STATUSES
+    }
+    edge_changes: dict[str, list[str]] = {}
+    for edge in graph_edges:
+        key = (edge.source, edge.target)
+        item_payload: dict[str, Any] = {
+            "key": f"{edge.source}->{edge.target}",
+            "source": edge.source,
+            "target": edge.target,
+            "label": edge.label,
+            "invalid": edge.invalid,
+            "cycle": edge.cycle,
+            "diff_fields": list(edge.diff_fields),
+        }
+        previous_label = previous_edge_labels.get(key)
+        if previous_label is not None and previous_label != edge.label:
+            item_payload["previous_label"] = previous_label
+        edge_groups.setdefault(edge.diff_status, []).append(item_payload)
+        if edge.diff_fields:
+            edge_changes[item_payload["key"]] = list(edge.diff_fields)
+    node_changes = {
+        node.name: list(node.diff_fields)
+        for node in laid_nodes
+        if node.diff_status == "changed"
+    }
+    counts = {
+        f"{status}_nodes": len(node_groups.get(status, [])) for status in _DIFF_STATUSES
+    }
+    counts.update(
+        {
+            f"{status}_edges": len(edge_groups.get(status, []))
+            for status in _DIFF_STATUSES
+        }
+    )
+    diff_payload = _json_safe(
+        {
+            "enabled": True,
+            "previous_title": previous_graph.title,
+            "current_title": current_graph.title,
+            "counts": counts,
+            "nodes": {
+                status: list(node_groups.get(status, [])) for status in _DIFF_STATUSES
+            },
+            "edges": {
+                status: list(edge_groups.get(status, [])) for status in _DIFF_STATUSES
+            },
+            "node_changes": node_changes,
+            "edge_changes": edge_changes,
+            "added_nodes": list(node_groups.get("added", [])),
+            "removed_nodes": list(node_groups.get("removed", [])),
+            "changed_nodes": list(node_groups.get("changed", [])),
+            "unchanged_nodes": list(node_groups.get("unchanged", [])),
+            "added_edges": list(edge_groups.get("added", [])),
+            "removed_edges": list(edge_groups.get("removed", [])),
+            "changed_edges": list(edge_groups.get("changed", [])),
+            "unchanged_edges": list(edge_groups.get("unchanged", [])),
+        }
+    )
+    return ModelDAG(
+        nodes=tuple(laid_nodes),
+        edges=tuple(graph_edges),
+        width=width,
+        height=height,
+        error_count=current_graph.error_count,
+        warning_count=current_graph.warning_count,
+        has_cycle=current_graph.has_cycle,
+        title=current_graph.title,
+        subtitle=current_graph.subtitle,
+        description=current_graph.description,
+        metadata=copy.deepcopy(current_graph.metadata),
+        units=dict(current_graph.units),
+        validation=copy.deepcopy(current_graph.validation),
+        layout=layout_meta,
+        legend=tuple(copy.deepcopy(item) for item in (current_graph.legend or _LEGEND)),
+        diff=diff_payload,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Rendering helpers
 
@@ -1574,6 +1963,11 @@ def _mermaid_edge_label(value: Any) -> str:
     return _mermaid_text(value).replace("|", "&#124;").replace("\n", " ")
 
 
+def _mermaid_comment(value: Any) -> str:
+    text = _strip_control_chars(str(value)).replace("\r", " ").replace("\n", " ")
+    return _mermaid_text(" ".join(text.split()))
+
+
 def _node_badge_colors(badge: str, theme: dict[str, Any]) -> tuple[str, str]:
     if badge == "rowwise":
         kind = theme["kinds"]["operation"]
@@ -1586,6 +1980,144 @@ def _node_badge_colors(badge: str, theme: dict[str, Any]) -> tuple[str, str]:
     if badge == "warning":
         return theme["warning"], "#05101f"
     return theme["grid"], theme["text"]
+
+
+_DIFF_MARKERS = {
+    "added": "+",
+    "removed": "-",
+    "changed": "~",
+    "unchanged": "=",
+}
+_DIFF_LABELS = {
+    "added": "Added",
+    "removed": "Removed",
+    "changed": "Changed",
+    "unchanged": "Unchanged",
+}
+
+
+def _diff_active(graph: ModelDAG) -> bool:
+    return isinstance(graph.diff, Mapping) and bool(graph.diff.get("enabled", True))
+
+
+def _diff_marker(status: str) -> str:
+    return _DIFF_MARKERS.get(str(status), "=")
+
+
+def _diff_label(status: str) -> str:
+    return _DIFF_LABELS.get(str(status), str(status).title())
+
+
+def _diff_color(theme: dict[str, Any], status: str) -> str:
+    colors = theme.get("diff") if isinstance(theme.get("diff"), Mapping) else {}
+    if isinstance(colors, Mapping) and status in colors:
+        return str(colors[status])
+    return str(theme.get("muted", "#64748b"))
+
+
+def _diff_node_text(name: str, *, status: str, diff: Mapping[str, Any] | None) -> str:
+    if status != "changed" or not isinstance(diff, Mapping):
+        return name
+    changes = diff.get("node_changes")
+    if isinstance(changes, Mapping):
+        fields = changes.get(name)
+        if isinstance(fields, Sequence) and not isinstance(fields, (str, bytes)):
+            field_list = [str(item) for item in fields if str(item)]
+            if field_list:
+                return f"{name} ({', '.join(field_list)})"
+    return name
+
+
+def _diff_edge_text(item: Mapping[str, Any]) -> str:
+    source = str(item.get("source") or "")
+    target = str(item.get("target") or "")
+    text = f"{source} -> {target}"
+    label = str(item.get("label") or "")
+    if label:
+        text += f" ({label})"
+    previous_label = item.get("previous_label")
+    if previous_label is not None and str(previous_label) != label:
+        text += f" [was: {previous_label or '(none)'}]"
+    fields = item.get("diff_fields")
+    if isinstance(fields, Sequence) and not isinstance(fields, (str, bytes)) and fields:
+        text += f" [changed: {', '.join(str(field) for field in fields)}]"
+    return text
+
+
+def _diff_sections(graph: ModelDAG) -> list[tuple[str, list[str]]]:
+    diff = graph.diff if isinstance(graph.diff, Mapping) else {}
+    nodes = diff.get("nodes") if isinstance(diff.get("nodes"), Mapping) else {}
+    edges = diff.get("edges") if isinstance(diff.get("edges"), Mapping) else {}
+    sections: list[tuple[str, list[str]]] = []
+    for status in _DIFF_STATUSES:
+        names = nodes.get(status) if isinstance(nodes, Mapping) else []
+        items = [
+            _diff_node_text(str(name), status=status, diff=diff)
+            for name in (names or [])
+            if str(name)
+        ]
+        sections.append((f"{_diff_label(status)} nodes", items))
+    for status in _DIFF_STATUSES:
+        entries = edges.get(status) if isinstance(edges, Mapping) else []
+        items = [
+            _diff_edge_text(item)
+            for item in (entries or [])
+            if isinstance(item, Mapping)
+        ]
+        sections.append((f"{_diff_label(status)} edges", items))
+    return sections
+
+
+def _diff_header_items(graph: ModelDAG) -> list[tuple[str, str, str]]:
+    if not _diff_active(graph):
+        return []
+    diff = graph.diff if isinstance(graph.diff, Mapping) else {}
+    previous_title = str(diff.get("previous_title") or "previous model")
+    counts = diff.get("counts") if isinstance(diff.get("counts"), Mapping) else {}
+    summary = (
+        f"vs {previous_title} (+{int(counts.get('added_nodes', 0) or 0)} "
+        f"-{int(counts.get('removed_nodes', 0) or 0)} "
+        f"~{int(counts.get('changed_nodes', 0) or 0)} "
+        f"={int(counts.get('unchanged_nodes', 0) or 0)} nodes; "
+        f"+{int(counts.get('added_edges', 0) or 0)} "
+        f"-{int(counts.get('removed_edges', 0) or 0)} "
+        f"~{int(counts.get('changed_edges', 0) or 0)} "
+        f"={int(counts.get('unchanged_edges', 0) or 0)} edges)"
+    )
+    items: list[tuple[str, str, str]] = [("diff", "Diff", summary)]
+    has_changes = False
+    for status in ("added", "removed", "changed"):
+        names = [str(name) for name in (diff.get("nodes", {}).get(status, []) or [])]
+        if names:
+            has_changes = True
+            items.append(
+                (
+                    "diff",
+                    f"{_diff_label(status)} nodes",
+                    ", ".join(
+                        _diff_node_text(name, status=status, diff=diff)
+                        for name in names
+                    ),
+                )
+            )
+    for status in ("added", "removed", "changed"):
+        entries = [
+            item
+            for item in (diff.get("edges", {}).get(status, []) or [])
+            if isinstance(item, Mapping)
+        ]
+        if entries:
+            has_changes = True
+            items.append(
+                (
+                    "diff",
+                    f"{_diff_label(status)} edges",
+                    "; ".join(_diff_edge_text(item) for item in entries),
+                )
+            )
+    if not has_changes:
+        items.append(("diff", "Changes", "No node or edge changes"))
+    return items
 
 
 # ---------------------------------------------------------------------------
@@ -1624,6 +2156,7 @@ def _render_terminal(
             "missing": "⊠",
         }
     )
+    diff_active = _diff_active(graph)
     lines: list[str] = [f"Model DAG: {title}"]
     if graph.subtitle:
         lines.append(f"Subtitle: {graph.subtitle}")
@@ -1661,6 +2194,18 @@ def _render_terminal(
             "Badges: [rowwise] [output] [error] [warning] · "
             "Edges: ──▶ valid, ╌╌▶ invalid/cycle"
         )
+    if diff_active:
+        if ascii_only:
+            lines.append("Diff: + added | - removed | ~ changed | = unchanged")
+        else:
+            lines.append("Diff legend: + added · - removed · ~ changed · = unchanged")
+        diff = graph.diff if isinstance(graph.diff, Mapping) else {}
+        previous_title = str(diff.get("previous_title") or "previous model")
+        lines.append("")
+        lines.append(f"Diff against previous model: {previous_title} -> {title}")
+        for section_label, items in _diff_sections(graph):
+            rendered_items = ", ".join(items) if items else "(none)"
+            lines.append(f"  {section_label} ({len(items)}): {rendered_items}")
 
     layers: dict[int, list[ModelDAGNode]] = {}
     for node in graph.nodes:
@@ -1675,7 +2220,11 @@ def _render_terminal(
                 type_text = _type_label(node)
                 if badge_text:
                     type_text += f", {badge_text}" if ascii_only else f" · {badge_text}"
-                segment = f"{glyphs.get(node.node_type, '?')} {node.name} [{type_text}]"
+                marker = f"[{_diff_marker(node.diff_status)}] " if diff_active else ""
+                segment = (
+                    f"{marker}{glyphs.get(node.node_type, '?')} {node.name} "
+                    f"[{type_text}]"
+                )
                 if show_params and node.summary:
                     segment += f" = {node.summary}"
                 segments.append(segment)
@@ -1688,14 +2237,11 @@ def _render_terminal(
                 type_label = _type_label(node)
                 badge_text = ", ".join(_badge_labels(node))
                 heading = f"{type_label}, {badge_text}" if badge_text else type_label
-                if ascii_only:
-                    line = (
-                        f"    {glyphs.get(node.node_type, '?')} {node.name} [{heading}]"
-                    )
-                else:
-                    line = (
-                        f"    {glyphs.get(node.node_type, '?')} {node.name} [{heading}]"
-                    )
+                marker = f"[{_diff_marker(node.diff_status)}] " if diff_active else ""
+                line = (
+                    f"    {marker}{glyphs.get(node.node_type, '?')} {node.name} "
+                    f"[{heading}]"
+                )
                 if node.unit:
                     line += f" ({node.unit})"
                 if show_params and node.summary:
@@ -1729,7 +2275,8 @@ def _render_terminal(
             if edge.cycle:
                 flags.append("cycle")
             suffix = f" [{', '.join(flags)}]" if flags else ""
-            lines.append(f"  {edge.source} {connector} {edge.target}{suffix}")
+            marker = f"[{_diff_marker(edge.diff_status)}] " if diff_active else ""
+            lines.append(f"  {marker}{edge.source} {connector} {edge.target}{suffix}")
     if include_validation:
         issues = list(getattr(graph.validation, "get", lambda *_: [])("errors") or [])
         issues += list(
@@ -1760,19 +2307,25 @@ def _mermaid_node_label(
     *,
     show_params: bool,
     compact: bool,
+    diff_active: bool = False,
 ) -> list[str]:
     type_line = _type_label(node)
     badges = _badge_labels(node)
+    if diff_active:
+        type_line = f"{_diff_label(node.diff_status)} · {type_line}"
     if badges:
         type_line += " · " + ", ".join(badges)
     if node.unit:
         type_line += f" · {node.unit}"
+    display_name = (
+        f"[{_diff_marker(node.diff_status)}] {node.name}" if diff_active else node.name
+    )
     if compact:
-        lines = [node.name, type_line]
+        lines = [display_name, type_line]
         if show_params and node.summary:
             lines.append(_truncate_text(node.summary, 56))
         return lines
-    lines = [node.name, type_line]
+    lines = [display_name, type_line]
     if show_params and node.summary:
         lines.append(_truncate_text(node.summary, 96))
         if node.description and node.description != node.summary:
@@ -1794,8 +2347,9 @@ def _render_mermaid(
     include_validation: bool,
 ) -> str:
     theme = _theme(theme_name)
+    diff_active = _diff_active(graph)
     lines: list[str] = [
-        "%% Model DAG: " + _mermaid_text(title).replace("\n", " "),
+        "%% Model DAG: " + _mermaid_comment(title),
         "%% Nodes: "
         f"{len(graph.nodes)}, Edges: {len(graph.edges)}"
         + (
@@ -1810,6 +2364,19 @@ def _render_mermaid(
             "parallelogram=formula, subroutine=operation, stadium=output, "
             "rounded-dashed=missing"
         )
+    if diff_active:
+        lines.append("%% Diff: + added, - removed, ~ changed, = unchanged")
+        diff = graph.diff if isinstance(graph.diff, Mapping) else {}
+        previous_title = str(diff.get("previous_title") or "previous model")
+        lines.append("%% Diff against: " + _mermaid_comment(previous_title))
+        for section_label, items in _diff_sections(graph):
+            if items:
+                lines.append(
+                    "%% "
+                    + _mermaid_comment(section_label)
+                    + ": "
+                    + _mermaid_comment(", ".join(items))
+                )
     lines.append("flowchart LR")
     node_ids = {node.name: f"n{index}" for index, node in enumerate(graph.nodes)}
     for index, node in enumerate(graph.nodes):
@@ -1817,7 +2384,10 @@ def _render_mermaid(
         label = "<br/>".join(
             _mermaid_text(part)
             for part in _mermaid_node_label(
-                node, show_params=show_params, compact=compact
+                node,
+                show_params=show_params,
+                compact=compact,
+                diff_active=diff_active,
             )
         )
         if node.node_type == "input":
@@ -1840,12 +2410,17 @@ def _render_mermaid(
         target_id = node_ids.get(edge.target)
         if source_id is None or target_id is None:
             continue
-        if edge.label:
+        edge_label = edge.label
+        if diff_active and edge_label:
+            edge_label = f"{_diff_marker(edge.diff_status)} {edge_label}"
+        connector = "-.->" if diff_active and edge.diff_status == "removed" else "-->"
+        if edge_label:
             lines.append(
-                f"  {source_id} -->|{_mermaid_edge_label(edge.label)}| {target_id}"
+                f"  {source_id} {connector}|{_mermaid_edge_label(edge_label)}| "
+                f"{target_id}"
             )
         else:
-            lines.append(f"  {source_id} --> {target_id}")
+            lines.append(f"  {source_id} {connector} {target_id}")
 
     for key in ("input", "distribution", "formula", "operation", "output", "missing"):
         colors = theme["kinds"][key]
@@ -1856,14 +2431,43 @@ def _render_mermaid(
         )
     lines.append(f"  classDef hasError stroke:{theme['error']},stroke-width:3px")
     lines.append(f"  classDef hasWarning stroke:{theme['warning']},stroke-width:3px")
+    if diff_active:
+        lines.append(
+            f"  classDef diffAdded stroke:{_diff_color(theme, 'added')},stroke-width:3px"
+        )
+        lines.append(
+            f"  classDef diffRemoved stroke:{_diff_color(theme, 'removed')},"
+            "stroke-width:3px,stroke-dasharray:6 4"
+        )
+        lines.append(
+            f"  classDef diffChanged stroke:{_diff_color(theme, 'changed')},"
+            "stroke-width:3px,stroke-dasharray:3 2"
+        )
+        lines.append("  classDef diffUnchanged stroke-width:2px,opacity:0.75")
     for node in graph.nodes:
         classes = [node.node_type if node.node_type in theme["kinds"] else "operation"]
+        if diff_active:
+            classes.append(
+                {
+                    "added": "diffAdded",
+                    "removed": "diffRemoved",
+                    "changed": "diffChanged",
+                    "unchanged": "diffUnchanged",
+                }.get(node.diff_status, "diffUnchanged")
+            )
         if node.has_error or node.is_missing:
             classes.append("hasError")
         elif node.has_warning:
             classes.append("hasWarning")
         lines.append(f"  class {node_ids[node.name]} {','.join(classes)}")
     for edge_index, edge in enumerate(graph.edges):
+        if diff_active and edge.diff_status in {"added", "removed", "changed"}:
+            color = _diff_color(theme, edge.diff_status)
+            props = [f"stroke:{color}", "stroke-width:2.4px"]
+            if edge.diff_status in {"removed", "changed"}:
+                props.append("stroke-dasharray:6 4")
+            lines.append(f"  linkStyle {edge_index} " + ",".join(props))
+            continue
         if edge.invalid or edge.cycle:
             lines.append(
                 f"  linkStyle {edge_index} stroke:{theme['error']},"
@@ -1919,6 +2523,7 @@ def _prepare_header_and_footer(
     units = _units_text(graph)
     if units:
         header_items.append(("meta", "Units", units))
+    header_items.extend(_diff_header_items(graph))
     if include_validation:
         header_items.append(
             (
@@ -1931,7 +2536,9 @@ def _prepare_header_and_footer(
     for kind, label, value in header_items:
         wrapped = _wrap_limited(f"{label}: {value}", text_chars, 2 if compact else 3)
         style = (
-            "error"
+            "diff"
+            if kind == "diff"
+            else "error"
             if kind == "validation" and graph.error_count
             else "warning"
             if kind == "validation" and graph.warning_count
@@ -1944,6 +2551,16 @@ def _prepare_header_and_footer(
     legend_entries = [
         item for item in graph.legend if isinstance(item, Mapping)
     ] or list(_LEGEND)
+    if _diff_active(graph):
+        legend_entries.extend(
+            {
+                "group": "diff",
+                "key": status,
+                "label": f"{_diff_label(status)} ({_diff_marker(status)})",
+                "shape": "diff_badge",
+            }
+            for status in _DIFF_STATUSES
+        )
     legend_rows: list[list[dict[str, Any]]] = []
     current_row: list[dict[str, Any]] = []
     current_width = 0.0
@@ -2026,22 +2643,36 @@ def _node_shape_svg(
     x_offset: float,
     y_offset: float,
     theme: dict[str, Any],
+    diff_active: bool = False,
 ) -> str:
     x = node.x + x_offset
     y = node.y + y_offset
     width = node.width
     height = node.height
     colors = theme["kinds"].get(node.node_type, theme["kinds"]["operation"])
-    if node.has_error or node.is_missing:
+    opacity = ""
+    if diff_active and node.diff_status in {"added", "removed", "changed"}:
+        stroke = _diff_color(theme, node.diff_status)
+        stroke_width = 3.0
+        if node.diff_status == "removed":
+            dash = ' stroke-dasharray="7 4"'
+            opacity = ' opacity="0.72"'
+        elif node.diff_status == "changed":
+            dash = ' stroke-dasharray="3 2"'
+        else:
+            dash = ""
+    elif node.has_error or node.is_missing:
         stroke = theme["error"]
         stroke_width = 3.0
+        dash = ' stroke-dasharray="5 4"' if node.node_type == "missing" else ""
     elif node.has_warning:
         stroke = theme["warning"]
         stroke_width = 2.5
+        dash = ' stroke-dasharray="5 4"' if node.node_type == "missing" else ""
     else:
         stroke = colors["stroke"]
         stroke_width = 2.0
-    dash = ' stroke-dasharray="5 4"' if node.node_type == "missing" else ""
+        dash = ' stroke-dasharray="5 4"' if node.node_type == "missing" else ""
     if node.node_type == "distribution":
         points = [
             (x + 24.0, y),
@@ -2057,7 +2688,7 @@ def _node_shape_svg(
         return (
             f'<polygon class="skrisk-dag-node-shape" points="{point_text}" '
             f'fill="{colors["fill"]}" stroke="{stroke}" '
-            f'stroke-width="{_format_coord(stroke_width)}"{dash} />'
+            f'stroke-width="{_format_coord(stroke_width)}"{dash}{opacity} />'
         )
     if node.node_type == "formula":
         points = [
@@ -2072,7 +2703,7 @@ def _node_shape_svg(
         return (
             f'<polygon class="skrisk-dag-node-shape" points="{point_text}" '
             f'fill="{colors["fill"]}" stroke="{stroke}" '
-            f'stroke-width="{_format_coord(stroke_width)}"{dash} />'
+            f'stroke-width="{_format_coord(stroke_width)}"{dash}{opacity} />'
         )
     rx = {
         "input": 4.0,
@@ -2085,7 +2716,7 @@ def _node_shape_svg(
         f'y="{_format_coord(y)}" width="{_format_coord(width)}" '
         f'height="{_format_coord(height)}" rx="{_format_coord(rx)}" '
         f'ry="{_format_coord(rx)}" fill="{colors["fill"]}" '
-        f'stroke="{stroke}" stroke-width="{_format_coord(stroke_width)}"{dash} />'
+        f'stroke="{stroke}" stroke-width="{_format_coord(stroke_width)}"{dash}{opacity} />'
     )
 
 
@@ -2155,6 +2786,24 @@ def _draw_legend_entry_svg(
             f'stroke="{stroke}" stroke-width="1.4" />'
         )
         text_color = theme["muted"]
+    elif group == "diff":
+        color = _diff_color(theme, key)
+        dash = (
+            ' stroke-dasharray="4 3"'
+            if key == "removed"
+            else ' stroke-dasharray="2 2"'
+            if key == "changed"
+            else ""
+        )
+        markup = (
+            f'<rect x="{_format_coord(x)}" y="{_format_coord(y - 8)}" '
+            f'width="26" height="16" rx="4" fill="{theme["background"]}" '
+            f'stroke="{color}" stroke-width="1.8"{dash} />'
+            f'<text x="{_format_coord(x + 13)}" y="{_format_coord(y + 4)}" '
+            f'text-anchor="middle" font-size="11" font-weight="700" '
+            f'fill="{color}">{_diff_marker(key)}</text>'
+        )
+        text_color = theme["muted"]
     else:
         markup = (
             f'<line x1="{_format_coord(x)}" y1="{_format_coord(y)}" '
@@ -2182,6 +2831,32 @@ def _render_svg(
     include_validation: bool,
 ) -> str:
     theme = _theme(theme_name)
+    diff_active = _diff_active(graph)
+    diff_markers = (
+        "\n".join(
+            f'<marker id="skrisk-dag-arrow-diff-{status}" viewBox="0 0 10 10" '
+            'refX="9" refY="5" markerWidth="7" markerHeight="7" '
+            'orient="auto-start-reverse">'
+            f'<path d="M 0 0 L 10 5 L 0 10 z" fill="{_diff_color(theme, status)}" />'
+            "</marker>"
+            for status in ("added", "removed", "changed")
+        )
+        if diff_active
+        else ""
+    )
+    diff_css = (
+        "\n".join(
+            [
+                f".skrisk-dag-meta-diff {{ font-size: 11.5px; fill: {theme['muted']}; }}",
+                f".skrisk-dag-edge.diff-added .skrisk-dag-edge-path {{ stroke: {_diff_color(theme, 'added')}; stroke-width: 2.4; }}",
+                f".skrisk-dag-edge.diff-removed .skrisk-dag-edge-path {{ stroke: {_diff_color(theme, 'removed')}; stroke-width: 2.4; stroke-dasharray: 7 4; opacity: 0.78; }}",
+                f".skrisk-dag-edge.diff-changed .skrisk-dag-edge-path {{ stroke: {_diff_color(theme, 'changed')}; stroke-width: 2.4; stroke-dasharray: 3 2; }}",
+                ".skrisk-dag-edge.diff-unchanged .skrisk-dag-edge-path { opacity: 0.65; }",
+            ]
+        )
+        if diff_active
+        else ""
+    )
     outer_margin = 24.0
     inner_width = max(graph.width, 640.0)
     outer_width = inner_width + outer_margin * 2.0
@@ -2219,6 +2894,7 @@ def _render_svg(
         'refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">',
         f'<path d="M 0 0 L 10 5 L 0 10 z" fill="{theme["error"]}" />',
         "</marker>",
+        *([diff_markers] if diff_markers else []),
         "<style>",
         "text { font-family: 'DejaVu Sans', 'Helvetica Neue', Arial, sans-serif; }",
         f".skrisk-dag-bg {{ fill: {theme['background']}; }}",
@@ -2239,6 +2915,7 @@ def _render_svg(
         f".skrisk-dag-footer-error {{ font-size: 10px; fill: {theme['error']}; }}",
         f".skrisk-dag-footer-warning {{ font-size: 10px; fill: {theme['warning']}; }}",
         "@media print { .skrisk-dag-bg { fill: #ffffff; } svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }",
+        *([diff_css] if diff_css else []),
         "</style>",
         "</defs>",
         f'<rect class="skrisk-dag-bg" x="0" y="0" width="{_format_coord(outer_width)}" '
@@ -2256,6 +2933,7 @@ def _render_svg(
     y = 18.0 + len(presentation["title_lines"]) * 25.0 + 8.0
     for style, line in presentation["header_lines"]:
         css = {
+            "diff": "skrisk-dag-meta-diff",
             "error": "skrisk-dag-meta-error",
             "warning": "skrisk-dag-meta-warning",
             "ok": "skrisk-dag-meta-ok",
@@ -2290,16 +2968,21 @@ def _render_svg(
     )
     parts.append('<g class="skrisk-dag-edges">')
     for edge in graph.edges:
-        marker = (
-            "url(#skrisk-dag-arrow-error)"
-            if edge.invalid or edge.cycle
-            else "url(#skrisk-dag-arrow)"
-        )
+        if diff_active and edge.diff_status in {"added", "removed", "changed"}:
+            marker = f"url(#skrisk-dag-arrow-diff-{edge.diff_status})"
+        else:
+            marker = (
+                "url(#skrisk-dag-arrow-error)"
+                if edge.invalid or edge.cycle
+                else "url(#skrisk-dag-arrow)"
+            )
         css = "skrisk-dag-edge " + (
             "skrisk-dag-edge-invalid"
             if edge.invalid or edge.cycle
             else "skrisk-dag-edge-valid"
         )
+        if diff_active:
+            css += f" diff-{edge.diff_status}"
         parts.append(f'<g class="{css}">')
         if edge.path:
             parts.append(
@@ -2307,11 +2990,16 @@ def _render_svg(
                 f'marker-end="{marker}" />'
             )
         if edge.label:
+            label_text = (
+                f"{_diff_marker(edge.diff_status)} {edge.label}"
+                if diff_active
+                else edge.label
+            )
             parts.append(
                 f'<text class="skrisk-dag-edge-label" '
                 f'x="{_format_coord(edge.label_x)}" '
                 f'y="{_format_coord(edge.label_y)}" text-anchor="middle">'
-                f"{_xml_text(edge.label)}</text>"
+                f"{_xml_text(label_text)}</text>"
             )
         parts.append("</g>")
     parts.append("</g>")
@@ -2320,15 +3008,29 @@ def _render_svg(
         type_label = _type_label(node).upper()
         if node.unit:
             type_label += f" · {node.unit}"
+        diff_class = f" diff-{node.diff_status}" if diff_active else ""
         parts.append(
-            f'<g class="skrisk-dag-node node-{_xml_attr(node.node_type)}" '
-            f'id="skrisk-dag-node-{index}" tabindex="0">'
+            f'<g class="skrisk-dag-node node-{_xml_attr(node.node_type)}'
+            f'{diff_class}" id="skrisk-dag-node-{index}" tabindex="0">'
         )
-        parts.append(_node_shape_svg(node, x_offset=0.0, y_offset=0.0, theme=theme))
+        parts.append(
+            _node_shape_svg(
+                node,
+                x_offset=0.0,
+                y_offset=0.0,
+                theme=theme,
+                diff_active=diff_active,
+            )
+        )
         text_x = node.x + 22.0
+        display_name = (
+            f"[{_diff_marker(node.diff_status)}] {node.name}"
+            if diff_active
+            else node.name
+        )
         parts.append(
             f'<text x="{_format_coord(text_x)}" y="{_format_coord(node.y + 27.0)}" '
-            f'class="skrisk-dag-node-name">{_xml_text(_truncate_text(node.name, 30))}</text>'
+            f'class="skrisk-dag-node-name">{_xml_text(_truncate_text(display_name, 30))}</text>'
         )
         parts.append(
             f'<text x="{_format_coord(text_x)}" y="{_format_coord(node.y + 47.0)}" '
@@ -2428,6 +3130,7 @@ def _render_png(
     from matplotlib.path import Path as MplPath
 
     theme = _theme(theme_name)
+    diff_active = _diff_active(graph)
     outer_margin = 24.0
     inner_width = max(graph.width, 640.0)
     outer_width = inner_width + outer_margin * 2.0
@@ -2607,6 +3310,38 @@ def _render_png(
                             zorder=3,
                         )
                     )
+                elif group == "diff":
+                    color = _diff_color(theme, key)
+                    axes.add_patch(
+                        FancyBboxPatch(
+                            (x, center_y - 8.0),
+                            26.0,
+                            16.0,
+                            boxstyle="round,pad=0,rounding_size=4",
+                            facecolor=theme["background"],
+                            edgecolor=color,
+                            linewidth=point_size(1.8),
+                            linestyle=(
+                                (0, (4, 3))
+                                if key == "removed"
+                                else (0, (2, 2))
+                                if key == "changed"
+                                else "solid"
+                            ),
+                            zorder=3,
+                        )
+                    )
+                    axes_text(
+                        x + 13.0,
+                        center_y + 4.0,
+                        _diff_marker(key),
+                        color=color,
+                        fontsize=point_size(11.0),
+                        fontweight="bold",
+                        ha="center",
+                        va="baseline",
+                        zorder=6,
+                    )
                 else:
                     axes.plot(
                         [x, x + 24.0],
@@ -2639,7 +3374,23 @@ def _render_png(
 
     # Edges
     for edge in graph.edges:
-        color = theme["error"] if edge.invalid or edge.cycle else theme["edge"]
+        edge_alpha = 1.0
+        if diff_active and edge.diff_status in {"added", "removed", "changed"}:
+            color = _diff_color(theme, edge.diff_status)
+            edge_linestyle = (
+                (0, (7, 4))
+                if edge.diff_status == "removed"
+                else (0, (3, 2))
+                if edge.diff_status == "changed"
+                else "solid"
+            )
+            edge_linewidth = 2.2
+        else:
+            color = theme["error"] if edge.invalid or edge.cycle else theme["edge"]
+            edge_linestyle = (0, (7, 4)) if edge.invalid or edge.cycle else "solid"
+            edge_linewidth = 1.8
+            if diff_active and edge.diff_status == "unchanged":
+                edge_alpha = 0.65
         values = _parse_edge_path(edge.path)
         if values is not None:
             sx, sy, c1x, c1y, c2x, c2y, tx, ty = values
@@ -2660,8 +3411,9 @@ def _render_png(
                     path,
                     fill=False,
                     edgecolor=color,
-                    linewidth=point_size(1.8),
-                    linestyle=(0, (7, 4)) if edge.invalid or edge.cycle else "solid",
+                    linewidth=point_size(edge_linewidth),
+                    linestyle=edge_linestyle,
+                    alpha=edge_alpha,
                     zorder=2,
                 )
             )
@@ -2690,14 +3442,20 @@ def _render_png(
                         facecolor=color,
                         edgecolor=color,
                         linewidth=point_size(0.8),
+                        alpha=edge_alpha,
                         zorder=3,
                     )
                 )
             if edge.label:
+                label_text = (
+                    f"{_diff_marker(edge.diff_status)} {edge.label}"
+                    if diff_active
+                    else edge.label
+                )
                 axes_text(
                     edge.label_x + x_offset,
                     edge.label_y + y_offset,
-                    edge.label,
+                    label_text,
                     color=theme["muted"],
                     fontsize=point_size(9.5),
                     ha="center",
@@ -2717,16 +3475,31 @@ def _render_png(
         width = node.width
         height = node.height
         colors = theme["kinds"].get(node.node_type, theme["kinds"]["operation"])
-        if node.has_error or node.is_missing:
+        node_alpha = 1.0
+        if diff_active and node.diff_status in {"added", "removed", "changed"}:
+            stroke = _diff_color(theme, node.diff_status)
+            stroke_width = 3.0
+            dash = (
+                (0, (7, 4))
+                if node.diff_status == "removed"
+                else (0, (3, 2))
+                if node.diff_status == "changed"
+                else "solid"
+            )
+            if node.diff_status == "removed":
+                node_alpha = 0.72
+        elif node.has_error or node.is_missing:
             stroke = theme["error"]
             stroke_width = 3.0
+            dash = (0, (5, 4)) if node.node_type == "missing" else "solid"
         elif node.has_warning:
             stroke = theme["warning"]
             stroke_width = 2.5
+            dash = (0, (5, 4)) if node.node_type == "missing" else "solid"
         else:
             stroke = colors["stroke"]
             stroke_width = 2.0
-        dash = (0, (5, 4)) if node.node_type == "missing" else "solid"
+            dash = (0, (5, 4)) if node.node_type == "missing" else "solid"
         if node.node_type == "distribution":
             points = [
                 (x + 24.0, y),
@@ -2744,6 +3517,7 @@ def _render_png(
                     edgecolor=stroke,
                     linewidth=point_size(stroke_width),
                     linestyle=dash,
+                    alpha=node_alpha,
                     zorder=4,
                 )
             )
@@ -2762,6 +3536,7 @@ def _render_png(
                     edgecolor=stroke,
                     linewidth=point_size(stroke_width),
                     linestyle=dash,
+                    alpha=node_alpha,
                     zorder=4,
                 )
             )
@@ -2782,14 +3557,20 @@ def _render_png(
                     edgecolor=stroke,
                     linewidth=point_size(stroke_width),
                     linestyle=dash,
+                    alpha=node_alpha,
                     zorder=4,
                 )
             )
         text_x = x + 22.0
+        display_name = (
+            f"[{_diff_marker(node.diff_status)}] {node.name}"
+            if diff_active
+            else node.name
+        )
         axes_text(
             text_x,
             y + 27.0,
-            _truncate_text(node.name, 30),
+            _truncate_text(display_name, 30),
             color=theme["text"],
             fontsize=point_size(13.0),
             fontweight="bold",

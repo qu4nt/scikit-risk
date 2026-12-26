@@ -42,6 +42,7 @@ def test_cli_help_lists_documented_core_commands():
         "init",
         "validate",
         "run",
+        "graph",
         "list-distributions",
         "schema",
         "replay",

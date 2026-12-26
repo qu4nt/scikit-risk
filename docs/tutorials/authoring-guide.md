@@ -151,11 +151,19 @@ issues before tutorial diagram assets are finalized. Authoring rules:
 - Every model-building chapter must include a DAG view showing the full model
   at that step and, where practical, a diff/highlight view showing the nodes
   and edges added or changed since the previous step.
-- Generate diagrams from checkpoint models with the shared CLI/API once
-  available (`skrisk graph ...`), not by hand-editing SVG/PNG or drawing a
-  separate picture. Store generated assets under
-  `docs/assets/tutorials/<tutorial-slug>/` with names such as
-  `dag-step-02.svg` and `dag-step-02-diff.svg`.
+- Generate diagrams from checkpoint models with the shared CLI
+  (`skrisk graph ...`), not by hand-editing SVG/PNG or drawing a separate
+  picture. For example:
+  `uv run skrisk graph checkpoints/step-02.yaml --format svg --output docs/assets/tutorials/<tutorial-slug>/dag-step-02.svg`
+  and
+  `uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml --compact --output docs/assets/tutorials/<tutorial-slug>/dag-step-02-diff.svg`.
+  Store generated assets under `docs/assets/tutorials/<tutorial-slug>/` with
+  names such as `dag-step-02.svg` and `dag-step-02-diff.svg`. Use
+  `--no-params`, `--theme`, `--json` or Mermaid output when a chapter needs a
+  compact variant or machine-readable checkpoint summary. The helper
+  `uv run python scripts/generate_tutorial_dags.py` auto-discovers flagship
+  checkpoint YAML files, generates SVG/Mermaid/text plus `-diff` assets, and
+  supports `--check` for stale-asset CI verification.
 - Prefer SVG for documentation and reports; use PNG only as a raster fallback
   where required. Keep a Mermaid or terminal-text alternative when it helps
   readers inspect the graph in plain text.

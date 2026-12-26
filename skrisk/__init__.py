@@ -79,6 +79,7 @@ from .dag import (
     ModelDAGEdge,
     ModelDAGNode,
     build_model_dag,
+    diff_model_dags,
     render_model_dag,
 )
 from .data import (
@@ -483,6 +484,7 @@ __all__ = [
     "correlation_seed_words",
     "create_sampler",
     "crps_score",
+    "diff_model_dags",
     "distribution_from_dict",
     "dump_model",
     "dumps_model",

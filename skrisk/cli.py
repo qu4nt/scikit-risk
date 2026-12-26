@@ -46,6 +46,7 @@ from .services import (
     SensitivityArtifacts,
     distribution_catalog,
     initialize_model_file,
+    render_model_graph_file,
     run_export,
     run_fit,
     run_model_file,
@@ -516,6 +517,149 @@ def validate_command(
             )
     if not report.is_valid:
         raise typer.Exit(code=EXIT_ERROR)
+
+
+@app.command("graph")
+def graph_command(
+    model: Path | None = typer.Argument(
+        None,
+        help="YAML model file to inspect (or pass --model).",
+    ),
+    model_option: Path | None = typer.Option(
+        None,
+        "--model",
+        help="YAML model file to inspect (alternative to positional MODEL).",
+    ),
+    format_name: str | None = typer.Option(
+        None,
+        "--format",
+        help=(
+            "Graph format: unicode, ascii, mermaid, svg or png "
+            "(default: unicode; inferred from --output suffix when omitted; "
+            "aliases text/terminal/mmd accepted)."
+        ),
+    ),
+    output: Path | None = typer.Option(
+        None,
+        "--output",
+        "-o",
+        help="Write the rendered graph to this explicit file path.",
+    ),
+    diff_from: Path | None = typer.Option(
+        None,
+        "--diff-from",
+        help="Previous checkpoint model YAML for a highlighted DAG diff.",
+    ),
+    title: str | None = typer.Option(
+        None,
+        "--title",
+        help="Diagram title override.",
+    ),
+    theme: str = typer.Option(
+        "light",
+        "--theme",
+        help="Palette for Mermaid/SVG/PNG output: light, dark or brand.",
+    ),
+    show_params: bool = typer.Option(
+        True,
+        "--show-params/--no-params",
+        help="Show compact parameter, formula and operation-mapping summaries.",
+    ),
+    compact: bool = typer.Option(
+        False,
+        "--compact/--expand",
+        help="Use compact node/label summaries instead of expanded details.",
+    ),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Emit machine-readable graph metadata, stats and diff summary.",
+    ),
+) -> None:
+    """Render a model DAG to the terminal or an explicit SVG/PNG/Mermaid file.
+
+    By default prints the friendly Unicode terminal DAG with legend, node
+    types, parameters/formulas, rowwise/output/validation badges and edges.
+    Use ``--format`` for ASCII, Mermaid, SVG or PNG output and ``--output`` to
+    write an explicit file (no files are written without ``--output``).
+    ``--diff-from PREVIOUS.yaml`` annotates added, removed, changed and
+    unchanged nodes/edges and prints a readable change summary. ``--json``
+    emits graph metadata/stats and the structured diff payload instead of the
+    rendered diagram. PNG output requires an explicit ``--output`` path.
+    """
+    model_path = _resolve_model_argument(
+        model,
+        model_option,
+        json_output=json_output,
+    )
+    normalized_aliases = {
+        "text": "unicode",
+        "terminal": "unicode",
+        "term": "unicode",
+        "mmd": "mermaid",
+    }
+    if format_name is None:
+        suffix_formats = {
+            ".svg": "svg",
+            ".png": "png",
+            ".mmd": "mermaid",
+            ".mermaid": "mermaid",
+            ".txt": "unicode",
+            ".ascii": "ascii",
+        }
+        requested_format = (
+            suffix_formats.get(output.suffix.lower(), "unicode")
+            if output is not None
+            else "unicode"
+        )
+        effective_format = requested_format
+    else:
+        normalized_request = str(format_name).strip().lower()
+        effective_format = normalized_aliases.get(
+            normalized_request, normalized_request
+        )
+        requested_format = effective_format
+    if requested_format == "png" and output is None:
+        _fail(
+            "PNG graph output requires an explicit --output PATH.",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    try:
+        artifacts = render_model_graph_file(
+            model_path,
+            diff_from=diff_from,
+            format=effective_format,
+            output_path=output,
+            title=title,
+            theme=theme,
+            show_params=show_params,
+            compact=compact,
+        )
+    except ModelSchemaError as exc:
+        _fail(
+            str(exc),
+            json_output=json_output,
+            exit_code=EXIT_ERROR,
+            issues=exc.issues,
+        )
+    except Exception as exc:
+        if isinstance(exc, typer.Exit):
+            raise
+        _fail(str(exc), json_output=json_output, exit_code=EXIT_ERROR)
+    if json_output:
+        _write_json(artifacts.to_dict())
+        return
+    if artifacts.output_path is not None:
+        sys.stdout.write(f"Wrote {artifacts.format.upper()}: {artifacts.output_path}\n")
+        return
+    if isinstance(artifacts.rendered, bytes):
+        _fail(
+            "Binary graph output requires an explicit --output PATH.",
+            json_output=json_output,
+            exit_code=EXIT_USAGE,
+        )
+    sys.stdout.write(artifacts.rendered)
 
 
 @app.command("list-distributions")

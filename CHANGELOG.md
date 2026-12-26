@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the `skrisk graph` CLI command (P7-03): friendly Unicode/ASCII
+  terminal DAG by default, explicit Mermaid/SVG/PNG export paths, `--title`,
+  `--theme light|dark|brand`, `--show-params/--no-params`,
+  `--compact/--expand`, `--json` metadata/stats payload and no implicit file
+  writes (PNG requires `--output`); added `--diff-from PREVIOUS.yaml` DAG diff
+  mode with added/removed/changed/unchanged node and edge highlighting, ghost
+  removals, diff legend/readable change summary and structured diff payload;
+  shared `diff_model_dags` API, `GraphArtifacts`/`render_model_graph_file`
+  service layer, actionable validation/error handling, CLI docs, tutorial
+  authoring/checkpoint usage examples, `scripts/generate_tutorial_dags.py` for
+  deterministic checkpoint DAG/diff asset generation and comprehensive
+  CLI/diff tests.
 - Added the shared deterministic model DAG representation and dependency-free
   renderers (P7-02): `skrisk.dag` exposes `build_model_dag`/`ModelDAG` with
   `ModelDAGNode` and `ModelDAGEdge` payloads, deterministic left-to-right

@@ -2000,6 +2000,859 @@ Returns:
 
 Convert a snake\_case node name to a title-cased display label.
 
+## Model DAG representation and renderers
+
+Shared model DAG representation, deterministic layout and renderers.
+
+The module provides one JSON-safe graph payload (:class:`ModelDAG`), a deterministic left-to-right layered layout and four dependency-light renderers:
+
+- friendly Unicode and ASCII terminal views;
+- Mermaid `flowchart` source;
+- standalone accessible SVG;
+- raster PNG rendered with Matplotlib.
+
+The Workbench DAG preview consumes this payload and its node coordinates; the CLI graph command and report pipelines can build on the same representation so node shapes, badges, labels and edge routing stay consistent everywhere. No Graphviz or other external binary is required.
+
+## `DAG_COLUMN_GAP = 104.0`
+
+## `DAG_NODE_HEIGHT = 120.0`
+
+## `DAG_NODE_WIDTH = 288.0`
+
+## `DAG_PADDING_X = 40.0`
+
+## `DAG_PADDING_Y = 40.0`
+
+## `DAG_ROW_GAP = 32.0`
+
+## `_CORE_METADATA_KEYS = {'title', 'name', 'subtitle', 'description', 'units', 'authors', 'author', 'organization', 'company', 'institution'}`
+
+## `_DAG_MIN_HEIGHT = 300.0`
+
+## `_DAG_MIN_WIDTH = 600.0`
+
+## `_FORMAT_ALIASES = {'ascii': 'ascii', 'text': 'unicode', 'unicode': 'unicode', 'term': 'unicode', 'terminal': 'unicode', 'mermaid': 'mermaid', 'mmd': 'mermaid', 'svg': 'svg', 'png': 'png'}`
+
+## `_FORMULA_SLANT = 16.0`
+
+## `_LEGEND = (*({'group': 'node', 'key': key, 'label': _NODE_TYPE_LABELS[key], 'shape': _NODE_TYPE_SHAPES[key]} for key in ('input', 'distribution', 'formula', 'operation', 'output', 'missing')), {'group': 'badge', 'key': 'rowwise', 'label': 'Row-wise', 'shape': 'badge'}, {'group': 'badge', 'key': 'output', 'label': 'Output', 'shape': 'badge'}, {'group': 'badge', 'key': 'error', 'label': 'Error', 'shape': 'badge'}, {'group': 'badge', 'key': 'warning', 'label': 'Warning', 'shape': 'badge'}, {'group': 'edge', 'key': 'invalid', 'label': 'Invalid / cycle edge', 'shape': 'dashed_arrow'})`
+
+## `_NODE_SECTION_PREFIXES = {'inputs', 'distributions', 'formulas', 'operations', 'outputs'}`
+
+## `_NODE_TYPE_LABELS = {'input': 'Input', 'distribution': 'Distribution', 'formula': 'Formula', 'operation': 'Operation', 'output': 'Output', 'missing': 'Missing reference'}`
+
+## `_NODE_TYPE_SHAPES = {'input': 'rectangle', 'distribution': 'hexagon', 'formula': 'parallelogram', 'operation': 'rounded_rectangle', 'output': 'stadium', 'missing': 'dashed_rectangle'}`
+
+## `_SUPPORTED_FORMATS = ('ascii', 'mermaid', 'png', 'svg', 'unicode')`
+
+## `_THEMES = {'light': {'background': '#f8fafc', 'panel': '#ffffff', 'text': '#0f172a', 'muted': '#64748b', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#cbd5e1', 'kinds': {'input': {'stroke': '#2563eb', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0d9488', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#ea580c', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}, 'dark': {'background': '#0f172a', 'panel': '#111827', 'text': '#e2e8f0', 'muted': '#94a3b8', 'edge': '#94a3b8', 'error': '#f87171', 'warning': '#fbbf24', 'grid': '#334155', 'kinds': {'input': {'stroke': '#60a5fa', 'fill': '#172554', 'text': '#dbeafe'}, 'distribution': {'stroke': '#c084fc', 'fill': '#2e1065', 'text': '#ede9fe'}, 'formula': {'stroke': '#2dd4bf', 'fill': '#134e4a', 'text': '#ccfbf1'}, 'operation': {'stroke': '#818cf8', 'fill': '#1e1b4b', 'text': '#e0e7ff'}, 'output': {'stroke': '#fb923c', 'fill': '#431407', 'text': '#ffedd5'}, 'missing': {'stroke': '#f87171', 'fill': '#450a0a', 'text': '#fee2e2'}}}, 'brand': {'background': '#fffaf5', 'panel': '#ffffff', 'text': '#05071e', 'muted': '#675f57', 'edge': '#64748b', 'error': '#dc2626', 'warning': '#d97706', 'grid': '#ef3332', 'kinds': {'input': {'stroke': '#1d4ed8', 'fill': '#eff6ff', 'text': '#1e3a8a'}, 'distribution': {'stroke': '#7c3aed', 'fill': '#f5f3ff', 'text': '#5b21b6'}, 'formula': {'stroke': '#0f766e', 'fill': '#f0fdfa', 'text': '#115e59'}, 'operation': {'stroke': '#4f46e5', 'fill': '#eef2ff', 'text': '#3730a3'}, 'output': {'stroke': '#fe9506', 'fill': '#fff7ed', 'text': '#9a3412'}, 'missing': {'stroke': '#dc2626', 'fill': '#fef2f2', 'text': '#991b1b'}}}}`
+
+## `__all__ = ['ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'build_model_dag', 'render_model_dag']`
+
+## `Distribution`
+
+Base class for immutable distribution specifications.
+
+### `inverse_cdf_sampling = True`
+
+### `is_truncated`
+
+Whether either truncation bound is set.
+
+### `kind = ''`
+
+### `parameters`
+
+Distribution parameters (excluding truncation bounds).
+
+### `__post_init__()`
+
+### `cdf(x)`
+
+Cumulative distribution function (truncated when truncated).
+
+### `from_dict(data)`
+
+Reconstruct a distribution specification from `to_dict` data.
+
+### `mean()`
+
+Expected value (of the truncated distribution when truncated).
+
+### `pdf(x)`
+
+Probability density/mass function (truncated/normalized when truncated).
+
+### `pmf(x)`
+
+Probability mass function alias (for discrete distributions).
+
+### `ppf(q)`
+
+Inverse cumulative distribution function (truncated when truncated).
+
+### `sample(rng, size)`
+
+Draw `size` i.i.d. samples using `rng`.
+
+Truncated distributions use inverse-CDF sampling when `inverse_cdf_sampling` is true, falling back to rejection sampling for custom distributions that disable it.
+
+### `std()`
+
+Standard deviation.
+
+### `support()`
+
+Return the effective support `(lower, upper)` including truncation.
+
+### `to_dict()`
+
+Serialize the distribution specification to a plain dictionary.
+
+### `truncated(lower=None, upper=None)`
+
+Return a copy with the given truncation bounds (`None` clears).
+
+### `variance()`
+
+Variance (of the truncated distribution when truncated).
+
+## `InvalidParameterError`
+
+Bases: `ModelValidationError`
+
+Raised when distribution parameters or operation arguments are invalid.
+
+## `Model`
+
+A probabilistic model represented as a directed acyclic graph.
+
+Nodes can be constants/inputs, random distributions, formula/operation nodes or output nodes. Calling :meth:`run` validates the graph and evaluates every node exactly once in topological order using a fresh random generator.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `seed` | `int or other seed accepted by numpy.random.default_rng` | Seed used for random sampling. | `42` |
+| `nsim` | `int` | Default number of simulated observations. | `1000` |
+| `metadata` | `mapping of str to Any` | Metadata stored with the model and copied into each result. | `None` |
+| `sampling` | `(str, Sampler or mapping)` | Default sampling strategy for :meth:`run`: `"monte_carlo"` / `"mc"`, `"latin_hypercube"` / `"lhs"`, `"sobol"` or `"halton"`. | `"monte_carlo"` |
+| `workers` | `int` | Default number of worker processes for independent simulation chunks. `1` runs single-process; larger values enable process-based parallelism and can be overridden per :meth:`run` call. | `1` |
+| `declared_scenarios` | `mapping` | Named scenario declarations carried with the model (for example when loaded from a portable YAML file). | `None` |
+| `report_settings` | `mapping` | Report configuration carried with the model and serialized separately from simulation semantics. | `None` |
+
+Examples:
+
+```
+>>> model = Model(seed=1, nsim=100)
+>>> model.add_input("bid", 10)
+>>> model.add_distribution(
+...     "cost", "triangular", {"left": 8, "mode": 9, "right": 12}
+... )
+>>> model.add_output("profit", lambda bid, cost: bid - cost, ("bid", "cost"))
+>>> result = model.run()
+>>> result.seed
+1
+```
+
+### `compare_scenarios = run_scenarios`
+
+### `declared_scenarios = copy.deepcopy(dict(declared_scenarios or {}))`
+
+### `format_version`
+
+Portable model format version represented by this model.
+
+### `global_sensitivity = sobol_indices`
+
+### `metadata = copy.deepcopy(dict(metadata or {}))`
+
+### `model_hash`
+
+Canonical SHA-256 hash of this model's portable representation.
+
+### `node_names`
+
+Names of all nodes in declaration order.
+
+### `nsim = nsim`
+
+### `output_names`
+
+Names of the model output nodes.
+
+### `report_settings = copy.deepcopy(dict(report_settings or {}))`
+
+### `sampler = normalize_sampler(sampling)`
+
+### `sampling = self.sampler.method`
+
+### `scenario_sweep = run_scenario_sweep`
+
+### `scenarios = run_scenarios`
+
+### `schema_version`
+
+Alias for :attr:`format_version`.
+
+### `seed = seed`
+
+### `sobol = sobol_indices`
+
+### `sobol_sensitivity = sobol_indices`
+
+### `source_path`
+
+Path this model was loaded from or saved to, when known.
+
+### `sweep = run_scenario_sweep`
+
+### `workers = workers`
+
+### `__contains__(name)`
+
+### `__init__(seed=42, nsim=1000, metadata=None, *, sampling='monte_carlo', workers=1, declared_scenarios=None, report_settings=None)`
+
+### `add_distribution(name, distribution, parameters=None, description='')`
+
+Add a stochastic node sampled from a distribution.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `name` | `str` | Unique node name. | *required* |
+| `distribution` | `str or Distribution` | A registered coordinator specification from :mod:`skrisk.distributions` (for example `Normal(mu=0, sigma=1, lower=-1)`) or a legacy NumPy `Generator` distribution name (for example `"triangular"` or `"binomial"`). | *required* |
+| `parameters` | `mapping of str to Any` | Keyword parameters passed to a string-named distribution. Must be omitted/empty when passing a `Distribution` object. | `None` |
+| `description` | `str` | Human-readable description of the node. | `''` |
+
+### `add_expression(name, expression, incoming_nodes=None, description='', rowwise=False, *, output=False)`
+
+Alias for :meth:`add_formula`.
+
+### `add_formula(name, expression, incoming_nodes=None, description='', rowwise=False, *, output=False)`
+
+Add a safe expression formula node.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `name` | `str` | Unique node name. | *required* |
+| `expression` | `str or Expression` | Safe expression source referencing node names directly (for example `"price * quantity - cost"`). See :mod:`skrisk.expressions` for the supported syntax and functions. | *required* |
+| `incoming_nodes` | `mapping or sequence` | Optional mapping from expression variable names to node names (or a positional sequence matching the expression's variables). For convenience a third positional string is interpreted as `description`. | `None` |
+| `description` | `str` | Human-readable description of the node. | `''` |
+| `rowwise` | `bool` | Evaluate the expression once per observation. Expressions are vectorized over arrays by default. | `False` |
+| `output` | `bool` | Create an output node instead of an intermediate operation node. | `False` |
+
+### `add_input(name, value, description='')`
+
+Add a constant/input node.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `name` | `str` | Unique node name. | *required* |
+| `value` | `Any` | Constant value or parameter returned during evaluation. | *required* |
+| `description` | `str` | Human-readable description of the node. | `''` |
+
+### `add_operation(name, operation, incoming_nodes=None, description='', rowwise=False)`
+
+Add a formula/operation node.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `name` | `str` | Unique node name. | *required* |
+| `operation` | `(callable, str or Expression)` | Callable evaluated with predecessor values, a registered operation name from :mod:`skrisk.operations`, or a compiled :class:`skrisk.expressions.Expression`. Vectorized callables receive arrays for the current chunk and must return a scalar or a 1-D array matching the chunk. Row-wise callables (`rowwise=True`) are invoked once per observation with scalar or per-observation predecessor values and may return arbitrary objects/ragged values. | *required* |
+| `incoming_nodes` | `(sequence, mapping or str)` | Names of predecessor nodes, or a mapping from parameter names to predecessor node names. For a safe expression string, a mapping maps expression variable names to node names; omitted variables default to nodes of the same name. | `None` |
+| `description` | `str` | Human-readable description of the node. | `''` |
+| `rowwise` | `bool` | Invoke `operation` once per observation. A row-wise callable may declare a keyword-capable `rng` parameter to receive a deterministic per-observation `numpy.random.Generator`. | `False` |
+
+### `add_output(name, operation, incoming_nodes=None, description='', rowwise=False)`
+
+Add a terminal output node.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `name` | `str` | Unique node name. | *required* |
+| `operation` | `(callable, str or Expression)` | Callable, registered operation name or compiled expression evaluated with predecessor values to produce the output. Supports vectorized and `rowwise=True` semantics like :meth:`add_operation`. | *required* |
+| `incoming_nodes` | `(sequence, mapping or str)` | Names of predecessor nodes, or a mapping from parameter names to predecessor node names. | `None` |
+| `description` | `str` | Human-readable description of the node. | `''` |
+| `rowwise` | `bool` | Invoke `operation` once per observation; supports an injected deterministic `rng` parameter as in :meth:`add_operation`. | `False` |
+
+### `add_output_formula(name, expression, incoming_nodes=None, description='', rowwise=False)`
+
+Add a terminal output node from a safe expression.
+
+### `canonical_dict()`
+
+Return the canonical order-independent mapping for this model.
+
+### `canonical_hash(*, algorithm='sha256')`
+
+Return this model's canonical hexadecimal hash.
+
+### `canonical_json()`
+
+Return compact canonical JSON text for this model.
+
+### `clone()`
+
+Return an independent deep copy of this model.
+
+The clone preserves node specifications, correlations, metadata, simulation defaults and sampling configuration. Later edits to the clone do not affect the original model.
+
+### `export_rng_info(seed=None, *, sampling=None)`
+
+Export the RNG scheme, seed, sampler and derived node seeds.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `seed` | `(int, str, bytes or SeedSequence)` | Seed to describe; defaults to the model seed. | `None` |
+| `sampling` | `(str, Sampler or mapping)` | Sampling strategy to describe; defaults to the model's configured sampler. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `dict` | Mapping with `rng_scheme_version`, `seed`, `seed_fingerprint`, `nsim`, `sampling_method`, `sampling` and per-distribution-node `seed_words`/`seed_hex` entries. |
+
+### `from_dict(data)`
+
+Build and validate a model from a portable model dictionary.
+
+### `from_yaml(text)`
+
+Build and validate a model from safe YAML text.
+
+### `from_yaml_file(path)`
+
+Build and validate a model from a YAML file path.
+
+### `replay(source, *, verify=True, strict_environment=False)`
+
+Replay a previous run, exported RNG description or run manifest.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `source` | `(SimulationResult, mapping or path)` | A previous result (uses its `seed` and `nsim`), an exported RNG info mapping from :meth:`export_rng_info`, or a versioned run manifest (mapping, JSON path, stream or JSON text). Manifests are verified against the model identity and recorded result checksums. | *required* |
+| `verify` | `bool` | Verify model identity, result checksums and manifest metadata for versioned manifests. When false the run is re-executed without checksum enforcement. | `True` |
+| `strict_environment` | `bool` | Treat Python/platform/package/lockfile differences as replay mismatches for versioned manifests. | `False` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `SimulationResult` | Reproduced result using the same model seed, sampling settings and simulation size. Verified manifest replays carry a `replay_verification` report. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `InvalidParameterError` | If the source is missing a seed or uses an unsupported RNG scheme. |
+| `ReplayMismatchError` | If manifest verification detects a model, result or strict environment mismatch. |
+| `TypeError` | If the source type is not supported. |
+
+### `replay_from_manifest(manifest, *, verify=True, strict_environment=False)`
+
+Replay a versioned run manifest against this model.
+
+### `run(*, nsim=None, seed=None, chunk_size=None, progress=None, memory_limit_bytes=None, sampling=None, distribution_samples=None, workers=None, manifest_path=None, input_data=None)`
+
+Validate and simulate the model in topological order.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `nsim` | `int` | Override the model's default number of simulations. | `None` |
+| `seed` | `(int, str, bytes or SeedSequence)` | Override the model's default seed. | `None` |
+| `chunk_size` | `int` | Number of observations evaluated per chunk. Results are identical for any chunk size; larger chunks trade memory for less overhead. | `None` |
+| `progress` | `callable` | Callback receiving a :class:`skrisk.engine.ProgressEvent` after each chunk. Return `False` to cancel (raises :class:`skrisk.exceptions.SimulationCancelled`). | `None` |
+| `memory_limit_bytes` | `int` | Optional memory hint used to cap the effective chunk size based on the number of model nodes. Result arrays still scale with `nsim`; the cap bounds per-chunk working temporaries. | `None` |
+| `sampling` | `(str, Sampler, mapping or None)` | Sampling strategy override for this run: `"monte_carlo"` / `"mc"`, `"latin_hypercube"` / `"lhs"`, `"sobol"` or `"halton"`. Defaults to the model's configured sampler. | `None` |
+| `distribution_samples` | `mapping of str to array-like` | Explicit samples for every distribution node. Mainly used by global sensitivity / counterfactual evaluations. | `None` |
+| `workers` | `int` | Number of worker processes for independent chunks. `1` (default model setting) runs single-process; larger values use process-based parallelism with identical deterministic results and streams. When `chunk_size` is omitted and `workers > 1`, chunks are auto-sized to spread work across workers. | `None` |
+| `manifest_path` | `path` | If supplied, write the run's JSON reproducibility manifest to this explicit path after execution. | `None` |
+| `input_data` | `(LoadedData, sequence or mapping)` | External input-data provenance recorded in the run manifest under `input_data.files` (and optional explicit `hashes` for mappings). Use :func:`skrisk.data.load_data` results to include validated CSV/XLSX file/column hashes. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `SimulationResult` | Container with values for every node, output values, metadata, seed, simulation size, node metadata, run configuration and captured run provenance. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `ModelValidationError` | If the model is invalid. Specific subclasses such as `CycleError`, `UnknownDistributionError` or `InvalidParameterError` are raised when all errors belong to a single category; the collected report is attached as `report`. |
+| `SimulationCancelled` | If a progress callback returns `False`. |
+
+### `run_declared_scenarios(**kwargs)`
+
+Run the scenarios declared on this model (for example from YAML).
+
+### `run_scenario(scenario, **kwargs)`
+
+Run one scenario on a model clone and return its SimulationResult.
+
+### `run_scenario_sweep(parameter, values, **kwargs)`
+
+Run a one-parameter scenario sweep and return a comparison object.
+
+### `run_scenarios(scenarios, **kwargs)`
+
+Run named scenarios from this model and return a comparison object.
+
+See :func:`skrisk.scenarios.run_scenarios` for supported scenario overrides (input values, distribution parameters and model settings) and comparison options.
+
+### `set_correlations(nodes, matrix)`
+
+Register a target correlation matrix between stochastic nodes.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `nodes` | `sequence of str` | Names of the distribution nodes included in the matrix. | *required* |
+| `matrix` | `array - like` | Square target Spearman rank-correlation matrix. Entries describe target rank dependence between the listed distribution nodes. Dimensions, symmetry, unit diagonal, bounds, positive semidefiniteness and node membership are checked during :meth:`validate`. A node may participate in at most one correlation group. | *required* |
+
+### `sobol_indices(output=None, *, factors=None, nsim=1024, seed=None, sampling='sobol', scramble=True, n_bootstrap=200, confidence_level=0.95, convergence_points=None, labels=None, units=None)`
+
+Compute global first-order and total-effect Sobol indices.
+
+Uses Saltelli/Jansen estimators with a scrambled Sobol design by default. See :func:`skrisk.sobol.sobol_indices` for parameter details.
+
+### `to_dict()`
+
+Serialize the model to the versioned portable model dictionary.
+
+### `to_yaml()`
+
+Serialize the model to canonical versioned YAML text.
+
+### `validate()`
+
+Validate the model and return all collected issues.
+
+Validation checks node identifiers, distribution names and parameter constraints, dependency references, callable signatures, correlation matrices and graph acyclicity. Warnings are added for unused nodes or models without outputs. No random sampling is performed.
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ValidationReport` | Report containing collected `errors` and `warnings`. Use `report.raise_for_errors()` to raise the most specific `SkriskError` subclass for the errors. |
+
+## `ModelDAG`
+
+Shared deterministic model DAG payload used by renderers and the UI.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `nodes, edges` | `tuple` | Ordered node and edge payloads in model declaration order. |
+| `width, height` | `float` | Diagram canvas size in layout units. |
+| `error_count, warning_count` | `int` | Validation issue counts. |
+| `has_cycle` | `bool` | Whether the dependency graph contains (or reports) a cycle. |
+| `title, subtitle, description` | `str` | Model display metadata. |
+| `metadata` | `dict` | Strict JSON-safe copy of model metadata. |
+| `units` | `dict` | Node-to-unit mapping from model metadata. |
+| `validation` | `dict` | Validation summary with error/warning issue payloads. |
+| `layout` | `dict` | Layout metadata (direction, spacing, layer count and algorithm). |
+| `legend` | `tuple of dict` | Shared visual vocabulary entries for node kinds, badges and edges. |
+
+### `description = ''`
+
+### `edges`
+
+### `error_count = 0`
+
+### `has_cycle = False`
+
+### `height`
+
+### `layout = field(default_factory=dict)`
+
+### `legend = ()`
+
+### `metadata = field(default_factory=dict)`
+
+### `node_map`
+
+Return a mapping from node name to node payload.
+
+### `nodes`
+
+### `output_names`
+
+Names of output nodes in declaration order.
+
+### `subtitle = ''`
+
+### `title = ''`
+
+### `units = field(default_factory=dict)`
+
+### `valid`
+
+Whether the payload contains no validation errors.
+
+### `validation = field(default_factory=dict)`
+
+### `warning_count = 0`
+
+### `width`
+
+### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=())`
+
+### `from_dict(data)`
+
+Reconstruct a :class:`ModelDAG` payload from :meth:`to_dict`.
+
+### `to_dict()`
+
+Return a strict JSON-safe dictionary representation.
+
+## `ModelDAGEdge`
+
+One dependency edge with deterministic routed path coordinates.
+
+### `cycle = False`
+
+### `id`
+
+### `invalid = False`
+
+### `label = ''`
+
+### `label_x = 0.0`
+
+### `label_y = 0.0`
+
+### `path = ''`
+
+### `source`
+
+### `target`
+
+### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0)`
+
+### `from_dict(data)`
+
+Reconstruct an edge payload from :meth:`to_dict` output.
+
+### `to_dict()`
+
+Return a strict JSON-safe dictionary representation.
+
+## `ModelDAGNode`
+
+One model node positioned in the deterministic DAG layout.
+
+The first fields mirror the historical :class:`ModelGraphNode` payload for compatibility with existing Workbench clients. Additional fields expose node type, parameters, formulas, operation mappings, rowwise and output flags, units, summaries and validation details.
+
+### `dependencies = ()`
+
+### `description = ''`
+
+### `distribution_type = None`
+
+### `expression = None`
+
+### `has_error = False`
+
+### `has_warning = False`
+
+### `height = DAG_NODE_HEIGHT`
+
+### `id`
+
+### `inputs = None`
+
+### `is_missing = False`
+
+### `is_output = False`
+
+### `issue_codes = ()`
+
+### `issues = ()`
+
+### `layer = 0`
+
+### `name`
+
+### `node_type`
+
+### `operation = None`
+
+### `order = 0`
+
+### `parameters = field(default_factory=dict)`
+
+### `rowwise = False`
+
+### `summary = ''`
+
+### `truncation = field(default_factory=dict)`
+
+### `unit = None`
+
+### `value = None`
+
+### `width = DAG_NODE_WIDTH`
+
+### `x = 0.0`
+
+### `y = 0.0`
+
+### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None)`
+
+### `from_dict(data)`
+
+Reconstruct a node payload from :meth:`to_dict` output.
+
+### `to_dict()`
+
+Return a strict JSON-safe dictionary representation.
+
+## `ValidationIssue`
+
+A single validation error or warning.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `code` | `str` | Machine-readable issue category (for example `"cycle"` or `"invalid_parameter"`). |
+| `message` | `str` | Actionable human-readable description including node context. |
+| `node` | `str or None` | Name of the node related to the issue, when applicable. |
+| `severity` | `{'error', 'warning'}` | Severity of the issue. |
+| `path` | `str or None` | Document path for model-file/schema issues (for example `distributions.project_cost.parameters.left`). |
+
+### `code`
+
+### `message`
+
+### `node = None`
+
+### `path = None`
+
+### `severity = 'error'`
+
+### `__init__(code, message, node=None, severity='error', path=None)`
+
+### `__str__()`
+
+## `ValidationReport`
+
+Collected errors and warnings from :meth:`skrisk.model.Model.validate`.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `errors` | `list of ValidationIssue` | Validation errors that prevent simulation. |
+| `warnings` | `list of ValidationIssue` | Non-blocking validation warnings. |
+
+### `errors = []`
+
+### `has_errors`
+
+Whether any errors were collected.
+
+### `is_valid`
+
+Whether the report contains no errors.
+
+### `warnings = []`
+
+### `__bool__()`
+
+### `__init__()`
+
+### `__repr__()`
+
+### `add_error(code, message, *, node=None, path=None)`
+
+Add an error issue and return it.
+
+### `add_warning(code, message, *, node=None, path=None)`
+
+Add a warning issue and return it.
+
+### `raise_for_errors()`
+
+Raise the collected validation exception, if any.
+
+### `to_exception()`
+
+Build the most specific exception for the collected errors.
+
+Returns `None` when there are no errors. A single error category maps to a specific exception class (for example `CycleError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionSyntaxError` or `InvalidParameterError`); mixed errors produce a `ModelValidationError` containing all messages.
+
+## `_badge_labels(node)`
+
+## `_build_layout(all_names, dependency_map)`
+
+## `_compute_layers(all_names, dependency_map)`
+
+## `_cycle_edges(model, dependency_map)`
+
+## `_display_title(graph, title)`
+
+## `_distribution_details(spec)`
+
+## `_draw_legend_entry_svg(entry, x, y, theme)`
+
+## `_edge_geometry(source, target, *, source_index, source_count, target_index, target_count)`
+
+## `_format_coord(value)`
+
+## `_format_mapping(mapping)`
+
+## `_format_number(value)`
+
+## `_format_scalar(value)`
+
+## `_is_expression_spec(spec)`
+
+## `_issue_payload(issue)`
+
+## `_json_safe(value)`
+
+Convert arbitrary node payload values to strict JSON-safe data.
+
+## `_mermaid_edge_label(value)`
+
+## `_mermaid_node_label(node, *, show_params, compact)`
+
+## `_mermaid_text(value)`
+
+## `_metadata_items(graph)`
+
+## `_node_badge_colors(badge, theme)`
+
+## `_node_dependencies(spec)`
+
+## `_node_issue_map(report)`
+
+## `_node_port_inset(node_type)`
+
+## `_node_shape_svg(node, *, x_offset, y_offset, theme)`
+
+## `_node_summary(*, node_type, value, distribution_type, parameters, truncation, expression, operation, inputs, is_missing)`
+
+## `_node_summary_lines(node, *, show_params, compact, width_chars=38)`
+
+## `_normalize_format(value)`
+
+## `_normalize_inputs(spec)`
+
+## `_operation_label(spec)`
+
+## `_parse_edge_path(path)`
+
+## `_port_offset(index, count, extent)`
+
+## `_prepare_header_and_footer(graph, *, title, theme, show_params, compact, include_validation, inner_width)`
+
+## `_render_mermaid(graph, *, title, theme_name, show_params, compact, include_validation)`
+
+## `_render_png(graph, *, title, theme_name, show_params, compact, include_validation)`
+
+## `_render_svg(graph, *, title, theme_name, show_params, compact, include_validation)`
+
+## `_render_terminal(graph, *, title, show_params, compact, include_validation, ascii_only)`
+
+## `_resolve_graph(source, *, title=None)`
+
+## `_strict_json_value(value)`
+
+Recursively enforce strict JSON values (no NaN/Infinity, str keys).
+
+## `_strip_control_chars(text)`
+
+## `_theme(value)`
+
+## `_truncate_text(text, limit)`
+
+## `_type_label(node)`
+
+## `_units_text(graph)`
+
+## `_validation_desc(graph, *, include_validation=True)`
+
+## `_validation_summary_text(graph, *, ascii_only=False)`
+
+## `_wrap_limited(text, width, max_lines)`
+
+## `_wrap_text(text, width)`
+
+## `_xml_attr(value)`
+
+## `_xml_text(value)`
+
+## `build_model_dag(model, report=None, *, title=None)`
+
+Build the deterministic shared DAG payload for a model.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `model` | `Model` | Model whose nodes, dependency mappings, metadata and validation state should be represented. | *required* |
+| `report` | `ValidationReport` | Precomputed validation report. When omitted, the model is validated using :func:`skrisk.services.validate_model_object`. | `None` |
+| `title` | `str` | Diagram title override. Defaults to model metadata `title`, `name` or `"Model DAG"`. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDAG` | JSON-safe graph payload with deterministic layered left-to-right coordinates, edge route paths, summaries, units, legend entries and validation annotations. |
+
+## `operation_name(value)`
+
+Return the registered name for a callable/spec/name, when available.
+
+## `render_model_dag(source, format='unicode', *, title=None, theme='light', show_params=True, compact=False, include_validation=True)`
+
+Render a model or DAG payload as text, Mermaid, SVG or PNG.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `source` | `(ModelDAG, Model or mapping)` | Shared DAG payload (for example from :func:`build_model_dag`), an in-memory model converted with :func:`build_model_dag`, or a serialized DAG mapping accepted by :meth:`ModelDAG.from_dict`. | *required* |
+| `format` | `('unicode', 'ascii', 'mermaid', 'svg', 'png')` | Renderer to use. `"text"`/`"terminal"` alias `"unicode"` and `"mmd"` aliases `"mermaid"`. PNG output is returned as bytes; all other formats return text. | `"unicode"` |
+| `title` | `str` | Diagram title override. When `source` is a model this is forwarded to :func:`build_model_dag`. | `None` |
+| `theme` | `('light', 'dark', 'brand')` | Palette used by Mermaid/SVG/PNG renderers. Terminal renderers are uncolored and deterministic. | `"light"` |
+| `show_params` | `bool` | Include compact distribution parameter, formula, operation mapping and input value summaries. Disable for a parameter-free overview. | `True` |
+| `compact` | `bool` | Use condensed labels/layout content suitable for quick inspection or dense diagrams. | `False` |
+| `include_validation` | `bool` | Include validation summary/issue details. When false the diagram still carries node error/warning badges but omits the textual validation summary and issue list. | `True` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `str or bytes` | Deterministic rendered output: text for `unicode`, `ascii`, `mermaid` and `svg`; PNG bytes for `png`. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `InvalidParameterError` | If the source, format, theme or options are invalid. |
+
 ## Model files, schema and hashing
 
 Versioned YAML model files, JSON Schema validation and migrations.
@@ -9629,6 +10482,12 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `MANIFEST_KIND = 'skrisk.run-manifest'`
 
+## `ModelGraph = ModelDAG`
+
+## `ModelGraphEdge = ModelDAGEdge`
+
+## `ModelGraphNode = ModelDAGNode`
+
 ## `OPERATION_REGISTRY = MappingProxyType(_REGISTRY)`
 
 ## `ProgressCallback = Callable[[Any], None]`
@@ -9655,7 +10514,7 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_TEMPLATE_GALLERY_DEFAULTS = {'miller': {'category': 'Textbook example', 'tags': ('bidding', 'rowwise', 'scenarios')}, 'camera_warranty': {'category': 'Reference model', 'tags': ('warranty', 'gamma', 'lognormal')}, 'correlated_scenarios': {'category': 'Reference model', 'tags': ('correlations', 'scenarios', 'truncation')}}`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'ModelCorrelationGroup', 'ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_dag', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_dag', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -9762,6 +10621,10 @@ List recent YAML models in the service workspace.
 ### `list_workspace_runs(*, limit=20)`
 
 List persisted simulation run directories in the service workspace.
+
+### `model_dag(model, report=None)`
+
+Build the shared deterministic model DAG payload.
 
 ### `model_graph(model, report=None)`
 
@@ -10590,6 +11453,179 @@ One target correlation group stored on a model.
 
 ### `to_dict()`
 
+## `ModelDAG`
+
+Shared deterministic model DAG payload used by renderers and the UI.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `nodes, edges` | `tuple` | Ordered node and edge payloads in model declaration order. |
+| `width, height` | `float` | Diagram canvas size in layout units. |
+| `error_count, warning_count` | `int` | Validation issue counts. |
+| `has_cycle` | `bool` | Whether the dependency graph contains (or reports) a cycle. |
+| `title, subtitle, description` | `str` | Model display metadata. |
+| `metadata` | `dict` | Strict JSON-safe copy of model metadata. |
+| `units` | `dict` | Node-to-unit mapping from model metadata. |
+| `validation` | `dict` | Validation summary with error/warning issue payloads. |
+| `layout` | `dict` | Layout metadata (direction, spacing, layer count and algorithm). |
+| `legend` | `tuple of dict` | Shared visual vocabulary entries for node kinds, badges and edges. |
+
+### `description = ''`
+
+### `edges`
+
+### `error_count = 0`
+
+### `has_cycle = False`
+
+### `height`
+
+### `layout = field(default_factory=dict)`
+
+### `legend = ()`
+
+### `metadata = field(default_factory=dict)`
+
+### `node_map`
+
+Return a mapping from node name to node payload.
+
+### `nodes`
+
+### `output_names`
+
+Names of output nodes in declaration order.
+
+### `subtitle = ''`
+
+### `title = ''`
+
+### `units = field(default_factory=dict)`
+
+### `valid`
+
+Whether the payload contains no validation errors.
+
+### `validation = field(default_factory=dict)`
+
+### `warning_count = 0`
+
+### `width`
+
+### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=())`
+
+### `from_dict(data)`
+
+Reconstruct a :class:`ModelDAG` payload from :meth:`to_dict`.
+
+### `to_dict()`
+
+Return a strict JSON-safe dictionary representation.
+
+## `ModelDAGEdge`
+
+One dependency edge with deterministic routed path coordinates.
+
+### `cycle = False`
+
+### `id`
+
+### `invalid = False`
+
+### `label = ''`
+
+### `label_x = 0.0`
+
+### `label_y = 0.0`
+
+### `path = ''`
+
+### `source`
+
+### `target`
+
+### `__init__(id, source, target, label='', invalid=False, cycle=False, path='', label_x=0.0, label_y=0.0)`
+
+### `from_dict(data)`
+
+Reconstruct an edge payload from :meth:`to_dict` output.
+
+### `to_dict()`
+
+Return a strict JSON-safe dictionary representation.
+
+## `ModelDAGNode`
+
+One model node positioned in the deterministic DAG layout.
+
+The first fields mirror the historical :class:`ModelGraphNode` payload for compatibility with existing Workbench clients. Additional fields expose node type, parameters, formulas, operation mappings, rowwise and output flags, units, summaries and validation details.
+
+### `dependencies = ()`
+
+### `description = ''`
+
+### `distribution_type = None`
+
+### `expression = None`
+
+### `has_error = False`
+
+### `has_warning = False`
+
+### `height = DAG_NODE_HEIGHT`
+
+### `id`
+
+### `inputs = None`
+
+### `is_missing = False`
+
+### `is_output = False`
+
+### `issue_codes = ()`
+
+### `issues = ()`
+
+### `layer = 0`
+
+### `name`
+
+### `node_type`
+
+### `operation = None`
+
+### `order = 0`
+
+### `parameters = field(default_factory=dict)`
+
+### `rowwise = False`
+
+### `summary = ''`
+
+### `truncation = field(default_factory=dict)`
+
+### `unit = None`
+
+### `value = None`
+
+### `width = DAG_NODE_WIDTH`
+
+### `x = 0.0`
+
+### `y = 0.0`
+
+### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False, width=DAG_NODE_WIDTH, height=DAG_NODE_HEIGHT, layer=0, order=0, issues=(), is_output=False, rowwise=False, value=None, distribution_type=None, parameters=dict(), truncation=dict(), expression=None, operation=None, inputs=None, dependencies=(), summary='', unit=None)`
+
+### `from_dict(data)`
+
+Reconstruct a node payload from :meth:`to_dict` output.
+
+### `to_dict()`
+
+Return a strict JSON-safe dictionary representation.
+
 ## `ModelDocument`
 
 Opened portable model document and its validated metadata.
@@ -10678,76 +11714,6 @@ Replace the current snapshot and clear both histories.
 ### `undo()`
 
 Restore the previous snapshot and return it.
-
-## `ModelGraph`
-
-Auto-laid-out DAG preview payload with validation annotations.
-
-### `edges`
-
-### `error_count = 0`
-
-### `has_cycle = False`
-
-### `height`
-
-### `nodes`
-
-### `warning_count = 0`
-
-### `width`
-
-### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False)`
-
-### `to_dict()`
-
-## `ModelGraphEdge`
-
-One dependency edge in the auto-laid-out DAG preview.
-
-### `cycle = False`
-
-### `id`
-
-### `invalid = False`
-
-### `label = ''`
-
-### `source`
-
-### `target`
-
-### `__init__(id, source, target, label='', invalid=False, cycle=False)`
-
-### `to_dict()`
-
-## `ModelGraphNode`
-
-One node positioned in the auto-laid-out DAG preview.
-
-### `description = ''`
-
-### `has_error = False`
-
-### `has_warning = False`
-
-### `id`
-
-### `is_missing = False`
-
-### `issue_codes = ()`
-
-### `name`
-
-### `node_type`
-
-### `x = 0.0`
-
-### `y = 0.0`
-
-### `__init__(id, name, node_type, description='', x=0.0, y=0.0, has_error=False, has_warning=False, issue_codes=(), is_missing=False)`
-
-### `to_dict()`
 
 ## `ModelNodeView`
 
@@ -12012,8 +12978,6 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_compact_summary_record(record)`
 
-## `_cycle_edges(model)`
-
 ## `_distribution_kind_for_spec(spec)`
 
 ## `_distribution_view(spec)`
@@ -12039,8 +13003,6 @@ Returns `None` when there are no errors. A single error category maps to a speci
 ## `_model_summary(model, source)`
 
 ## `_node_dependencies(spec)`
-
-## `_node_issue_map(report)`
 
 ## `_node_value_metadata(value)`
 
@@ -12127,6 +13089,24 @@ Write dashboard CSV text without platform newline translation.
 ## `add_model_node(model, *, name, node_type, description='', value=None, distribution_type=None, parameters=None, truncation=None, expression=None, operation=None, inputs=None, rowwise=False)`
 
 Return a cloned model with a new configured node (draft-safe).
+
+## `build_model_dag(model, report=None, *, title=None)`
+
+Build the deterministic shared DAG payload for a model.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `model` | `Model` | Model whose nodes, dependency mappings, metadata and validation state should be represented. | *required* |
+| `report` | `ValidationReport` | Precomputed validation report. When omitted, the model is validated using :func:`skrisk.services.validate_model_object`. | `None` |
+| `title` | `str` | Diagram title override. Defaults to model metadata `title`, `name` or `"Model DAG"`. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDAG` | JSON-safe graph payload with deterministic layered left-to-right coordinates, edge route paths, summaries, units, legend entries and validation annotations. |
 
 ## `build_model_graph(model, report=None)`
 
@@ -12506,6 +13486,34 @@ Dependent references are intentionally left in place so validation can highlight
 ## `rename_model_node(model, old_name, new_name)`
 
 Return a cloned model with a node renamed and references updated.
+
+## `render_model_dag(source, format='unicode', *, title=None, theme='light', show_params=True, compact=False, include_validation=True)`
+
+Render a model or DAG payload as text, Mermaid, SVG or PNG.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `source` | `(ModelDAG, Model or mapping)` | Shared DAG payload (for example from :func:`build_model_dag`), an in-memory model converted with :func:`build_model_dag`, or a serialized DAG mapping accepted by :meth:`ModelDAG.from_dict`. | *required* |
+| `format` | `('unicode', 'ascii', 'mermaid', 'svg', 'png')` | Renderer to use. `"text"`/`"terminal"` alias `"unicode"` and `"mmd"` aliases `"mermaid"`. PNG output is returned as bytes; all other formats return text. | `"unicode"` |
+| `title` | `str` | Diagram title override. When `source` is a model this is forwarded to :func:`build_model_dag`. | `None` |
+| `theme` | `('light', 'dark', 'brand')` | Palette used by Mermaid/SVG/PNG renderers. Terminal renderers are uncolored and deterministic. | `"light"` |
+| `show_params` | `bool` | Include compact distribution parameter, formula, operation mapping and input value summaries. Disable for a parameter-free overview. | `True` |
+| `compact` | `bool` | Use condensed labels/layout content suitable for quick inspection or dense diagrams. | `False` |
+| `include_validation` | `bool` | Include validation summary/issue details. When false the diagram still carries node error/warning badges but omits the textual validation summary and issue list. | `True` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `str or bytes` | Deterministic rendered output: text for `unicode`, `ascii`, `mermaid` and `svg`; PNG bytes for `png`. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `InvalidParameterError` | If the source, format, theme or options are invalid. |
 
 ## `render_model_yaml(model)`
 

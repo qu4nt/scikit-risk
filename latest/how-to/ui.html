@@ -764,6 +764,8 @@
       
         
       
+        
+      
     
     
     
@@ -1277,6 +1279,33 @@
     
   
   Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
 
     
   </span>
@@ -3019,6 +3048,8 @@
       
         
       
+        
+      
     
     
     
@@ -3356,7 +3387,9 @@ and metadata editor:</p>
   shortcuts <strong>Ctrl+Z</strong> (undo), <strong>Ctrl+Shift+Z</strong> or <strong>Ctrl+Y</strong> (redo). Buttons
   and graph nodes have accessible labels/focus styling; Tab moves through
   controls and Enter/Space activates focused buttons and graph nodes.</li>
-<li><strong>DAG preview</strong> — a read-only custom Vue/SVG component auto-lays out the
+<li><strong>DAG preview</strong> — a read-only custom Vue/SVG component consumes the shared
+  <code>ModelDAG</code> deterministic layered layout, shape/badge vocabulary and edge paths
+  and auto-lays out the
   current nodes and dependency edges, highlights errors, warnings, missing
   references and cycles, and selects a node into the form on click or
   Enter/Space. The P5-03 spike chose this read-only preview plus structured
@@ -3484,7 +3517,8 @@ outcome is recorded in <a href="../adr/0008-dag-canvas-spike.html">ADR 0008</a>.
 <code>report_branding_preset</code>, and the model-editor services such as
 <code>add_model_node</code>, <code>replace_model_node</code>,
 <code>rename_model_node</code>, <code>remove_model_node</code>, <code>validate_formula_expression</code>,
-<code>build_model_graph</code> and <code>ModelEditHistory</code>) is shared by the CLI and UI. The
+<code>build_model_dag</code>/<code>render_model_dag</code> (and the backward-compatible
+<code>build_model_graph</code> alias) and <code>ModelEditHistory</code>) is shared by the CLI and UI. The
 documented escape hatch allows isolated custom Vue/JS components; <code>DagCanvas</code>
 is the first such component.</p>
 <p>Service-layer tests run without NiceGUI:</p>

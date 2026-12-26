@@ -46,6 +46,7 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 - [Data import and result export](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.md>)
 - [March Madness (textbook §16.11)](<https://qu4nt.github.io/scikit-risk/dev/guides/march-madness.md>)
 - [RiskProject migration walkthrough](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.md>)
+- [Model DAG representation and renderers](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.md>)
 - [Portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.md>)
 - [Parallel and chunked execution](<https://qu4nt.github.io/scikit-risk/dev/guides/parallel-execution.md>)
 - [Public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.md>)

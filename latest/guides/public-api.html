@@ -764,6 +764,8 @@
       
         
       
+        
+      
     
     
     
@@ -1048,6 +1050,33 @@
     
   
   Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
 
     
   </span>
@@ -2755,6 +2784,8 @@
       
         
       
+        
+      
     
     
     
@@ -2837,6 +2868,10 @@ PEP 484/604 annotations and NumPy-style docstrings; the package ships a
 <td><code>load_model</code>, <code>loads_model</code>, <code>dump_model</code>, <code>dumps_model</code>, <code>model_from_dict</code>, <code>model_to_dict</code>, <code>validate_model_file</code>, <code>validate_model_dict</code>, <code>validate_model_data</code>, <code>model_schema</code>, <code>model_schema_json</code>, <code>MODEL_FORMAT_VERSION</code>, <code>FORMAT_VERSION</code>, <code>MODEL_HASH_ALGORITHM</code>, <code>SCHEMA_PATH</code>, <code>MIGRATIONS</code>, <code>MIGRATION_REGISTRY</code>, <code>register_migration</code>, <code>unregister_migration</code>, <code>migrate_model_data</code>, <code>canonical_model_dict</code>, <code>canonical_model_json</code>, <code>canonical_model_hash</code>, <code>model_hash</code></td>
 </tr>
 <tr>
+<td>Model DAG representation</td>
+<td><code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>build_model_dag</code>, <code>render_model_dag</code></td>
+</tr>
+<tr>
 <td>Reproducibility and replay</td>
 <td><code>ReplayVerification</code>, <code>ReplayMismatchError</code>, <code>replay_manifest</code>, <code>verify_replay</code>, <code>verify_result_against_manifest</code>, <code>build_run_manifest</code>, <code>write_run_manifest</code>, <code>load_run_manifest</code>, <code>manifest_json</code>, <code>environment_snapshot</code>, <code>model_provenance</code>, <code>result_checksum</code>, <code>result_checksum_details</code>, <code>node_checksums</code>, <code>sanitize_command</code>, <code>sanitize_manifest_data</code>, <code>scenario_result_checksum</code>, <code>ReproducibilityPackageArtifacts</code>, <code>export_reproducibility_package</code>, <code>build_reproducibility_package</code>, <code>verify_reproducibility_package</code>, <code>extract_reproducibility_package</code>, <code>REPRODUCIBILITY_PACKAGE_KIND</code>, <code>REPRODUCIBILITY_PACKAGE_VERSION</code>, <code>REPRODUCIBILITY_PACKAGE_FORMATS</code>, <code>MANIFEST_FORMAT_VERSION</code>, <code>MANIFEST_KIND</code>, <code>SCENARIO_MANIFEST_KIND</code>, <code>RESULT_CHECKSUM_FORMAT</code>, <code>RESULT_CHECKSUM_ALGORITHM</code>, <code>ENVIRONMENT_SNAPSHOT_FORMAT</code></td>
 </tr>
@@ -2893,7 +2928,8 @@ these exports: <code>skrisk.model</code>, <code>skrisk.results</code>, <code>skr
 <code>skrisk.sensitivity</code>, <code>skrisk.sobol</code>, <code>skrisk.calibration</code>,
 <code>skrisk.scenarios</code>, <code>skrisk.visualization</code>, <code>skrisk.validation</code>,
 <code>skrisk.exceptions</code>, <code>skrisk.engine</code>, <code>skrisk.reproducibility</code>,
-<code>skrisk.data</code>, <code>skrisk.export</code>, <code>skrisk.reporting</code>, <code>skrisk.benchmarks</code>,
+<code>skrisk.data</code>, <code>skrisk.export</code>, <code>skrisk.reporting</code>, <code>skrisk.dag</code>,
+<code>skrisk.benchmarks</code>,
 <code>skrisk.base</code>, <code>skrisk.services</code> (shared CLI/Python service functions,
 including <code>ApplicationService</code>, <code>open_model_file</code>, <code>resolve_safe_path</code> and
 <code>summarize_result</code>), optional <code>skrisk.ui</code> (NiceGUI presentation layer) and
@@ -2919,6 +2955,7 @@ workflow so common tasks need one import:</p>
 <li>data and exports: <code>load_data</code>, <code>load_csv</code>, <code>load_excel</code>, <code>hash_dataframe</code>,
   <code>export_results</code>, <code>export_csv</code>, <code>export_parquet</code>, <code>samples_dataframe</code>,
   <code>summary_dataframe</code>, <code>risk_metrics_dataframe</code>, <code>metadata_payload</code>;</li>
+<li>model DAGs: <code>build_model_dag</code>, <code>render_model_dag</code> (plus <code>ModelDAG</code>, <code>ModelDAGNode</code> and <code>ModelDAGEdge</code> payload types);</li>
 <li>reports: <code>build_report_bundle</code>, <code>write_report_bundle</code>, <code>load_report_bundle</code>,
   <code>render_report</code>, <code>render_report_bundle</code>, <code>copy_report_template</code>,
   <code>find_quarto</code>, <code>quarto_version</code>;</li>

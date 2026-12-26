@@ -21,7 +21,10 @@
 
 .report-cover img {
   max-height: 4.5rem;
+  max-width: 100%;
   width: auto;
+  height: auto;
+  object-fit: contain;
 }
 
 .report-footer {

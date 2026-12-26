@@ -558,7 +558,7 @@ def test_ui_architecture_adr_and_workbench_docs():
     assert "e2e:" in ci_workflow
 
 
-def test_coffee_cart_chapters_0_to_4_assets_links_and_checkpoints():
+def test_coffee_cart_chapters_0_to_10_assets_links_and_checkpoints():
     config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
     nav_sources = set(_nav_entries(config["project"]["nav"]))
     chapter_dir = DOCS / "tutorials" / "coffee-cart"
@@ -568,7 +568,55 @@ def test_coffee_cart_chapters_0_to_4_assets_links_and_checkpoints():
         "02-distributions.md",
         "03-formulas-and-capacity.md",
         "04-rowwise-festival.md",
+        "05-correlations.md",
+        "06-sampling.md",
+        "07-fitting-calibration.md",
+        "08-risk-stoplight.md",
+        "09-sensitivity.md",
+        "10-scenarios-sweeps.md",
     )
+    chapter_assets = {
+        "01-problem-and-baseline.md": (
+            "workbench-model-step-01.png",
+            "step-01-baseline",
+        ),
+        "02-distributions.md": (
+            "workbench-model-step-02.png",
+            "step-02-distributions",
+        ),
+        "03-formulas-and-capacity.md": (
+            "workbench-model-step-03.png",
+            "step-03-capacity",
+        ),
+        "04-rowwise-festival.md": (
+            "workbench-model-step-04.png",
+            "step-04-festival",
+        ),
+        "05-correlations.md": (
+            "workbench-correlation-step-05.png",
+            "step-05-correlations",
+        ),
+        "06-sampling.md": (
+            "workbench-convergence-step-06.png",
+            "step-06-sampling",
+        ),
+        "07-fitting-calibration.md": (
+            "workbench-fitting-step-07.png",
+            "step-07-fitting-calibration",
+        ),
+        "08-risk-stoplight.md": (
+            "workbench-risk-step-08.png",
+            "step-08-risk",
+        ),
+        "09-sensitivity.md": (
+            "workbench-sensitivity-step-09.png",
+            "step-09-sensitivity",
+        ),
+        "10-scenarios-sweeps.md": (
+            "workbench-scenarios-step-10.png",
+            "step-10-scenarios",
+        ),
+    }
     for filename in chapters:
         source = f"tutorials/coffee-cart/{filename}"
         assert source in nav_sources, source
@@ -601,16 +649,63 @@ def test_coffee_cart_chapters_0_to_4_assets_links_and_checkpoints():
             path = (chapter_dir / target).resolve()
             assert path.is_file(), (filename, target)
         if index > 0:
-            assert "Model DAG:" in text
-            assert "Diff against previous model" in text or index == 1
-            assert f"workbench-model-step-0{index}.png" in text
-            assert f"dag-step-0{index}-" in text
-            assert "```text" in text
+            assert "Model DAG:" in text, filename
+            assert "Diff against previous model" in text or index == 1, filename
+            screenshot, slug = chapter_assets[filename]
+            assert screenshot in text, filename
+            assert f"dag-{slug}" in text, filename
+            assert "```text" in text, filename
+        if index >= 5:
+            assert "### Interpretation checklist" in text, filename
+            assert "Common misinterpretations" in text, filename
+
+    chapter_tokens = {
+        "05-correlations.md": (
+            "correlation matrix editor",
+            "spearman",
+            "max_abs_error",
+        ),
+        "06-sampling.md": (
+            "latin_hypercube",
+            "SimulationCancelled",
+            "converged",
+        ),
+        "07-fitting-calibration.md": (
+            "PIT",
+            "CRPS",
+            "fitting wizard",
+            "hybrid",
+        ),
+        "08-risk-stoplight.md": (
+            "VaR",
+            "CVaR",
+            "stoplight",
+            'tail="lower"',
+        ),
+        "09-sensitivity.md": (
+            "Sobol",
+            "correlated",
+            "row-wise",
+            "hybrid",
+        ),
+        "10-scenarios-sweeps.md": (
+            "common random numbers",
+            "dominance",
+            "festival_quote=3800",
+            "hybrid",
+        ),
+    }
+    for filename, tokens in chapter_tokens.items():
+        text = (chapter_dir / filename).read_text(encoding="utf-8")
+        for token in tokens:
+            assert token in text, (filename, token)
 
     flagship = (chapter_dir / "index.md").read_text(encoding="utf-8")
     for filename in chapters:
         assert f"({filename})" in flagship, filename
-    assert "Chapters 0-4 are now available" in flagship
+    assert "Chapters 0-10 are now available" in flagship
+    tutorials_index = (DOCS / "tutorials" / "index.md").read_text(encoding="utf-8")
+    assert "Chapters 0–10 are available now." in tutorials_index
 
     checkpoint_dir = (
         REPO_ROOT / "examples" / "tutorials" / "coffee_cart" / "checkpoints"
@@ -622,12 +717,21 @@ def test_coffee_cart_chapters_0_to_4_assets_links_and_checkpoints():
         "step-02-distributions",
         "step-03-capacity",
         "step-04-festival",
+        "step-05-correlations",
+        "step-06-sampling",
+        "step-07-fitting-calibration",
+        "step-08-risk",
+        "step-09-sensitivity",
+        "step-10-scenarios",
     ):
         assert (checkpoint_dir / f"{slug}.py").is_file(), slug
         assert (checkpoint_dir / f"{slug}.yaml").is_file(), slug
     for filename in (
         "generate_riverbend_sales.py",
         "riverbend_sales.csv",
+        "generate_demand_fixtures.py",
+        "riverbend_demand_train_2024.csv",
+        "riverbend_demand_holdout_2025.csv",
         "PROVENANCE.md",
     ):
         assert (data_dir / filename).is_file(), filename

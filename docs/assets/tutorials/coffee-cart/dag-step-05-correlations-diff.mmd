@@ -1,0 +1,118 @@
+%% Model DAG: Riverbend Coffee: second cart and festival contract
+%% Nodes: 31, Edges: 35, Errors: 0, Warnings: 0
+%% Legend: rectangle=input, hexagon=distribution, parallelogram=formula, subroutine=operation, stadium=output, rounded-dashed=missing
+%% Diff: + added, - removed, ~ changed, = unchanged
+%% Diff against: Riverbend Coffee: second cart and festival contract
+%% Changed nodes: daily_demand_base (description), spoilage_rate (description)
+%% Unchanged nodes: open_days, price_per_cup, monthly_fixed_cost, rain_demand_factor, daily_capacity_cups, festival_quote, festival_base_bid, festival_competitor_multipliers, festival_quote_prep_cost, rainy_days, variable_cost_per_cup, festival_num_competitors, festival_delivery_cost, effective_selling_days, potential_cups, monthly_capacity_cups, served_cups, purchased_cups, monthly_revenue, monthly_variable_cost, cart_operating_profit, festival_profit, festival_competing_bids, festival_win, lost_sales_cups, spoilage_cups, is_profitable, monthly_profit, total_profit
+%% Unchanged edges: open_days -&gt; effective_selling_days, rain_demand_factor -&gt; effective_selling_days, rainy_days -&gt; effective_selling_days, daily_demand_base -&gt; potential_cups, effective_selling_days -&gt; potential_cups, daily_capacity_cups -&gt; monthly_capacity_cups, open_days -&gt; monthly_capacity_cups, potential_cups -&gt; served_cups, monthly_capacity_cups -&gt; served_cups, served_cups -&gt; purchased_cups, spoilage_rate -&gt; purchased_cups, served_cups -&gt; monthly_revenue, price_per_cup -&gt; monthly_revenue, purchased_cups -&gt; monthly_variable_cost, variable_cost_per_cup -&gt; monthly_variable_cost, monthly_revenue -&gt; cart_operating_profit, monthly_variable_cost -&gt; cart_operating_profit, monthly_fixed_cost -&gt; cart_operating_profit, festival_win -&gt; festival_profit, festival_quote -&gt; festival_profit, festival_delivery_cost -&gt; festival_profit, festival_quote_prep_cost -&gt; festival_profit, festival_competitor_multipliers -&gt; festival_competing_bids (param_competitors), festival_num_competitors -&gt; festival_competing_bids (num_competitors), festival_base_bid -&gt; festival_competing_bids (base_bid), festival_competing_bids -&gt; festival_win (competing_bids), festival_quote -&gt; festival_win (my_bid), potential_cups -&gt; lost_sales_cups, monthly_capacity_cups -&gt; lost_sales_cups, purchased_cups -&gt; spoilage_cups, served_cups -&gt; spoilage_cups, cart_operating_profit -&gt; is_profitable, cart_operating_profit -&gt; monthly_profit, cart_operating_profit -&gt; total_profit, festival_profit -&gt; total_profit
+flowchart LR
+  n0[/"[=] open_days<br/>Unchanged · Input<br/>26<br/>Selling days in a month (closed Mondays)"/]
+  n1[/"[=] price_per_cup<br/>Unchanged · Input<br/>5.25<br/>Menu price per cup (USD)"/]
+  n2[/"[=] monthly_fixed_cost<br/>Unchanged · Input · USD<br/>3600<br/>Monthly fixed cost (USD)"/]
+  n3[/"[=] rain_demand_factor<br/>Unchanged · Input<br/>0.75<br/>Demand multiplier on a rainy open day"/]
+  n4[/"[=] daily_capacity_cups<br/>Unchanged · Input · cups/day<br/>62<br/>Maximum cups the one-cart setup can serve per day"/]
+  n5[/"[=] festival_quote<br/>Unchanged · Input · USD<br/>4200<br/>Riverbend Coffee festival catering quote (USD)"/]
+  n6[/"[=] festival_base_bid<br/>Unchanged · Input<br/>3800<br/>Reference festival quote used to scale competitors (USD)"/]
+  n7[/"[=] festival_competitor_multipliers<br/>Unchanged · Input<br/>{left: 0.95, mode: 1.15, right: 1.45}<br/>Triangular multipliers for competing festival quotes"/]
+  n8[/"[=] festival_quote_prep_cost<br/>Unchanged · Input · USD<br/>450<br/>Cost paid to prepare and submit the festival quote (USD)"/]
+  n9{{"[~] daily_demand_base<br/>Changed · Distribution · cups/day<br/>normal(mu=60, sigma=10)[lower=25, upper=95]<br/>Weather-neutral daily demand, correlated with weather and spoilage"}}
+  n10{{"[=] rainy_days<br/>Unchanged · Distribution · days/month<br/>binomial(n=26, p=0.22)<br/>Number of rainy open days in the month"}}
+  n11{{"[=] variable_cost_per_cup<br/>Unchanged · Distribution · USD/cup<br/>triangular(left=1.35, mode=1.65, right=2.05)<br/>Contracted supplier cost per cup (USD)"}}
+  n12{{"[~] spoilage_rate<br/>Changed · Distribution · fraction<br/>beta(alpha=2, beta=18)[lower=0.02, upper=0.16]<br/>Share of purchased cups spoiled before sale, correlated with demand and weather"}}
+  n13{{"[=] festival_num_competitors<br/>Unchanged · Distribution · vendors<br/>binomial(n=4, p=0.5)<br/>Number of competing festival vendors"}}
+  n14{{"[=] festival_delivery_cost<br/>Unchanged · Distribution · USD<br/>triangular(left=1500, mode=1900, right=2500)<br/>Cost to deliver the festival contract if won (USD)"}}
+  n15[/"[=] effective_selling_days<br/>Unchanged · Formula · days/month<br/>open_days - (1 - rain_demand_factor) * rainy_days<br/>Rain-adjusted equivalent selling days"\]
+  n16[/"[=] potential_cups<br/>Unchanged · Formula · cups/month<br/>daily_demand_base * effective_selling_days<br/>Monthly demand before capacity limits (cups)"\]
+  n17[/"[=] monthly_capacity_cups<br/>Unchanged · Formula · cups/month<br/>daily_capacity_cups * open_days<br/>Monthly serving capacity (cups)"\]
+  n18[/"[=] served_cups<br/>Unchanged · Formula · cups/month<br/>min(potential_cups, monthly_capacity_cups)<br/>Cups actually served after capacity limits"\]
+  n19[/"[=] purchased_cups<br/>Unchanged · Formula · cups/month<br/>served_cups / (1 - spoilage_rate)<br/>Cups purchased to deliver served cups after spoilage"\]
+  n20[/"[=] monthly_revenue<br/>Unchanged · Formula · USD<br/>served_cups * price_per_cup<br/>Monthly beverage revenue (USD)"\]
+  n21[/"[=] monthly_variable_cost<br/>Unchanged · Formula · USD<br/>purchased_cups * variable_cost_per_cup<br/>Monthly ingredient and cup cost (USD)"\]
+  n22[/"[=] cart_operating_profit<br/>Unchanged · Formula · USD<br/>monthly_revenue - monthly_variable_cost - monthly_fixed_cost<br/>Monthly operating profit before festival contract (USD)"\]
+  n23[/"[=] festival_profit<br/>Unchanged · Formula · USD<br/>where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost<br/>Festival contribution after delivery and quote preparation costs (USD)"\]
+  n24[["[=] festival_competing_bids<br/>Unchanged · Operation · rowwise · USD<br/>competing_bids(base_bid=festival_base_bid, num_competitors=festival_num_competitors, param_comp…<br/>Ragged array of competing festival quotes per observation (USD)"]]
+  n25[["[=] festival_win<br/>Unchanged · Operation · rowwise<br/>beats_competing_bids(competing_bids=festival_competing_bids, my_bid=festival_quote)<br/>True when Riverbend's festival quote beats every competitor"]]
+  n26(["[=] lost_sales_cups<br/>Unchanged · Output · output · cups/month<br/>max(potential_cups - monthly_capacity_cups, 0)<br/>Demand that cannot be served because capacity is full"])
+  n27(["[=] spoilage_cups<br/>Unchanged · Output · output · cups/month<br/>purchased_cups - served_cups<br/>Cups spoiled before sale"])
+  n28(["[=] is_profitable<br/>Unchanged · Output · output<br/>cart_operating_profit &gt; 0<br/>Indicator that monthly cart profit is positive"])
+  n29(["[=] monthly_profit<br/>Unchanged · Output · output · USD<br/>cart_operating_profit<br/>Monthly cart operating profit excluding festival contract (USD)"])
+  n30(["[=] total_profit<br/>Unchanged · Output · output · USD<br/>cart_operating_profit + festival_profit<br/>Combined monthly cart and festival profit (USD)"])
+  n0 --> n15
+  n3 --> n15
+  n10 --> n15
+  n9 --> n16
+  n15 --> n16
+  n4 --> n17
+  n0 --> n17
+  n16 --> n18
+  n17 --> n18
+  n18 --> n19
+  n12 --> n19
+  n18 --> n20
+  n1 --> n20
+  n19 --> n21
+  n11 --> n21
+  n20 --> n22
+  n21 --> n22
+  n2 --> n22
+  n25 --> n23
+  n5 --> n23
+  n14 --> n23
+  n8 --> n23
+  n7 -->|= param_competitors| n24
+  n13 -->|= num_competitors| n24
+  n6 -->|= base_bid| n24
+  n24 -->|= competing_bids| n25
+  n5 -->|= my_bid| n25
+  n16 --> n26
+  n17 --> n26
+  n19 --> n27
+  n18 --> n27
+  n22 --> n28
+  n22 --> n29
+  n22 --> n30
+  n23 --> n30
+  classDef input fill:#eff6ff,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+  classDef distribution fill:#f5f3ff,stroke:#7c3aed,color:#5b21b6,stroke-width:2px
+  classDef formula fill:#f0fdfa,stroke:#0d9488,color:#115e59,stroke-width:2px
+  classDef operation fill:#eef2ff,stroke:#4f46e5,color:#3730a3,stroke-width:2px
+  classDef output fill:#fff7ed,stroke:#ea580c,color:#9a3412,stroke-width:2px
+  classDef missing fill:#fef2f2,stroke:#dc2626,color:#991b1b,stroke-dasharray:5 4,stroke-width:2px
+  classDef hasError stroke:#dc2626,stroke-width:3px
+  classDef hasWarning stroke:#d97706,stroke-width:3px
+  classDef diffAdded stroke:#16a34a,stroke-width:3px
+  classDef diffRemoved stroke:#dc2626,stroke-width:3px,stroke-dasharray:6 4
+  classDef diffChanged stroke:#d97706,stroke-width:3px,stroke-dasharray:3 2
+  classDef diffUnchanged stroke-width:2px,opacity:0.75
+  class n0 input,diffUnchanged
+  class n1 input,diffUnchanged
+  class n2 input,diffUnchanged
+  class n3 input,diffUnchanged
+  class n4 input,diffUnchanged
+  class n5 input,diffUnchanged
+  class n6 input,diffUnchanged
+  class n7 input,diffUnchanged
+  class n8 input,diffUnchanged
+  class n9 distribution,diffChanged
+  class n10 distribution,diffUnchanged
+  class n11 distribution,diffUnchanged
+  class n12 distribution,diffChanged
+  class n13 distribution,diffUnchanged
+  class n14 distribution,diffUnchanged
+  class n15 formula,diffUnchanged
+  class n16 formula,diffUnchanged
+  class n17 formula,diffUnchanged
+  class n18 formula,diffUnchanged
+  class n19 formula,diffUnchanged
+  class n20 formula,diffUnchanged
+  class n21 formula,diffUnchanged
+  class n22 formula,diffUnchanged
+  class n23 formula,diffUnchanged
+  class n24 operation,diffUnchanged
+  class n25 operation,diffUnchanged
+  class n26 output,diffUnchanged
+  class n27 output,diffUnchanged
+  class n28 output,diffUnchanged
+  class n29 output,diffUnchanged
+  class n30 output,diffUnchanged

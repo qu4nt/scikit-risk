@@ -7,11 +7,15 @@ the NiceGUI Workbench.
 
 !!! info "Curriculum status"
 
-    Chapters 0-4 are now available: start with [Chapter 0: How to use this
+    Chapters 0-10 are now available: start with [Chapter 0: How to use this
     tutorial](00-how-to-use.md), then build the deterministic baseline,
-    distributions, capacity formulas and row-wise festival contract using the
-    links in the roadmap below. Remaining chapters will link their checkpoints,
-    diagrams and verification commands here as they are published.
+    distributions, capacity formulas, row-wise festival contract, correlated
+    inputs, sampling/convergence workflow, fitted and calibrated demand
+    distribution, lower-tail risk/stoplight analysis, sensitivity analysis and
+    declared scenario/sweep comparison using the links in the roadmap below.
+    Each chapter links its standalone Python/YAML checkpoints, DAG diagrams,
+    charts and Workbench screenshots plus verification commands. Remaining
+    chapters will link their checkpoints and assets here as they are published.
 
 ## The problem statement
 
@@ -154,12 +158,12 @@ typing and running the examples.
 | 2 | [First uncertainty: distributions](02-distributions.md) | Random variables, distribution parameters, moments, truncation, independence, Monte Carlo standard error | Replace fixed demand/cost/spoilage/weather with distributions; distribution picker and live preview | 25 min |
 | 3 | [Safe formulas and capacity decisions](03-formulas-and-capacity.md) | Vectorized expressions, safe AST, conditional logic, `min`/`max`, indicators, event probabilities | Capacity, served cups, lost sales, spoilage and profitable indicator; formula validation | 25 min |
 | 4 | [A festival contract with row-wise operations](04-rowwise-festival.md) | Ragged arrays, per-observation RNG, competition/order statistics, row-wise cost trade-offs | Built-in competitor-bid operations, win indicator, festival profit and total profit; row-wise controls | 25 min |
-| 5 | Correlated inputs | Spearman vs Pearson, Gaussian copula, Iman-Conover, PSD validation, target vs achieved | Correlated demand/weather/spoilage or cost assumptions; correlation matrix editor and diagnostics | 20 min |
-| 6 | Sampling, convergence and performance | LLN, CLT, batch means, ESS, convergence tolerance, LHS/Halton/Sobol sampling, deterministic streams | Compare samplers/`nsim`, chunk invariance, parallel workers, progress/cancellation | 25 min |
-| 7 | Data, fitting and calibration | Empirical/histogram distributions, MLE vs moments, AIC/BIC, KS/AD, PIT, calibration, CRPS | Synthetic sales CSV, fit candidates, create fitted node, holdout calibration/backtesting; fitting wizard | 30 min |
-| 8 | Risk and stoplight analysis | Quantiles, VaR, CVaR/expected shortfall, probability of profit/target, exceedance, stoplight bands | Lower-tail risk, stoplight thresholds, exceedance metrics; Results dashboard tables | 20 min |
-| 9 | Sensitivity analysis | Spearman/Pearson, SRC, variance contributions, tornado, Sobol `S1`/`ST`, interactions, correlation caveats | Local/global driver ranking, tornado and Sobol interpretation; note Workbench vs CLI/Python | 30 min |
-| 10 | Scenarios, weights and sweeps | Common random numbers, scenario overrides, weighted mixtures, dominance, CDF comparison, selection bias | Pricing/capacity/weather/bid strategies, price/bid sweep and comparison tables/charts | 30 min |
+| 5 | [Correlated inputs](05-correlations.md) | Spearman vs Pearson, Gaussian copula, Iman-Conover, PSD validation, target vs achieved | Correlated demand/rainy days/spoilage; correlation matrix editor, target/achieved diagnostics and heatmap | 20 min |
+| 6 | [Sampling, convergence and performance](06-sampling.md) | LLN, CLT, batch means, ESS, convergence tolerance, LHS/Halton/Sobol sampling, deterministic streams | Compare samplers/`nsim`, chunk invariance, parallel workers, progress/cancellation; convergence dashboard | 25 min |
+| 7 | [Data, fitting and calibration](07-fitting-calibration.md) | Empirical/histogram distributions, MLE vs moments, AIC/BIC, KS/AD, PIT, calibration, CRPS | Normalized 2024/2025 fixtures, fit candidates, frozen Normal node, holdout calibration/backtesting; fitting wizard | 30 min |
+| 8 | [Risk and stoplight analysis](08-risk-stoplight.md) | Quantiles, VaR, CVaR/expected shortfall, probability of profit/target, exceedance, stoplight bands | Lower-tail 90/95% VaR/CVaR, profit/target probabilities, exceedance and 0/2,000 stoplight bands; dashboard table boundary | 20 min |
+| 9 | [Sensitivity analysis](09-sensitivity.md) | Spearman/Pearson, SRC, variance contributions, tornado, Sobol `S1`/`ST`, interactions, correlation caveats | Local/tornado/global Sobol driver ranking and warnings; correlation/row-wise RNG caveats; hybrid dashboard/CLI path | 30 min |
+| 10 | [Scenarios, weights and sweeps](10-scenarios-sweeps.md) | Common random numbers, scenario overrides, weighted mixtures, dominance, CDF comparison, selection bias | Second cart/quote/rainy strategies, weighted mixture, dominance and quote sweep CDFs; Workbench comparison | 30 min |
 | 11 | YAML, CLI and data formats | Model-as-data, versioned schema, hashing, JSON automation, exit codes, CSV/Parquet | YAML dump/load, CLI commands, schema validation, result/data exports; CLI and GUI parity | 25 min |
 | 12 | Visualization and result exports | Chart selection, uncertainty communication, tail/ECDF plots, themes, chart specs | Histograms/density/CDF/exceedance/box/violin/pie/bar/scatter/tornado, themes and CSV/Parquet/PNG/CSV exports | 25 min |
 | 13 | Reports, branding and academic mode | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Consulting report from CLI and Workbench; custom brand; DAG section; optional academic manuscript mode | 35 min |

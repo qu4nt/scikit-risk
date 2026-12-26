@@ -10,24 +10,36 @@ Riverbend Coffee flagship tutorial in
 examples/tutorials/coffee_cart/
   data/
     generate_riverbend_sales.py   # deterministic generator for the CSV
+    generate_demand_fixtures.py   # normalized 2024/2025 fitting fixtures
     riverbend_sales.csv           # 626 synthetic open-day sales records
-    PROVENANCE.md                 # generation model, schema, seed and checksum
+    riverbend_demand_train_2024.csv
+    riverbend_demand_holdout_2025.csv
+    PROVENANCE.md                 # generation model, schema, seed and checksums
   checkpoints/
     step-00-setup.py              # environment and data-file check (no model)
     step-01-baseline.py / .yaml   # deterministic monthly cart profit
     step-02-distributions.py / .yaml
     step-03-capacity.py / .yaml
     step-04-festival.py / .yaml   # row-wise festival contract
+    step-05-correlations.py / .yaml
+    step-06-sampling.py / .yaml
+    step-07-fitting-calibration.py / .yaml
+    step-08-risk.py / .yaml
+    step-09-sensitivity.py / .yaml
+    step-10-scenarios.py / .yaml
 ```
 
-Each chapter 1-4 Python checkpoint is standalone, validates, runs with
-`seed=42` and `nsim=2000`, prints a short worked summary, and never writes to
-the working directory. Every Python checkpoint has an equivalent portable
-YAML file generated from the same model definition. Chapter 0 is a setup
-check only and intentionally has no model YAML checkpoint. Model hashes are
-portable; compare result checksums between the Python and YAML checkpoints on
-your own platform because vectorized floating-point results can differ in the
-last bits across operating systems and math libraries.
+Each chapter 1-10 Python checkpoint is standalone, validates, runs with
+`seed=42` and the chapter's documented sampler/`nsim` settings, prints a short
+worked summary, and never writes to the working directory. Every Python
+checkpoint has an equivalent portable YAML file generated from the same model
+definition. Chapter 0 is a setup check only and intentionally has no model YAML
+checkpoint. Model hashes are portable; compare result checksums between the
+Python and YAML checkpoints on your own platform because vectorized
+floating-point results can differ in the last bits across operating systems and
+math libraries. Chapters 5-10 extend the same 31-node model with correlations,
+sampling settings, fitted demand parameters, risk/sensitivity analyses and
+declared strategy scenarios.
 
 ## Verify checkpoints
 
@@ -39,6 +51,12 @@ uv run python examples/tutorials/coffee_cart/checkpoints/step-01-baseline.py
 uv run python examples/tutorials/coffee_cart/checkpoints/step-02-distributions.py
 uv run python examples/tutorials/coffee_cart/checkpoints/step-03-capacity.py
 uv run python examples/tutorials/coffee_cart/checkpoints/step-04-festival.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-05-correlations.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-06-sampling.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-08-risk.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.py
 ```
 
 Validate and graph any YAML checkpoint with the CLI:
@@ -71,4 +89,5 @@ with:
 
 ```bash
 uv run python examples/tutorials/coffee_cart/data/generate_riverbend_sales.py --check
+uv run python examples/tutorials/coffee_cart/data/generate_demand_fixtures.py --check
 ```

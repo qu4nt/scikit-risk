@@ -21,6 +21,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Authored the Riverbend Coffee flagship tutorial chapters 5-10 (P7-06):
+  correlated inputs with target/achieved Spearman diagnostics and correlation
+  editor heatmap; sampling strategy comparison, batch-means convergence,
+  chunk/worker invariance and cancellation; weather/weekend-normalized 2024
+  training and 2025 holdout demand fixtures, MLE/moments candidate fitting,
+  frozen Normal parameters and PIT/calibration/CRPS backtesting; lower-tail
+  VaR/CVaR, target/exceedance probabilities and stoplight bands; local/tornado
+  sensitivity plus global Sobol indices with correlation and row-wise RNG
+  warnings; and declared base/second-cart/festival-quote/rainy scenarios with
+  weights, dominance, weighted mixtures and a festival quote sweep. Added
+  standalone Python and matching portable YAML checkpoints for steps 5-10,
+  deterministic demand-fixture generator and provenance, generated full/diff
+  DAG assets, charts and real Workbench screenshots (correlation editor,
+  fitting wizard, convergence, risk, sensitivity and scenario comparison),
+  navigation/index/changelog updates, and checkpoint/docs/statistical
+  verification tests.
 - Authored the Riverbend Coffee flagship tutorial chapters 0-4 (P7-05):
   tutorial setup, learning tracks, conventions and final-DAG tour in chapter 0;
   deterministic monthly profit baseline in chapter 1; first uncertainty with

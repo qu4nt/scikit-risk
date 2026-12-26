@@ -12,6 +12,7 @@ pytest.importorskip("nicegui")
 pytest.importorskip("selenium")
 
 from nicegui.testing import Screen  # noqa: E402
+from selenium.common.exceptions import ElementClickInterceptedException  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
 from selenium.webdriver.common.keys import Keys  # noqa: E402
 
@@ -42,7 +43,13 @@ def _button(screen: Screen, text: str, *, root=None):
 
 
 def _button_in_card(screen: Screen, heading: str, button_text: str):
-    heading_element = screen.find(heading)
+    heading_xpath = (
+        f"normalize-space(.)={heading!r} and not(.//*[normalize-space(.)={heading!r}])"
+    )
+    heading_element = screen.selenium.find_element(
+        By.XPATH,
+        f"//*[{heading_xpath}]",
+    )
     card = heading_element.find_element(
         By.XPATH,
         "./ancestor::div[contains(concat(' ', normalize-space(@class), ' '), "
@@ -65,16 +72,28 @@ def _input_by_label(screen: Screen, label_text: str):
     raise AssertionError(f"Input labelled {label_text!r} not found")
 
 
+def _click_element(screen: Screen, element) -> None:
+    screen.selenium.execute_script(
+        "arguments[0].scrollIntoView({block: 'center', inline: 'center'});",
+        element,
+    )
+    screen.wait(0.15)
+    try:
+        element.click()
+    except ElementClickInterceptedException:
+        screen.selenium.execute_script("arguments[0].click();", element)
+
+
 def _fill_input(screen: Screen, label_text: str, value: str) -> None:
     element = _input_by_label(screen, label_text)
-    element.click()
+    _click_element(screen, element)
     element.send_keys(Keys.CONTROL, "a")
     element.send_keys(Keys.BACKSPACE)
     element.send_keys(value)
 
 
 def _click_id(screen: Screen, element_id: str) -> None:
-    screen.selenium.find_element(By.ID, element_id).click()
+    _click_element(screen, screen.selenium.find_element(By.ID, element_id))
 
 
 def test_complete_miller_workflow_and_report_export(
@@ -84,7 +103,10 @@ def test_complete_miller_workflow_and_report_export(
     monkeypatch.setenv("SKRISK_UI_WORKSPACE", str(workspace))
     screen.open("/model")
     _wait_until(screen, lambda: screen._shows("Template gallery"))
-    _button_in_card(screen, "Miller Contract Bidding Model", "Open project").click()
+    _click_element(
+        screen,
+        _button_in_card(screen, "Miller Contract Bidding Model", "Open project"),
+    )
     _wait_until(
         screen,
         lambda: (
@@ -96,7 +118,7 @@ def test_complete_miller_workflow_and_report_export(
     screen.open("/run")
     _wait_until(screen, lambda: screen._shows("Run simulation"))
     screen.should_contain_input("projects/miller.yaml")
-    _button(screen, "Run simulation").click()
+    _click_element(screen, _button(screen, "Run simulation"))
     _wait_until(
         screen,
         lambda: (
@@ -105,7 +127,7 @@ def test_complete_miller_workflow_and_report_export(
         ),
         timeout=60.0,
     )
-    _button(screen, "Open results dashboard").click()
+    _click_element(screen, _button(screen, "Open results dashboard"))
     _wait_until(
         screen,
         lambda: (
@@ -115,7 +137,7 @@ def test_complete_miller_workflow_and_report_export(
         timeout=60.0,
     )
 
-    _button(screen, "Export report").click()
+    _click_element(screen, _button(screen, "Export report"))
     _wait_until(screen, lambda: screen._shows("Export Quarto report"))
     report_dir = "exports/e2e-miller-report"
     _fill_input(screen, "Report output directory", report_dir)

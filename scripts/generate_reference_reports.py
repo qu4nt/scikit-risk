@@ -39,6 +39,7 @@ import copy
 import hashlib
 import importlib
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -67,6 +68,12 @@ REPORT_CATALOG_FILENAME = "index.json"
 REPORT_METADATA_KIND = "skrisk.reference-report"
 REPORT_CATALOG_KIND = "skrisk.reference-report-catalog"
 REPORT_METADATA_VERSION = 1
+# Derived sensitivity/regression metrics use linear algebra routines whose
+# floating-point rounding differs slightly across BLAS/CPU implementations.
+# Compare report floats with a tight tolerance so environment-portable checks
+# detect real content drift without failing on last-bit platform differences.
+_DRIFT_REL_TOL = 1e-9
+_DRIFT_ABS_TOL = 1e-12
 
 _TEXTBOOK_CITATION = (
     "Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and "
@@ -489,7 +496,26 @@ def _report_drift_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {key: payload.get(key) for key in keys}
 
 
+def _is_real_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def _diff_paths(left: Any, right: Any, prefix: str = "") -> list[str]:
+    if _is_real_number(left) and _is_real_number(right):
+        left_number = float(left)
+        right_number = float(right)
+        if math.isfinite(left_number) and math.isfinite(right_number):
+            if math.isclose(
+                left_number,
+                right_number,
+                rel_tol=_DRIFT_REL_TOL,
+                abs_tol=_DRIFT_ABS_TOL,
+            ):
+                return []
+            return [prefix or "<root>"]
+        if left_number == right_number:
+            return []
+        return [prefix or "<root>"]
     if type(left) is not type(right):
         return [prefix or "<root>"]
     if isinstance(left, Mapping) and isinstance(right, Mapping):

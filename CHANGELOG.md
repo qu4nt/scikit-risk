@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the shared deterministic model DAG representation and dependency-free
+  renderers (P7-02): `skrisk.dag` exposes `build_model_dag`/`ModelDAG` with
+  `ModelDAGNode` and `ModelDAGEdge` payloads, deterministic left-to-right
+  layered layout with routed edge paths, node kinds/parameters/formulas/
+  operation mappings/rowwise/output badges/units/validation state, title,
+  metadata, legend and optional validation summary; renderers produce
+  Unicode/ASCII terminal graphs, Mermaid flowcharts, accessible theme/print
+  SVG and Matplotlib PNG with `show_params`, `compact`, `theme` and
+  `include_validation` options; `build_model_graph`/`ModelGraph` remain
+  compatibility aliases and the Workbench `DagCanvas` now consumes the shared
+  payload geometry, shapes and badges; added model DAG guide/API docs, golden
+  renderer tests, escaping/layout/renderer coverage and docs matrix updates.
 - Added report export, template gallery, UI documentation and accessibility/E2E
   coverage (P5-06): Results/Export report export dialog invoking the shared
   Quarto renderer for HTML/PDF/DOCX with consulting/academic templates,

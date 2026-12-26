@@ -46,6 +46,7 @@ nav = [
     { "Report bundle and Quarto details" = "guides/reporting.md" },
     { "Run manifest and replay details" = "guides/reproducibility.md" },
     { "Portable model files and JSON Schema" = "guides/model-files.md" },
+    { "Model DAG representation and renderers" = "guides/model-dag.md" },
     { "Data import and result export" = "guides/data-import-export.md" },
     { "Correlated inputs (details)" = "guides/correlated-inputs.md" },
     { "Sensitivity analysis (details)" = "guides/sensitivity-analysis.md" },

@@ -1,0 +1,32 @@
+Model DAG: Sample DAG
+Description: Small deterministic graph for golden snapshots.
+Authors: Ada Example
+Units: profit: USD
+6 nodes · 5 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+
+Layers (left → right)
+  Layer 0
+    ▭ price [Input] = 10
+      Unit price
+    ⬡ demand [Distribution] = normal(mu=50, sigma=5)
+      Daily demand
+    ▭ cost [Input] = 20
+      Fixed cost
+  Layer 1
+    ▱ revenue [Formula] = price * demand
+      Revenue
+  Layer 2
+    ▢ total [Operation, rowwise] = subtract(a=revenue, b=cost)
+      Net contribution
+  Layer 3
+    ◉ profit [Output, output] (USD) = total
+      Profit
+
+Edges (5)
+  price ──▶ revenue
+  demand ──▶ revenue
+  revenue ──(a)──▶ total
+  cost ──(b)──▶ total
+  total ──▶ profit

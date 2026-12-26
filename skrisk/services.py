@@ -32,6 +32,13 @@ import pandas as pd
 import yaml
 
 from .correlations import validate_correlation_matrix
+from .dag import (
+    ModelDAG,
+    ModelDAGEdge,
+    ModelDAGNode,
+    build_model_dag,
+    render_model_dag,
+)
 from .data import load_data
 from .distributions import (
     DISTRIBUTION_REGISTRY,
@@ -103,6 +110,9 @@ __all__ = [
     "FitUploadInspection",
     "FormulaValidation",
     "ModelCorrelationGroup",
+    "ModelDAG",
+    "ModelDAGEdge",
+    "ModelDAGNode",
     "ModelDocument",
     "ModelEditHistory",
     "ModelGraph",
@@ -123,6 +133,7 @@ __all__ = [
     "ScenarioArtifacts",
     "SensitivityArtifacts",
     "add_model_node",
+    "build_model_dag",
     "build_model_graph",
     "build_result_chart",
     "build_result_dashboard",
@@ -156,6 +167,7 @@ __all__ = [
     "remove_model_correlation_group",
     "remove_model_node",
     "rename_model_node",
+    "render_model_dag",
     "render_model_yaml",
     "render_run_report",
     "replace_model_node",
@@ -1895,80 +1907,11 @@ class FormulaValidation:
         }
 
 
-@dataclass(frozen=True)
-class ModelGraphNode:
-    """One node positioned in the auto-laid-out DAG preview."""
-
-    id: str
-    name: str
-    node_type: str
-    description: str = ""
-    x: float = 0.0
-    y: float = 0.0
-    has_error: bool = False
-    has_warning: bool = False
-    issue_codes: tuple[str, ...] = ()
-    is_missing: bool = False
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "name": self.name,
-            "node_type": self.node_type,
-            "description": self.description,
-            "x": self.x,
-            "y": self.y,
-            "has_error": self.has_error,
-            "has_warning": self.has_warning,
-            "issue_codes": list(self.issue_codes),
-            "is_missing": self.is_missing,
-        }
-
-
-@dataclass(frozen=True)
-class ModelGraphEdge:
-    """One dependency edge in the auto-laid-out DAG preview."""
-
-    id: str
-    source: str
-    target: str
-    label: str = ""
-    invalid: bool = False
-    cycle: bool = False
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "source": self.source,
-            "target": self.target,
-            "label": self.label,
-            "invalid": self.invalid,
-            "cycle": self.cycle,
-        }
-
-
-@dataclass(frozen=True)
-class ModelGraph:
-    """Auto-laid-out DAG preview payload with validation annotations."""
-
-    nodes: tuple[ModelGraphNode, ...]
-    edges: tuple[ModelGraphEdge, ...]
-    width: float
-    height: float
-    error_count: int = 0
-    warning_count: int = 0
-    has_cycle: bool = False
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "nodes": [node.to_dict() for node in self.nodes],
-            "edges": [edge.to_dict() for edge in self.edges],
-            "width": self.width,
-            "height": self.height,
-            "error_count": self.error_count,
-            "warning_count": self.warning_count,
-            "has_cycle": self.has_cycle,
-        }
+# Canonical shared DAG payload types live in :mod:`skrisk.dag`; keep the
+# historical service names as aliases for existing Workbench/CLI clients.
+ModelGraph = ModelDAG
+ModelGraphNode = ModelDAGNode
+ModelGraphEdge = ModelDAGEdge
 
 
 class ModelEditHistory:
@@ -2793,205 +2736,14 @@ def validate_formula_expression(
     )
 
 
-def _cycle_edges(model: Model) -> set[tuple[str, str]]:
-    states: dict[str, int] = {name: 0 for name in model._nodes}
-    stack: list[str] = []
-    cycle_edges: set[tuple[str, str]] = set()
-
-    def visit(name: str) -> None:
-        states[name] = 1
-        stack.append(name)
-        for dependency in _node_dependencies(model._nodes[name]):
-            if dependency not in model._nodes:
-                continue
-            if states.get(dependency, 0) == 0:
-                visit(dependency)
-            elif states.get(dependency) == 1:
-                start = stack.index(dependency)
-                cycle_nodes = set(stack[start:])
-                for node_name in cycle_nodes:
-                    for dep in _node_dependencies(model._nodes[node_name]):
-                        if dep in cycle_nodes:
-                            cycle_edges.add((dep, node_name))
-        stack.pop()
-        states[name] = 2
-
-    for name in model._nodes:
-        if states[name] == 0:
-            visit(name)
-    return cycle_edges
-
-
-def _node_issue_map(
-    report: ValidationReport | None,
-) -> dict[str, list[ValidationIssue]]:
-    issues: dict[str, list[ValidationIssue]] = {}
-    if report is None:
-        return issues
-    for issue in (*report.errors, *report.warnings):
-        node = issue.node
-        if not node and issue.path:
-            parts = str(issue.path).split(".")
-            if len(parts) >= 2 and parts[0] in {
-                "inputs",
-                "distributions",
-                "formulas",
-                "operations",
-                "outputs",
-            }:
-                node = parts[1]
-        if node:
-            issues.setdefault(str(node), []).append(issue)
-    return issues
-
-
+# Backward-compatible service wrapper; the shared implementation and
+# deterministic layout live in :mod:`skrisk.dag`.
 def build_model_graph(
     model: Model,
     report: ValidationReport | None = None,
-) -> ModelGraph:
+) -> ModelDAG:
     """Build a deterministic read-only DAG preview with auto-layout positions."""
-    if not isinstance(model, Model):
-        raise InvalidParameterError("build_model_graph expects a Model instance.")
-    effective_report = report if report is not None else validate_model_object(model)
-    issue_map = _node_issue_map(effective_report)
-    cycle_edges = _cycle_edges(model)
-
-    model_names = list(model._nodes)
-    all_names = list(model_names)
-    missing_names: list[str] = []
-    for name in model_names:
-        for dependency in _node_dependencies(model._nodes[name]):
-            if dependency not in model._nodes and dependency not in missing_names:
-                missing_names.append(dependency)
-    all_names.extend(missing_names)
-
-    dependency_map: dict[str, list[str]] = {
-        name: list(_node_dependencies(model._nodes[name])) for name in model_names
-    }
-    for missing in missing_names:
-        dependency_map[missing] = []
-
-    rank_cache: dict[str, int] = {}
-
-    def rank(node: str, trail: frozenset[str]) -> int:
-        if node in rank_cache:
-            return rank_cache[node]
-        dependencies = [
-            dependency
-            for dependency in dependency_map.get(node, [])
-            if dependency in dependency_map
-            and dependency not in trail
-            and dependency != node
-        ]
-        if not dependencies:
-            result = 0
-        else:
-            result = 1 + max(
-                rank(dependency, trail | {node}) for dependency in dependencies
-            )
-        rank_cache[node] = result
-        return result
-
-    for name in all_names:
-        rank(name, frozenset())
-
-    columns: dict[int, list[str]] = {}
-    for name in all_names:
-        columns.setdefault(rank_cache.get(name, 0), []).append(name)
-    max_rows = max((len(items) for items in columns.values()), default=1)
-    positions: dict[str, tuple[float, float]] = {}
-    for column, names in columns.items():
-        offset = (max_rows - len(names)) * 48
-        for row, name in enumerate(names):
-            positions[name] = (40.0 + column * 240.0, 40.0 + offset + row * 96.0)
-
-    graph_nodes: list[ModelGraphNode] = []
-    for name in model_names:
-        spec = model._nodes[name]
-        node_issues = issue_map.get(name, [])
-        x, y = positions.get(name, (40.0, 40.0))
-        graph_nodes.append(
-            ModelGraphNode(
-                id=name,
-                name=name,
-                node_type=_node_view_from_spec(name, spec).node_type,
-                description=str(getattr(spec, "description", "") or ""),
-                x=x,
-                y=y,
-                has_error=any(issue.severity == "error" for issue in node_issues),
-                has_warning=any(issue.severity == "warning" for issue in node_issues),
-                issue_codes=tuple(issue.code for issue in node_issues),
-            )
-        )
-    for name in missing_names:
-        node_issues = issue_map.get(name, [])
-        x, y = positions.get(name, (40.0, 40.0))
-        graph_nodes.append(
-            ModelGraphNode(
-                id=name,
-                name=name,
-                node_type="missing",
-                description="Missing dependency referenced by a node",
-                x=x,
-                y=y,
-                has_error=True,
-                issue_codes=tuple(issue.code for issue in node_issues)
-                or ("unknown_dependency",),
-                is_missing=True,
-            )
-        )
-
-    graph_edges: list[ModelGraphEdge] = []
-    edge_index = 0
-    for name in model_names:
-        spec = model._nodes[name]
-        incoming = spec.incoming_nodes
-        labeled_edges: list[tuple[str, str]] = []
-        if isinstance(incoming, Mapping):
-            labeled_edges = [
-                (
-                    str(value),
-                    str(key) if str(key) != str(value) else "",
-                )
-                for key, value in incoming.items()
-            ]
-        else:
-            labeled_edges = [
-                (dependency, "") for dependency in _node_dependencies(spec)
-            ]
-        seen_pairs: set[tuple[str, str]] = set()
-        for dependency, label in labeled_edges:
-            if (dependency, name) in seen_pairs:
-                continue
-            seen_pairs.add((dependency, name))
-            invalid = dependency not in model._nodes or (
-                dependency in model._nodes
-                and model._nodes[dependency].node_type == "output"
-            )
-            graph_edges.append(
-                ModelGraphEdge(
-                    id=f"edge-{edge_index}",
-                    source=dependency,
-                    target=name,
-                    label=label,
-                    invalid=invalid,
-                    cycle=(dependency, name) in cycle_edges,
-                )
-            )
-            edge_index += 1
-
-    width = max(600.0, 40.0 + (max(columns) if columns else 0) * 240.0 + 220.0)
-    height = max(300.0, 80.0 + max_rows * 96.0)
-    return ModelGraph(
-        nodes=tuple(graph_nodes),
-        edges=tuple(graph_edges),
-        width=width,
-        height=height,
-        error_count=len(effective_report.errors),
-        warning_count=len(effective_report.warnings),
-        has_cycle=bool(cycle_edges)
-        or any(issue.code == "cycle" for issue in effective_report.errors),
-    )
+    return build_model_dag(model, report=report)
 
 
 def operation_catalog() -> list[dict[str, Any]]:
@@ -6840,13 +6592,21 @@ class ApplicationService:
         """Return one editable node view."""
         return model_node_view(model, name)
 
+    def model_dag(
+        self,
+        model: Model,
+        report: ValidationReport | None = None,
+    ) -> ModelDAG:
+        """Build the shared deterministic model DAG payload."""
+        return build_model_dag(model, report=report)
+
     def model_graph(
         self,
         model: Model,
         report: ValidationReport | None = None,
-    ) -> ModelGraph:
+    ) -> ModelDAG:
         """Build a read-only auto-laid-out DAG preview payload."""
-        return build_model_graph(model, report=report)
+        return build_model_dag(model, report=report)
 
     def add_model_node(
         self,

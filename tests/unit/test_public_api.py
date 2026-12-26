@@ -28,6 +28,7 @@ PUBLIC_MODULES = (
     "calibration",
     "cli",
     "correlations",
+    "dag",
     "distributions",
     "engine",
     "exceptions",

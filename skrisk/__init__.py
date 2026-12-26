@@ -74,6 +74,13 @@ from .correlations import (
     spearman_correlation_matrix,
     validate_correlation_matrix,
 )
+from .dag import (
+    ModelDAG,
+    ModelDAGEdge,
+    ModelDAGNode,
+    build_model_dag,
+    render_model_dag,
+)
 from .data import (
     DataLoadResult,
     LoadedData,
@@ -375,6 +382,9 @@ __all__ = [
     "MODEL_FORMAT_VERSION",
     "MODEL_HASH_ALGORITHM",
     "Model",
+    "ModelDAG",
+    "ModelDAGEdge",
+    "ModelDAGNode",
     "ModelSchemaError",
     "ModelValidationError",
     "NegativeBinomial",
@@ -450,6 +460,7 @@ __all__ = [
     "benchmark_parallel_suite",
     "build_benchmark_models",
     "build_chart_spec",
+    "build_model_dag",
     "build_report_bundle",
     "build_reproducibility_package",
     "build_run_manifest",
@@ -557,6 +568,7 @@ __all__ = [
     "register_migration",
     "register_operation",
     "render_chart_spec",
+    "render_model_dag",
     "render_report",
     "render_report_bundle",
     "replay_manifest",

@@ -59,7 +59,7 @@ including `ApplicationService`, `open_model_file`, `resolve_safe_path` and
 (legacy helpers). Compatibility modules
 `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration
 re-exports) remain available as stable aliases. CLI usage is available through
-`python -m skrisk` / the `skrisk` console script (`init`, `validate`, `run`,
+`python -m skrisk` / the `skrisk` console script (`ui`, `init`, `validate`, `run`,
 `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`,
 `schema` and `replay` commands); see the [CLI guide](cli.md).
 

@@ -159,8 +159,16 @@
       "description": "Local-first NiceGUI web app built on a shared service layer: workspace, model editor/DAG view, distribution and correlation editors, run dashboard, interactivity and Quarto report export. Exit: non-programmer completes Miller's model end-to-end."
     },
     {
+      "title": "v0.8.0: Educational examples & DAG visualization",
+      "description": "Progressive Django-style flagship tutorial ('Riverbend Coffee'): problem statement, theory, node-by-node Python/CLI/YAML/NiceGUI construction, and a shared model DAG representation rendered in the CLI (`skrisk graph`), Quarto reports and Workbench. Exit: a reader can build, inspect, run, analyze, report and reproduce the flagship model step by step, with DAG diagrams generated and diffed at each step."
+    },
+    {
+      "title": "v0.9.0: Complete example suite & 1.0 verification",
+      "description": "Complete companion capstone tutorials (Miller bidding, camera warranty and claims calibration, retirement planning), distribution/extension labs, feature verification matrix, tutorial acceptance runner and manual UI/security/accessibility checklist. Exit: every scikit-risk capability is mapped to a documented example/checkpoint/test and the pre-1.0 tutorial verification campaign passes."
+    },
+    {
       "title": "v1.0.0: Validation, ecosystem & release",
-      "description": "Plugin API/SDK, independent validation and benchmark suites, security hardening, automated uv/PyPI/docs releases, design-partner pilots, academic publication/DOI and 1.0 API freeze."
+      "description": "Final validation, ecosystem and release after the v0.8/v0.9 examples and verification campaign: plugin API/SDK, independent validation and benchmark suites, security hardening, automated uv/PyPI/docs releases, design-partner pilots, academic publication/DOI and 1.0 API freeze."
     },
     {
       "title": "Future: post-1.0 backlog",
@@ -585,7 +593,7 @@
     },
     {
       "id": "P2-09",
-      "title": "Implement reference example: Investing for Retirement (textbook \u00a716.6)",
+      "title": "Implement reference example: Investing for Retirement (textbook §16.6)",
       "milestone": "v0.4.0: Risk analytics & statistical rigor",
       "labels": [
         "area:examples",
@@ -605,7 +613,7 @@
     },
     {
       "id": "P2-10",
-      "title": "Implement reference example: Selling Condos at Blackstone Development (textbook \u00a716.9)",
+      "title": "Implement reference example: Selling Condos at Blackstone Development (textbook §16.9)",
       "milestone": "v0.4.0: Risk analytics & statistical rigor",
       "labels": [
         "area:examples",
@@ -625,7 +633,7 @@
     },
     {
       "id": "P2-11",
-      "title": "Implement reference example: March Madness (textbook \u00a716.11)",
+      "title": "Implement reference example: March Madness (textbook §16.11)",
       "milestone": "v0.4.0: Risk analytics & statistical rigor",
       "labels": [
         "area:examples",
@@ -995,6 +1003,393 @@
       "body_file": "issues/P5-06.md"
     },
     {
+      "id": "P7-01",
+      "title": "Establish tutorial architecture, style guide and capability parity audit",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "type:task",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P4-05",
+        "P5-06"
+      ],
+      "body_file": "issues/P7-01.md"
+    },
+    {
+      "id": "P7-02",
+      "title": "Build shared model DAG graph representation and deterministic renderers",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:core",
+        "area:cli",
+        "area:reporting",
+        "type:feature",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P1-01",
+        "P1-02",
+        "P3-01",
+        "P3-02",
+        "P5-03"
+      ],
+      "body_file": "issues/P7-02.md"
+    },
+    {
+      "id": "P7-03",
+      "title": "Add skrisk graph CLI with terminal, Mermaid, SVG/PNG export and DAG diff",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:cli",
+        "area:core",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-02",
+        "P3-05"
+      ],
+      "body_file": "issues/P7-03.md"
+    },
+    {
+      "id": "P7-04",
+      "title": "Embed DAG diagrams in report bundles, Quarto templates and Workbench",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:reporting",
+        "area:ui",
+        "type:feature",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-02",
+        "P4-01",
+        "P4-02",
+        "P4-03",
+        "P5-03"
+      ],
+      "body_file": "issues/P7-04.md"
+    },
+    {
+      "id": "P7-05",
+      "title": "Author flagship tutorial chapters 0-4: problem statement through row-wise contract",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "type:docs",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P7-01",
+        "P7-02",
+        "P7-03"
+      ],
+      "body_file": "issues/P7-05.md"
+    },
+    {
+      "id": "P7-06",
+      "title": "Author flagship tutorial chapters 5-10: correlation, convergence, calibration, risk and scenarios",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "area:analytics",
+        "type:docs",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P7-05",
+        "P1-08",
+        "P1-10",
+        "P2-01",
+        "P2-02",
+        "P2-03",
+        "P2-04",
+        "P2-06",
+        "P2-07"
+      ],
+      "body_file": "issues/P7-06.md"
+    },
+    {
+      "id": "P7-07",
+      "title": "Author flagship tutorial chapters 11-14: CLI/YAML, visualization, reporting and reproducibility",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "area:cli",
+        "area:reporting",
+        "type:docs",
+        "priority:p0",
+        "size:L"
+      ],
+      "depends_on": [
+        "P7-05",
+        "P7-06",
+        "P7-03",
+        "P7-04",
+        "P3-03",
+        "P3-06",
+        "P3-07",
+        "P4-02",
+        "P4-04",
+        "P4-07"
+      ],
+      "body_file": "issues/P7-07.md"
+    },
+    {
+      "id": "P7-08",
+      "title": "Close or document Workbench authoring parity gaps required by tutorials",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:ui",
+        "area:docs",
+        "type:task",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-01",
+        "P7-05",
+        "P7-06",
+        "P7-07"
+      ],
+      "body_file": "issues/P7-08.md"
+    },
+    {
+      "id": "P7-09",
+      "title": "Author full Workbench parity chapter with accessibility, native launch and security checks",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:docs",
+        "area:ui",
+        "type:docs",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-08",
+        "P7-05",
+        "P7-06",
+        "P7-07",
+        "P5-06"
+      ],
+      "body_file": "issues/P7-09.md"
+    },
+    {
+      "id": "P7-10",
+      "title": "Add extensions, distribution lab, expression/CLI appendices and RiskProject migration lab",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "area:distributions",
+        "type:docs",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-05",
+        "P1-11",
+        "P3-04"
+      ],
+      "body_file": "issues/P7-10.md"
+    },
+    {
+      "id": "P7-11",
+      "title": "Add flagship tutorial checkpoint, DAG snapshot and CI verification suite",
+      "milestone": "v0.8.0: Educational examples & DAG visualization",
+      "labels": [
+        "area:qa",
+        "area:docs",
+        "area:examples",
+        "type:task",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-03",
+        "P7-04",
+        "P7-05",
+        "P7-06",
+        "P7-07",
+        "P7-08",
+        "P7-09",
+        "P7-10"
+      ],
+      "body_file": "issues/P7-11.md"
+    },
+    {
+      "id": "P8-01",
+      "title": "Create Miller contract-bidding educational capstone tutorial",
+      "milestone": "v0.9.0: Complete example suite & 1.0 verification",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "area:reporting",
+        "type:docs",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-01",
+        "P7-05",
+        "P7-06",
+        "P7-07",
+        "P7-09"
+      ],
+      "body_file": "issues/P8-01.md"
+    },
+    {
+      "id": "P8-02",
+      "title": "Create camera warranty and claims-calibration educational capstone tutorial",
+      "milestone": "v0.9.0: Complete example suite & 1.0 verification",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "area:analytics",
+        "area:reporting",
+        "type:docs",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-01",
+        "P7-06",
+        "P7-07"
+      ],
+      "body_file": "issues/P8-02.md"
+    },
+    {
+      "id": "P8-03",
+      "title": "Create retirement-planning historical-scenarios educational capstone tutorial",
+      "milestone": "v0.9.0: Complete example suite & 1.0 verification",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "area:reporting",
+        "type:docs",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-01",
+        "P7-05",
+        "P7-07"
+      ],
+      "body_file": "issues/P8-03.md"
+    },
+    {
+      "id": "P8-04",
+      "title": "Add educational verification notes and DAGs for Selling Condos and March Madness",
+      "milestone": "v0.9.0: Complete example suite & 1.0 verification",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "type:docs",
+        "priority:p2",
+        "size:S"
+      ],
+      "depends_on": [
+        "P7-01",
+        "P7-04"
+      ],
+      "body_file": "issues/P8-04.md"
+    },
+    {
+      "id": "P8-05",
+      "title": "Build complete feature verification matrix mapping capabilities to examples and tests",
+      "milestone": "v0.9.0: Complete example suite & 1.0 verification",
+      "labels": [
+        "area:qa",
+        "area:docs",
+        "type:docs",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-01",
+        "P7-11",
+        "P8-01",
+        "P8-02",
+        "P8-03",
+        "P8-04"
+      ],
+      "body_file": "issues/P8-05.md"
+    },
+    {
+      "id": "P8-06",
+      "title": "Add tutorial acceptance runner and manual UI/report/security/accessibility checklist",
+      "milestone": "v0.9.0: Complete example suite & 1.0 verification",
+      "labels": [
+        "area:qa",
+        "area:cli",
+        "area:ui",
+        "type:feature",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-11",
+        "P8-01",
+        "P8-02",
+        "P8-03",
+        "P8-05"
+      ],
+      "body_file": "issues/P8-06.md"
+    },
+    {
+      "id": "P8-07",
+      "title": "Integrate tutorial curriculum, DAG visuals and verification docs into site navigation and contributor docs",
+      "milestone": "v0.9.0: Complete example suite & 1.0 verification",
+      "labels": [
+        "area:docs",
+        "area:examples",
+        "type:docs",
+        "priority:p1",
+        "size:M"
+      ],
+      "depends_on": [
+        "P7-09",
+        "P7-10",
+        "P7-11",
+        "P8-01",
+        "P8-02",
+        "P8-03",
+        "P8-04"
+      ],
+      "body_file": "issues/P8-07.md"
+    },
+    {
+      "id": "P8-08",
+      "title": "Run pre-1.0 tutorial verification campaign and refresh release-candidate expected artifacts",
+      "milestone": "v0.9.0: Complete example suite & 1.0 verification",
+      "labels": [
+        "area:qa",
+        "area:docs",
+        "area:community",
+        "type:task",
+        "priority:p0",
+        "size:M"
+      ],
+      "depends_on": [
+        "P8-05",
+        "P8-06",
+        "P8-07"
+      ],
+      "body_file": "issues/P8-08.md"
+    },
+    {
       "id": "P6-01",
       "title": "Design plugin API and SDK with entry points for distributions, operations, reports and UI",
       "milestone": "v1.0.0: Validation, ecosystem & release",
@@ -1132,7 +1527,8 @@
         "P6-03",
         "P6-04",
         "P6-05",
-        "P6-06"
+        "P6-06",
+        "P8-08"
       ],
       "body_file": "issues/P6-08.md"
     },

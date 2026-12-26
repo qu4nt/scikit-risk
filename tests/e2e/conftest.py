@@ -34,6 +34,12 @@ def _browser_available() -> bool:
     return False
 
 
+@pytest.fixture(autouse=True)
+def desktop_viewport(screen):
+    """Use a desktop viewport so the permanent Workbench drawer does not cover the page."""
+    screen.selenium.set_window_size(1280, 1000)
+
+
 def pytest_collection_modifyitems(config, items):  # noqa: ARG001
     if _browser_available():
         return

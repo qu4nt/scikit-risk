@@ -200,6 +200,229 @@ def test_academic_manuscript_docs_cover_variables_executable_mode_and_pdf_engine
     assert "Manuscrito académico de ejemplo" in spanish
 
 
+def test_tutorial_architecture_flagship_outline_and_authoring_guide():
+    config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
+    nav_sources = set(_nav_entries(config["project"]["nav"]))
+    for source in (
+        "tutorials/coffee-cart/index.md",
+        "tutorials/authoring-guide.md",
+        "tutorials/verification/feature-matrix.md",
+        "tutorials/verification/workbench-parity-audit.md",
+    ):
+        assert source in nav_sources, source
+        assert (DOCS / source).is_file(), source
+
+    llm_sections = config["project"]["plugins"]["llmstxt"]["sections"]["Tutorials"]
+    assert "tutorials/coffee-cart/*.md" in llm_sections
+    assert "tutorials/verification/*.md" in llm_sections
+
+    flagship = (DOCS / "tutorials" / "coffee-cart" / "index.md").read_text(
+        encoding="utf-8"
+    )
+    for expected in (
+        "Riverbend Coffee",
+        "Should Riverbend Coffee open a second cart",
+        "Audience and prerequisites",
+        "Learning outcomes",
+        "Chapter roadmap",
+        "Learning paths",
+        "Estimated time",
+        "Python-first",
+        "Workbench-first",
+        "CLI/YAML-first",
+        "DAG-first",
+        "Checkpoint",
+        "companion capstones",
+        "workbench-parity-audit.md",
+        "feature-matrix.md",
+    ):
+        assert expected in flagship, expected
+    chapter_numbers = [f"| {index} |" for index in range(17)]
+    for marker in chapter_numbers:
+        assert marker in flagship, marker
+
+    guide = (DOCS / "tutorials" / "authoring-guide.md").read_text(encoding="utf-8")
+    for expected in (
+        "Django Girls",
+        "Problem / question",
+        "Learning goals",
+        "Theory in context",
+        "Node-by-node model change",
+        "Python path",
+        "CLI/YAML path",
+        "Workbench path",
+        "Run and interpret",
+        "Checkpoint",
+        "Common pitfalls",
+        "Exercises and going deeper",
+        "Code snippet conventions",
+        "Checkpoint conventions",
+        "DAG diagram conventions",
+        "Screenshot conventions",
+        "Equation and notation conventions",
+        "Callout conventions",
+        "Accessibility and link conventions",
+        "Chapter checklist",
+        "Documentation test plan",
+        "MathJax",
+        "alt text",
+        "skrisk graph",
+    ):
+        assert expected in guide, expected
+
+    index = (DOCS / "tutorials" / "index.md").read_text(encoding="utf-8")
+    for expected in (
+        "coffee-cart/index.md",
+        "authoring-guide.md",
+        "feature-matrix.md",
+        "workbench-parity-audit.md",
+        "Estimated time",
+        "Progressive learning paths",
+    ):
+        assert expected in index, expected
+
+    cli_tutorial = (DOCS / "tutorials" / "cli-ui.md").read_text(encoding="utf-8")
+    assert "there is no separate web or desktop GUI" not in cli_tutorial
+    for expected in (
+        "uv sync --extra ui",
+        "uv run skrisk ui",
+        "how-to/ui.md",
+        "coffee-cart/index.md",
+        "native-window launch",
+    ):
+        assert expected in cli_tutorial, expected
+    assert "`ui`" in cli_tutorial or "`ui`," in cli_tutorial
+
+    contributing = (DOCS / "contributing.md").read_text(encoding="utf-8")
+    assert "tutorials/authoring-guide.md" in contributing
+    assert "tutorials/verification/feature-matrix.md" in contributing
+
+
+def test_tutorial_capability_matrix_covers_public_api_cli_and_ui_features():
+    import skrisk.services as services
+    import skrisk.ui as ui_module
+    from skrisk.cli import app as cli_app
+
+    matrix = (DOCS / "tutorials" / "verification" / "feature-matrix.md").read_text(
+        encoding="utf-8"
+    )
+    for name in skrisk.__all__:
+        assert f"`{name}`" in matrix, f"missing public API: {name}"
+    for name in services.__all__:
+        assert f"`{name}`" in matrix, f"missing service API: {name}"
+    for name in ui_module.__all__:
+        assert f"`{name}`" in matrix, f"missing UI API: {name}"
+
+    cli_commands = {
+        command.name
+        for command in cli_app.registered_commands
+        if command.name is not None
+    }
+    assert {
+        "ui",
+        "init",
+        "validate",
+        "list-distributions",
+        "run",
+        "report",
+        "export",
+        "sensitivity",
+        "fit",
+        "scenarios",
+        "compare",
+        "schema",
+        "replay",
+    } <= cli_commands
+    for command in sorted(cli_commands):
+        assert f"`{command}`" in matrix, f"missing CLI command: {command}"
+
+    for expected in (
+        "Top-level public Python API",
+        "Shared service-layer public API",
+        "Optional UI package public API",
+        "CLI command matrix",
+        "Workbench page and control matrix",
+        "Hybrid",
+        "Planned Ch",
+        "Model — structure editor",
+        "Report export dialog",
+        "DAG preview",
+        "fitting wizard",
+        "correlation matrix editor",
+        "scenario comparison",
+        "reproducibility package",
+        "Accessibility / native / security",
+        "Optional extras and external-tool matrix",
+        "`plot`",
+        "`report`",
+        "`jupyter`",
+        "`execute`",
+        "`excel` / `xlsx`",
+        "`parquet` / `arrow`",
+        "`ui`",
+        "`e2e`",
+        "Quarto/Typst",
+    ):
+        assert expected in matrix, expected
+
+
+def test_workbench_parity_audit_classifies_gaps():
+    audit = (
+        DOCS / "tutorials" / "verification" / "workbench-parity-audit.md"
+    ).read_text(encoding="utf-8")
+    for expected in (
+        "Workbench parity audit",
+        "Authorable or directly supported in Workbench now",
+        "Authoring gaps and dispositions",
+        "Implement",
+        "Hybrid bridge",
+        "Planned separately",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G12",
+        "G13",
+        "model settings",
+        "declared scenario",
+        "parameter sweep",
+        "report metadata",
+        "Custom Python operations",
+        "Global Sobol",
+        "Calibration/backtesting",
+        "Advanced report options",
+        "workers",
+        "DAG export",
+        "schema",
+        "P7-08",
+        "P7-02",
+        "P7-04",
+        "Workbench path",
+    ):
+        assert expected in audit, expected
+    for required_hybrid in (
+        "G3",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9",
+        "G10",
+        "G11",
+        "G14",
+        "G15",
+    ):
+        assert f"| {required_hybrid} |" in audit, required_hybrid
+    for required_implement in ("G1", "G2", "G4", "G12"):
+        row = next(
+            line for line in audit.splitlines() if f"| {required_implement} |" in line
+        )
+        assert "**Implement in P7-08" in row, row
+
+
 def test_ui_architecture_adr_and_workbench_docs():
     adr = (DOCS / "adr" / "0007-ui-architecture.md").read_text(encoding="utf-8")
     adr_index = (DOCS / "adr" / "README.md").read_text(encoding="utf-8")

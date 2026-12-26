@@ -12,8 +12,9 @@ consulting workflows.
 
 ## Start here
 
-- [Tutorials](tutorials/index.md) — guided, runnable lessons for your first
-  model, distributions, correlations, sensitivity, scenarios and the CLI.
+- [Tutorials](tutorials/index.md) — guided, runnable lessons, including the
+  progressive [Riverbend Coffee course](tutorials/coffee-cart/index.md),
+  focused topic tutorials and the tutorial authoring/verification guides.
 - [How-to guides](how-to/index.md) — task recipes for fitting distributions,
   rendering reports, launching the local UI workbench, building reproducibility
   packages and migrating from `RiskProject`.

@@ -468,6 +468,12 @@ uv sync --extra ui
 uv run pytest tests/ui
 ```
 
+The [tutorial authoring guide](../tutorials/authoring-guide.md), [capability
+matrix](../tutorials/verification/feature-matrix.md) and [Workbench parity
+audit](../tutorials/verification/workbench-parity-audit.md) map every current
+and planned Workbench control to tutorial steps/verification, and record which
+advanced workflows use a documented Python/YAML/CLI hybrid handoff.
+
 The UI job in CI installs `--extra ui` and runs these tests. UI-flow coverage
 simulates file open/save, template gallery project creation and runnable
 reference models, uploads, validation errors, export downloads, run blocking,

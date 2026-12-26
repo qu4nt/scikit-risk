@@ -201,6 +201,7 @@ kinds or format versions raise `SerializationError`.
 | `tables.sensitivity` | Local sensitivity records from a supplied `SensitivityResult` or derived from result values. |
 | `tables.scenarios` | Precomputed scenario comparison summary records (empty when none supplied). |
 | `figures` | Deterministic figure descriptors: `id`, `kind`, `node`/`output`, `title`, `caption`, `alt_text`, relative `path` under `figures/`, `format` and `source`. |
+| `model_dag` | Optional model-DAG diagram descriptor (additive in bundle version 1; absent in older bundles): `id`, `enabled`, `title`, `caption`, `alt_text`, `legend`/`legend_text`, `node_count`, `edge_count`, `node_type_counts`, `outputs`, `nodes`, `edges`, `validation`, `provenance`, `source`, `theme`/rendering options, staged `svg_path`/`png_path`/`raster_fallback`, `assets`/`figure_assets`, `asset_paths` and model hash/format provenance. |
 | `bibliography` | `file` (`references.bib`), `format` (`bibtex`) and parsed/normalized `entries` with `id`, `type`, `title`, `authors`, `year` and raw BibTeX. Includes an optional `csl` mapping with the staged style file name and content when a CSL file is supplied from the model manifest/citations or with `csl=...`. |
 | `provenance` | Manifest file/version/SHA-256, model/hash metadata, environment snapshot, input-data hashes/files, command/argv, timestamps, result checksums and the full manifest mapping. |
 | `layout` | Audience preset (`consulting`, `technical` or `academic`), ordered `sections`, `available_sections`, selected `outputs` and preset name (or `null` for explicit selection). |
@@ -223,8 +224,11 @@ the rendered documents and optional Quarto source:
   manifest.json            # copied RunManifest JSON (SHA-256 in provenance)
   references.bib           # deterministic BibTeX bibliography
   citation-style.csl       # optional CSL style passed with csl=...
+  model_dag.svg            # print-friendly accessible model DAG (vector)
+  model_dag.png            # deterministic raster fallback
   figures/
     <figure-id>.png        # or .svg/.pdf when figure_format is changed
+    model_dag.svg/.png     # duplicate DAG assets under figures/
   report.html              # self-contained HTML with embedded resources/figures
   report.pdf               # Typst PDF by default (or LaTeX PDF when selected)
   report.docx              # Word document with embedded figures/tables
@@ -247,7 +251,7 @@ The packaged template ships inside the installed package under
 | `brand.yml` | scikit-risk baseline brand palette (red/orange/navy from the project logo), typography, logo and footer via Quarto brand support plus the `report:` scikit-risk branding section. |
 | `logo.png` | Default scikit-risk logo shown on the report cover and configurable through `brand_file`. |
 | `styles.css` | Baseline report CSS for cover/branding/footer/captions/tables. |
-| `report.qmd` | Report shell with metadata placeholders and a selectable section block between `%%SKRISK_SECTIONS_START%%` and `%%SKRISK_SECTIONS_END%%`. |
+| `report.qmd` | Report shell with metadata placeholders and a selectable section block between `%%SKRISK_SECTIONS_START%%` and `%%SKRISK_SECTIONS_END%%`, including `_sections/model_dag.qmd` in consulting/technical and academic templates. |
 | `references.bib` | Default bibliography file overwritten by the bundle bibliography during staging. |
 
 Python renders the contract into deterministic `_sections/*.qmd` includes for
@@ -260,6 +264,7 @@ the reusable report sections:
 | `scope_methodology` | Scope/objective and methodology text (or generated summary) plus simulation configuration and risk settings. |
 | `assumptions` | Model assumptions and limitations (with clear placeholders when omitted). |
 | `data_provenance` | Deterministic input/distribution hashes and external input-file provenance from the run manifest. |
+| `model_dag` | Print-friendly shared model DAG figure with accessible caption/alt text, visual-language legend, node type counts, model structure/node inventory table, validation issues and diagram provenance. |
 | `distributions` | Deterministic inputs and stochastic distribution tables with parameters and truncation. |
 | `correlations` | Target correlation matrices and achieved-correlation diagnostics. |
 | `convergence` | Batch-means/bootstrap convergence diagnostics, ESS, CI half-widths, tolerances and warnings. |
@@ -278,6 +283,53 @@ with the selected sections in order. In the default mode Quarto is invoked with
 `execute.enabled: false`, so default report rendering never executes code or
 simulations. The explicit academic executable mode described below is the only
 exception and is always opt-in.
+
+## Model DAG section and diagram assets
+
+Normal consulting, technical and academic reports include a **Model structure**
+section built from the shared `skrisk.dag` payload and layout used by the CLI
+`skrisk graph` command and the Workbench preview. The report bundle records the
+optional `model_dag` descriptor and rendering stages:
+
+- `model_dag.svg` (root) and `model_dag.png` (raster fallback), plus duplicate
+  copies under `figures/` and `quarto-source/` when source is kept;
+- an accessible Markdown figure (`#fig-model_dag`) with caption and `fig-alt`;
+- a visual-language legend, node type summary, model structure table with
+  parameters/formulas/operations/inputs and a provenance note.
+
+The section appears in successful HTML, PDF and DOCX renders and is deterministic
+for a fixed bundle. The report.json schema is additive and remains
+`format_version: 1`; older bundles without `model_dag` continue to load and
+render.
+
+Suppress or configure the diagram through model report settings, branding or
+render options:
+
+```python
+# Disable in model YAML: report.include_model_dag: false or report.model_dag: false
+# Branding file report block:
+# report:
+#   include_model_dag: false
+#   # or model_dag: {enabled: false, theme: light, caption: "...", alt_text: "..."}
+
+render_report(
+    model,
+    result,
+    "out/report",
+    include_model_dag=True,  # explicit enable/disable override
+    model_dag={"theme": "light", "show_params": True, "compact": False},
+)
+```
+
+`include_model_dag`/`model_dag` are also accepted by `build_report_bundle`,
+`render_report_bundle`, `run_report` and the reproducibility packager. The CLI
+`skrisk report`/`skrisk export` commands provide `--model-dag/--no-model-dag`.
+When disabled, no diagram assets are staged and the section is omitted.
+Configuration precedence is defaults, metadata, model report settings and
+branding, contract branding, then explicit bundle/render arguments; an external
+brand file passed to `render_report`/`render_report_bundle` with a `report`
+block (`include_model_dag` or `model_dag`) is applied at render time over the
+bundle descriptor.
 
 ## Academic manuscripts
 
@@ -327,6 +379,8 @@ The academic manuscript contains:
 - **Methods** with model specification, assumptions/limitations, simulation
   design, model provenance (model hash, seed/nsim, result checksum, manifest
   SHA-256), convergence diagnostics and input data hashes;
+- **Model structure** with the shared model DAG figure, accessible caption/alt
+  text, visual-language legend, node inventory and diagram provenance;
 - **Results** with summary statistics, VaR/CVaR, sensitivity, scenarios and
   figures, all using numbered cross-references (`@tbl-academic-*`,
   `@fig-*`) rather than duplicated labels;
@@ -338,12 +392,12 @@ The academic manuscript contains:
   using citation keys in the text. Bibliography metadata is merged from model
   metadata, run-manifest metadata and explicit `bibliography=`/`csl=` inputs.
 
-Academic section IDs are `introduction`, `methods`, `results`, `discussion`,
-`conclusions`, `appendices` and `bibliography` (also exposed as
+Academic section IDs are `introduction`, `methods`, `model_dag`, `results`,
+`discussion`, `conclusions`, `appendices` and `bibliography` (also exposed as
 `ACADEMIC_REPORT_SECTION_IDS`). Section selection accepts aliases such as
-`intro`, `methodology`, `finding`, `conclusion` and `references`; title and
-abstract metadata are in the template front matter rather than a selectable
-section. Citations render with Quarto/Pandoc citeproc in HTML, PDF (Typst or
+`intro`, `methodology`, `finding`, `conclusion`, `references`, `dag` and
+`model_structure`; title and abstract metadata are in the template front
+matter rather than a selectable section. Citations render with Quarto/Pandoc citeproc in HTML, PDF (Typst or
 LaTeX) and DOCX; a supplied `.csl` file is staged as `citation-style.csl` and
 configured as the project `csl` style.
 

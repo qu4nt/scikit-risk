@@ -1,0 +1,76 @@
+# Model structure
+
+The Model DAG below shows the structure and dependency flow of March Madness (Textbook §16.11).
+
+![Model DAG for March Madness (Textbook §16.11): 17 nodes and 15 edges. Source: Model definition and shared skrisk.dag renderer.](model_dag.svg){#fig-model_dag fig-alt="Directed acyclic graph for March Madness (Textbook §16.11) with 17 nodes (2 formula, 4 input, 3 operation, 8 output) and 15 edges; validation state: 0 error(s), 4 warning(s). Node kinds use distinct shapes and colors with labels for inputs, distributions, formulas, operations, outputs, row-wise flags, validation badges and edge labels." width=90%}
+
+## DAG legend
+
+| Element | Visual encoding |
+| --- | --- |
+| Input | rectangle (blue) |
+| Distribution | hexagon (purple) |
+| Formula | parallelogram (teal) |
+| Operation | rounded rectangle (indigo) |
+| Output | stadium (orange) |
+| Missing reference | dashed rectangle (red) |
+| Row-wise | badge on node |
+| Output | badge on node |
+| Error | badge on node |
+| Warning | badge on node |
+| Invalid / cycle edge | dashed red arrow |
+
+: Model DAG visual language legend. Source: Shared skrisk.dag node, badge and edge vocabulary. {#tbl-model-dag-legend}
+
+
+## Model structure summary
+
+The model contains **17** nodes and **15** edges. Outputs: `champion_index`, `finalist_1_index`, `finalist_2_index`, `semifinalist_1_index`, `semifinalist_2_index`, `semifinalist_3_index`, `semifinalist_4_index`, `champion_rating_advantage`. Validation state: 0 error(s), 4 warning(s).
+
+| Node type | Count |
+| --- | --- |
+| formula | 2 |
+| input | 4 |
+| operation | 3 |
+| output | 8 |
+
+: Model node type counts. Source: Model definition and shared skrisk.dag payload. {#tbl-model-dag-summary}
+
+
+## Model structure table
+
+| Node | Type | Parameters / expression / operation | Inputs | Row-wise | Description |
+| --- | --- | --- | --- | --- | --- |
+| team_names | input | value=Pittsburgh; East Tenn. St.; Oklahoma St.; Tennessee; Florida St.; Wisconsin; Xavier; Portland St.; UCLA; VCU; Villanova; American; Texas; Minnesota; Duke; Binghamton; North Carolina; Radford; LSU; Butler; Illinois; Western Ky.; Gonzaga; Akron; Arizona St.; Temple; Syracuse; Stephen F. Austin; Clemson; Michigan; Oklahoma; Morgan St.; Louisville; Morehead St.; Ohio St.; Siena; Utah; Arizona; Wake Forest; Cleveland St.; West Virginia; Dayton; Kansas; North Dakota St.; Boston College; USC; Michigan St.; Robert Morris; UConn; Chattanooga; BYU; Texas A&M; Purdue; Northern Iowa; Washington; Mississippi St.; Marquette; Utah St.; Missouri; Cornell; California; Maryland; Memphis; Cal St. Northridge | — | false | Team names in 2009 bracket order (64 teams) |
+| team_ratings | input | value=92.78; 73.94; 85.04; 83.73; 85.35; 84.78; 86.19; 76.37; 87.83; 79.97; 88.23; 75.64; 85.15; 84.52; 92.2; 72.73; 93.48; 72.19; 83.59; 84.47; 87.2; 77.9; 89.31; 80.25; 87.26; 82.19; 88.04; 77.27; 86.95; 83.54; 89.35; 73.46; 90.99; 70.95; 85.41; 81.76; 85.04; 82.85; 88.23; 80.92; 88.39; 81.64; 88.46; 80.06; 82.69; 84.47; 89.44; 74.11; 92.38; 70.47; 86.37; 82.89; 87.77; 79.59; 86.96; 80.69; 86.41; 83.59; 89.62; 75.45; 84.85; 82.67; 92.11; 74.66 | — | false | Pre-tournament Sagarin ratings in bracket order |
+| team_count | input | value=64 | — | false | Number of teams in the tournament field |
+| spread_sd | input | value=10 | — | false | Standard deviation of the Normal point differential |
+| tournament_games | operation | team_count - 1 | team_count=team_count | false | Number of single-elimination games in one tournament |
+| uniform_champion_probability | operation | 1 / team_count | team_count=team_count | false | Championship probability under a uniform 64-team field |
+| field_average_rating | operation | — | team_ratings=team_ratings | false | Average pre-tournament rating of the 64-team field |
+| tournament_path | operation | — | team_ratings=team_ratings, spread_sd=spread_sd | true | Simulated champion, finalists and semifinalists for one tournament |
+| champion_index | output | — | tournament_path | false | Zero-based index of the simulated tournament champion |
+| finalist_1_index | output | — | tournament_path | false | Zero-based index of the first finalist |
+| finalist_2_index | output | — | tournament_path | false | Zero-based index of the second finalist |
+| semifinalist_1_index | output | — | tournament_path | false | Zero-based index of the first semifinalist (Final Four) |
+| semifinalist_2_index | output | — | tournament_path | false | Zero-based index of the second semifinalist (Final Four) |
+| semifinalist_3_index | output | — | tournament_path | false | Zero-based index of the third semifinalist (Final Four) |
+| semifinalist_4_index | output | — | tournament_path | false | Zero-based index of the fourth semifinalist (Final Four) |
+| champion_rating | operation | — | tournament_path | false | Pre-tournament rating of the simulated champion |
+| champion_rating_advantage | output | champion_rating - field_average_rating | champion_rating=champion_rating, field_average_rating=field_average_rating | false | Champion rating minus the field average rating |
+
+: Model structure and node inventory for March Madness (Textbook §16.11). Source: Model definition, SimulationResult node metadata and shared skrisk.dag payload. {#tbl-model-structure}
+
+
+## Validation issues
+
+- **WARNING** [unreachable_node] node 'team_names': Node 'team_names' is not used by any output.
+- **WARNING** [unreachable_node] node 'team_count': Node 'team_count' is not used by any output.
+- **WARNING** [unreachable_node] node 'tournament_games': Node 'tournament_games' is not used by any output.
+- **WARNING** [unreachable_node] node 'uniform_champion_probability': Node 'uniform_champion_probability' is not used by any output.
+
+## Diagram provenance
+
+Generated deterministically from model 77cf206abaa90d9d90e2b95ad9a8c58522cc37324dec1f353572435a0b3e4584 (format version 1) using the shared skrisk.dag layered layout and renderers.
+
+*Source: Model definition and shared skrisk.dag renderer.*

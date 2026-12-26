@@ -14,6 +14,8 @@ lang: "%%SKRISK_LANG%%"
 
 {{< include _sections/methods.qmd >}}
 
+{{< include _sections/model_dag.qmd >}}
+
 {{< include _sections/results.qmd >}}
 
 {{< include _sections/discussion.qmd >}}

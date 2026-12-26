@@ -22,19 +22,21 @@
     "format": "skrisk-environment-v1",
     "lockfile": {
       "algorithm": "sha256",
-      "hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93",
+      "hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5",
       "path": "uv.lock",
       "present": true
     },
     "packages": {
       "PyYAML": "6.0.5",
+      "SnakeMD": "2.4.1",
       "jsonschema": "4.26.0",
       "matplotlib": "3.11.2",
       "networkx": "3.7",
       "numpy": "2.5.5",
       "pandas": "3.1.2",
       "scikit-risk": "0.1.0",
-      "scipy": "1.18.1"
+      "scipy": "1.18.1",
+      "seaborn": "0.13.2"
     },
     "platform": {
       "machine": "x86_64",
@@ -56,7 +58,7 @@
       ]
     },
     "python_version": "3.15.3",
-    "uv_lock_hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93"
+    "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
   },
   "input_data": {
     "algorithm": "sha256",
@@ -123,13 +125,15 @@
   ],
   "packages": {
     "PyYAML": "6.0.5",
+    "SnakeMD": "2.4.1",
     "jsonschema": "4.26.0",
     "matplotlib": "3.11.2",
     "networkx": "3.7",
     "numpy": "2.5.5",
     "pandas": "3.1.2",
     "scikit-risk": "0.1.0",
-    "scipy": "1.18.1"
+    "scipy": "1.18.1",
+    "seaborn": "0.13.2"
   },
   "python_version": "3.15.3",
   "result": {
@@ -241,5 +245,5 @@
     "manifest_created_at": "2026-12-23T00:00:00.000000Z",
     "started_at": "2026-12-23T00:00:00.000000Z"
   },
-  "uv_lock_hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93"
+  "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
 }

@@ -1,12 +1,16 @@
 {
   "artifacts": {
+    "figures/model_dag.png": "ba68073d1bb1d093b726523466107595818594c17eaf8301f33c4526fc9e01e4",
+    "figures/model_dag.svg": "4af27efd7a5ce8f7d59e16a80ca8d5fa85f89ba962f682adf63f11b9d7a0fc57",
     "figures/npv_of_profit_histogram.png": "f574b5f32f51aa804bda19a3eb6f0f71cb0054be642b53dbd80227423f622a0d",
     "figures/npv_of_profit_tornado.png": "761dda8cc101c5e443fca019bddac936eb2606446ae020f7534affb900920401",
     "logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
-    "manifest.json": "8ed43b2883a5720053552ffec0c7bd92be542e0319691a5580f4021758a7a4e7",
-    "preview.png": "057e95592c04448f5e8db76254ac3456fc4cfaf231b2ac2078357a4aad8791b6",
+    "manifest.json": "c98d48676f44ff90898a6fde60b5f1733f0ae76389f159447387e46faade9892",
+    "model_dag.png": "ba68073d1bb1d093b726523466107595818594c17eaf8301f33c4526fc9e01e4",
+    "model_dag.svg": "4af27efd7a5ce8f7d59e16a80ca8d5fa85f89ba962f682adf63f11b9d7a0fc57",
+    "preview.png": "f3170423d82430488bea41197544892bee56d495803f8ee6c914eacad8f9c31b",
     "quarto-source/_quarto.yml": "b7390e151ba469f71c016a829f48fcc93180adc8a1fa423bf26119d21eac9b96",
-    "quarto-source/_sections/appendices.qmd": "976d135ac0d3cc756bbc2bfb51f923d71139a2af30b90da45de3cdcd057a4b9e",
+    "quarto-source/_sections/appendices.qmd": "eeecf66050e4f8ba0c41e5d0d8500d3457516004c6f02d5712204ae55612d1ee",
     "quarto-source/_sections/assumptions.qmd": "c92bb5cd4e8343089fdd3d8b3be6ab778b32a6dd91a1f74eceaac1c25b6a7338",
     "quarto-source/_sections/bibliography.qmd": "8fa610156a04acb524e8c3096584c481067ad778e40cec37cd2ca6ad77a4bdd7",
     "quarto-source/_sections/convergence.qmd": "c2e2a3d9ce41032dde3a4e30dbd4047c7813f4923b89db47075eb1255da51b2b",
@@ -16,25 +20,30 @@
     "quarto-source/_sections/distributions.qmd": "72f2ac48d92d0d405f1dd8481637ebf38647eebf61c6db6d35e0b1290ca9ad31",
     "quarto-source/_sections/executive_summary.qmd": "193820b30b41a7267198dc42d2ff18a146a4d5a1ca432f0233b1c67f6b64df0a",
     "quarto-source/_sections/figures.qmd": "90fec966c06876764513a38bf814169f94994ba61f7585e003eba45e89b10909",
+    "quarto-source/_sections/model_dag.qmd": "1cabe5e83f754b44149aa202b4e43838b75a846509eb194c623ed7af4dcf9924",
     "quarto-source/_sections/overview.qmd": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "quarto-source/_sections/provenance.qmd": "3635d9115753a497e49930884fcbef55580ab5eed28de6a7cbb9e91a68cefa7e",
+    "quarto-source/_sections/provenance.qmd": "34b47c63a226184e50ceb505e10bcdb01f2e64ce949d57fb3daf8c0ef7f75907",
     "quarto-source/_sections/risk_metrics.qmd": "918991d2e3950b4c05b9102373a2daf7ca5fe3f7a8c48fb0ee31bc877d12bd5a",
     "quarto-source/_sections/scenarios.qmd": "f1d43d5e73c0e7ab7d7b35def877e659b12e1962b8f6684935841eb0cf5d3d65",
     "quarto-source/_sections/scope_methodology.qmd": "a07be2a4e74c2abbf03bbd8d46afa2c0c5bf6d93f427c7542195d570be4e7bc2",
     "quarto-source/_sections/sensitivity.qmd": "34fbd4d6addb247e6148fcfa25160b180f39b5953663ed7704dd38b6b970649c",
     "quarto-source/_sections/summary.qmd": "37301164644ecb5a5a12cf5655acbf947caf604eb0ebfeb1d834d8cb2177ea17",
     "quarto-source/brand.yml": "8ccaea74204d956a24c0776f8166b3187c50c9e206fda59623511e3fbd266071",
+    "quarto-source/figures/model_dag.png": "ba68073d1bb1d093b726523466107595818594c17eaf8301f33c4526fc9e01e4",
+    "quarto-source/figures/model_dag.svg": "4af27efd7a5ce8f7d59e16a80ca8d5fa85f89ba962f682adf63f11b9d7a0fc57",
     "quarto-source/figures/npv_of_profit_histogram.png": "f574b5f32f51aa804bda19a3eb6f0f71cb0054be642b53dbd80227423f622a0d",
     "quarto-source/figures/npv_of_profit_tornado.png": "761dda8cc101c5e443fca019bddac936eb2606446ae020f7534affb900920401",
     "quarto-source/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
-    "quarto-source/manifest.json": "8ed43b2883a5720053552ffec0c7bd92be542e0319691a5580f4021758a7a4e7",
+    "quarto-source/manifest.json": "c98d48676f44ff90898a6fde60b5f1733f0ae76389f159447387e46faade9892",
+    "quarto-source/model_dag.png": "ba68073d1bb1d093b726523466107595818594c17eaf8301f33c4526fc9e01e4",
+    "quarto-source/model_dag.svg": "4af27efd7a5ce8f7d59e16a80ca8d5fa85f89ba962f682adf63f11b9d7a0fc57",
     "quarto-source/references.bib": "02af74236916f6f6b2d2044597f7863a90886f5c210e6c1625f537b07e0353f5",
-    "quarto-source/report.json": "8065b6382a3caa342db15620d71b965620b6d16a8767a095658c413388ac8f45",
-    "quarto-source/report.qmd": "6fcafc06bfb19333adf56f490c94053e82565e1468bad0112a278737dcba5ffe",
-    "quarto-source/styles.css": "98c6fe0048a6e0c3a2eb931ae0797b7fb78cb275969d2749ed678486108379a8",
+    "quarto-source/report.json": "2cdfe0ef9aebbd888322f1437e875e51f73fc581a29547dca4d642ccec121f4e",
+    "quarto-source/report.qmd": "67a9c31b0a24ee3563e653a353f67668ea13420f2e925a737352f02d5da9c2ba",
+    "quarto-source/styles.css": "28da70eca3de13cc63145a47cff47a1bf2480dd01f54d9e6d6c8f06b41deb99b",
     "references.bib": "02af74236916f6f6b2d2044597f7863a90886f5c210e6c1625f537b07e0353f5",
-    "report.json": "8065b6382a3caa342db15620d71b965620b6d16a8767a095658c413388ac8f45",
-    "report.pdf": "c93dd68dcda05aa71318cf87afed8144e04313dd1a59c28cbda7b6a7fdd07d6b",
+    "report.json": "2cdfe0ef9aebbd888322f1437e875e51f73fc581a29547dca4d642ccec121f4e",
+    "report.pdf": "c8c2ff124a853dbf03f6500af0c2cc5bde9370e1d7c05090a80719b2ca242e59",
     "source/camera_warranty.py": "8860b9ab3fa8a039a0e89161d8ae1ae2917db93f56942032678e7fba3cb069ee"
   },
   "citations": [
@@ -42,7 +51,7 @@
   ],
   "description": "Camera warranty claims with Gamma lifetime and lognormal replacement cost.",
   "docs_assets": {
-    "docs/assets/reports/camera-warranty-report.pdf": "c93dd68dcda05aa71318cf87afed8144e04313dd1a59c28cbda7b6a7fdd07d6b"
+    "docs/assets/reports/camera-warranty-report.pdf": "c8c2ff124a853dbf03f6500af0c2cc5bde9370e1d7c05090a80719b2ca242e59"
   },
   "format_version": 1,
   "formats": [
@@ -56,7 +65,7 @@
   "preview": {
     "path": "docs/assets/reports/camera-warranty-report-preview.png",
     "scheme": "pdf-first-page",
-    "sha256": "057e95592c04448f5e8db76254ac3456fc4cfaf231b2ac2078357a4aad8791b6"
+    "sha256": "f3170423d82430488bea41197544892bee56d495803f8ee6c914eacad8f9c31b"
   },
   "reference_timestamp": "2026-12-23T00:00:00.000000Z",
   "report_kind": "skrisk.report-bundle",

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1592" height="1141.5" viewBox="0 0 1592 1141.5" role="img" aria-labelledby="skrisk-dag-title skrisk-dag-desc">
+<title id="skrisk-dag-title">Contract Bidding under Uncertainty: A Reproducible Monte Carlo Manuscript — Model DAG</title>
+<desc id="skrisk-dag-desc">Model DAG with 9 nodes and 9 edges. Node types present: distribution, input, operation, output. 0 validation error(s) and 0 warning(s).</desc>
+<defs>
+<marker id="skrisk-dag-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+</marker>
+<marker id="skrisk-dag-arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626" />
+</marker>
+<style>
+text { font-family: 'DejaVu Sans', 'Helvetica Neue', Arial, sans-serif; }
+.skrisk-dag-bg { fill: #f8fafc; }
+.skrisk-dag-title { font-size: 20px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-meta { font-size: 11.5px; fill: #64748b; }
+.skrisk-dag-meta-error { font-size: 11.5px; fill: #dc2626; font-weight: 600; }
+.skrisk-dag-meta-warning { font-size: 11.5px; fill: #d97706; font-weight: 600; }
+.skrisk-dag-meta-ok { font-size: 11.5px; fill: #64748b; }
+.skrisk-dag-legend-text { font-size: 10.5px; }
+.skrisk-dag-node-name { font-family: 'DejaVu Sans Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-node-type { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .05em; fill: #64748b; }
+.skrisk-dag-node-summary { font-family: 'DejaVu Sans Mono', ui-monospace, Menlo, monospace; font-size: 9.5px; fill: #0f172a; }
+.skrisk-dag-badge-text { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8px; font-weight: 700; }
+.skrisk-dag-edge-path { fill: none; stroke: #64748b; stroke-width: 1.8; }
+.skrisk-dag-edge-invalid .skrisk-dag-edge-path { stroke: #dc2626; stroke-width: 2.4; stroke-dasharray: 7 4; }
+.skrisk-dag-edge-label { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9.5px; fill: #64748b; paint-order: stroke; stroke: #f8fafc; stroke-width: 3.5px; }
+.skrisk-dag-footer-title { font-size: 11px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-footer-error { font-size: 10px; fill: #dc2626; }
+.skrisk-dag-footer-warning { font-size: 10px; fill: #d97706; }
+@media print { .skrisk-dag-bg { fill: #ffffff; } svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</defs>
+<rect class="skrisk-dag-bg" x="0" y="0" width="1592" height="1141.5" />
+<text x="24" y="38.5" class="skrisk-dag-title">Contract Bidding under Uncertainty: A Reproducible Monte Carlo Manuscript</text>
+<text x="24" y="63.5" class="skrisk-dag-meta">Description: Reference Miller contract-bidding simulation with a random number of competing triangular bids and a row-wise win/loss calculation.</text>
+<text x="24" y="80" class="skrisk-dag-meta">Authors: S. Christian Albright, Wayne L. Winston, Christopher J. Zappe</text>
+<text x="24" y="96.5" class="skrisk-dag-meta">Assumptions: The number of competing bids is Binomial(4, 0.5)., Each competitor bid is a triangular multiple of the reference bid., Project cost and bid-preparation cost are independent triangular draws.</text>
+<text x="24" y="113" class="skrisk-dag-meta">Citations: Albright, Winston &amp; Zappe (2010), Data Analysis and Decision Making with Microsoft Excel, 4th ed., Miller bidding example.</text>
+<text x="24" y="129.5" class="skrisk-dag-meta-ok">Validation: valid (0 errors · 0 warnings)</text>
+<rect x="24" y="143.5" width="26" height="16" rx="2" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6" /><text x="56" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Input</text>
+<polygon points="105,143.5 117,143.5 123,151.5 117,159.5 105,159.5 99,151.5" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6" /><text x="129" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Distribution</text>
+<polygon points="219.4,143.5 239.4,143.5 233.4,159.5 213.4,159.5" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6" /><text x="245.4" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Formula</text>
+<rect x="298.8" y="143.5" width="26" height="16" rx="4" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6" /><text x="330.8" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Operation</text>
+<rect x="396.6" y="143.5" width="26" height="16" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6" /><text x="428.6" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Output</text>
+<rect x="475.8" y="143.5" width="26" height="16" rx="2" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 3" /><text x="507.8" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Missing reference</text>
+<rect x="623.2" y="143.5" width="26" height="16" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4" /><text x="655.2" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Row-wise</text>
+<rect x="714.8" y="143.5" width="26" height="16" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.4" /><text x="746.8" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Output</text>
+<rect x="794" y="143.5" width="26" height="16" rx="5" fill="#dc2626" stroke="#ffffff" stroke-width="1.4" /><text x="826" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Error</text>
+<rect x="867" y="143.5" width="26" height="16" rx="5" fill="#d97706" stroke="#05101f" stroke-width="1.4" /><text x="899" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Warning</text>
+<line x1="952.4" y1="151.5" x2="976.4" y2="151.5" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4" /><circle cx="976.4" cy="151.5" r="2.4" fill="#dc2626" /><text x="984.4" y="155.5" class="skrisk-dag-legend-text" fill="#64748b">Invalid / cycle edge</text>
+<g class="skrisk-dag-content" transform="translate(24, 181.5)">
+<g class="skrisk-dag-edges">
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 252 C 376 252, 384 100, 432 100" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 556 C 376 556, 384 114, 432 114" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 100 C 376 100, 384 86, 432 86" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 720 100 C 768 100, 776 92, 824 92" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 412 C 551.2 412, 600.8 108, 824 108" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1112 100 C 1160 100, 1168 79, 1216 79" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 396 C 727.6 396, 816.4 93, 1216 93" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 708 C 727.6 708, 816.4 107, 1216 107" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 860 C 727.6 860, 816.4 121, 1216 121" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+</g>
+<g class="skrisk-dag-nodes">
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-0" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="40" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="67" class="skrisk-dag-node-name">base_bid</text>
+<text x="62" y="87" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="107" class="skrisk-dag-node-summary">10000</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-1" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="192" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="219" class="skrisk-dag-node-name">param_competitors</text>
+<text x="62" y="239" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="259" class="skrisk-dag-node-summary">{left: 0.9, mode: 1.3, right: 1.8}</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-2" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="344" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="371" class="skrisk-dag-node-name">my_bid</text>
+<text x="62" y="391" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="411" class="skrisk-dag-node-summary">10500</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-3" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,496 304,496 328,556 304,616 64,616 40,556" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="523" class="skrisk-dag-node-name">num_competitors</text>
+<text x="62" y="543" class="skrisk-dag-node-type">DISTRIBUTION</text>
+<text x="62" y="563" class="skrisk-dag-node-summary">binomial(n=4, p=0.5)</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-4" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,648 304,648 328,708 304,768 64,768 40,708" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="675" class="skrisk-dag-node-name">project_cost</text>
+<text x="62" y="695" class="skrisk-dag-node-type">DISTRIBUTION</text>
+<text x="62" y="715" class="skrisk-dag-node-summary">triangular(left=9000, mode=10000,</text>
+<text x="62" y="731" class="skrisk-dag-node-summary">right=15000)</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-5" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,800 304,800 328,860 304,920 64,920 40,860" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="827" class="skrisk-dag-node-name">bid_cost</text>
+<text x="62" y="847" class="skrisk-dag-node-type">DISTRIBUTION</text>
+<text x="62" y="867" class="skrisk-dag-node-summary">triangular(left=300, mode=350,</text>
+<text x="62" y="883" class="skrisk-dag-node-summary">right=500)</text>
+</g>
+<g class="skrisk-dag-node node-operation" id="skrisk-dag-node-6" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="432" y="40" width="288" height="120" rx="14" ry="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2" />
+<text x="454" y="67" class="skrisk-dag-node-name">competing_bids</text>
+<text x="454" y="87" class="skrisk-dag-node-type">OPERATION</text>
+<text x="454" y="107" class="skrisk-dag-node-summary">competing_bids(base_bid=base_bid,</text>
+<text x="454" y="123" class="skrisk-dag-node-summary">num_competitors=num_competitors,...</text>
+<rect x="454" y="134" width="51.2" height="18" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2" />
+<text x="479.6" y="146.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#4f46e5">rowwise</text>
+</g>
+<g class="skrisk-dag-node node-operation" id="skrisk-dag-node-7" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="824" y="40" width="288" height="120" rx="14" ry="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2" />
+<text x="846" y="67" class="skrisk-dag-node-name">win_contract</text>
+<text x="846" y="87" class="skrisk-dag-node-type">OPERATION</text>
+<text x="846" y="107" class="skrisk-dag-node-summary">beats_competing_bids(competing_bids=co</text>
+<text x="846" y="123" class="skrisk-dag-node-summary">mpeting_bids, my_bid=my_bid)</text>
+<rect x="846" y="134" width="51.2" height="18" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2" />
+<text x="871.6" y="146.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#4f46e5">rowwise</text>
+</g>
+<g class="skrisk-dag-node node-output" id="skrisk-dag-node-8" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="1216" y="40" width="288" height="120" rx="60" ry="60" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+<text x="1238" y="67" class="skrisk-dag-node-name">profit</text>
+<text x="1238" y="87" class="skrisk-dag-node-type">OUTPUT</text>
+<text x="1238" y="107" class="skrisk-dag-node-summary">win_contract * (my_bid - project_cost)</text>
+<text x="1238" y="123" class="skrisk-dag-node-summary">- bid_cost</text>
+<rect x="1238" y="134" width="45.6" height="18" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" />
+<text x="1260.8" y="146.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#ea580c">output</text>
+</g>
+</g>
+</g>
+</svg>

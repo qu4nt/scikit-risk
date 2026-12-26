@@ -39,6 +39,7 @@ from typing import Any
 import numpy as np
 import yaml
 
+from .dag import ModelDAG, build_model_dag, render_model_dag
 from .distributions import Distribution
 from .exceptions import InvalidParameterError, SerializationError
 from .reproducibility import _strict_json_value, load_run_manifest
@@ -71,6 +72,30 @@ REPORT_BUNDLE_FILENAME = "report.json"
 _REPORT_MANIFEST_FILENAME = "manifest.json"
 _REPORT_BIBLIOGRAPHY_FILENAME = "references.bib"
 _REPORT_CSL_FILENAME = "citation-style.csl"
+_MODEL_DAG_SVG_FILENAME = "model_dag.svg"
+_MODEL_DAG_PNG_FILENAME = "model_dag.png"
+_MODEL_DAG_SVG_PATH = _MODEL_DAG_SVG_FILENAME
+_MODEL_DAG_PNG_PATH = _MODEL_DAG_PNG_FILENAME
+_MODEL_DAG_FIGURE_SVG_PATH = f"figures/{_MODEL_DAG_SVG_FILENAME}"
+_MODEL_DAG_FIGURE_PNG_PATH = f"figures/{_MODEL_DAG_PNG_FILENAME}"
+_DEFAULT_MODEL_DAG_CONFIG: dict[str, Any] = {
+    "enabled": True,
+    "theme": "light",
+    "show_params": True,
+    "compact": False,
+    "include_validation": True,
+    "title": None,
+    "caption": None,
+    "alt_text": None,
+}
+_MODEL_DAG_NODE_COLOR_NAMES = {
+    "input": "blue",
+    "distribution": "purple",
+    "formula": "teal",
+    "operation": "indigo",
+    "output": "orange",
+    "missing": "red",
+}
 _TEMPLATE_RESOURCES = {
     "report": ("templates", "quarto", "report"),
     "academic": ("templates", "quarto", "academic"),
@@ -96,6 +121,7 @@ REPORT_SECTION_IDS = (
     "scope_methodology",
     "assumptions",
     "data_provenance",
+    "model_dag",
     "distributions",
     "correlations",
     "convergence",
@@ -111,6 +137,7 @@ REPORT_SECTION_IDS = (
 ACADEMIC_REPORT_SECTION_IDS = (
     "introduction",
     "methods",
+    "model_dag",
     "results",
     "discussion",
     "conclusions",
@@ -130,6 +157,7 @@ _SECTION_FILES = {
     "scope_methodology": "scope_methodology.qmd",
     "assumptions": "assumptions.qmd",
     "data_provenance": "data_provenance.qmd",
+    "model_dag": "model_dag.qmd",
     "distributions": "distributions.qmd",
     "correlations": "correlations.qmd",
     "convergence": "convergence.qmd",
@@ -161,6 +189,11 @@ _SECTION_ALIASES = {
     "data_provenance": "data_provenance",
     "data": "data_provenance",
     "provenance_data": "data_provenance",
+    "model_dag": "model_dag",
+    "dag": "model_dag",
+    "model_graph": "model_dag",
+    "model_structure": "model_dag",
+    "structure": "model_dag",
     "distributions": "distributions",
     "model_specification": "distributions",
     "correlations": "correlations",
@@ -321,6 +354,14 @@ class ReportBundle:
         return tuple(copy.deepcopy(dict(item)) for item in values)
 
     @property
+    def model_dag(self) -> dict[str, Any] | None:
+        """Optional model-DAG diagram descriptor, when present."""
+        value = self.data.get("model_dag")
+        if not isinstance(value, Mapping):
+            return None
+        return copy.deepcopy(dict(value))
+
+    @property
     def bibliography(self) -> dict[str, Any]:
         """Bibliography metadata and entries."""
         return copy.deepcopy(dict(self.data.get("bibliography") or {}))
@@ -394,6 +435,12 @@ class ReportBundle:
             raise SerializationError("Report bundle 'tables' must be an object.")
         if not isinstance(normalized.get("figures"), list):
             raise SerializationError("Report bundle 'figures' must be a list.")
+        if "model_dag" in normalized and not isinstance(
+            normalized.get("model_dag"), Mapping
+        ):
+            raise SerializationError(
+                "Report bundle 'model_dag' must be an object when present."
+            )
         if not isinstance(normalized.get("bibliography"), Mapping):
             raise SerializationError("Report bundle 'bibliography' must be an object.")
         if not isinstance(normalized.get("provenance"), Mapping):
@@ -678,6 +725,11 @@ def _apply_branding_options(
             target["typography"] = _strict_json_value(
                 copy.deepcopy(dict(options["typography"]))
             )
+    for model_dag_key in ("model_dag", "include_model_dag"):
+        if model_dag_key in options:
+            target[model_dag_key] = _strict_json_value(
+                copy.deepcopy(options[model_dag_key])
+            )
 
 
 def _branding_from_mapping(
@@ -724,6 +776,424 @@ def _normalize_contract_branding(
         combined.update(copy.deepcopy(dict(branding)))
     merged = _branding_from_mapping(combined, base=defaults)
     return _strict_json_value(merged)
+
+
+def _model_dag_bool(value: Any, *, field: str) -> bool:
+    if not isinstance(value, bool):
+        raise InvalidParameterError(f"{field} must be a boolean.")
+    return value
+
+
+def _apply_model_dag_override(
+    config: dict[str, Any],
+    value: Any,
+    *,
+    context: str,
+) -> None:
+    if value is None:
+        return
+    if isinstance(value, bool):
+        config["enabled"] = value
+        return
+    if not isinstance(value, Mapping):
+        raise InvalidParameterError(
+            f"{context} must be a boolean or mapping of model DAG options."
+        )
+    if "enabled" in value:
+        config["enabled"] = _model_dag_bool(
+            value["enabled"], field=f"{context}.enabled"
+        )
+    if "include_model_dag" in value:
+        config["enabled"] = _model_dag_bool(
+            value["include_model_dag"], field=f"{context}.include_model_dag"
+        )
+    for key in ("show_params", "compact", "include_validation"):
+        if key in value:
+            config[key] = _model_dag_bool(value[key], field=f"{context}.{key}")
+    if "theme" in value:
+        theme_value = value["theme"]
+        if not isinstance(theme_value, str) or theme_value.strip().lower() not in {
+            "light",
+            "dark",
+            "brand",
+        }:
+            raise InvalidParameterError(
+                f"{context}.theme must be 'light', 'dark' or 'brand'."
+            )
+        config["theme"] = theme_value.strip().lower()
+    for key in ("title", "caption", "alt_text"):
+        if key in value:
+            raw = value[key]
+            config[key] = None if raw is None else str(raw).strip() or None
+
+
+def _resolve_model_dag_config(
+    model: Any,
+    metadata: Mapping[str, Any],
+    branding: Mapping[str, Any] | None,
+    *,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
+) -> dict[str, Any]:
+    config = copy.deepcopy(_DEFAULT_MODEL_DAG_CONFIG)
+    raw_metadata = (
+        metadata.get("raw") if isinstance(metadata.get("raw"), Mapping) else {}
+    )
+    report_settings = getattr(model, "report_settings", None)
+    sources: list[tuple[str, Mapping[str, Any]]] = [("metadata", raw_metadata)]
+    if isinstance(report_settings, Mapping):
+        sources.append(("report_settings", report_settings))
+        report_branding = report_settings.get("branding")
+        if isinstance(report_branding, Mapping):
+            sources.append(("report_settings.branding", report_branding))
+    if isinstance(branding, Mapping):
+        sources.append(("branding", branding))
+    for source_name, source in sources:
+        if not isinstance(source, Mapping):
+            continue
+        if "include_model_dag" in source:
+            config["enabled"] = _model_dag_bool(
+                source["include_model_dag"],
+                field=f"{source_name}.include_model_dag",
+            )
+        if "model_dag" in source:
+            _apply_model_dag_override(
+                config,
+                source["model_dag"],
+                context=f"{source_name}.model_dag",
+            )
+    if model_dag is not None:
+        _apply_model_dag_override(config, model_dag, context="model_dag")
+    if include_model_dag is not None:
+        config["enabled"] = _model_dag_bool(
+            include_model_dag, field="include_model_dag"
+        )
+    return config
+
+
+def _model_dag_asset_descriptors(
+    enabled: bool,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    if not enabled:
+        return {}, {}
+    assets = {
+        "svg": {
+            "format": "svg",
+            "path": _MODEL_DAG_SVG_PATH,
+            "media_type": "image/svg+xml",
+        },
+        "png": {
+            "format": "png",
+            "path": _MODEL_DAG_PNG_PATH,
+            "media_type": "image/png",
+        },
+    }
+    figure_assets = {
+        "svg": {
+            "format": "svg",
+            "path": _MODEL_DAG_FIGURE_SVG_PATH,
+            "media_type": "image/svg+xml",
+        },
+        "png": {
+            "format": "png",
+            "path": _MODEL_DAG_FIGURE_PNG_PATH,
+            "media_type": "image/png",
+        },
+    }
+    return assets, figure_assets
+
+
+def _model_dag_legend(dag: ModelDAG) -> list[dict[str, Any]]:
+    legend: list[dict[str, Any]] = []
+    for item in dag.legend:
+        if not isinstance(item, Mapping):
+            continue
+        entry = copy.deepcopy(dict(item))
+        group = str(entry.get("group") or "node")
+        key = str(entry.get("key") or "")
+        label = str(entry.get("label") or key)
+        if group == "node":
+            shape = str(entry.get("shape") or "rectangle").replace("_", " ")
+            color_name = _MODEL_DAG_NODE_COLOR_NAMES.get(key, "colored")
+            entry["encoding"] = f"{shape} ({color_name})"
+        elif group == "badge":
+            entry["encoding"] = "badge on node"
+        else:
+            entry["encoding"] = "dashed red arrow"
+        entry["label"] = label
+        legend.append(_strict_json_value(entry))
+    return legend
+
+
+def _build_model_dag_descriptor(
+    model: Any,
+    metadata: Mapping[str, Any],
+    config: Mapping[str, Any],
+    *,
+    model_provenance: Mapping[str, Any] | None = None,
+    manifest_data: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    model_provenance = model_provenance or {}
+    manifest_data = manifest_data or {}
+    model_title = (
+        str(config.get("title") or "").strip()
+        or str(metadata.get("title") or "").strip()
+        or None
+    )
+    try:
+        validation_report = model.validate()
+    except Exception:  # pragma: no cover - defensive for unusual model objects
+        validation_report = None
+    dag = build_model_dag(model, report=validation_report, title=model_title)
+    diagram_title = (
+        str(config.get("title") or "").strip()
+        or str(metadata.get("title") or "").strip()
+        or dag.title
+        or "Model DAG"
+    )
+    if diagram_title != dag.title:
+        dag = build_model_dag(model, report=validation_report, title=diagram_title)
+    node_count = len(dag.nodes)
+    edge_count = len(dag.edges)
+    node_type_counts: dict[str, int] = {}
+    for node in dag.nodes:
+        node_type_counts[node.node_type] = node_type_counts.get(node.node_type, 0) + 1
+    node_type_counts = dict(sorted(node_type_counts.items()))
+    type_breakdown = ", ".join(
+        f"{count} {kind}" for kind, count in node_type_counts.items()
+    )
+    validation = _strict_json_value(
+        {
+            "valid": dag.valid,
+            "error_count": dag.error_count,
+            "warning_count": dag.warning_count,
+            "has_cycle": dag.has_cycle,
+            "errors": [
+                copy.deepcopy(item) for item in (dag.validation.get("errors") or [])
+            ],
+            "warnings": [
+                copy.deepcopy(item) for item in (dag.validation.get("warnings") or [])
+            ],
+        }
+    )
+    validation_text = (
+        "valid"
+        if dag.valid and dag.warning_count == 0
+        else (
+            f"{dag.error_count} error(s), {dag.warning_count} warning(s)"
+            + ("; cycle detected" if dag.has_cycle else "")
+        )
+    )
+    title = diagram_title
+    caption = config.get("caption") or (
+        f"Model DAG for {title}: {node_count} nodes and {edge_count} edges."
+    )
+    alt_text = config.get("alt_text") or (
+        f"Directed acyclic graph for {title} with {node_count} nodes "
+        f"({type_breakdown or 'no nodes'}) and {edge_count} edges; validation "
+        f"state: {validation_text}. Node kinds use distinct shapes and colors "
+        "with labels for inputs, distributions, formulas, operations, outputs, "
+        "row-wise flags, validation badges and edge labels."
+    )
+    model_hash = (
+        model_provenance.get("hash")
+        or manifest_data.get("model_hash")
+        or getattr(model, "model_hash", None)
+    )
+    model_format_version = getattr(model, "format_version", None) or manifest_data.get(
+        "model_format_version"
+    )
+    enabled = bool(config.get("enabled", True))
+    assets, figure_assets = _model_dag_asset_descriptors(enabled)
+    asset_paths: list[str] = []
+    if enabled:
+        asset_paths = [
+            _MODEL_DAG_SVG_PATH,
+            _MODEL_DAG_PNG_PATH,
+            _MODEL_DAG_FIGURE_SVG_PATH,
+            _MODEL_DAG_FIGURE_PNG_PATH,
+        ]
+    provenance_note = (
+        "Generated deterministically from model "
+        f"{model_hash or 'unknown'}"
+        + (
+            f" (format version {model_format_version})"
+            if model_format_version is not None
+            else ""
+        )
+        + " using the shared skrisk.dag layered layout and renderers."
+    )
+    legend = _model_dag_legend(dag)
+    return _strict_json_value(
+        {
+            "id": "model_dag",
+            "enabled": enabled,
+            "title": title,
+            "caption": str(caption),
+            "alt_text": str(alt_text),
+            "legend": legend,
+            "legend_text": " ".join(
+                f"{item.get('label')}: {item.get('encoding')};" for item in legend
+            ).strip(),
+            "node_count": node_count,
+            "edge_count": edge_count,
+            "node_type_counts": node_type_counts,
+            "outputs": list(dag.output_names),
+            "validation": validation,
+            "nodes": [
+                {
+                    "name": node.name,
+                    "node_type": node.node_type,
+                    "rowwise": node.rowwise,
+                    "is_output": node.is_output,
+                    "summary": node.summary,
+                }
+                for node in dag.nodes
+            ],
+            "edges": [
+                {
+                    "source": edge.source,
+                    "target": edge.target,
+                    "label": edge.label,
+                    "invalid": edge.invalid,
+                    "cycle": edge.cycle,
+                }
+                for edge in dag.edges
+            ],
+            "theme": str(config.get("theme") or "light"),
+            "show_params": bool(config.get("show_params", True)),
+            "compact": bool(config.get("compact", False)),
+            "include_validation": bool(config.get("include_validation", True)),
+            "model_hash": model_hash,
+            "model_format_version": model_format_version,
+            "provenance": provenance_note,
+            "source": "Model definition and shared skrisk.dag renderer",
+            "path": _MODEL_DAG_SVG_PATH if enabled else None,
+            "svg_path": _MODEL_DAG_SVG_PATH if enabled else None,
+            "png_path": _MODEL_DAG_PNG_PATH if enabled else None,
+            "vector_path": _MODEL_DAG_SVG_PATH if enabled else None,
+            "raster_path": _MODEL_DAG_PNG_PATH if enabled else None,
+            "raster_fallback": _MODEL_DAG_PNG_PATH if enabled else None,
+            "figure_svg_path": _MODEL_DAG_FIGURE_SVG_PATH if enabled else None,
+            "figure_png_path": _MODEL_DAG_FIGURE_PNG_PATH if enabled else None,
+            "assets": assets,
+            "figure_assets": figure_assets,
+            "asset_paths": asset_paths,
+        }
+    )
+
+
+def _apply_model_dag_override_to_descriptor(
+    descriptor: Mapping[str, Any],
+    *,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
+) -> dict[str, Any]:
+    updated = copy.deepcopy(dict(descriptor))
+    mapping_override = model_dag if isinstance(model_dag, Mapping) else {}
+    config = {
+        key: updated.get(key, default)
+        for key, default in _DEFAULT_MODEL_DAG_CONFIG.items()
+    }
+    if model_dag is not None:
+        _apply_model_dag_override(config, model_dag, context="model_dag")
+    if include_model_dag is not None:
+        config["enabled"] = _model_dag_bool(
+            include_model_dag, field="include_model_dag"
+        )
+    for key in (
+        "enabled",
+        "theme",
+        "show_params",
+        "compact",
+        "include_validation",
+    ):
+        updated[key] = config[key]
+    title_overridden = "title" in mapping_override
+    title = str(config.get("title") or updated.get("title") or "Model DAG")
+    if config.get("title") is not None:
+        updated["title"] = title
+    node_count = int(updated.get("node_count") or 0)
+    edge_count = int(updated.get("edge_count") or 0)
+    if "caption" in mapping_override:
+        updated["caption"] = config.get("caption") or (
+            f"Model DAG for {title}: {node_count} nodes and {edge_count} edges."
+        )
+    elif title_overridden:
+        updated["caption"] = (
+            f"Model DAG for {title}: {node_count} nodes and {edge_count} edges."
+        )
+    if "alt_text" in mapping_override:
+        updated["alt_text"] = config.get("alt_text") or (
+            f"Model DAG for {title} with {node_count} nodes and {edge_count} edges."
+        )
+    elif title_overridden:
+        existing_alt = str(updated.get("alt_text") or "")
+        updated["alt_text"] = (
+            f"Model DAG for {title} with {node_count} nodes and {edge_count} edges."
+            + (" " + existing_alt.split(". ", 1)[-1] if ". " in existing_alt else "")
+        ).strip()
+    if not updated.get("enabled", True):
+        updated.update(
+            {
+                "enabled": False,
+                "path": None,
+                "svg_path": None,
+                "png_path": None,
+                "vector_path": None,
+                "raster_path": None,
+                "raster_fallback": None,
+                "figure_svg_path": None,
+                "figure_png_path": None,
+                "assets": {},
+                "figure_assets": {},
+                "asset_paths": [],
+            }
+        )
+    elif not updated.get("assets"):
+        assets, figure_assets = _model_dag_asset_descriptors(True)
+        updated.update(
+            {
+                "enabled": True,
+                "path": _MODEL_DAG_SVG_PATH,
+                "svg_path": _MODEL_DAG_SVG_PATH,
+                "png_path": _MODEL_DAG_PNG_PATH,
+                "vector_path": _MODEL_DAG_SVG_PATH,
+                "raster_path": _MODEL_DAG_PNG_PATH,
+                "raster_fallback": _MODEL_DAG_PNG_PATH,
+                "figure_svg_path": _MODEL_DAG_FIGURE_SVG_PATH,
+                "figure_png_path": _MODEL_DAG_FIGURE_PNG_PATH,
+                "assets": assets,
+                "figure_assets": figure_assets,
+                "asset_paths": [
+                    _MODEL_DAG_SVG_PATH,
+                    _MODEL_DAG_PNG_PATH,
+                    _MODEL_DAG_FIGURE_SVG_PATH,
+                    _MODEL_DAG_FIGURE_PNG_PATH,
+                ],
+            }
+        )
+    return _strict_json_value(updated)
+
+
+def _apply_branding_model_dag_config(
+    data: dict[str, Any],
+    branding: Mapping[str, Any] | None,
+) -> None:
+    descriptor = data.get("model_dag")
+    if not isinstance(descriptor, Mapping) or not isinstance(branding, Mapping):
+        return
+    if "include_model_dag" not in branding and "model_dag" not in branding:
+        return
+    data["model_dag"] = _apply_model_dag_override_to_descriptor(
+        descriptor,
+        include_model_dag=(
+            branding.get("include_model_dag")
+            if "include_model_dag" in branding
+            else None
+        ),
+        model_dag=branding.get("model_dag") if "model_dag" in branding else None,
+    )
 
 
 def _normalize_template_name(template: str | None) -> str:
@@ -1904,6 +2374,8 @@ def build_report_bundle(
     scenarios: Any | None = None,
     include_sensitivity: bool = True,
     include_figures: bool = True,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
     confidence_levels: Sequence[float] | float = (0.95,),
     risk_tail: str = "upper",
     labels: Mapping[str, str] | None = None,
@@ -1960,6 +2432,13 @@ def build_report_bundle(
         is not supplied.
     include_figures : bool, default True
         Include histogram/tornado figure descriptors for numeric outputs.
+    include_model_dag : bool, optional
+        Explicitly enable or suppress the model DAG diagram and section.
+        Defaults to report settings/branding configuration or enabled.
+    model_dag : mapping or bool, optional
+        Model DAG configuration override (``enabled``, ``theme``,
+        ``show_params``, ``compact``, ``include_validation``, ``title``,
+        ``caption``, ``alt_text``) or boolean suppression.
     confidence_levels : float or sequence of float, default (0.95,)
         Confidence levels for VaR/CVaR risk metrics.
     risk_tail : {"upper", "lower"}, default "upper"
@@ -2045,6 +2524,20 @@ def build_report_bundle(
             "nodes": list(getattr(model, "node_names", ()) or ()),
             "outputs": list(getattr(model, "output_names", ()) or ()),
         }
+    )
+    model_dag_config = _resolve_model_dag_config(
+        model,
+        merged_metadata,
+        branding_section,
+        include_model_dag=include_model_dag,
+        model_dag=model_dag,
+    )
+    model_dag_section = _build_model_dag_descriptor(
+        model,
+        merged_metadata,
+        model_dag_config,
+        model_provenance=model_provenance,
+        manifest_data=manifest_data,
     )
     summary_kwargs = dict(summary_options or {})
     summary_kwargs.setdefault("nodes", selected_outputs)
@@ -2194,6 +2687,7 @@ def build_report_bundle(
             "run": run_section,
             "tables": tables,
             "figures": figures,
+            "model_dag": model_dag_section,
             "bibliography": bibliography_section,
             "provenance": provenance,
             "layout": layout,
@@ -2579,11 +3073,176 @@ def _materialize_csl(
     return target
 
 
+def _model_dag_asset_specs(descriptor: Any) -> list[tuple[str, str]]:
+    if not isinstance(descriptor, Mapping) or not bool(descriptor.get("enabled", True)):
+        return []
+    specs: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+
+    def _add(path_value: Any, format_value: Any) -> None:
+        if not isinstance(path_value, (str, os.PathLike)):
+            return
+        relative = os.fspath(path_value).strip()
+        if not relative:
+            return
+        fmt = str(format_value or "").strip().lower()
+        if not fmt:
+            suffix = Path(relative).suffix.lower().lstrip(".")
+            fmt = "svg" if suffix == "svg" else "png" if suffix == "png" else ""
+        if fmt not in {"svg", "png"}:
+            return
+        key = (relative, fmt)
+        if key not in seen:
+            seen.add(key)
+            specs.append(key)
+
+    for collection_key in ("assets", "figure_assets"):
+        collection = descriptor.get(collection_key)
+        if isinstance(collection, Mapping):
+            for fmt_name in ("svg", "png"):
+                entry = collection.get(fmt_name)
+                if isinstance(entry, Mapping):
+                    _add(entry.get("path"), entry.get("format") or fmt_name)
+                else:
+                    _add(entry, fmt_name)
+        elif isinstance(collection, Sequence) and not isinstance(
+            collection, (str, bytes, bytearray)
+        ):
+            for entry in collection:
+                if isinstance(entry, Mapping):
+                    _add(entry.get("path"), entry.get("format"))
+    for key, fmt_name in (
+        ("path", None),
+        ("svg_path", "svg"),
+        ("png_path", "png"),
+        ("vector_path", "svg"),
+        ("raster_path", "png"),
+        ("raster_fallback", "png"),
+        ("figure_svg_path", "svg"),
+        ("figure_png_path", "png"),
+    ):
+        _add(descriptor.get(key), fmt_name)
+    return specs
+
+
+def _materialize_model_dag_assets(
+    data: Mapping[str, Any],
+    target_root: Path,
+    *,
+    model: Any | None,
+    source_root: Path | None,
+) -> list[Path]:
+    descriptor = data.get("model_dag")
+    specs = _model_dag_asset_specs(descriptor)
+    if not specs or not isinstance(descriptor, Mapping):
+        return []
+    paths: list[Path] = []
+    if model is not None:
+        try:
+            validation_report = model.validate()
+        except Exception:  # pragma: no cover - defensive for unusual model objects
+            validation_report = None
+        title = str(descriptor.get("title") or "").strip() or None
+        dag = build_model_dag(model, report=validation_report, title=title)
+        theme = str(descriptor.get("theme") or "light")
+        show_params = bool(descriptor.get("show_params", True))
+        compact = bool(descriptor.get("compact", False))
+        include_validation = bool(descriptor.get("include_validation", True))
+        rendered: dict[str, bytes] = {}
+        for format_name in sorted({fmt for _, fmt in specs}):
+            rendered_value = render_model_dag(
+                dag,
+                format=format_name,
+                theme=theme,
+                show_params=show_params,
+                compact=compact,
+                include_validation=include_validation,
+            )
+            rendered[format_name] = (
+                rendered_value.encode("utf-8")
+                if isinstance(rendered_value, str)
+                else rendered_value
+            )
+        for relative, format_name in specs:
+            target = _safe_relative_path(target_root, relative)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(rendered[format_name])
+            paths.append(target)
+        return paths
+    if source_root is not None:
+        for relative, format_name in specs:
+            target = _safe_relative_path(target_root, relative)
+            source: Path | None = None
+            candidate = _safe_relative_path(source_root, relative)
+            if candidate.is_file():
+                source = candidate
+            else:
+                for alternate, alternate_format in specs:
+                    if alternate_format != format_name:
+                        continue
+                    alternate_path = _safe_relative_path(source_root, alternate)
+                    if alternate_path.is_file():
+                        source = alternate_path
+                        break
+            if source is None:
+                raise FileNotFoundError(
+                    "Model DAG asset file not found in report bundle source: "
+                    f"{relative}. Pass model=... to regenerate the DAG diagram."
+                )
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if source.resolve() != target.resolve():
+                shutil.copyfile(source, target)
+            paths.append(target)
+        return paths
+    relative = specs[0][0]
+    raise FileNotFoundError(
+        f"Cannot materialize report model DAG asset {relative!r}: no model or "
+        "source bundle directory is available. Pass model=... when writing a "
+        "loaded report bundle."
+    )
+
+
+def _model_dag_artifact_paths(
+    descriptor: Any,
+    output_root: Path,
+) -> tuple[Path | None, Path | None, tuple[Path, ...]]:
+    if not isinstance(descriptor, Mapping) or not bool(descriptor.get("enabled", True)):
+        return None, None, ()
+    specs = _model_dag_asset_specs(descriptor)
+    assets: list[Path] = []
+    for relative, _format in specs:
+        target = _safe_relative_path(output_root, relative)
+        if target.is_file() and target not in assets:
+            assets.append(target)
+    svg_path: Path | None = None
+    png_path: Path | None = None
+    for key in ("svg_path", "figure_svg_path", "path", "vector_path"):
+        raw = descriptor.get(key)
+        if isinstance(raw, (str, os.PathLike)):
+            candidate = _safe_relative_path(output_root, os.fspath(raw))
+            if candidate.is_file():
+                svg_path = candidate
+                break
+    for key in ("png_path", "figure_png_path", "raster_fallback", "raster_path"):
+        raw = descriptor.get(key)
+        if isinstance(raw, (str, os.PathLike)):
+            candidate = _safe_relative_path(output_root, os.fspath(raw))
+            if candidate.is_file():
+                png_path = candidate
+                break
+    if svg_path is None:
+        svg_path = next((path for path in assets if path.suffix == ".svg"), None)
+    if png_path is None:
+        png_path = next((path for path in assets if path.suffix == ".png"), None)
+    return svg_path, png_path, tuple(assets)
+
+
 def _materialize_bundle(
     bundle: ReportBundle,
     target_root: Path,
     *,
     result: Any | None = None,
+    model: Any | None = None,
 ) -> list[Path]:
     data = bundle.data
     report_json = target_root / REPORT_BUNDLE_FILENAME
@@ -2629,6 +3288,13 @@ def _materialize_bundle(
             source_root=source_root,
         )
         figure_paths.append(target)
+    model_obj = model if model is not None else bundle._runtime.get("model")
+    _materialize_model_dag_assets(
+        data,
+        target_root,
+        model=model_obj,
+        source_root=source_root,
+    )
     return figure_paths
 
 
@@ -2637,6 +3303,7 @@ def write_report_bundle(
     output_dir: str | Path,
     *,
     result: Any | None = None,
+    model: Any | None = None,
     overwrite: bool = True,
 ) -> ReportArtifacts:
     """Write a report data bundle to an explicit output directory.
@@ -2655,6 +3322,9 @@ def write_report_bundle(
         Result used to render figures when the bundle was loaded from JSON.
         Bundles created by :func:`build_report_bundle` already carry their
         runtime result reference.
+    model : Model, optional
+        Model used to regenerate the model DAG assets when the bundle was
+        loaded from JSON and no source bundle directory is available.
     overwrite : bool, default True
         If false, fail before writing when the output directory is non-empty.
 
@@ -2669,11 +3339,20 @@ def write_report_bundle(
         bundle if isinstance(bundle, ReportBundle) else ReportBundle.from_dict(bundle)
     )
     output_path.mkdir(parents=True, exist_ok=True)
-    _materialize_bundle(report_bundle, output_path, result=result)
+    _materialize_bundle(
+        report_bundle,
+        output_path,
+        result=result,
+        model=model,
+    )
     figures = tuple(
         output_path / str(figure.get("path"))
         for figure in report_bundle.data.get("figures", [])
         if isinstance(figure, Mapping)
+    )
+    model_dag_svg, model_dag_png, model_dag_assets = _model_dag_artifact_paths(
+        report_bundle.data.get("model_dag"),
+        output_path,
     )
     return ReportArtifacts(
         output_dir=output_path,
@@ -2685,6 +3364,9 @@ def write_report_bundle(
         project_dir=None,
         command=(),
         quarto_version=None,
+        model_dag_svg=model_dag_svg,
+        model_dag_png=model_dag_png,
+        model_dag_assets=model_dag_assets,
     )
 
 
@@ -3365,6 +4047,244 @@ def _format_section_data_provenance(data: Mapping[str, Any]) -> str:
             _placeholder("No external input-data files were recorded in the manifest.")
         )
     lines.extend(["", "*Source: RunManifest input_data provenance.*", ""])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_section_model_dag(data: Mapping[str, Any]) -> str:
+    descriptor = data.get("model_dag")
+    if not isinstance(descriptor, Mapping):
+        return _placeholder(
+            "No model DAG diagram descriptor was included in this report bundle."
+        )
+    if not bool(descriptor.get("enabled", True)):
+        return ""
+    svg_path = descriptor.get("svg_path") or descriptor.get("path")
+    if not isinstance(svg_path, str) or not svg_path.strip():
+        svg_path = descriptor.get("raster_fallback") or descriptor.get("png_path")
+    figure_path = str(svg_path or "")
+    title = str(descriptor.get("title") or "Model DAG")
+    caption = str(descriptor.get("caption") or f"Model DAG for {title}.")
+    alt_text = str(descriptor.get("alt_text") or f"Model DAG for {title}.")
+    lines = ["# Model structure", ""]
+    lines.extend(
+        [
+            f"The Model DAG below shows the structure and dependency flow of {title}.",
+            "",
+            _figure_markdown(
+                {
+                    "id": "model_dag",
+                    "kind": "model_dag",
+                    "title": title,
+                    "caption": caption,
+                    "alt_text": alt_text,
+                    "path": figure_path,
+                    "source": descriptor.get("source")
+                    or "Model definition and shared skrisk.dag renderer",
+                }
+            ),
+            "",
+        ]
+    )
+    legend_entries = [
+        item for item in descriptor.get("legend") or [] if isinstance(item, Mapping)
+    ]
+    lines.extend(["## DAG legend", ""])
+    if legend_entries:
+        legend_rows = [
+            [
+                item.get("label") or item.get("key"),
+                item.get("encoding") or str(item.get("shape") or "").replace("_", " "),
+            ]
+            for item in legend_entries
+        ]
+        lines.append(
+            _markdown_table(
+                ["Element", "Visual encoding"],
+                legend_rows,
+                caption="Model DAG visual language legend",
+                label="tbl-model-dag-legend",
+                source="Shared skrisk.dag node, badge and edge vocabulary",
+            )
+        )
+    else:
+        lines.append(_placeholder("No model DAG legend entries were recorded."))
+
+    node_count = int(descriptor.get("node_count") or 0)
+    edge_count = int(descriptor.get("edge_count") or 0)
+    outputs = [str(item) for item in descriptor.get("outputs") or []]
+    validation = (
+        descriptor.get("validation")
+        if isinstance(descriptor.get("validation"), Mapping)
+        else {}
+    )
+    error_count = int(
+        validation.get("error_count", descriptor.get("error_count", 0)) or 0
+    )
+    warning_count = int(
+        validation.get("warning_count", descriptor.get("warning_count", 0)) or 0
+    )
+    valid = bool(validation.get("valid", error_count == 0))
+    has_cycle = bool(validation.get("has_cycle", descriptor.get("has_cycle", False)))
+    status_text = (
+        "valid"
+        if valid and warning_count == 0
+        else f"{error_count} error(s), {warning_count} warning(s)"
+    )
+    if has_cycle:
+        status_text += " (cycle detected)"
+    lines.extend(["", "## Model structure summary", ""])
+    lines.append(
+        f"The model contains **{node_count}** nodes and **{edge_count}** edges. "
+        f"Outputs: {', '.join(f'`{name}`' for name in outputs) or 'none'}. "
+        f"Validation state: {status_text}."
+    )
+    lines.append("")
+    node_type_counts = (
+        descriptor.get("node_type_counts")
+        if isinstance(descriptor.get("node_type_counts"), Mapping)
+        else {}
+    )
+    if not node_type_counts:
+        counted: dict[str, int] = {}
+        for record in (data.get("tables") or {}).get("nodes") or []:
+            if isinstance(record, Mapping):
+                kind = str(record.get("node_type") or "unknown")
+                counted[kind] = counted.get(kind, 0) + 1
+        node_type_counts = counted
+    if node_type_counts:
+        lines.append(
+            _markdown_table(
+                ["Node type", "Count"],
+                [
+                    [kind, count]
+                    for kind, count in sorted(
+                        node_type_counts.items(), key=lambda item: str(item[0])
+                    )
+                ],
+                caption="Model node type counts",
+                label="tbl-model-dag-summary",
+                source="Model definition and shared skrisk.dag payload",
+            )
+        )
+    tables = data.get("tables") or {}
+    nodes = [
+        record for record in tables.get("nodes") or [] if isinstance(record, Mapping)
+    ]
+    if nodes:
+        inputs_by_name = {
+            str(record.get("node")): record
+            for record in tables.get("inputs") or []
+            if isinstance(record, Mapping) and record.get("node") is not None
+        }
+        distributions_by_name = {
+            str(record.get("node")): record
+            for record in tables.get("distributions") or []
+            if isinstance(record, Mapping) and record.get("node") is not None
+        }
+        inventory_rows: list[list[Any]] = []
+        for record in nodes:
+            name = str(record.get("node"))
+            node_type = str(record.get("node_type") or "")
+            logic: Any = (
+                record.get("expression")
+                or record.get("operation")
+                or record.get("distribution")
+            )
+            if node_type == "input":
+                input_row = inputs_by_name.get(name, {})
+                if input_row.get("value") is not None:
+                    logic = f"value={_md_cell(input_row.get('value'))}"
+            elif node_type == "distribution":
+                distribution_row = distributions_by_name.get(name, {})
+                dist_name = distribution_row.get("distribution") or record.get(
+                    "distribution"
+                )
+                if dist_name:
+                    params = distribution_row.get("parameters") or {}
+                    truncation = distribution_row.get("truncation") or {}
+                    logic = f"{dist_name}({_md_cell(params)})"
+                    trunc_values = (
+                        {
+                            key: value
+                            for key, value in truncation.items()
+                            if value is not None
+                        }
+                        if isinstance(truncation, Mapping)
+                        else {}
+                    )
+                    if trunc_values:
+                        logic += f" truncated {_md_cell(trunc_values)}"
+            inputs = record.get("incoming_nodes")
+            if inputs is None:
+                inputs = record.get("dependencies")
+            inventory_rows.append(
+                [
+                    name,
+                    node_type,
+                    logic,
+                    inputs,
+                    bool(record.get("rowwise", False)),
+                    record.get("description"),
+                ]
+            )
+        lines.extend(["", "## Model structure table", ""])
+        lines.append(
+            _markdown_table(
+                [
+                    "Node",
+                    "Type",
+                    "Parameters / expression / operation",
+                    "Inputs",
+                    "Row-wise",
+                    "Description",
+                ],
+                inventory_rows,
+                caption=f"Model structure and node inventory for {title}",
+                label="tbl-model-structure",
+                source="Model definition, SimulationResult node metadata and shared skrisk.dag payload",
+            )
+        )
+    else:
+        lines.extend(
+            [
+                "",
+                _placeholder("No model node inventory records were included."),
+            ]
+        )
+    issues = [
+        item
+        for item in list(validation.get("errors") or [])
+        + list(validation.get("warnings") or [])
+        if isinstance(item, Mapping)
+    ]
+    if issues:
+        lines.extend(["", "## Validation issues", ""])
+        for issue in issues:
+            severity = str(issue.get("severity") or "error").upper()
+            code = str(issue.get("code") or "issue")
+            node_name = issue.get("node")
+            location = f" node {node_name!r}" if node_name else ""
+            lines.append(
+                f"- **{severity}** [{code}]{location}: {issue.get('message') or ''}"
+            )
+    provenance_note = str(
+        descriptor.get("provenance")
+        or (
+            "Generated deterministically from the model definition using the "
+            "shared skrisk.dag layered layout and renderers."
+        )
+    )
+    lines.extend(
+        [
+            "",
+            "## Diagram provenance",
+            "",
+            provenance_note,
+            "",
+            f"*Source: {descriptor.get('source') or 'Model definition and shared skrisk.dag renderer'}.*",
+            "",
+        ]
+    )
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -4808,6 +5728,7 @@ _SECTION_FORMATTERS = {
     "scope_methodology": _format_section_scope_methodology,
     "assumptions": _format_section_assumptions,
     "data_provenance": _format_section_data_provenance,
+    "model_dag": _format_section_model_dag,
     "distributions": _format_section_distributions,
     "correlations": _format_section_correlations,
     "convergence": _format_section_convergence,
@@ -5232,13 +6153,14 @@ def _render_bundle_impl(
         effective_branding = _prepare_branding(bundle, brand_file, project_dir)
         data = copy.deepcopy(bundle.data)
         data["branding"] = effective_branding
+        _apply_branding_model_dag_config(data, effective_branding)
         if not isinstance(data.get("layout"), Mapping):
             data["layout"] = _normalize_layout(
                 "academic" if template_kind == "academic" else None, None
             )
         working_bundle = _copy_bundle_with_data(bundle, data)
         _notify_report_progress(progress, "Materializing report bundle and figures")
-        _materialize_bundle(working_bundle, project_dir, result=result)
+        _materialize_bundle(working_bundle, project_dir, result=result, model=model)
         if run_executable:
             _write_executable_model(project_dir, working_bundle, model=model)
         csl_target = project_dir / _REPORT_CSL_FILENAME
@@ -5319,6 +6241,16 @@ def _render_bundle_impl(
         figures_dir = project_dir / "figures"
         if figures_dir.is_dir():
             shutil.copytree(figures_dir, output_path / "figures", dirs_exist_ok=True)
+        for relative, _format_name in _model_dag_asset_specs(
+            working_bundle.data.get("model_dag")
+        ):
+            source_asset = _safe_relative_path(project_dir, relative)
+            if not source_asset.is_file():
+                continue
+            target_asset = _safe_relative_path(output_path, relative)
+            target_asset.parent.mkdir(parents=True, exist_ok=True)
+            if source_asset.resolve() != target_asset.resolve():
+                shutil.copyfile(source_asset, target_asset)
         rendered = {
             format_name: output_path / staged.relative_to(rendered_stage)
             for format_name, staged in staged_files.items()
@@ -5337,6 +6269,10 @@ def _render_bundle_impl(
             for figure in working_bundle.data.get("figures", [])
             if isinstance(figure, Mapping)
         )
+        model_dag_svg, model_dag_png, model_dag_assets = _model_dag_artifact_paths(
+            working_bundle.data.get("model_dag"),
+            output_path,
+        )
         _notify_report_progress(progress, "Report export completed")
         return ReportArtifacts(
             output_dir=output_path,
@@ -5349,6 +6285,9 @@ def _render_bundle_impl(
             command=commands[0] if commands else (),
             commands=tuple(commands),
             quarto_version=version,
+            model_dag_svg=model_dag_svg,
+            model_dag_png=model_dag_png,
+            model_dag_assets=model_dag_assets,
         )
 
 
@@ -5368,6 +6307,8 @@ def render_report_bundle(
     keep_source: bool = False,
     result: Any | None = None,
     model: Any | None = None,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
     audience: str | None = None,
     sections: Sequence[str] | str | None = None,
     executable: bool = False,
@@ -5419,8 +6360,14 @@ def render_report_bundle(
         Optional result for regenerating figures when rendering a loaded
         bundle without source figure files.
     model : Model, optional
-        Optional portable model used by executable academic mode when rendering
-        a loaded bundle without runtime model state.
+        Optional portable model used by executable academic mode or to
+        regenerate model DAG assets when rendering a loaded bundle without
+        runtime model state.
+    include_model_dag : bool, optional
+        Explicitly enable or suppress the model DAG diagram/section for this
+        render.
+    model_dag : mapping or bool, optional
+        Model DAG configuration override for this render.
     audience : {"consulting", "technical", "academic"}, optional
         Override the bundle audience preset for this render.
     sections : str or sequence of str, optional
@@ -5488,6 +6435,104 @@ def render_report_bundle(
         audience=audience,
         sections=sections,
     )
+    if include_model_dag is not None or model_dag is not None:
+        data = copy.deepcopy(report_bundle.data)
+        descriptor = report_bundle.data.get("model_dag")
+        if isinstance(descriptor, Mapping):
+            data["model_dag"] = _apply_model_dag_override_to_descriptor(
+                descriptor,
+                include_model_dag=include_model_dag,
+                model_dag=model_dag,
+            )
+        elif include_model_dag is False or model_dag is False:
+            data["model_dag"] = {
+                "enabled": False,
+                "assets": {},
+                "figure_assets": {},
+                "asset_paths": [],
+            }
+        else:
+            enabling = (
+                include_model_dag is True
+                or model_dag is True
+                or (
+                    isinstance(model_dag, Mapping)
+                    and bool(model_dag.get("enabled", True))
+                )
+            )
+            effective_model = (
+                model if model is not None else report_bundle._runtime.get("model")
+            )
+            if enabling and effective_model is not None:
+                metadata_section = (
+                    data.get("metadata")
+                    if isinstance(data.get("metadata"), Mapping)
+                    else {}
+                )
+                provenance_section = (
+                    data.get("provenance")
+                    if isinstance(data.get("provenance"), Mapping)
+                    else {}
+                )
+                config = _resolve_model_dag_config(
+                    effective_model,
+                    metadata_section,
+                    data.get("branding")
+                    if isinstance(data.get("branding"), Mapping)
+                    else None,
+                    include_model_dag=include_model_dag,
+                    model_dag=model_dag,
+                )
+                data["model_dag"] = _build_model_dag_descriptor(
+                    effective_model,
+                    metadata_section,
+                    config,
+                    model_provenance=(
+                        provenance_section.get("model")
+                        if isinstance(provenance_section.get("model"), Mapping)
+                        else {}
+                    ),
+                    manifest_data=provenance_section,
+                )
+                layout_section = data.get("layout")
+                if isinstance(layout_section, Mapping):
+                    updated_layout = copy.deepcopy(dict(layout_section))
+                    canonical_order = list(
+                        ACADEMIC_REPORT_SECTION_IDS
+                        if str(updated_layout.get("audience")) == "academic"
+                        else REPORT_SECTION_IDS
+                    )
+
+                    def _insert_model_dag(order: list[str]) -> list[str]:
+                        if "model_dag" in order:
+                            return order
+                        position = len(order)
+                        model_dag_index = canonical_order.index("model_dag")
+                        for index, section_id in enumerate(order):
+                            if (
+                                section_id in canonical_order
+                                and canonical_order.index(section_id) > model_dag_index
+                            ):
+                                position = index
+                                break
+                        return [*order[:position], "model_dag", *order[position:]]
+
+                    selected_layout = updated_layout.get("sections")
+                    if isinstance(selected_layout, Sequence) and not isinstance(
+                        selected_layout, (str, bytes, bytearray)
+                    ):
+                        updated_layout["sections"] = _insert_model_dag(
+                            [str(section) for section in selected_layout]
+                        )
+                    available_layout = updated_layout.get("available_sections")
+                    if isinstance(available_layout, Sequence) and not isinstance(
+                        available_layout, (str, bytes, bytearray)
+                    ):
+                        updated_layout["available_sections"] = _insert_model_dag(
+                            [str(section) for section in available_layout]
+                        )
+                    data["layout"] = updated_layout
+        report_bundle = _copy_bundle_with_data(report_bundle, data)
     return _render_bundle_impl(
         report_bundle,
         output_path,
@@ -5532,6 +6577,8 @@ def render_report(
     scenarios: Any | None = None,
     include_sensitivity: bool = True,
     include_figures: bool = True,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
     confidence_levels: Sequence[float] | float = (0.95,),
     risk_tail: str = "upper",
     labels: Mapping[str, str] | None = None,
@@ -5591,10 +6638,10 @@ def render_report(
     keep_source : bool, default False
         Copy the staged Quarto source to ``output_dir/quarto-source``.
     metadata, assumptions, bibliography, csl, sensitivity, scenarios,
-    include_sensitivity, include_figures, confidence_levels, risk_tail,
-    labels, units, summary_options, figure_format, audience, sections,
-    outputs, branding, stoplight_thresholds, stoplight_tail,
-    stoplight_labels
+    include_sensitivity, include_figures, include_model_dag, model_dag,
+    confidence_levels, risk_tail, labels, units, summary_options,
+    figure_format, audience, sections, outputs, branding,
+    stoplight_thresholds, stoplight_tail, stoplight_labels
         Forwarded to :func:`build_report_bundle`. ``audience`` selects the
         consulting (default), technical or academic section preset; ``sections``
         overrides it with an ordered selection; ``outputs`` restricts tables
@@ -5655,6 +6702,8 @@ def render_report(
         scenarios=scenarios,
         include_sensitivity=include_sensitivity,
         include_figures=include_figures,
+        include_model_dag=include_model_dag,
+        model_dag=model_dag,
         confidence_levels=confidence_levels,
         risk_tail=risk_tail,
         labels=labels,
@@ -5716,6 +6765,10 @@ class ReportArtifacts:
         All Quarto commands executed, one per rendered format.
     quarto_version : str or None
         Detected Quarto CLI version used for rendering.
+    model_dag_svg, model_dag_png : pathlib.Path or None
+        Staged print-friendly model DAG vector/raster assets when enabled.
+    model_dag_assets : tuple of pathlib.Path
+        All materialized model DAG asset copies (root and figures paths).
     """
 
     output_dir: Path
@@ -5728,6 +6781,9 @@ class ReportArtifacts:
     command: tuple[str, ...] = ()
     commands: tuple[tuple[str, ...], ...] = ()
     quarto_version: str | None = None
+    model_dag_svg: Path | None = None
+    model_dag_png: Path | None = None
+    model_dag_assets: tuple[Path, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-friendly mapping of artifact paths and metadata."""
@@ -5744,4 +6800,7 @@ class ReportArtifacts:
             "command": list(self.command),
             "commands": [list(command) for command in self.commands],
             "quarto_version": self.quarto_version,
+            "model_dag_svg": (str(self.model_dag_svg) if self.model_dag_svg else None),
+            "model_dag_png": (str(self.model_dag_png) if self.model_dag_png else None),
+            "model_dag_assets": [str(path) for path in self.model_dag_assets],
         }

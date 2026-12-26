@@ -2,11 +2,15 @@
   "artifacts": {
     "figures/final_cash_today_histogram.png": "83090001593da98bba924ebf2431a7ad8c0de32ef9d78a491c3c1f51e09aaaed",
     "figures/final_cash_today_tornado.png": "76b12597da50edb15243b1fd48d986da54639e540638f0f2565abbee7bc0202f",
+    "figures/model_dag.png": "4155774baafb074b0ea2eeeb205a3fc3dc0d43fdb2ae2b52814784a770c56501",
+    "figures/model_dag.svg": "32b142975097feab1e71997439d3875acaaeee9056d44086f647c57a023518b5",
     "logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
-    "manifest.json": "7ef555df50b572766b3d7b46a23127733a64c5c120b94c79d478dd43ce71c3c4",
-    "preview.png": "af6840185bed86d427f6838e0e61244bdaec8946191a56a62d53c0f95b003e54",
+    "manifest.json": "6003e16eeecd9381f730bae5c6aee1d87a783d59dd852465a030a5cdd6a472b0",
+    "model_dag.png": "4155774baafb074b0ea2eeeb205a3fc3dc0d43fdb2ae2b52814784a770c56501",
+    "model_dag.svg": "32b142975097feab1e71997439d3875acaaeee9056d44086f647c57a023518b5",
+    "preview.png": "67247547daf2ee526478524a8bdd14192f331c6c8039e38a69a6b674dac80209",
     "quarto-source/_quarto.yml": "b7390e151ba469f71c016a829f48fcc93180adc8a1fa423bf26119d21eac9b96",
-    "quarto-source/_sections/appendices.qmd": "f81f086e118f3261f7b053d6a81d9a929dde12d50b5a4b306939d3fa62d3087c",
+    "quarto-source/_sections/appendices.qmd": "642446a6a7163219a09b95e213e8aad99ea9288093faa361efb18b417c4f6add",
     "quarto-source/_sections/assumptions.qmd": "c37dcdfa3a3c195900deaa4c906f67abc125ba13ef72e21a0efaaba8b89d2ca0",
     "quarto-source/_sections/bibliography.qmd": "eb3ae97281cb6ce5904fee2854f52d2946b2d977d7e3bcccb7e9d0d013eac574",
     "quarto-source/_sections/convergence.qmd": "057e91c04cf94c81af9cf1f7a9a6270afc072a61bc10f4d65a256c3cc2f0fdae",
@@ -16,8 +20,9 @@
     "quarto-source/_sections/distributions.qmd": "77715c3f6320c6d77739211706c669f908b0a0d993c92821440e871465f628fe",
     "quarto-source/_sections/executive_summary.qmd": "ca5d244d984d597d558d2911b4686689aa2b0be5c0e507a8a35e6f77aadd751f",
     "quarto-source/_sections/figures.qmd": "9bac497c78d8645fcc583d573e92350d6a3e0392d84495152c47ebd77bc305df",
+    "quarto-source/_sections/model_dag.qmd": "2fc899cd7e3abf5e40a23342724d1df791c79aa1da15d732b1c3ca9372a525a6",
     "quarto-source/_sections/overview.qmd": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "quarto-source/_sections/provenance.qmd": "3fc7670f6255332ba9c189017ff2a7c1753b2cc1dca072b3ae7df0462f59caba",
+    "quarto-source/_sections/provenance.qmd": "c8d9ad1b000b9cf0887d9537132020b171d76ae68a8b85c7888216e998f9cab9",
     "quarto-source/_sections/risk_metrics.qmd": "eb01186989d354760b9ce2a87d68ea2ba4ad65a7a0d4fa9631ba675841e6ebbd",
     "quarto-source/_sections/scenarios.qmd": "f1d43d5e73c0e7ab7d7b35def877e659b12e1962b8f6684935841eb0cf5d3d65",
     "quarto-source/_sections/scope_methodology.qmd": "04a6e2d78ab90ea0e3cf0266521268936106f7dac21344f1da17afab62b70acd",
@@ -26,15 +31,19 @@
     "quarto-source/brand.yml": "8ccaea74204d956a24c0776f8166b3187c50c9e206fda59623511e3fbd266071",
     "quarto-source/figures/final_cash_today_histogram.png": "83090001593da98bba924ebf2431a7ad8c0de32ef9d78a491c3c1f51e09aaaed",
     "quarto-source/figures/final_cash_today_tornado.png": "76b12597da50edb15243b1fd48d986da54639e540638f0f2565abbee7bc0202f",
+    "quarto-source/figures/model_dag.png": "4155774baafb074b0ea2eeeb205a3fc3dc0d43fdb2ae2b52814784a770c56501",
+    "quarto-source/figures/model_dag.svg": "32b142975097feab1e71997439d3875acaaeee9056d44086f647c57a023518b5",
     "quarto-source/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
-    "quarto-source/manifest.json": "7ef555df50b572766b3d7b46a23127733a64c5c120b94c79d478dd43ce71c3c4",
+    "quarto-source/manifest.json": "6003e16eeecd9381f730bae5c6aee1d87a783d59dd852465a030a5cdd6a472b0",
+    "quarto-source/model_dag.png": "4155774baafb074b0ea2eeeb205a3fc3dc0d43fdb2ae2b52814784a770c56501",
+    "quarto-source/model_dag.svg": "32b142975097feab1e71997439d3875acaaeee9056d44086f647c57a023518b5",
     "quarto-source/references.bib": "6f001cd97a6b1064ac6512eeadee446b4bad5e5a9ee1ef807a01ea55a8d8c66e",
-    "quarto-source/report.json": "e83da46f67c4e6ed14ee47d8118acd7d57f4d9421f5c8be62787461085f758ed",
-    "quarto-source/report.qmd": "8d617fed0bcaafb0eda383f304d1b0285982d36fcb94888143748c044f0cbe95",
-    "quarto-source/styles.css": "98c6fe0048a6e0c3a2eb931ae0797b7fb78cb275969d2749ed678486108379a8",
+    "quarto-source/report.json": "e824e7f5c1061339b69d3bd06fc2ca1240eebb57c64152b0c044880d33759cd9",
+    "quarto-source/report.qmd": "f855aa54416b637d0e2c42b1a37a26d3259babbeebe6b5da596c8ca733738884",
+    "quarto-source/styles.css": "28da70eca3de13cc63145a47cff47a1bf2480dd01f54d9e6d6c8f06b41deb99b",
     "references.bib": "6f001cd97a6b1064ac6512eeadee446b4bad5e5a9ee1ef807a01ea55a8d8c66e",
-    "report.json": "e83da46f67c4e6ed14ee47d8118acd7d57f4d9421f5c8be62787461085f758ed",
-    "report.pdf": "3e630f69e6005b1f08cc8389a94a42935f047e31975fbc8ef33a8f789ae45b84",
+    "report.json": "e824e7f5c1061339b69d3bd06fc2ca1240eebb57c64152b0c044880d33759cd9",
+    "report.pdf": "3f19207f213203b584db9765852c53b1788f571ad735a5d430311ceb6458d8f9",
     "source/retirement_planning.py": "bcd48cb0d0824c5072d7f64014bc421ebd6900e1b1a999a94aa1e96a32645b95"
   },
   "citations": [
@@ -42,7 +51,7 @@
   ],
   "description": "Investing for Retirement (Albright, Winston & Zappe, 4th ed., Example 16.6): damped historical scenarios and real retirement wealth.",
   "docs_assets": {
-    "docs/assets/reports/retirement-planning-report.pdf": "3e630f69e6005b1f08cc8389a94a42935f047e31975fbc8ef33a8f789ae45b84"
+    "docs/assets/reports/retirement-planning-report.pdf": "3f19207f213203b584db9765852c53b1788f571ad735a5d430311ceb6458d8f9"
   },
   "format_version": 1,
   "formats": [
@@ -56,7 +65,7 @@
   "preview": {
     "path": "docs/assets/reports/retirement-planning-report-preview.png",
     "scheme": "pdf-first-page",
-    "sha256": "af6840185bed86d427f6838e0e61244bdaec8946191a56a62d53c0f95b003e54"
+    "sha256": "67247547daf2ee526478524a8bdd14192f331c6c8039e38a69a6b674dac80209"
   },
   "reference_timestamp": "2026-12-23T00:00:00.000000Z",
   "report_kind": "skrisk.report-bundle",

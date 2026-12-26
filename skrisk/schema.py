@@ -432,6 +432,26 @@ def _schema_v1() -> dict[str, Any]:
                     },
                     "include_plots": {"type": "boolean"},
                     "include_manifest": {"type": "boolean"},
+                    "include_model_dag": {"type": "boolean"},
+                    "model_dag": {
+                        "oneOf": [
+                            {"type": "boolean"},
+                            {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "properties": {
+                                    "enabled": {"type": "boolean"},
+                                    "theme": {"enum": ["light", "dark", "brand"]},
+                                    "show_params": {"type": "boolean"},
+                                    "compact": {"type": "boolean"},
+                                    "include_validation": {"type": "boolean"},
+                                    "title": {"type": "string"},
+                                    "caption": {"type": "string"},
+                                    "alt_text": {"type": "string"},
+                                },
+                            },
+                        ]
+                    },
                     "branding": {
                         "type": "object",
                         "additionalProperties": {"$ref": "#/$defs/json_value"},

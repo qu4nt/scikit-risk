@@ -21,6 +21,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Embedded shared model DAG diagrams in report bundles, Quarto templates and
+  the Workbench (P7-04): additive optional `model_dag` descriptor in report
+  bundles/`report.json` (title, caption, alt text, legend, node/edge counts,
+  validation, staged asset paths and provenance; version 1 backward
+  compatibility); deterministic print-friendly `model_dag.svg` and raster
+  `model_dag.png` assets staged at report root, `figures/` and
+  `quarto-source/` and in reproducibility packages; new `model_dag` **Model
+  structure** section with accessible figure caption/alt text, visual-language
+  legend, node type summary, model structure table, validation issues and
+  provenance note in consulting, technical and academic reports;
+  suppression/configuration through model report settings, brand files,
+  `include_model_dag=`/`model_dag=` options and `--model-dag/--no-model-dag`
+  CLI flags; Workbench **Download DAG SVG/PNG** actions using the shared
+  renderer; report/package/UI/integration tests and documentation updates.
 - Added the `skrisk graph` CLI command (P7-03): friendly Unicode/ASCII
   terminal DAG by default, explicit Mermaid/SVG/PNG export paths, `--title`,
   `--theme light|dark|brand`, `--show-params/--no-params`,

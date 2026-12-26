@@ -1,0 +1,72 @@
+# Model structure
+
+The Model DAG below shows the structure and dependency flow of Selling Condos at Blackstone Development (Textbook §16.9).
+
+![Model DAG for Selling Condos at Blackstone Development (Textbook §16.9): 20 nodes and 22 edges. Source: Model definition and shared skrisk.dag renderer.](model_dag.svg){#fig-model_dag fig-alt="Directed acyclic graph for Selling Condos at Blackstone Development (Textbook §16.9) with 20 nodes (2 formula, 9 input, 6 operation, 3 output) and 22 edges; validation state: valid. Node kinds use distinct shapes and colors with labels for inputs, distributions, formulas, operations, outputs, row-wise flags, validation badges and edge labels." width=90%}
+
+## DAG legend
+
+| Element | Visual encoding |
+| --- | --- |
+| Input | rectangle (blue) |
+| Distribution | hexagon (purple) |
+| Formula | parallelogram (teal) |
+| Operation | rounded rectangle (indigo) |
+| Output | stadium (orange) |
+| Missing reference | dashed rectangle (red) |
+| Row-wise | badge on node |
+| Output | badge on node |
+| Error | badge on node |
+| Warning | badge on node |
+| Invalid / cycle edge | dashed red arrow |
+
+: Model DAG visual language legend. Source: Shared skrisk.dag node, badge and edge vocabulary. {#tbl-model-dag-legend}
+
+
+## Model structure summary
+
+The model contains **20** nodes and **22** edges. Outputs: `months_to_sell_out`, `total_bonus`, `npv`. Validation state: valid.
+
+| Node type | Count |
+| --- | --- |
+| formula | 2 |
+| input | 9 |
+| operation | 6 |
+| output | 3 |
+
+: Model node type counts. Source: Model definition and shared skrisk.dag payload. {#tbl-model-dag-summary}
+
+
+## Model structure table
+
+| Node | Type | Parameters / expression / operation | Inputs | Row-wise | Description |
+| --- | --- | --- | --- | --- | --- |
+| condos_to_sell | input | value=120 | — | false | Number of condos available to sell |
+| condo_price | input | value=300000 | — | false | Price per condo |
+| commission_rate | input | value=0.1 | — | false | Commission rate per condo sale |
+| monthly_marketing_maintenance_cost | input | value=800 | — | false | Monthly marketing and maintenance cost per unsold condo |
+| bonus_if_half_sold_year1 | input | value=200000 | — | false | Bonus at end of year 1 if at least half are sold |
+| extra_bonus_if_all_sold_year2 | input | value=500000 | — | false | Extra bonus at end of year 2 if all condos are sold |
+| monthly_discount_rate | input | value=0.008 | — | false | Monthly discount rate for cash flows |
+| mean_monthly_demand | input | value=5 | — | false | Mean monthly Poisson demand for condos |
+| horizon_months | input | value=40 | — | false | Number of months simulated |
+| commission_per_sale | operation | condo_price * commission_rate | condo_price=condo_price, commission_rate=commission_rate | false | Commission received per condo sale |
+| year1_sales_threshold | operation | condos_to_sell / 2 | condos_to_sell=condos_to_sell | false | Sales needed by month 12 for the first bonus |
+| monthly_demands | operation | — | mean_monthly_demand=mean_monthly_demand, horizon_months=horizon_months | true | Independent Poisson monthly demand draws |
+| condo_path | operation | — | monthly_demands=monthly_demands, condos_to_sell=condos_to_sell, commission_per_sale=commission_per_sale, monthly_marketing_maintenance_cost=monthly_marketing_maintenance_cost, bonus_if_half_sold_year1=bonus_if_half_sold_year1, extra_bonus_if_all_sold_year2=extra_bonus_if_all_sold_year2, monthly_discount_rate=monthly_discount_rate, year1_sales_threshold=year1_sales_threshold | true | Condo sales, bonuses and discounted cash flows for one path |
+| months_to_sell_out | output | — | condo_path | false | Number of months required to sell all condos |
+| year1_bonus | operation | — | condo_path | false | Bonus received at the end of year 1 |
+| year2_bonus | operation | — | condo_path | false | Bonus received at the end of year 2 |
+| npv_operations | operation | — | condo_path | false | NPV of sales commissions minus maintenance costs |
+| npv_bonuses | operation | — | condo_path | false | NPV of bonuses received |
+| total_bonus | output | year1_bonus + year2_bonus | year1_bonus=year1_bonus, year2_bonus=year2_bonus | false | Total bonus earned across both years |
+| npv | output | npv_operations + npv_bonuses | npv_operations=npv_operations, npv_bonuses=npv_bonuses | false | NPV of all cash flows including bonuses |
+
+: Model structure and node inventory for Selling Condos at Blackstone Development (Textbook §16.9). Source: Model definition, SimulationResult node metadata and shared skrisk.dag payload. {#tbl-model-structure}
+
+
+## Diagram provenance
+
+Generated deterministically from model 18b0e8893bf2ae1db93906325121167083da2e2cc6b75d9234abdf39c4b261fb (format version 1) using the shared skrisk.dag layered layout and renderers.
+
+*Source: Model definition and shared skrisk.dag renderer.*

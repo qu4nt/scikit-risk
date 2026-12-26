@@ -8,6 +8,7 @@
 | Package | Version |
 | --- | --- |
 | PyYAML | 6.0.5 |
+| SnakeMD | 2.4.1 |
 | jsonschema | 4.26.0 |
 | matplotlib | 3.11.2 |
 | networkx | 3.7 |
@@ -15,6 +16,7 @@
 | pandas | 3.1.2 |
 | scikit-risk | 0.1.0 |
 | scipy | 1.18.1 |
+| seaborn | 0.13.2 |
 
 : Recorded Python package versions. Source: Run manifest environment snapshot. {#tbl-environment-packages}
 

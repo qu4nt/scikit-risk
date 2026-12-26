@@ -136,6 +136,25 @@ def build_model_workspace(
     async def _fit_run_dispatch(_event: Any = None) -> None:
         await fit_run_handler()
 
+    def download_dag_handler(format_name: str) -> None:
+        model = state.editor_model
+        if model is None:
+            notify_error(
+                state,
+                InvalidParameterError(
+                    "Open or create a model before downloading its DAG."
+                ),
+            )
+            return
+        try:
+            payload = state.service.model_dag_export(model, format=format_name)
+            filename = f"model_dag.{format_name}"
+            ui.download(payload, filename)
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            notify_error(state, exc)
+            return
+        notify_success(state, f"Downloaded {filename}")
+
     def _relative_path(path: Path) -> str:
         try:
             return Path(path).resolve().relative_to(state.workspace_root).as_posix()
@@ -376,6 +395,24 @@ def build_model_workspace(
             .classes("text-xs skrisk-mono text-slate-500 mt-1")
             .mark("graph-edges")
         )
+        with ui.row().classes("w-full gap-2 items-center mt-2 flex-wrap"):
+            ui.button(
+                "Download DAG SVG",
+                icon="download",
+                on_click=lambda: download_dag_handler("svg"),
+            ).props(
+                'outline dense aria-label="Download model DAG as accessible SVG"'
+            ).mark("download-dag-svg")
+            ui.button(
+                "Download DAG PNG",
+                icon="download",
+                on_click=lambda: download_dag_handler("png"),
+            ).props(
+                'outline dense aria-label="Download model DAG as raster PNG fallback"'
+            ).mark("download-dag-png")
+            ui.label(
+                "Exports use the shared layered layout, shapes, badges and validation styling."
+            ).classes("text-xs text-slate-500")
         ui.separator()
         with ui.row().classes("w-full gap-4 items-start flex-wrap"):
             with ui.column().classes("min-w-72 grow"):

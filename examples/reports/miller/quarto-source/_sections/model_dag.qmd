@@ -1,0 +1,61 @@
+# Model structure
+
+The Model DAG below shows the structure and dependency flow of Miller Contract Bidding Model.
+
+![Model DAG for Miller Contract Bidding Model: 9 nodes and 9 edges. Source: Model definition and shared skrisk.dag renderer.](model_dag.svg){#fig-model_dag fig-alt="Directed acyclic graph for Miller Contract Bidding Model with 9 nodes (3 distribution, 3 input, 2 operation, 1 output) and 9 edges; validation state: valid. Node kinds use distinct shapes and colors with labels for inputs, distributions, formulas, operations, outputs, row-wise flags, validation badges and edge labels." width=90%}
+
+## DAG legend
+
+| Element | Visual encoding |
+| --- | --- |
+| Input | rectangle (blue) |
+| Distribution | hexagon (purple) |
+| Formula | parallelogram (teal) |
+| Operation | rounded rectangle (indigo) |
+| Output | stadium (orange) |
+| Missing reference | dashed rectangle (red) |
+| Row-wise | badge on node |
+| Output | badge on node |
+| Error | badge on node |
+| Warning | badge on node |
+| Invalid / cycle edge | dashed red arrow |
+
+: Model DAG visual language legend. Source: Shared skrisk.dag node, badge and edge vocabulary. {#tbl-model-dag-legend}
+
+
+## Model structure summary
+
+The model contains **9** nodes and **9** edges. Outputs: `profit`. Validation state: valid.
+
+| Node type | Count |
+| --- | --- |
+| distribution | 3 |
+| input | 3 |
+| operation | 2 |
+| output | 1 |
+
+: Model node type counts. Source: Model definition and shared skrisk.dag payload. {#tbl-model-dag-summary}
+
+
+## Model structure table
+
+| Node | Type | Parameters / expression / operation | Inputs | Row-wise | Description |
+| --- | --- | --- | --- | --- | --- |
+| base_bid | input | value=10000 | — | false | Reference project bid |
+| param_competitors | input | value=left=0.9, mode=1.3, right=1.8 | — | false | Triangular multipliers for competitor bids |
+| my_bid | input | value=10500 | — | false | Miller's bid |
+| num_competitors | distribution | binomial(n=4, p=0.5) | — | false | Number of competing bids |
+| project_cost | distribution | triangular(left=9000, mode=10000, right=15000) | — | false | Cost to complete the project |
+| bid_cost | distribution | triangular(left=300, mode=350, right=500) | — | false | Cost to prepare the bid |
+| competing_bids | operation | competing_bids | param_competitors=param_competitors, num_competitors=num_competitors, base_bid=base_bid | true | Competing bids (ragged per simulation) |
+| win_contract | operation | beats_competing_bids | competing_bids=competing_bids, my_bid=my_bid | true | Whether Miller wins the contract |
+| profit | output | win_contract * (my_bid - project_cost) - bid_cost | win_contract=win_contract, my_bid=my_bid, project_cost=project_cost, bid_cost=bid_cost | false | Profit for Miller's bid |
+
+: Model structure and node inventory for Miller Contract Bidding Model. Source: Model definition, SimulationResult node metadata and shared skrisk.dag payload. {#tbl-model-structure}
+
+
+## Diagram provenance
+
+Generated deterministically from model 39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3 (format version 1) using the shared skrisk.dag layered layout and renderers.
+
+*Source: Model definition and shared skrisk.dag renderer.*

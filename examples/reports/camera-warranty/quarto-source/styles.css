@@ -53,6 +53,20 @@ caption,
   font-size: 0.9em;
 }
 
+figure img,
+img[src*="model_dag"] {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+figure:has(img[src*="model_dag"]) {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  background: #ffffff;
+}
+
 blockquote {
   border-left: 4px solid #fe9506;
   padding-left: 1rem;

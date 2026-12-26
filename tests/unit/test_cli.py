@@ -596,8 +596,15 @@ def test_cli_report_help_documents_formats_templates_and_options():
         "--sections",
         "--outputs",
         "--stoplight-thresholds",
+        "--model-dag",
     ):
         assert option in option_names
+    export_options = {
+        option
+        for param in get_command(app).commands["export"].params
+        for option in getattr(param, "opts", ())
+    }
+    assert "--model-dag" in export_options
 
 
 def test_cli_report_error_paths(tmp_path, monkeypatch):

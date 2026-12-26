@@ -21,7 +21,7 @@ The full reasoning and references are in [`tooling-decisions.md`](tooling-decisi
 
 ## Plan at a glance
 
-61 issues across 8 milestones:
+80 issues across 10 milestones:
 
 | Milestone | Issues | Outcome |
 |---|---:|---|
@@ -31,6 +31,8 @@ The full reasoning and references are in [`tooling-decisions.md`](tooling-decisi
 | `v0.5.0: Model format, API & CLI` | 7 | Versioned YAML/JSON Schema, hashing, manifests/replay, stable API, CLI and data I/O. |
 | `v0.6.0: Reporting, docs & academic dissemination` | 7 | Quarto HTML/PDF/DOCX reports, branding, reproducibility bundles, expanded Zensical docs, academic templates. |
 | `v0.7.0: Web UI MVP` | 6 | NiceGUI local-first workspace, model editor, distribution/correlation editors, run dashboard, report export. |
+| `v0.8.0: Educational examples & DAG visualization` | 11 | Progressive flagship tutorial, shared model DAG renderer, CLI/report DAG visualization and Workbench parity chapter. |
+| `v0.9.0: Complete example suite & 1.0 verification` | 8 | Companion capstone tutorials, distribution/extension labs, feature matrix, acceptance runner and pre-1.0 verification campaign. |
 | `v1.0.0: Validation, ecosystem & release` | 8 | Plugins, validation/benchmarks, security, automated releases, pilots, publication and API freeze. |
 | `Future: post-1.0 backlog` | 4 | Stochastic optimization, spreadsheet companion, cloud collaboration, time-indexed/domain modules. |
 
@@ -54,8 +56,8 @@ python .github/plan/import_to_github.py --apply --repo qu4nt/scikit-risk
 What `--apply` does:
 
 1. Creates/updates the 26 plan labels (`area:*`, `type:*`, `priority:*`, `size:*`, and the standard `good first issue`/`help wanted` labels).
-2. Creates the 8 milestones (no due dates are set).
-3. Creates 53 new issues and updates the 8 mapped existing issues (`#1 #2 #3 #4 #5 #6 #23 #25`) with their new title, body, labels and milestone.
+2. Creates/updates all 10 plan milestones, including the pre-1.0 educational examples and DAG visualization milestones (no due dates are set).
+3. Creates/updates all 80 plan issues and preserves mapped existing issues (`#1 #2 #3 #4 #5 #6 #23 #25`) with their current title, body, labels and milestone.
 4. Adds a hidden marker `<!-- skrisk-plan-id: ... -->` to every managed issue so re-running is safe.
 
 Useful options:

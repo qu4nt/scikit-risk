@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import pytest
+from skrisk import build_model_dag, render_model_dag
 from skrisk.schema import load_model
 from skrisk.services import validate_model_object
 
@@ -491,3 +492,54 @@ async def test_output_operation_and_formula_input_mapping_forms(user: User):
     ]
     assert {edge["source"] for edge in scaled_edges} == {"unit_price", "demand"}
     assert all(not edge["invalid"] for edge in scaled_edges)
+
+
+async def test_dag_download_actions_export_shared_visual_language_assets(user: User):
+    workspace = _workspace()
+    await user.open("/model")
+    workspace_model = workspace / "examples" / "models" / "miller.yaml"
+    assert workspace_model.is_file()
+
+    user.find("open-model").click()
+    await user.should_see("Opened miller.yaml")
+    await user.should_see("node-select-profit")
+    graph = _graph(user)
+
+    for marker in ("download-dag-svg", "download-dag-png"):
+        assert user.find(marker).elements, marker
+
+    reference_model = load_model(workspace_model)
+    reference_dag = build_model_dag(
+        reference_model,
+        report=reference_model.validate(),
+    )
+    expected_svg = render_model_dag(reference_dag, format="svg")
+
+    user.find("download-dag-svg").click()
+    svg_download = await user.download.next()
+    svg = svg_download.content.decode("utf-8")
+    assert svg == expected_svg
+    assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"')
+    assert 'role="img"' in svg
+    assert "<title" in svg and "<desc" in svg
+    assert "@media print" in svg
+    assert "Miller Contract Bidding Model" in svg
+    assert "skrisk-dag-legend" in svg or "Legend" in svg
+    for node in graph["nodes"]:
+        assert node["name"] in svg
+        assert f"node-{node['node_type']}" in svg
+    for expected in (
+        "#2563eb",  # input kind
+        "#7c3aed",  # distribution kind
+        "#0d9488",  # formula kind
+        "#4f46e5",  # operation kind
+        "#ea580c",  # output kind
+        "rowwise",
+        "output",
+    ):
+        assert expected in svg, expected
+
+    user.find("download-dag-png").click()
+    png_download = await user.download.next()
+    assert png_download.content == render_model_dag(reference_dag, format="png")
+    assert png_download.content[:8] == b"\x89PNG\r\n\x1a\n"

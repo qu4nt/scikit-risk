@@ -140,6 +140,7 @@
     "available_sections": [
       "introduction",
       "methods",
+      "model_dag",
       "results",
       "discussion",
       "conclusions",
@@ -153,6 +154,7 @@
     "sections": [
       "introduction",
       "methods",
+      "model_dag",
       "results",
       "discussion",
       "conclusions",
@@ -319,6 +321,288 @@
     },
     "schema_version": 1
   },
+  "model_dag": {
+    "alt_text": "Directed acyclic graph for Contract Bidding under Uncertainty: A Reproducible Monte Carlo Manuscript with 9 nodes (3 distribution, 3 input, 2 operation, 1 output) and 9 edges; validation state: valid. Node kinds use distinct shapes and colors with labels for inputs, distributions, formulas, operations, outputs, row-wise flags, validation badges and edge labels.",
+    "asset_paths": [
+      "model_dag.svg",
+      "model_dag.png",
+      "figures/model_dag.svg",
+      "figures/model_dag.png"
+    ],
+    "assets": {
+      "png": {
+        "format": "png",
+        "media_type": "image/png",
+        "path": "model_dag.png"
+      },
+      "svg": {
+        "format": "svg",
+        "media_type": "image/svg+xml",
+        "path": "model_dag.svg"
+      }
+    },
+    "caption": "Model DAG for Contract Bidding under Uncertainty: A Reproducible Monte Carlo Manuscript: 9 nodes and 9 edges.",
+    "compact": false,
+    "edge_count": 9,
+    "edges": [
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "param_competitors",
+        "target": "competing_bids"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "num_competitors",
+        "target": "competing_bids"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "base_bid",
+        "target": "competing_bids"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "competing_bids",
+        "target": "win_contract"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "my_bid",
+        "target": "win_contract"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "win_contract",
+        "target": "profit"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "my_bid",
+        "target": "profit"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "project_cost",
+        "target": "profit"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "bid_cost",
+        "target": "profit"
+      }
+    ],
+    "enabled": true,
+    "figure_assets": {
+      "png": {
+        "format": "png",
+        "media_type": "image/png",
+        "path": "figures/model_dag.png"
+      },
+      "svg": {
+        "format": "svg",
+        "media_type": "image/svg+xml",
+        "path": "figures/model_dag.svg"
+      }
+    },
+    "figure_png_path": "figures/model_dag.png",
+    "figure_svg_path": "figures/model_dag.svg",
+    "id": "model_dag",
+    "include_validation": true,
+    "legend": [
+      {
+        "encoding": "rectangle (blue)",
+        "group": "node",
+        "key": "input",
+        "label": "Input",
+        "shape": "rectangle"
+      },
+      {
+        "encoding": "hexagon (purple)",
+        "group": "node",
+        "key": "distribution",
+        "label": "Distribution",
+        "shape": "hexagon"
+      },
+      {
+        "encoding": "parallelogram (teal)",
+        "group": "node",
+        "key": "formula",
+        "label": "Formula",
+        "shape": "parallelogram"
+      },
+      {
+        "encoding": "rounded rectangle (indigo)",
+        "group": "node",
+        "key": "operation",
+        "label": "Operation",
+        "shape": "rounded_rectangle"
+      },
+      {
+        "encoding": "stadium (orange)",
+        "group": "node",
+        "key": "output",
+        "label": "Output",
+        "shape": "stadium"
+      },
+      {
+        "encoding": "dashed rectangle (red)",
+        "group": "node",
+        "key": "missing",
+        "label": "Missing reference",
+        "shape": "dashed_rectangle"
+      },
+      {
+        "encoding": "badge on node",
+        "group": "badge",
+        "key": "rowwise",
+        "label": "Row-wise",
+        "shape": "badge"
+      },
+      {
+        "encoding": "badge on node",
+        "group": "badge",
+        "key": "output",
+        "label": "Output",
+        "shape": "badge"
+      },
+      {
+        "encoding": "badge on node",
+        "group": "badge",
+        "key": "error",
+        "label": "Error",
+        "shape": "badge"
+      },
+      {
+        "encoding": "badge on node",
+        "group": "badge",
+        "key": "warning",
+        "label": "Warning",
+        "shape": "badge"
+      },
+      {
+        "encoding": "dashed red arrow",
+        "group": "edge",
+        "key": "invalid",
+        "label": "Invalid / cycle edge",
+        "shape": "dashed_arrow"
+      }
+    ],
+    "legend_text": "Input: rectangle (blue); Distribution: hexagon (purple); Formula: parallelogram (teal); Operation: rounded rectangle (indigo); Output: stadium (orange); Missing reference: dashed rectangle (red); Row-wise: badge on node; Output: badge on node; Error: badge on node; Warning: badge on node; Invalid / cycle edge: dashed red arrow;",
+    "model_format_version": 1,
+    "model_hash": "39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3",
+    "node_count": 9,
+    "node_type_counts": {
+      "distribution": 3,
+      "input": 3,
+      "operation": 2,
+      "output": 1
+    },
+    "nodes": [
+      {
+        "is_output": false,
+        "name": "base_bid",
+        "node_type": "input",
+        "rowwise": false,
+        "summary": "10000"
+      },
+      {
+        "is_output": false,
+        "name": "param_competitors",
+        "node_type": "input",
+        "rowwise": false,
+        "summary": "{left: 0.9, mode: 1.3, right: 1.8}"
+      },
+      {
+        "is_output": false,
+        "name": "my_bid",
+        "node_type": "input",
+        "rowwise": false,
+        "summary": "10500"
+      },
+      {
+        "is_output": false,
+        "name": "num_competitors",
+        "node_type": "distribution",
+        "rowwise": false,
+        "summary": "binomial(n=4, p=0.5)"
+      },
+      {
+        "is_output": false,
+        "name": "project_cost",
+        "node_type": "distribution",
+        "rowwise": false,
+        "summary": "triangular(left=9000, mode=10000, right=15000)"
+      },
+      {
+        "is_output": false,
+        "name": "bid_cost",
+        "node_type": "distribution",
+        "rowwise": false,
+        "summary": "triangular(left=300, mode=350, right=500)"
+      },
+      {
+        "is_output": false,
+        "name": "competing_bids",
+        "node_type": "operation",
+        "rowwise": true,
+        "summary": "competing_bids(base_bid=base_bid, num_competitors=num_competitors, param_competitors=param_competitors)"
+      },
+      {
+        "is_output": false,
+        "name": "win_contract",
+        "node_type": "operation",
+        "rowwise": true,
+        "summary": "beats_competing_bids(competing_bids=competing_bids, my_bid=my_bid)"
+      },
+      {
+        "is_output": true,
+        "name": "profit",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "win_contract * (my_bid - project_cost) - bid_cost"
+      }
+    ],
+    "outputs": [
+      "profit"
+    ],
+    "path": "model_dag.svg",
+    "png_path": "model_dag.png",
+    "provenance": "Generated deterministically from model 39007e8e776a1f65b26082cd071a041e4dc492c9f5a8a6ae7da127717206eea3 (format version 1) using the shared skrisk.dag layered layout and renderers.",
+    "raster_fallback": "model_dag.png",
+    "raster_path": "model_dag.png",
+    "show_params": true,
+    "source": "Model definition and shared skrisk.dag renderer",
+    "svg_path": "model_dag.svg",
+    "theme": "light",
+    "title": "Contract Bidding under Uncertainty: A Reproducible Monte Carlo Manuscript",
+    "validation": {
+      "error_count": 0,
+      "errors": [],
+      "has_cycle": false,
+      "valid": true,
+      "warning_count": 0,
+      "warnings": []
+    },
+    "vector_path": "model_dag.svg"
+  },
   "provenance": {
     "command": {
       "arguments": [],
@@ -331,19 +615,21 @@
       "format": "skrisk-environment-v1",
       "lockfile": {
         "algorithm": "sha256",
-        "hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93",
+        "hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5",
         "path": "uv.lock",
         "present": true
       },
       "packages": {
         "PyYAML": "6.0.5",
+        "SnakeMD": "2.4.1",
         "jsonschema": "4.26.0",
         "matplotlib": "3.11.2",
         "networkx": "3.7",
         "numpy": "2.5.5",
         "pandas": "3.1.2",
         "scikit-risk": "0.1.0",
-        "scipy": "1.18.1"
+        "scipy": "1.18.1",
+        "seaborn": "0.13.2"
       },
       "platform": {
         "machine": "x86_64",
@@ -365,7 +651,7 @@
         ]
       },
       "python_version": "3.15.3",
-      "uv_lock_hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93"
+      "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
     },
     "input_data": {
       "algorithm": "sha256",
@@ -404,19 +690,21 @@
         "format": "skrisk-environment-v1",
         "lockfile": {
           "algorithm": "sha256",
-          "hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93",
+          "hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5",
           "path": "uv.lock",
           "present": true
         },
         "packages": {
           "PyYAML": "6.0.5",
+          "SnakeMD": "2.4.1",
           "jsonschema": "4.26.0",
           "matplotlib": "3.11.2",
           "networkx": "3.7",
           "numpy": "2.5.5",
           "pandas": "3.1.2",
           "scikit-risk": "0.1.0",
-          "scipy": "1.18.1"
+          "scipy": "1.18.1",
+          "seaborn": "0.13.2"
         },
         "platform": {
           "machine": "x86_64",
@@ -438,7 +726,7 @@
           ]
         },
         "python_version": "3.15.3",
-        "uv_lock_hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93"
+        "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
       },
       "input_data": {
         "algorithm": "sha256",
@@ -505,13 +793,15 @@
       ],
       "packages": {
         "PyYAML": "6.0.5",
+        "SnakeMD": "2.4.1",
         "jsonschema": "4.26.0",
         "matplotlib": "3.11.2",
         "networkx": "3.7",
         "numpy": "2.5.5",
         "pandas": "3.1.2",
         "scikit-risk": "0.1.0",
-        "scipy": "1.18.1"
+        "scipy": "1.18.1",
+        "seaborn": "0.13.2"
       },
       "python_version": "3.15.3",
       "result": {
@@ -623,10 +913,10 @@
         "manifest_created_at": "2026-12-23T00:00:00.000000Z",
         "started_at": "2026-12-23T00:00:00.000000Z"
       },
-      "uv_lock_hash": "d8a27d3cebfba9e8104a6cd5cecb11954e1ab4ff6ad2e95a8ec3aace5df51c93"
+      "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
     },
     "manifest_file": "manifest.json",
-    "manifest_sha256": "8a80648d32b063af4623cd08b91a234fda5ea96494ac3ced673510dc547a154d",
+    "manifest_sha256": "cbaeae3df1b21a60c05d20789ff2041e2e78df7031a0e2b5d8c0b867e9413f85",
     "manifest_version": 1,
     "model": {
       "format_version": 1,

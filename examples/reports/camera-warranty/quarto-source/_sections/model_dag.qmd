@@ -1,0 +1,62 @@
+# Model structure
+
+The Model DAG below shows the structure and dependency flow of Camera Warranty Cost Model.
+
+![Model DAG for Camera Warranty Cost Model: 10 nodes and 12 edges. Source: Model definition and shared skrisk.dag renderer.](model_dag.svg){#fig-model_dag fig-alt="Directed acyclic graph for Camera Warranty Cost Model with 10 nodes (2 distribution, 4 formula, 3 input, 1 output) and 12 edges; validation state: valid. Node kinds use distinct shapes and colors with labels for inputs, distributions, formulas, operations, outputs, row-wise flags, validation badges and edge labels." width=90%}
+
+## DAG legend
+
+| Element | Visual encoding |
+| --- | --- |
+| Input | rectangle (blue) |
+| Distribution | hexagon (purple) |
+| Formula | parallelogram (teal) |
+| Operation | rounded rectangle (indigo) |
+| Output | stadium (orange) |
+| Missing reference | dashed rectangle (red) |
+| Row-wise | badge on node |
+| Output | badge on node |
+| Error | badge on node |
+| Warning | badge on node |
+| Invalid / cycle edge | dashed red arrow |
+
+: Model DAG visual language legend. Source: Shared skrisk.dag node, badge and edge vocabulary. {#tbl-model-dag-legend}
+
+
+## Model structure summary
+
+The model contains **10** nodes and **12** edges. Outputs: `npv_of_profit`. Validation state: valid.
+
+| Node type | Count |
+| --- | --- |
+| distribution | 2 |
+| formula | 4 |
+| input | 3 |
+| output | 1 |
+
+: Model node type counts. Source: Model definition and shared skrisk.dag payload. {#tbl-model-dag-summary}
+
+
+## Model structure table
+
+| Node | Type | Parameters / expression / operation | Inputs | Row-wise | Description |
+| --- | --- | --- | --- | --- | --- |
+| warranty_period | input | value=3 | — | false | Warranty coverage period in years |
+| discount_rate | input | value=0.08 | — | false | Annual discount rate |
+| cost_for_customer | input | value=399 | — | false | Warranty price paid by the customer |
+| lifetime_of_camera | distribution | gamma(shape=3, scale=2) | — | false | Camera lifetime in years (mean 6 years) |
+| replacement_cost | distribution | lognormal(mu=5.1929569, sigma=0.25) | — | false | Replacement cost when a warranty claim occurs |
+| failures_within_warranty | operation | lifetime_of_camera <= warranty_period | lifetime_of_camera=lifetime_of_camera, warranty_period=warranty_period | false | Whether the camera fails during the warranty period |
+| time_of_failure | operation | lifetime_of_camera if failures_within_warranty else warranty_period | failures_within_warranty=failures_within_warranty, lifetime_of_camera=lifetime_of_camera, warranty_period=warranty_period | false | Failure time within the warranty period |
+| cost_to_company | operation | replacement_cost if failures_within_warranty else 0 | failures_within_warranty=failures_within_warranty, replacement_cost=replacement_cost | false | Claim replacement cost incurred by the company |
+| discounted_cost | operation | cost_to_company / (1 + discount_rate) ** time_of_failure | cost_to_company=cost_to_company, discount_rate=discount_rate, time_of_failure=time_of_failure | false | Present value of the company's warranty cost |
+| npv_of_profit | output | cost_for_customer - discounted_cost | cost_for_customer=cost_for_customer, discounted_cost=discounted_cost | false | NPV of profit per camera warranty |
+
+: Model structure and node inventory for Camera Warranty Cost Model. Source: Model definition, SimulationResult node metadata and shared skrisk.dag payload. {#tbl-model-structure}
+
+
+## Diagram provenance
+
+Generated deterministically from model a7ff7a4ed477464b0a6d380e6835ab9651084042a5ef8ac44512686e94395a09 (format version 1) using the shared skrisk.dag layered layout and renderers.
+
+*Source: Model definition and shared skrisk.dag renderer.*

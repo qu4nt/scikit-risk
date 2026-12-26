@@ -186,6 +186,7 @@
       "scope_methodology",
       "assumptions",
       "data_provenance",
+      "model_dag",
       "distributions",
       "correlations",
       "convergence",
@@ -215,6 +216,7 @@
       "scope_methodology",
       "assumptions",
       "data_provenance",
+      "model_dag",
       "distributions",
       "correlations",
       "convergence",
@@ -338,6 +340,422 @@
     "report_settings": {},
     "schema_version": 1
   },
+  "model_dag": {
+    "alt_text": "Directed acyclic graph for March Madness (Textbook §16.11) with 17 nodes (2 formula, 4 input, 3 operation, 8 output) and 15 edges; validation state: 0 error(s), 4 warning(s). Node kinds use distinct shapes and colors with labels for inputs, distributions, formulas, operations, outputs, row-wise flags, validation badges and edge labels.",
+    "asset_paths": [
+      "model_dag.svg",
+      "model_dag.png",
+      "figures/model_dag.svg",
+      "figures/model_dag.png"
+    ],
+    "assets": {
+      "png": {
+        "format": "png",
+        "media_type": "image/png",
+        "path": "model_dag.png"
+      },
+      "svg": {
+        "format": "svg",
+        "media_type": "image/svg+xml",
+        "path": "model_dag.svg"
+      }
+    },
+    "caption": "Model DAG for March Madness (Textbook §16.11): 17 nodes and 15 edges.",
+    "compact": false,
+    "edge_count": 15,
+    "edges": [
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "team_count",
+        "target": "tournament_games"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "team_count",
+        "target": "uniform_champion_probability"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "team_ratings",
+        "target": "field_average_rating"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "team_ratings",
+        "target": "tournament_path"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "spread_sd",
+        "target": "tournament_path"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "tournament_path",
+        "target": "champion_index"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "tournament_path",
+        "target": "finalist_1_index"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "tournament_path",
+        "target": "finalist_2_index"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "tournament_path",
+        "target": "semifinalist_1_index"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "tournament_path",
+        "target": "semifinalist_2_index"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "tournament_path",
+        "target": "semifinalist_3_index"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "tournament_path",
+        "target": "semifinalist_4_index"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "tournament_path",
+        "target": "champion_rating"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "champion_rating",
+        "target": "champion_rating_advantage"
+      },
+      {
+        "cycle": false,
+        "invalid": false,
+        "label": "",
+        "source": "field_average_rating",
+        "target": "champion_rating_advantage"
+      }
+    ],
+    "enabled": true,
+    "figure_assets": {
+      "png": {
+        "format": "png",
+        "media_type": "image/png",
+        "path": "figures/model_dag.png"
+      },
+      "svg": {
+        "format": "svg",
+        "media_type": "image/svg+xml",
+        "path": "figures/model_dag.svg"
+      }
+    },
+    "figure_png_path": "figures/model_dag.png",
+    "figure_svg_path": "figures/model_dag.svg",
+    "id": "model_dag",
+    "include_validation": true,
+    "legend": [
+      {
+        "encoding": "rectangle (blue)",
+        "group": "node",
+        "key": "input",
+        "label": "Input",
+        "shape": "rectangle"
+      },
+      {
+        "encoding": "hexagon (purple)",
+        "group": "node",
+        "key": "distribution",
+        "label": "Distribution",
+        "shape": "hexagon"
+      },
+      {
+        "encoding": "parallelogram (teal)",
+        "group": "node",
+        "key": "formula",
+        "label": "Formula",
+        "shape": "parallelogram"
+      },
+      {
+        "encoding": "rounded rectangle (indigo)",
+        "group": "node",
+        "key": "operation",
+        "label": "Operation",
+        "shape": "rounded_rectangle"
+      },
+      {
+        "encoding": "stadium (orange)",
+        "group": "node",
+        "key": "output",
+        "label": "Output",
+        "shape": "stadium"
+      },
+      {
+        "encoding": "dashed rectangle (red)",
+        "group": "node",
+        "key": "missing",
+        "label": "Missing reference",
+        "shape": "dashed_rectangle"
+      },
+      {
+        "encoding": "badge on node",
+        "group": "badge",
+        "key": "rowwise",
+        "label": "Row-wise",
+        "shape": "badge"
+      },
+      {
+        "encoding": "badge on node",
+        "group": "badge",
+        "key": "output",
+        "label": "Output",
+        "shape": "badge"
+      },
+      {
+        "encoding": "badge on node",
+        "group": "badge",
+        "key": "error",
+        "label": "Error",
+        "shape": "badge"
+      },
+      {
+        "encoding": "badge on node",
+        "group": "badge",
+        "key": "warning",
+        "label": "Warning",
+        "shape": "badge"
+      },
+      {
+        "encoding": "dashed red arrow",
+        "group": "edge",
+        "key": "invalid",
+        "label": "Invalid / cycle edge",
+        "shape": "dashed_arrow"
+      }
+    ],
+    "legend_text": "Input: rectangle (blue); Distribution: hexagon (purple); Formula: parallelogram (teal); Operation: rounded rectangle (indigo); Output: stadium (orange); Missing reference: dashed rectangle (red); Row-wise: badge on node; Output: badge on node; Error: badge on node; Warning: badge on node; Invalid / cycle edge: dashed red arrow;",
+    "model_format_version": 1,
+    "model_hash": "77cf206abaa90d9d90e2b95ad9a8c58522cc37324dec1f353572435a0b3e4584",
+    "node_count": 17,
+    "node_type_counts": {
+      "formula": 2,
+      "input": 4,
+      "operation": 3,
+      "output": 8
+    },
+    "nodes": [
+      {
+        "is_output": false,
+        "name": "team_names",
+        "node_type": "input",
+        "rowwise": false,
+        "summary": "[Pittsburgh, East Tenn. St., Oklahoma St., Tennessee, Florida St., Wisconsin, Xavier, Portland St., UCLA, VCU, Villanova, American, Texas, Minnesota, Duke, Binghamton, North Carolina, Radford, LSU, Butler, Illinois, Western Ky., Gonzaga, Akron, Arizona St., Temple, Syracuse, Stephen F. Austin, Clemson, Michigan, Oklahoma, Morgan St., Louisville, Morehead St., Ohio St., Siena, Utah, Arizona, Wake Forest, Cleveland St., West Virginia, Dayton, Kansas, North Dakota St., Boston College, USC, Michigan St., Robert Morris, UConn, Chattanooga, BYU, Texas A&M, Purdue, Northern Iowa, Washington, Mississippi St., Marquette, Utah St., Missouri, Cornell, California, Maryland, Memphis, Cal St. Northridge]"
+      },
+      {
+        "is_output": false,
+        "name": "team_ratings",
+        "node_type": "input",
+        "rowwise": false,
+        "summary": "[92.78, 73.94, 85.04, 83.73, 85.35, 84.78, 86.19, 76.37, 87.83, 79.97, 88.23, 75.64, 85.15, 84.52, 92.2, 72.73, 93.48, 72.19, 83.59, 84.47, 87.2, 77.9, 89.31, 80.25, 87.26, 82.19, 88.04, 77.27, 86.95, 83.54, 89.35, 73.46, 90.99, 70.95, 85.41, 81.76, 85.04, 82.85, 88.23, 80.92, 88.39, 81.64, 88.46, 80.06, 82.69, 84.47, 89.44, 74.11, 92.38, 70.47, 86.37, 82.89, 87.77, 79.59, 86.96, 80.69, 86.41, 83.59, 89.62, 75.45, 84.85, 82.67, 92.11, 74.66]"
+      },
+      {
+        "is_output": false,
+        "name": "team_count",
+        "node_type": "input",
+        "rowwise": false,
+        "summary": "64"
+      },
+      {
+        "is_output": false,
+        "name": "spread_sd",
+        "node_type": "input",
+        "rowwise": false,
+        "summary": "10"
+      },
+      {
+        "is_output": false,
+        "name": "tournament_games",
+        "node_type": "formula",
+        "rowwise": false,
+        "summary": "team_count - 1"
+      },
+      {
+        "is_output": false,
+        "name": "uniform_champion_probability",
+        "node_type": "formula",
+        "rowwise": false,
+        "summary": "1 / team_count"
+      },
+      {
+        "is_output": false,
+        "name": "field_average_rating",
+        "node_type": "operation",
+        "rowwise": false,
+        "summary": "compute_field_average_rating(team_ratings=team_ratings)"
+      },
+      {
+        "is_output": false,
+        "name": "tournament_path",
+        "node_type": "operation",
+        "rowwise": true,
+        "summary": "simulate_tournament(spread_sd=spread_sd, team_ratings=team_ratings)"
+      },
+      {
+        "is_output": true,
+        "name": "champion_index",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "extract_champion_index(tournament_path)"
+      },
+      {
+        "is_output": true,
+        "name": "finalist_1_index",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "extract_finalist_1_index(tournament_path)"
+      },
+      {
+        "is_output": true,
+        "name": "finalist_2_index",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "extract_finalist_2_index(tournament_path)"
+      },
+      {
+        "is_output": true,
+        "name": "semifinalist_1_index",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "extract_semifinalist_1_index(tournament_path)"
+      },
+      {
+        "is_output": true,
+        "name": "semifinalist_2_index",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "extract_semifinalist_2_index(tournament_path)"
+      },
+      {
+        "is_output": true,
+        "name": "semifinalist_3_index",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "extract_semifinalist_3_index(tournament_path)"
+      },
+      {
+        "is_output": true,
+        "name": "semifinalist_4_index",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "extract_semifinalist_4_index(tournament_path)"
+      },
+      {
+        "is_output": false,
+        "name": "champion_rating",
+        "node_type": "operation",
+        "rowwise": false,
+        "summary": "extract_champion_rating(tournament_path)"
+      },
+      {
+        "is_output": true,
+        "name": "champion_rating_advantage",
+        "node_type": "output",
+        "rowwise": false,
+        "summary": "champion_rating - field_average_rating"
+      }
+    ],
+    "outputs": [
+      "champion_index",
+      "finalist_1_index",
+      "finalist_2_index",
+      "semifinalist_1_index",
+      "semifinalist_2_index",
+      "semifinalist_3_index",
+      "semifinalist_4_index",
+      "champion_rating_advantage"
+    ],
+    "path": "model_dag.svg",
+    "png_path": "model_dag.png",
+    "provenance": "Generated deterministically from model 77cf206abaa90d9d90e2b95ad9a8c58522cc37324dec1f353572435a0b3e4584 (format version 1) using the shared skrisk.dag layered layout and renderers.",
+    "raster_fallback": "model_dag.png",
+    "raster_path": "model_dag.png",
+    "show_params": true,
+    "source": "Model definition and shared skrisk.dag renderer",
+    "svg_path": "model_dag.svg",
+    "theme": "light",
+    "title": "March Madness (Textbook §16.11)",
+    "validation": {
+      "error_count": 0,
+      "errors": [],
+      "has_cycle": false,
+      "valid": true,
+      "warning_count": 4,
+      "warnings": [
+        {
+          "code": "unreachable_node",
+          "message": "Node 'team_names' is not used by any output.",
+          "node": "team_names",
+          "path": null,
+          "severity": "warning"
+        },
+        {
+          "code": "unreachable_node",
+          "message": "Node 'team_count' is not used by any output.",
+          "node": "team_count",
+          "path": null,
+          "severity": "warning"
+        },
+        {
+          "code": "unreachable_node",
+          "message": "Node 'tournament_games' is not used by any output.",
+          "node": "tournament_games",
+          "path": null,
+          "severity": "warning"
+        },
+        {
+          "code": "unreachable_node",
+          "message": "Node 'uniform_champion_probability' is not used by any output.",
+          "node": "uniform_champion_probability",
+          "path": null,
+          "severity": "warning"
+        }
+      ]
+    },
+    "vector_path": "model_dag.svg"
+  },
   "provenance": {
     "command": {
       "arguments": [],
@@ -350,19 +768,21 @@
       "format": "skrisk-environment-v1",
       "lockfile": {
         "algorithm": "sha256",
-        "hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2",
+        "hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5",
         "path": "uv.lock",
         "present": true
       },
       "packages": {
         "PyYAML": "6.0.5",
+        "SnakeMD": "2.4.1",
         "jsonschema": "4.26.0",
         "matplotlib": "3.11.2",
         "networkx": "3.7",
         "numpy": "2.5.5",
         "pandas": "3.1.2",
         "scikit-risk": "0.1.0",
-        "scipy": "1.18.1"
+        "scipy": "1.18.1",
+        "seaborn": "0.13.2"
       },
       "platform": {
         "machine": "x86_64",
@@ -384,7 +804,7 @@
         ]
       },
       "python_version": "3.15.3",
-      "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+      "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
     },
     "input_data": {
       "algorithm": "sha256",
@@ -421,19 +841,21 @@
         "format": "skrisk-environment-v1",
         "lockfile": {
           "algorithm": "sha256",
-          "hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2",
+          "hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5",
           "path": "uv.lock",
           "present": true
         },
         "packages": {
           "PyYAML": "6.0.5",
+          "SnakeMD": "2.4.1",
           "jsonschema": "4.26.0",
           "matplotlib": "3.11.2",
           "networkx": "3.7",
           "numpy": "2.5.5",
           "pandas": "3.1.2",
           "scikit-risk": "0.1.0",
-          "scipy": "1.18.1"
+          "scipy": "1.18.1",
+          "seaborn": "0.13.2"
         },
         "platform": {
           "machine": "x86_64",
@@ -455,7 +877,7 @@
           ]
         },
         "python_version": "3.15.3",
-        "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+        "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
       },
       "input_data": {
         "algorithm": "sha256",
@@ -509,13 +931,15 @@
       ],
       "packages": {
         "PyYAML": "6.0.5",
+        "SnakeMD": "2.4.1",
         "jsonschema": "4.26.0",
         "matplotlib": "3.11.2",
         "networkx": "3.7",
         "numpy": "2.5.5",
         "pandas": "3.1.2",
         "scikit-risk": "0.1.0",
-        "scipy": "1.18.1"
+        "scipy": "1.18.1",
+        "seaborn": "0.13.2"
       },
       "python_version": "3.15.3",
       "result": {
@@ -658,10 +1082,10 @@
         "manifest_created_at": "2026-12-23T00:00:00.000000Z",
         "started_at": "2026-12-23T00:00:00.000000Z"
       },
-      "uv_lock_hash": "f0a938e4d046dc2ba429e867a78eb5f64feacbf5f87d10e838a60e69d2fda4a2"
+      "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
     },
     "manifest_file": "manifest.json",
-    "manifest_sha256": "23b3d5c123f88aa460ee53706feea7d2e1b154ab4dad3d5930e6d7e09c469f48",
+    "manifest_sha256": "d83fd39cfc02f033178406339e5b4795eab0fc0efda62e4602865343a44af6a7",
     "manifest_version": 1,
     "model": {
       "format_version": 1,

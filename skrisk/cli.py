@@ -1010,10 +1010,10 @@ def report_command(
         help=(
             "Comma-separated report sections (or all), overriding --audience. "
             "Consulting sections: cover, executive_summary, scope_methodology, "
-            "assumptions, data_provenance, distributions, correlations, "
+            "assumptions, data_provenance, model_dag, distributions, correlations, "
             "convergence, summary, risk_metrics, sensitivity, scenarios, figures, "
             "provenance, appendices, bibliography; academic sections: "
-            "introduction, methods, results, discussion, conclusions, "
+            "introduction, methods, model_dag, results, discussion, conclusions, "
             "appendices, bibliography."
         ),
     ),
@@ -1041,6 +1041,14 @@ def report_command(
         True,
         "--figures/--no-figures",
         help="Include histogram/tornado figures in the report bundle.",
+    ),
+    include_model_dag: bool | None = typer.Option(
+        None,
+        "--model-dag/--no-model-dag",
+        help=(
+            "Include or suppress the shared model DAG diagram and Model structure "
+            "section (defaults to model report settings/branding)."
+        ),
     ),
     keep_source: bool = typer.Option(
         False,
@@ -1154,6 +1162,7 @@ def report_command(
                 executable=execute,
                 include_sensitivity=include_sensitivity,
                 include_figures=include_figures,
+                include_model_dag=include_model_dag,
                 keep_source=keep_source,
                 overwrite=overwrite,
                 quarto=quarto,
@@ -1409,6 +1418,14 @@ def export_command(
         "--figures/--no-figures",
         help="Include histogram/tornado figures in the report bundle.",
     ),
+    include_model_dag: bool | None = typer.Option(
+        None,
+        "--model-dag/--no-model-dag",
+        help=(
+            "Include or suppress the model DAG assets and report Model structure "
+            "section (defaults to model report settings/branding)."
+        ),
+    ),
     include_samples: bool = typer.Option(
         True,
         "--samples/--no-samples",
@@ -1525,6 +1542,7 @@ def export_command(
                 pdf_engine=pdf_engine,
                 include_sensitivity=include_sensitivity,
                 include_figures=include_figures,
+                include_model_dag=include_model_dag,
                 include_report=include_report,
                 report_formats=report_formats_text,
                 archive_format=effective_archive_format,

@@ -17,6 +17,8 @@ date: "%%SKRISK_DATE%%"
 
 {{< include _sections/data_provenance.qmd >}}
 
+{{< include _sections/model_dag.qmd >}}
+
 {{< include _sections/distributions.qmd >}}
 
 {{< include _sections/correlations.qmd >}}

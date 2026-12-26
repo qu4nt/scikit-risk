@@ -9,8 +9,8 @@
       ],
       "description": "Reference Miller contract-bidding simulation with a random number of competing triangular bids and a row-wise win/loss calculation.",
       "docs_assets": {
-        "docs/assets/reports/miller-report.html": "7c1bd8ae5c5230688f3dd0666085b98f0b51964064115f12c759dc47e283df46",
-        "docs/assets/reports/miller-report.pdf": "32ffbb8ac53143817c709eefe664f65ea671572922a4896600e7e2a15fc46fd9"
+        "docs/assets/reports/miller-report.html": "345638663b7092600649c13b51892bda63c98800cc7a257cce1ba4255598fbde",
+        "docs/assets/reports/miller-report.pdf": "989552a8f87ede7a421d4b4a9dd41453ed5cdb6247c9bfa7e5744bddc3e243ae"
       },
       "formats": [
         "html",
@@ -22,7 +22,7 @@
       "preview": {
         "path": "docs/assets/reports/miller-report-preview.png",
         "scheme": "pdf-first-page",
-        "sha256": "fd6b129f052296f7db98508fdba556544773f35d314cca52b19a4ad357c38b4c"
+        "sha256": "b917f5c56128847b2649aab9149e5472c016fa74841ec71062f0d123a4bd1261"
       },
       "quarto_source": "examples/reports/miller/quarto-source",
       "reference_metadata": "examples/reports/miller/reference-metadata.json",
@@ -40,7 +40,7 @@
       ],
       "description": "Camera warranty claims with Gamma lifetime and lognormal replacement cost.",
       "docs_assets": {
-        "docs/assets/reports/camera-warranty-report.pdf": "c93dd68dcda05aa71318cf87afed8144e04313dd1a59c28cbda7b6a7fdd07d6b"
+        "docs/assets/reports/camera-warranty-report.pdf": "c8c2ff124a853dbf03f6500af0c2cc5bde9370e1d7c05090a80719b2ca242e59"
       },
       "formats": [
         "pdf"
@@ -51,7 +51,7 @@
       "preview": {
         "path": "docs/assets/reports/camera-warranty-report-preview.png",
         "scheme": "pdf-first-page",
-        "sha256": "057e95592c04448f5e8db76254ac3456fc4cfaf231b2ac2078357a4aad8791b6"
+        "sha256": "f3170423d82430488bea41197544892bee56d495803f8ee6c914eacad8f9c31b"
       },
       "quarto_source": "examples/reports/camera-warranty/quarto-source",
       "reference_metadata": "examples/reports/camera-warranty/reference-metadata.json",
@@ -69,7 +69,7 @@
       ],
       "description": "Investing for Retirement (Albright, Winston & Zappe, 4th ed., Example 16.6): damped historical scenarios and real retirement wealth.",
       "docs_assets": {
-        "docs/assets/reports/retirement-planning-report.pdf": "3e630f69e6005b1f08cc8389a94a42935f047e31975fbc8ef33a8f789ae45b84"
+        "docs/assets/reports/retirement-planning-report.pdf": "3f19207f213203b584db9765852c53b1788f571ad735a5d430311ceb6458d8f9"
       },
       "formats": [
         "pdf"
@@ -80,7 +80,7 @@
       "preview": {
         "path": "docs/assets/reports/retirement-planning-report-preview.png",
         "scheme": "pdf-first-page",
-        "sha256": "af6840185bed86d427f6838e0e61244bdaec8946191a56a62d53c0f95b003e54"
+        "sha256": "67247547daf2ee526478524a8bdd14192f331c6c8039e38a69a6b674dac80209"
       },
       "quarto_source": "examples/reports/retirement-planning/quarto-source",
       "reference_metadata": "examples/reports/retirement-planning/reference-metadata.json",
@@ -98,7 +98,7 @@
       ],
       "description": "Selling Condos at Blackstone Development (Albright, Winston & Zappe, 4th ed., Example 16.9): Poisson monthly sales, all-or-nothing bonuses and discounted cash flows.",
       "docs_assets": {
-        "docs/assets/reports/selling-condos-report.pdf": "94161a92894855f33ec92dc0d439b378431f102d2c06d6cad38363a5aad4e3ec"
+        "docs/assets/reports/selling-condos-report.pdf": "0d09fd3dd16069d91abc1ebda7d77b2bcf957a49b4c163416bcf5d9cdf12e9b4"
       },
       "formats": [
         "pdf"
@@ -109,7 +109,7 @@
       "preview": {
         "path": "docs/assets/reports/selling-condos-report-preview.png",
         "scheme": "pdf-first-page",
-        "sha256": "0761d30c5baa85890369e877129b5c010a68c05cd7ab99bdc787c6cdda352a2f"
+        "sha256": "d35ebbce65daf7d39b62bea0e17069015a7be7eee8245d7b7ba3a9c40635deaa"
       },
       "quarto_source": "examples/reports/selling-condos/quarto-source",
       "reference_metadata": "examples/reports/selling-condos/reference-metadata.json",
@@ -127,7 +127,7 @@
       ],
       "description": "March Madness (Albright, Winston & Zappe, 4th ed., Example 16.11): 64-team NCAA tournament simulation with Normal point spreads and champion/finalist/semifinalist tallies.",
       "docs_assets": {
-        "docs/assets/reports/march-madness-report.pdf": "4e6318c32ecd3431a3b53a59ebe1043b803e7ec5659c08888c243165731450f3"
+        "docs/assets/reports/march-madness-report.pdf": "d2e208bb52b54c97d525d1b9da5d33c482944dcd34236487ac634c6f63942838"
       },
       "formats": [
         "pdf"
@@ -138,7 +138,7 @@
       "preview": {
         "path": "docs/assets/reports/march-madness-report-preview.png",
         "scheme": "pdf-first-page",
-        "sha256": "976bf18dd72c053c9ec9c8467f28b042b052359255b35fb6ccaf57cbd37776c3"
+        "sha256": "e6fda6040810a7fd92240761e677e812c082d11686669b3746a3813790010440"
       },
       "quarto_source": "examples/reports/march-madness/quarto-source",
       "reference_metadata": "examples/reports/march-madness/reference-metadata.json",

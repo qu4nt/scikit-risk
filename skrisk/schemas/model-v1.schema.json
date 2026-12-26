@@ -358,8 +358,52 @@
         "include_manifest": {
           "type": "boolean"
         },
+        "include_model_dag": {
+          "type": "boolean"
+        },
         "include_plots": {
           "type": "boolean"
+        },
+        "model_dag": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "alt_text": {
+                  "type": "string"
+                },
+                "caption": {
+                  "type": "string"
+                },
+                "compact": {
+                  "type": "boolean"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "include_validation": {
+                  "type": "boolean"
+                },
+                "show_params": {
+                  "type": "boolean"
+                },
+                "theme": {
+                  "enum": [
+                    "light",
+                    "dark",
+                    "brand"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
         },
         "options": {
           "additionalProperties": {

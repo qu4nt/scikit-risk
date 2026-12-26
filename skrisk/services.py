@@ -5317,6 +5317,8 @@ def render_run_report(
     outputs: str | Sequence[str] | None = None,
     include_sensitivity: bool = True,
     include_figures: bool = True,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
     stoplight_thresholds: Sequence[float] | float | None = None,
     stoplight_tail: str | None = None,
     stoplight_labels: Sequence[str] | Mapping[str, str] | None = None,
@@ -5376,6 +5378,8 @@ def render_run_report(
         outputs=outputs,
         include_sensitivity=include_sensitivity,
         include_figures=include_figures,
+        include_model_dag=include_model_dag,
+        model_dag=model_dag,
         stoplight_thresholds=stoplight_thresholds,
         stoplight_tail=stoplight_tail,
         stoplight_labels=stoplight_labels,
@@ -5407,6 +5411,8 @@ def run_report(
     executable: bool = False,
     include_sensitivity: bool = True,
     include_figures: bool = True,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
     keep_source: bool = False,
     overwrite: bool = True,
     quarto: str | Path | None = None,
@@ -5597,6 +5603,8 @@ def run_report(
             keep_source=keep_source,
             audience=audience,
             sections=sections,
+            include_model_dag=include_model_dag,
+            model_dag=model_dag,
             executable=executable,
             progress=progress,
         )
@@ -5623,6 +5631,8 @@ def run_report(
         keep_source=keep_source,
         include_sensitivity=include_sensitivity,
         include_figures=include_figures,
+        include_model_dag=include_model_dag,
+        model_dag=model_dag,
         audience=audience,
         sections=sections,
         outputs=outputs,
@@ -5651,6 +5661,8 @@ def run_export(
     pdf_engine: str | None = None,
     include_sensitivity: bool = True,
     include_figures: bool = True,
+    include_model_dag: bool | None = None,
+    model_dag: Mapping[str, Any] | bool | None = None,
     include_report: bool = True,
     report_formats: Sequence[str] | str | None = None,
     archive_format: str | None = None,
@@ -5761,6 +5773,8 @@ def run_export(
         timeout=timeout,
         include_sensitivity=include_sensitivity,
         include_figures=include_figures,
+        include_model_dag=include_model_dag,
+        model_dag=model_dag,
         include_report=include_report,
         report_formats=report_formats,
         archive_format=archive_format,
@@ -6796,6 +6810,26 @@ class ApplicationService:
     ) -> ModelDAG:
         """Build a read-only auto-laid-out DAG preview payload."""
         return build_model_dag(model, report=report)
+
+    def model_dag_export(
+        self,
+        model: Model,
+        *,
+        format: str = "svg",
+        theme: str = "light",
+        show_params: bool = True,
+        compact: bool = False,
+    ) -> bytes:
+        """Render the current model DAG as downloadable SVG or PNG bytes."""
+        dag = build_model_dag(model, report=model.validate())
+        rendered = render_model_dag(
+            dag,
+            format=format,
+            theme=theme,
+            show_params=show_params,
+            compact=compact,
+        )
+        return rendered.encode("utf-8") if isinstance(rendered, str) else rendered
 
     def add_model_node(
         self,

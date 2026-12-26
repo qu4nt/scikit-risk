@@ -1,0 +1,4773 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Monte Carlo probabilistic modeling and risk analysis in Python.">
+      
+      
+        <meta name="author" content="qu4nt">
+      
+      
+        <link rel="canonical" href="https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/07-fitting-calibration.html">
+      
+      
+      
+        <link rel="describedby" href="../../llms.txt">
+        
+          <link rel="alternate" type="text/markdown" href="./07-fitting-calibration.md">
+        
+      
+      
+        <link rel="prev" href="./06-sampling.html">
+      
+      
+        <link rel="next" href="./08-risk-stoplight.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>7. Data, fitting and calibration - scikit-risk</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+        <script src="https://unpkg.com/iframe-worker/shim" type="text/javascript"></script>
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../index.html" title="scikit-risk" class="md-header__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            scikit-risk
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              7. Data, fitting and calibration
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../index.html" title="scikit-risk" class="md-nav__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    scikit-risk
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flagship: Riverbend Coffee
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Flagship: Riverbend Coffee
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./00-how-to-use.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0. How to use this tutorial
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./01-problem-and-baseline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Problem and deterministic baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./02-distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. First uncertainty: distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./03-formulas-and-capacity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Safe formulas and capacity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./04-rowwise-festival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./05-correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./06-sampling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Sampling, convergence and performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Data, fitting and calibration
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="07-fitting-calibration.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Data, fitting and calibration
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-the-synthetic-sales-file-to-normalized-demand" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From the synthetic sales file to normalized demand
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#maximum-likelihood-moments-and-information-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Maximum likelihood, moments and information criteria
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#calibration-pit-and-scoring-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Calibration, PIT and scoring rules
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parametric-vs-empirical-vs-histogram-alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Parametric vs empirical vs histogram alternatives
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assumptions-and-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assumptions and limitations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-6" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 6
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#portable-yaml-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Portable YAML change
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#load-and-validate-the-fixtures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Load and validate the fixtures
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fit-and-freeze-the-normal-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fit and freeze the Normal parameters
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evaluate-train-and-holdout-calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Evaluate train and holdout calibration
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compare-empirical-and-histogram-alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compare empirical and histogram alternatives
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fit-the-2024-training-fixture-and-inspect-ranked-candidates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fit the 2024 training fixture and inspect ranked candidates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./08-risk-stoplight.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Risk and stoplight analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./09-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./10-scenarios-sweeps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoring-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorial verification
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorial verification
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/feature-matrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Capability matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/workbench-parity-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI and output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How-to guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/fitting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fit distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build reproducibility packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate from RiskProject
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RiskProject migration walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report bundle and Quarto details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/data-import-export.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data import and result export
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/correlated-inputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sensitivity-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sampling-and-global-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sampling and global Sobol (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/risk-metrics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Risk metrics (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/summary-statistics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Summary and convergence (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Calibration and backtesting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rowwise-operations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parallel-execution.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel and chunked execution
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/public-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Public API and versioning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Theory and methods
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Theory and methods
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/monte-carlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo simulation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/rng-streams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deterministic RNG streams
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/copulas-correlation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlations and copulas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/var-cvar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VaR and CVaR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/sobol.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Global Sobol sensitivity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/convergence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Convergence diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  References
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gallery and downloads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retirement-planning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Investing for Retirement (textbook §16.6)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/selling-condos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Selling Condos at Blackstone Development (textbook §16.9)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/march-madness.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  March Madness (textbook §16.11)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adr/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0001-core-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0001 Core architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0002-deterministic-rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0002 Deterministic RNG
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0003-model-format-and-expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0003 Model format and expressions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0004-api-and-deprecation-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0004 API and deprecation policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0005-docs-and-reporting-toolchain.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0005 Docs and reporting toolchain
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0006-development-tooling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../es/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Español
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Español
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/ejemplos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ejemplos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/instalacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instalación
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo contribuir
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/funcionamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo funciona
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/montecarlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/qu4nt/scikit-risk" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-the-synthetic-sales-file-to-normalized-demand" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From the synthetic sales file to normalized demand
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#maximum-likelihood-moments-and-information-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Maximum likelihood, moments and information criteria
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#calibration-pit-and-scoring-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Calibration, PIT and scoring rules
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parametric-vs-empirical-vs-histogram-alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Parametric vs empirical vs histogram alternatives
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assumptions-and-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assumptions and limitations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-6" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 6
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#portable-yaml-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Portable YAML change
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#load-and-validate-the-fixtures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Load and validate the fixtures
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fit-and-freeze-the-normal-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fit and freeze the Normal parameters
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evaluate-train-and-holdout-calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Evaluate train and holdout calibration
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compare-empirical-and-histogram-alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compare empirical and histogram alternatives
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fit-the-2024-training-fixture-and-inspect-ranked-candidates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fit the 2024 training fixture and inspect ranked candidates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../index.html" class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Tutorials
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="./index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Flagship: Riverbend Coffee
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="chapter-7-data-fitting-and-calibration">Chapter 7: Data, fitting and calibration<a class="headerlink" href="#chapter-7-data-fitting-and-calibration" title="Permanent link">&para;</a></h1>
+<p>So far every distribution parameter has been a plausible assumption. The
+synthetic Riverbend Coffee sales file gives Maya a historical sample she can
+use to estimate the weather-neutral demand distribution instead of guessing
+<code>Normal(mu=60, sigma=10)</code>. But fitting a distribution is only half the job: a
+fit that looks good on the data used to estimate it can still be overconfident
+or systematically wrong on future months.</p>
+<p>This chapter turns the historical CSV into a <strong>2024 training</strong> sample and a
+<strong>2025 holdout</strong> sample, fits candidate distributions, freezes the estimated
+parameters into the model, and evaluates calibration and backtesting on the
+held-out year.</p>
+<h2 id="what-you-will-build">What you will build<a class="headerlink" href="#what-you-will-build" title="Permanent link">&para;</a></h2>
+<p>Starting from the chapter 6 correlated model, you will:</p>
+<ul>
+<li>derive weather- and weekend-normalized daily demand from the synthetic sales
+  CSV, producing two reproducible fixtures:</li>
+<li><code>riverbend_demand_train_2024.csv</code> (313 open days, 2024);</li>
+<li><code>riverbend_demand_holdout_2025.csv</code> (313 open days, 2025);</li>
+<li>fit five candidate families (<code>normal</code>, <code>lognormal</code>, <code>gamma</code>, <code>weibull</code>,
+  <code>triangular</code>) to the 2024 training sample by maximum likelihood, with
+  deterministic Anderson-Darling Monte Carlo settings (<code>n_mc_samples=99</code>,
+  <code>seed=42</code>);</li>
+<li>confirm that Normal wins by AIC and freeze its parameters and truncation in
+  <code>daily_demand_base</code>:</li>
+<li><code>mu = 58.389156731192166</code>;</li>
+<li><code>sigma = 9.753544706881303</code>;</li>
+<li>truncation <code>[25, 95]</code> cups/day;</li>
+<li>evaluate the fitted model against the 2025 holdout with simulated-versus-
+  observed diagnostics (KS, Anderson-Darling, PIT uniformity, calibration curve,
+  CRPS and log score); and</li>
+<li>compare <code>Empirical</code> and quantile-<code>Histogram</code> alternatives on the same holdout
+  before choosing the parametric Normal model for the tutorial checkpoint.</li>
+</ul>
+<p>The DAG keeps the same 31 nodes and 35 edges; only the fitted parameters and
+description of <code>daily_demand_base</code> change. The chapter model defaults to Latin
+Hypercube sampling with <code>nsim=4_096</code> and seed <code>42</code>.</p>
+<p>The chapter checkpoint model hash is
+<code>85c6453e363470895a377a44dd33ce25824082778237bff20424b58412f7e39c</code>.</p>
+<h2 id="learning-goals">Learning goals<a class="headerlink" href="#learning-goals" title="Permanent link">&para;</a></h2>
+<p>By the end of this chapter you will be able to:</p>
+<ul>
+<li>load a CSV with schema/column validation and record its file hash;</li>
+<li>explain why a temporal train/holdout split is required before claiming
+  out-of-sample calibration;</li>
+<li>normalize modeled multiplicative effects before fitting a baseline demand
+  distribution, and state what the normalization does <strong>not</strong> remove;</li>
+<li>fit candidate distributions by maximum likelihood or method of moments and
+  rank them with AIC/BIC and goodness-of-fit diagnostics;</li>
+<li>explain PIT, calibration curves, KS/Anderson-Darling tests, CRPS and log score
+  as complementary, not interchangeable, diagnostics;</li>
+<li>describe why an empirical or histogram alternative can score slightly better
+  on a holdout yet extrapolate worse outside its training support; and</li>
+<li>reproduce the fit and calibration workflow in Python/CLI and the fitted node
+  in the Workbench fitting wizard, while documenting the calibration hybrid
+  boundary.</li>
+</ul>
+<h2 id="theory-in-context">Theory in context<a class="headerlink" href="#theory-in-context" title="Permanent link">&para;</a></h2>
+<h3 id="from-the-synthetic-sales-file-to-normalized-demand">From the synthetic sales file to normalized demand<a class="headerlink" href="#from-the-synthetic-sales-file-to-normalized-demand" title="Permanent link">&para;</a></h3>
+<p>The source file
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/riverbend_sales.csv"><code>riverbend_sales.csv</code></a>
+contains 626 synthetic open-day records for 2024 and 2025. Its columns are
+<code>date</code>, <code>month</code>, <code>day_of_week</code>, <code>is_weekend</code>, <code>weather</code>, <code>temperature_f</code>,
+<code>cups_sold</code> and <code>catering_requests</code>; see
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/PROVENANCE.md"><code>PROVENANCE.md</code></a>
+for the generation model and checksum. The file is synthetic teaching data,
+not real Riverbend records.</p>
+<p>The model multiplies daily demand by a rainy-day factor and includes weekend
+and weather effects through the sales history. To estimate a baseline
+<code>daily_demand_base</code> that plays the same role as the model's input, the
+fixture generator removes the two modeled multiplicative effects:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>normalized_cups = cups_sold / weather_factor / weekend_factor
+</code></pre></div>
+<p>where:</p>
+<table>
+<thead>
+<tr>
+<th>Source column</th>
+<th style="text-align: right;">Factor used for normalization</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>weather = sunny</code></td>
+<td style="text-align: right;"><code>1.00</code></td>
+</tr>
+<tr>
+<td><code>weather = cloudy</code></td>
+<td style="text-align: right;"><code>0.95</code></td>
+</tr>
+<tr>
+<td><code>weather = rainy</code></td>
+<td style="text-align: right;"><code>0.78</code></td>
+</tr>
+<tr>
+<td><code>is_weekend = 1</code></td>
+<td style="text-align: right;"><code>1.18</code></td>
+</tr>
+<tr>
+<td><code>is_weekend = 0</code></td>
+<td style="text-align: right;"><code>1.00</code></td>
+</tr>
+</tbody>
+</table>
+<p>The generator then splits at the calendar year boundary:</p>
+<table>
+<thead>
+<tr>
+<th>Fixture</th>
+<th>Period</th>
+<th style="text-align: right;">Rows</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>riverbend_demand_train_2024.csv</code></td>
+<td>2024-01-02 to 2024-12-31</td>
+<td style="text-align: right;">313</td>
+<td><code>64f754be2bfb8b4161e5c633ebfd5c9676a725b9742feefca77eeaf08a16e877</code></td>
+</tr>
+<tr>
+<td><code>riverbend_demand_holdout_2025.csv</code></td>
+<td>2025-01-01 to 2025-12-31</td>
+<td style="text-align: right;">313</td>
+<td><code>a5627f94ad80d7c8283fd62483396146b31f9b613c3dfe3e1362d244e156e170</code></td>
+</tr>
+</tbody>
+</table>
+<p>The 2024 sample has mean <code>58.39</code> and sample standard deviation <code>9.77</code>; the
+2025 holdout has mean <code>58.00</code> and standard deviation <code>10.17</code>. The split is
+deliberately chronological: parameters are estimated on 2024 and evaluated on
+2025. If you tune parameters repeatedly against the 2025 holdout, it stops
+being an unbiased test-set and must not be presented as out-of-sample
+validation.</p>
+<p><strong>Assumptions and limitations of the normalization.</strong> Removing weather and
+weekend multipliers is a teaching proxy for extracting a baseline demand
+input, not a full causal decomposition. Seasonal patterns, temperature,
+holidays, promotions, autocorrelation and the exact synthetic generation noise
+remain in <code>normalized_cups</code>. Treat the fitted distribution as a model of the
+historical baseline conditional on those choices, not as a universal demand
+law.</p>
+<h3 id="maximum-likelihood-moments-and-information-criteria">Maximum likelihood, moments and information criteria<a class="headerlink" href="#maximum-likelihood-moments-and-information-criteria" title="Permanent link">&para;</a></h3>
+<p>For an i.i.d. sample <span class="arithmatex">\(x_1,\ldots,x_n\)</span>, the <strong>maximum likelihood estimator</strong>
+(MLE) chooses parameters <span class="arithmatex">\(\theta\)</span> that maximize the log-likelihood:</p>
+<div class="arithmatex">\[
+\ell(\theta) = \sum_{i=1}^{n} \log f_\theta(x_i)
+\]</div>
+<p>For the Normal family the MLE is the sample mean and the population standard
+deviation:</p>
+<div class="arithmatex">\[
+\hat{\mu} = \bar{x}, \qquad
+\hat{\sigma} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2}
+\]</div>
+<p>so method of moments (matching the first two raw moments) agrees numerically
+with MLE for this family. The checkpoint verifies both methods produce the
+same Normal parameters to within <code>1e-6</code>. Other families do not generally share
+that coincidence; method of moments can be faster but may be less efficient or
+fit different distributional features.</p>
+<p>To rank candidates fitted to the <strong>same sample</strong>, use information criteria
+where lower is better:</p>
+<div class="arithmatex">\[
+\operatorname{AIC} = 2k - 2\ell(\hat{\theta}), \qquad
+\operatorname{BIC} = k\log n - 2\ell(\hat{\theta})
+\]</div>
+<p>where <span class="arithmatex">\(k\)</span> is the number of free parameters and <span class="arithmatex">\(n\)</span> is the number of
+observations. AIC rewards fit and penalizes complexity; BIC penalizes
+complexity more strongly for large <span class="arithmatex">\(n\)</span>. Neither has an absolute threshold:
+“best AIC” means best relative to the other candidates on the same data and
+transform. The five fitted candidates on 2024 are:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Rank</th>
+<th>Distribution</th>
+<th>Fitted parameters</th>
+<th style="text-align: right;">AIC</th>
+<th style="text-align: right;">BIC</th>
+<th style="text-align: right;">KS p</th>
+<th style="text-align: right;">AD p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>normal</code></td>
+<td><code>mu=58.389157, sigma=9.753545</code></td>
+<td style="text-align: right;">2318.05</td>
+<td style="text-align: right;">2325.54</td>
+<td style="text-align: right;">0.630</td>
+<td style="text-align: right;">0.790</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>weibull</code></td>
+<td><code>shape=6.680036, scale=62.501698</code></td>
+<td style="text-align: right;">2323.83</td>
+<td style="text-align: right;">2331.32</td>
+<td style="text-align: right;">0.752</td>
+<td style="text-align: right;">0.540</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>gamma</code></td>
+<td><code>shape=34.331533, scale=1.700744</code></td>
+<td style="text-align: right;">2325.37</td>
+<td style="text-align: right;">2332.86</td>
+<td style="text-align: right;">0.275</td>
+<td style="text-align: right;">0.440</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td><code>lognormal</code></td>
+<td><code>mu=4.052496, sigma=0.173751</code></td>
+<td style="text-align: right;">2333.54</td>
+<td style="text-align: right;">2341.03</td>
+<td style="text-align: right;">0.132</td>
+<td style="text-align: right;">0.250</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><code>triangular</code></td>
+<td><code>left=26.813929, mode=63, right=82.194738</code></td>
+<td style="text-align: right;">2342.23</td>
+<td style="text-align: right;">2353.47</td>
+<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.020</td>
+</tr>
+</tbody>
+</table>
+<p>The Normal candidate has the lowest AIC and BIC on 2024, and its KS/AD
+p-values do not suggest lack of fit. The triangular candidate is visibly worse
+by AIC/BIC and goodness-of-fit p-values. For teaching determinism, the
+checkpoint <strong>freezes</strong> the Normal MLE parameters and checks that the fit still
+reproduces them; it does not re-fit the model on every run.</p>
+<h3 id="calibration-pit-and-scoring-rules">Calibration, PIT and scoring rules<a class="headerlink" href="#calibration-pit-and-scoring-rules" title="Permanent link">&para;</a></h3>
+<p>Fitting answers “which parameters best describe the training observations?”
+<strong>Calibration</strong> asks a different question: “if we draw future observations from
+this fitted distribution, do their frequencies match what the model predicts?”</p>
+<p>Given simulated draws <span class="arithmatex">\(X^{(1)},\ldots,X^{(m)}\)</span> and a new observed value <span class="arithmatex">\(y\)</span>,
+the <strong>probability integral transform (PIT)</strong> is the simulated empirical CDF
+evaluated at <span class="arithmatex">\(y\)</span>:</p>
+<div class="arithmatex">\[
+u(y) = \frac{\#\{X^{(j)} &lt; y\} + 0.5\,\#\{X^{(j)} = y\} + 0.5}{m + 1}
+\]</div>
+<p>If the predictive distribution is well calibrated for continuous data, the
+<span class="arithmatex">\(u(y_i)\)</span> values across held-out observations should look approximately
+Uniform(0, 1). The mid-rank tie handling keeps the calculation deterministic
+for discrete/tied samples. The checkpoint evaluates the fitted demand sample
+against both 2024 (training) and 2025 (holdout). The relevant diagnostics are:</p>
+<ul>
+<li><strong>PIT histogram and uniformity test</strong>: bins of <code>[0, 1]</code> should be roughly
+  flat; the chapter's test asserts the PIT uniformity check passes on holdout.</li>
+<li><strong>Calibration curve</strong>: compare nominal probability levels (5%, 25%, 50%,
+  75%, 95%) with the empirical fraction of observations at or below the
+  corresponding simulated quantile. The maximum absolute deviation must stay
+  within the configured tolerance (default <code>0.15</code>); the checkpoint reports
+  <code>calibration_error=0.031</code>.</li>
+<li><strong>KS and Anderson-Darling two-sample tests</strong>: compare the simulated and
+  observed distributions without assuming a parametric form for the observed
+  sample. <code>passed=True</code> means p-values are above <code>alpha=0.05</code>, not that the
+  distributions are proven identical.</li>
+<li><strong>CRPS</strong> (Continuous Ranked Probability Score): a strictly proper scoring
+  rule measuring the integrated squared difference between predicted and
+  empirical CDFs; lower is better. Unlike a p-value, it gives a relative score
+  even when both models pass.</li>
+<li><strong>Log score</strong>: mean predictive log density (here from a Gaussian KDE fitted
+  to simulated samples); higher is better, but it depends on the KDE bandwidth
+  and support coverage.</li>
+</ul>
+<p>For the chapter checkpoint:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Calibration: train passed=True CRPS=5.559; holdout passed=True KS p=0.205 AD p=0.250 calibration_error=0.031 CRPS=5.790
+</code></pre></div>
+<p>The exact tests and scoring rules are documented in the
+<a href="../../guides/calibration.html">calibration and backtesting guide</a> and the
+<a href="../../theory/references.html">reference list</a> (including Gneiting &amp; Raftery,
+2007 and Anderson &amp; Darling, 1952).</p>
+<h3 id="parametric-vs-empirical-vs-histogram-alternatives">Parametric vs empirical vs histogram alternatives<a class="headerlink" href="#parametric-vs-empirical-vs-histogram-alternatives" title="Permanent link">&para;</a></h3>
+<p>A flexible empirical distribution built from the 2024 training observations
+can represent the exact training values, and a 10-bin quantile histogram can
+approximate them with fewer parameters. Compare them on the 2025 holdout:</p>
+<table>
+<thead>
+<tr>
+<th>Predictive model</th>
+<th style="text-align: right;">Holdout CRPS</th>
+<th style="text-align: right;">Out-of-support holdout values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fitted <code>Normal(58.389157, 9.753545)</code> truncated <code>[25, 95]</code></td>
+<td style="text-align: right;">5.790</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>Empirical</code> (2024 training sample)</td>
+<td style="text-align: right;">5.781</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>Histogram</code> (10 quantile bins from 2024)</td>
+<td style="text-align: right;">5.790</td>
+<td style="text-align: right;">3</td>
+</tr>
+</tbody>
+</table>
+<p>The empirical model's CRPS is marginally lower on this one holdout sample
+(5.781 vs 5.790), while both flexible alternatives have <strong>three</strong> holdout
+observations outside their training support (the Normal model has one outside
+its simulated sample range, and its truncated support handles tail plausibility
+explicitly). A parametric Normal remains the chapter model because:</p>
+<ul>
+<li>it provides a smooth predictive distribution beyond the observed 2024
+  min/max instead of hard support edges;</li>
+<li>it has interpretable, stable parameters and truncation bounds that can be
+  defended in reports;</li>
+<li>the CRPS difference is tiny for one finite sample and is not a significance
+  test; and</li>
+<li>an empirical model's apparent fidelity can hide sampling noise and make
+  out-of-sample extremes impossible to represent.</li>
+</ul>
+<p>This is a good example of <strong>bias–variance and support trade-offs</strong>: flexible
+models can fit historical details while being brittle on new data. The chapter
+keeps the comparison code so you can test the choice on your own holdout or
+rolling-origin splits.</p>
+<h3 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The diagnostics treat simulated and observed samples as exchangeable i.i.d.
+  draws. Monthly open-day demand from this synthetic series may still contain
+  temporal or seasonal structure; KS/AD p-values and calibration curves do not
+  correct for autocorrelation.</li>
+<li>Weather/weekend normalization uses fixed multiplicative factors; if the true
+  effect is additive or depends on temperature or season, normalized demand is
+  still confounded.</li>
+<li><code>n_mc_samples=99</code> controls Monte Carlo p-values for Anderson-Darling in
+  fitting; changing the seed or count can move p-values without changing the
+  point estimates.</li>
+<li>Truncating the fitted Normal to <code>[25, 95]</code> changes the simulated predictive
+  distribution (and its moments slightly) relative to the untruncated MLE fit.
+  The calibration comparison uses the model's actual truncated simulation.</li>
+<li>The Workbench fitting wizard runs fitting and creates a node, but calibration
+  and holdout backtesting remain a Python analysis path (parity audit item
+  <code>G7</code>); there is no Workbench calibration panel or dedicated CLI subcommand.</li>
+</ul>
+<h2 id="change-the-model-node-by-node">Change the model, node by node<a class="headerlink" href="#change-the-model-node-by-node" title="Permanent link">&para;</a></h2>
+<p>The chapter adds no nodes or edges and no new correlations. It changes the
+parameters of the existing <code>daily_demand_base</code> distribution from
+<code>Normal(mu=60, sigma=10)</code> (chapter 6) to the fitted parameters, retains the
+<code>[25, 95]</code> truncation, and updates its description and model metadata
+assumptions to record the data split and fitting choice.</p>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Previous</th>
+<th>Chapter 7</th>
+<th>Why it changed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>daily_demand_base</code></td>
+<td><code>normal(mu=60, sigma=10)</code>, truncated <code>[25, 95]</code></td>
+<td><code>normal(mu=58.389156731192166, sigma=9.753544706881303)</code>, truncated <code>[25, 95]</code></td>
+<td>Use MLE from 2024 weather/weekend-normalized demand.</td>
+</tr>
+<tr>
+<td>Model metadata</td>
+<td>Chapter 6 assumptions</td>
+<td>Adds 2024 training / 2025 holdout fixtures and MLE selection assumptions</td>
+<td>Makes provenance and assumptions explicit in manifests and reports.</td>
+</tr>
+<tr>
+<td>Run defaults</td>
+<td><code>latin_hypercube</code>, <code>nsim=2048</code></td>
+<td><code>latin_hypercube</code>, <code>nsim=4096</code></td>
+<td>Larger sample for holdout calibration and later risk analysis.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="full-dag">Full DAG<a class="headerlink" href="#full-dag" title="Permanent link">&para;</a></h3>
+<p><img alt="Riverbend Coffee chapter 7 DAG with fitted daily demand distribution and unchanged 31-node structure" src="../../assets/tutorials/coffee-cart/dag-step-07-fitting-calibration.svg" /></p>
+<p><em>Figure 7.1 — The chapter 7 model graph keeps the full 31-node, 35-edge cart and
+festival structure from chapters 4-6. Only the fitted parameters and metadata
+of <code>daily_demand_base</code> change.</em></p>
+<h3 id="diff-from-chapter-6">Diff from chapter 6<a class="headerlink" href="#diff-from-chapter-6" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-06-sampling.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<p><img alt="Diff-highlighted DAG from chapter 6 to chapter 7 showing one changed node: daily_demand_base parameters and description" src="../../assets/tutorials/coffee-cart/dag-step-07-fitting-calibration-diff.svg" /></p>
+<p><em>Figure 7.2 — The diff highlights <code>daily_demand_base</code> as changed (parameters
+and description) and leaves all 30 other nodes, all edges and the correlation
+group unchanged.</em></p>
+<p>Terminal header and diff summary:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Model DAG: Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>31 nodes · 35 edges · valid (0 errors · 0 warnings)
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>Diff against previous model: Riverbend Coffee: second cart and festival contract -&gt; Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>  Added nodes (0): (none)
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>  Removed nodes (0): (none)
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>  Changed nodes (1): daily_demand_base (description, parameters)
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>  Unchanged nodes (30): ...
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>  Added edges (0): (none)
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>  Removed edges (0): (none)
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>  Changed edges (0): (none)
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>  Unchanged edges (35): ...
+</code></pre></div>
+<p>The complete diff is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-07-fitting-calibration-diff.txt"><code>dag-step-07-fitting-calibration-diff.txt</code></a>
+and the full graph is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-07-fitting-calibration.txt"><code>dag-step-07-fitting-calibration.txt</code></a>.</p>
+<h3 id="portable-yaml-change">Portable YAML change<a class="headerlink" href="#portable-yaml-change" title="Permanent link">&para;</a></h3>
+<p>The fitted distribution is stored directly in the model file, so a portable
+YAML model does not need access to the training CSV at run time:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">daily_demand_base</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">normal</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">parameters</span><span class="p">:</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">mu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">58.389156731192166</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">sigma</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9.753544706881303</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="nt">truncation</span><span class="p">:</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">lower</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nt">upper</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">95.0</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Fitted weather-neutral daily demand, truncated to plausible range</span>
+</code></pre></div>
+<p>Fitting is a <strong>preprocessing step</strong>: the checkpoint script loads the fixtures,
+fits candidates, verifies that the chosen fit matches the frozen constants, and
+then builds the model. If you change the training period or normalization, you
+must refit and update both the Python constants and YAML parameters; the schema
+itself does not execute fitting.</p>
+<h2 id="build-it-in-python">Build it in Python<a class="headerlink" href="#build-it-in-python" title="Permanent link">&para;</a></h2>
+<h3 id="load-and-validate-the-fixtures">Load and validate the fixtures<a class="headerlink" href="#load-and-validate-the-fixtures" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_csv</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">DATA_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"examples/tutorials/coffee_cart/data"</span><span class="p">)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">loaded</span> <span class="o">=</span> <span class="n">load_csv</span><span class="p">(</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"riverbend_sales.csv"</span><span class="p">,</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">required_columns</span><span class="o">=</span><span class="p">(</span><span class="s2">"date"</span><span class="p">,</span> <span class="s2">"cups_sold"</span><span class="p">,</span> <span class="s2">"weather"</span><span class="p">,</span> <span class="s2">"is_weekend"</span><span class="p">),</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">)</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">train_loaded</span> <span class="o">=</span> <span class="n">load_csv</span><span class="p">(</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"riverbend_demand_train_2024.csv"</span><span class="p">,</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="n">required_columns</span><span class="o">=</span><span class="p">(</span><span class="s2">"date"</span><span class="p">,</span> <span class="s2">"normalized_cups"</span><span class="p">),</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="p">)</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="n">holdout_loaded</span> <span class="o">=</span> <span class="n">load_csv</span><span class="p">(</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    <span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"riverbend_demand_holdout_2025.csv"</span><span class="p">,</span>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    <span class="n">required_columns</span><span class="o">=</span><span class="p">(</span><span class="s2">"date"</span><span class="p">,</span> <span class="s2">"normalized_cups"</span><span class="p">),</span>
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="p">)</span>
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="n">train</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">train_loaded</span><span class="o">.</span><span class="n">column_values</span><span class="p">(</span><span class="s2">"normalized_cups"</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="n">holdout</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">holdout_loaded</span><span class="o">.</span><span class="n">column_values</span><span class="p">(</span><span class="s2">"normalized_cups"</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="nb">print</span><span class="p">(</span><span class="n">loaded</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="n">loaded</span><span class="o">.</span><span class="n">file_hash</span><span class="p">)</span>
+<a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="nb">print</span><span class="p">(</span><span class="n">train_loaded</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="n">holdout_loaded</span><span class="o">.</span><span class="n">rows</span><span class="p">)</span>
+</code></pre></div>
+<p><code>load_csv</code> returns a <code>LoadedData</code> object with the parsed DataFrame, row count,
+file hash and typed column accessors. The checkpoint verifies <code>626</code> source rows
+and <code>313</code> rows in each fixture, and checks the date ranges to prevent accidental
+train/holdout overlap.</p>
+<p>Regenerate or verify the derived fixtures with the standalone generator:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/data/generate_demand_fixtures.py<span class="w"> </span>--check
+</code></pre></div>
+<h3 id="fit-and-freeze-the-normal-parameters">Fit and freeze the Normal parameters<a class="headerlink" href="#fit-and-freeze-the-normal-parameters" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Normal</span><span class="p">,</span> <span class="n">fit_distributions</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">fit_results</span> <span class="o">=</span> <span class="n">fit_distributions</span><span class="p">(</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">train</span><span class="p">,</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">candidates</span><span class="o">=</span><span class="p">(</span><span class="s2">"normal"</span><span class="p">,</span> <span class="s2">"lognormal"</span><span class="p">,</span> <span class="s2">"gamma"</span><span class="p">,</span> <span class="s2">"weibull"</span><span class="p">,</span> <span class="s2">"triangular"</span><span class="p">),</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">method</span><span class="o">=</span><span class="s2">"mle"</span><span class="p">,</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="n">n_mc_samples</span><span class="o">=</span><span class="mi">99</span><span class="p">,</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">)</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="n">best</span> <span class="o">=</span> <span class="n">fit_results</span><span class="o">.</span><span class="n">best</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">distribution</span><span class="p">,</span> <span class="n">best</span><span class="o">.</span><span class="n">parameters</span><span class="p">,</span> <span class="n">best</span><span class="o">.</span><span class="n">aic</span><span class="p">,</span> <span class="n">best</span><span class="o">.</span><span class="n">bic</span><span class="p">)</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="k">assert</span> <span class="n">best</span><span class="o">.</span><span class="n">distribution</span> <span class="o">==</span> <span class="s2">"normal"</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">mu</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="s2">"mu"</span><span class="p">])</span>          <span class="c1"># 58.389156731192166</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="n">sigma</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="s2">"sigma"</span><span class="p">])</span>    <span class="c1"># 9.753544706881303</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="n">fitted</span> <span class="o">=</span> <span class="n">Normal</span><span class="p">(</span><span class="n">mu</span><span class="o">=</span><span class="n">mu</span><span class="p">,</span> <span class="n">sigma</span><span class="o">=</span><span class="n">sigma</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="mf">25.0</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mf">95.0</span><span class="p">)</span>
+</code></pre></div>
+<p><code>fit_distributions</code> returns a <code>FitResults</code> list sorted by ascending AIC; <code>best</code>
+is <code>results[0]</code>. The optional <code>method="moments"</code> can be used to compare
+estimation approaches, and <code>n_mc_samples</code> / <code>seed</code> control the deterministic
+Monte Carlo Anderson-Darling p-value calculation. The checkpoint verifies both
+MLE and method-of-moments Normal fits agree and freezes the constants above
+into <code>build_model()</code>.</p>
+<h3 id="evaluate-train-and-holdout-calibration">Evaluate train and holdout calibration<a class="headerlink" href="#evaluate-train-and-holdout-calibration" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">compare_simulated_observed</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">()</span>  <span class="c1"># chapter 7 model with frozen fitted Normal demand</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">simulated</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"daily_demand_base"</span><span class="p">]</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">holdout_comparison</span> <span class="o">=</span> <span class="n">compare_simulated_observed</span><span class="p">(</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="n">simulated</span><span class="p">,</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">holdout</span><span class="p">,</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"daily_demand_base"</span><span class="p">,</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">calibration_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="p">)</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="nb">print</span><span class="p">(</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>    <span class="n">holdout_comparison</span><span class="o">.</span><span class="n">passed</span><span class="p">,</span>
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>    <span class="n">holdout_comparison</span><span class="o">.</span><span class="n">ks_pvalue</span><span class="p">,</span>
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>    <span class="n">holdout_comparison</span><span class="o">.</span><span class="n">anderson_darling_pvalue</span><span class="p">,</span>
+<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="n">holdout_comparison</span><span class="o">.</span><span class="n">calibration_max_abs_deviation</span><span class="p">,</span>
+<a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>    <span class="n">holdout_comparison</span><span class="o">.</span><span class="n">crps</span><span class="p">,</span>
+<a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="p">)</span>
+<a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="k">assert</span> <span class="n">holdout_comparison</span><span class="o">.</span><span class="n">passed</span> <span class="ow">is</span> <span class="kc">True</span>
+<a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a><span class="k">assert</span> <span class="n">holdout_comparison</span><span class="o">.</span><span class="n">pit_uniformity_passed</span> <span class="ow">is</span> <span class="kc">True</span>
+<a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a><span class="k">assert</span> <span class="n">holdout_comparison</span><span class="o">.</span><span class="n">calibration_passed</span> <span class="ow">is</span> <span class="kc">True</span>
+</code></pre></div>
+<p>For visualization, <code>holdout_comparison.plot_pit(save_path=...)</code> and
+<code>holdout_comparison.plot_calibration(save_path=...)</code> write deterministic
+headless figures (requires the optional <code>plot</code> extra). Other useful accessors
+are <code>summary_table()</code>, <code>quantile_table()</code>, <code>calibration_table()</code> and
+<code>pit_table()</code>, plus <code>to_dict()</code>/<code>to_json()</code> for persistence.</p>
+<h3 id="compare-empirical-and-histogram-alternatives">Compare empirical and histogram alternatives<a class="headerlink" href="#compare-empirical-and-histogram-alternatives" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Empirical</span><span class="p">,</span> <span class="n">Histogram</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">empirical</span> <span class="o">=</span> <span class="n">Empirical</span><span class="p">(</span><span class="n">samples</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">train</span><span class="p">))</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">edges</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mi">11</span><span class="p">)))</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">counts</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">edges</span><span class="p">)</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">histogram</span> <span class="o">=</span> <span class="n">Histogram</span><span class="p">(</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="n">bin_edges</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">),</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="n">probabilities</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">counts</span> <span class="o">/</span> <span class="n">counts</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="p">)</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="k">for</span> <span class="n">alternative</span> <span class="ow">in</span> <span class="p">(</span><span class="n">empirical</span><span class="p">,</span> <span class="n">histogram</span><span class="p">):</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="n">assessed</span> <span class="o">=</span> <span class="n">compare_simulated_observed</span><span class="p">(</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>        <span class="n">alternative</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">rng</span><span class="p">,</span> <span class="mi">4096</span><span class="p">),</span>
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>        <span class="n">holdout</span><span class="p">,</span>
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>        <span class="n">calibration_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
+<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>    <span class="p">)</span>
+<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">assessed</span><span class="o">.</span><span class="n">crps</span><span class="p">,</span> <span class="n">assessed</span><span class="o">.</span><span class="n">out_of_support_count</span><span class="p">)</span>
+</code></pre></div>
+<p>The empirical and histogram alternatives are intentionally evaluated on the
+holdout only after construction from 2024; never construct them from the
+holdout and then claim holdout performance. They are useful baselines, not
+automatically better choices.</p>
+<p>Run the complete checkpoint:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.py
+</code></pre></div>
+<p>Expected output:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Nodes: 31
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>Data rows: 626 file_hash=8f7b935592842c621306e76976abebb6b223ff21ca2df49922dc72f18ffcc94c
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>Normalized daily demand: train n=313 mean=58.39 std=9.77; holdout n=313 mean=58.00 std=10.17
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>Best fit: normal mu=58.389157 sigma=9.753545 AIC=2318.05 BIC=2325.54
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>Moments normal: mu=58.389157 sigma=9.753545
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>Calibration: train passed=True CRPS=5.559; holdout passed=True KS p=0.205 AD p=0.250 calibration_error=0.031 CRPS=5.790
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>Alternatives on holdout: empirical CRPS=5.781 out_of_support=3; histogram CRPS=5.790 out_of_support=3
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>Expected total profit: 2,060.41
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>P(total profit &gt; 0): 93.3%
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>Model hash: 85c6453e363470895a377a44dd33ce25824082778237bff20424b58412f7e39c
+</code></pre></div>
+<p>The complete script is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.py"><code>step-07-fitting-calibration.py</code></a>.</p>
+<h2 id="build-it-from-yaml-and-the-cli">Build it from YAML and the CLI<a class="headerlink" href="#build-it-from-yaml-and-the-cli" title="Permanent link">&para;</a></h2>
+<p>The YAML checkpoint stores the fitted parameters and model defaults:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">42</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nt">nsim</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4096</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nt">sampling</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">latin_hypercube</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="nt">distributions</span><span class="p">:</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span><span class="nt">daily_demand_base</span><span class="p">:</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">normal</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="nt">parameters</span><span class="p">:</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">      </span><span class="nt">mu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">58.389156731192166</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">      </span><span class="nt">sigma</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9.753544706881303</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">    </span><span class="nt">truncation</span><span class="p">:</span>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">      </span><span class="nt">lower</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25.0</span>
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">      </span><span class="nt">upper</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">95.0</span>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Fitted weather-neutral daily demand, truncated to plausible range</span>
+</code></pre></div>
+<p>Fit candidates and rank them from the CLI:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>fit<span class="w"> </span>examples/tutorials/coffee_cart/data/riverbend_demand_train_2024.csv<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span>--column<span class="w"> </span>normalized_cups<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span>--candidates<span class="w"> </span>normal,lognormal,gamma,weibull,triangular<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span>--method<span class="w"> </span>mle<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--n-mc-samples<span class="w"> </span><span class="m">99</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-fit
+</code></pre></div>
+<p><code>skrisk fit</code> writes <code>fit.json</code> and <code>fit.csv</code> when <code>--output</code> is supplied (or
+use <code>--json</code> to print the payload) without creating a model file. The CLI
+accepted CSV/TSV/JSON data; the Workbench fitting wizard also accepts
+XLSX/XLSM (optional <code>excel</code> extra for Python <code>load_excel</code>).</p>
+<p>Validate and run the fitted model:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-step-07<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">4096</span><span class="w"> </span>--sampler<span class="w"> </span>latin_hypercube
+</code></pre></div>
+<p>There is no dedicated CLI subcommand for holdout calibration or PIT plots in
+this version; run the chapter Python script or a small Python analysis cell for
+<code>compare_simulated_observed</code>, then include the exported tables/figures in your
+report or notes.</p>
+<h2 id="build-it-in-the-workbench">Build it in the Workbench<a class="headerlink" href="#build-it-in-the-workbench" title="Permanent link">&para;</a></h2>
+<p>The Workbench <strong>Model</strong> page exposes fitting directly in the <strong>Fitting wizard</strong>
+card (above the correlation matrix editor).</p>
+<h3 id="fit-the-2024-training-fixture-and-inspect-ranked-candidates">Fit the 2024 training fixture and inspect ranked candidates<a class="headerlink" href="#fit-the-2024-training-fixture-and-inspect-ranked-candidates" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Open the chapter checkpoint in <strong>Model path</strong>, for example
+   <code>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml</code>,
+   and click <strong>Open model</strong>. The validation panel shows the valid 31-node
+   model with fitted parameters.</li>
+<li>In <strong>Fitting wizard</strong>, upload
+   <code>examples/tutorials/coffee_cart/data/riverbend_demand_train_2024.csv</code> with
+   <strong>Upload sample data (.csv/.tsv/.xlsx)</strong>. The upload summary reports
+   <code>Uploaded riverbend_demand_train_2024.csv · 313 rows · columns: date,
+   normalized_cups</code>.</li>
+<li>Keep <strong>Column (optional)</strong> as <code>normalized_cups</code>.</li>
+<li>Choose <strong>Candidate distributions</strong>. The wizard default list is
+   <code>normal, lognormal, gamma, weibull, exponential</code>; add <code>triangular</code> and
+   remove <code>exponential</code> if you want to match the Python checkpoint's five
+   candidates exactly.</li>
+<li>Set <strong>Fitting method</strong> to <strong>Maximum likelihood (MLE)</strong>, <strong>Seed</strong> to <code>42</code>
+   and <strong>AD Monte Carlo samples</strong> to <code>99</code>. Optionally set <strong>New distribution
+   node name</strong> to <code>fitted_normal</code>.</li>
+<li>Click <strong>Run fit</strong>. The wizard runs the fit off the UI event loop and shows:</li>
+<li><code>Fitted 5 candidate(s) to 313 observations · best: normal</code>;</li>
+<li><code>Best fit: normal · AIC 2318.052 · BIC 2325.545</code>;</li>
+<li>a ranked table with #, distribution, method, parameters, AIC, BIC, KS p,
+     AD p and warnings;</li>
+<li>one-click <strong>Use normal fit</strong> (and other candidates) buttons.</li>
+<li>Inspect the row for <code>normal</code>: <code>mu=58.389156731192166</code>,
+   <code>sigma=9.753544706881303</code>, AIC <code>2318.0524</code>, BIC <code>2325.5448</code>, KS p
+   <code>0.62952</code>, AD p <code>0.79</code> with the checkpoint's candidates. Clicking <strong>Use
+   normal fit</strong> creates a distribution node in the current draft with fitted
+   parameters and provenance in its description. It does <strong>not</strong> save the
+   model until you click <strong>Save model</strong>, and it does not replace existing nodes
+   automatically; use <strong>Save node</strong> / select the node if you are authoring your
+   own model, or use <strong>Open model</strong> to reload the prepared checkpoint.</li>
+</ol>
+<p><img alt="Workbench Model page fitting wizard after fitting the 2024 normalized demand fixture with the Normal candidate ranked best" src="../../assets/tutorials/coffee-cart/workbench-fitting-step-07.png" /></p>
+<p><em>Figure 7.3 — The Workbench fitting wizard after uploading
+<code>riverbend_demand_train_2024.csv</code>, selecting <code>normalized_cups</code> and running the
+MLE fit. The ranked table shows Normal as the best AIC/BIC candidate; the
+screenshot uses the wizard's default candidate list including <code>exponential</code>
+instead of <code>triangular</code>, so the fifth row differs from the Python table while
+the top four fits match.</em></p>
+<div class="admonition info">
+<p class="admonition-title">Workbench path and hybrid boundary</p>
+<p>The fitting wizard directly supports CSV/TSV/TXT/XLSX/XLSM uploads,
+candidate selection, MLE/moments, seed/AD samples, ranked tables and
+creating a distribution node. It does <strong>not</strong> run holdout calibration,
+PIT/CRPS/KS/AD backtesting, empirical/histogram alternative comparisons or
+automatic train/holdout splitting. Those steps are the documented hybrid
+Python bridge (parity audit item <code>G7</code>); save the fitted node in Workbench
+and run the calibration script/notebook in Python. Also remember the
+wizard uploads data in memory and never writes the CSV into the workspace.</p>
+</div>
+<p>For a clean checkpoint-based workflow, open the prepared
+<code>step-07-fitting-calibration.yaml</code> in the Workbench, run it on the <strong>Run</strong> page
+and compare its model hash (<code>85c6453e...</code>) and result output with the Python
+script; use the fitting wizard when you need to refit on new data or inspect
+candidate rankings interactively.</p>
+<h2 id="run-it-and-interpret-the-result">Run it and interpret the result<a class="headerlink" href="#run-it-and-interpret-the-result" title="Permanent link">&para;</a></h2>
+<p>For the fitted chapter model (<code>seed=42</code>, Latin Hypercube, <code>nsim=4096</code>), the
+checkpoint produces:</p>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th style="text-align: right;">Value</th>
+<th>How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source rows / file hash</td>
+<td style="text-align: right;">626 / <code>8f7b9355...</code></td>
+<td>Synthetic 2024-2025 sales history loaded and hashed</td>
+</tr>
+<tr>
+<td>Training / holdout rows</td>
+<td style="text-align: right;">313 / 313</td>
+<td>Chronological 2024 / 2025 split</td>
+</tr>
+<tr>
+<td>Training mean / std</td>
+<td style="text-align: right;">58.39 / 9.77</td>
+<td>Normalized cups/day</td>
+</tr>
+<tr>
+<td>Holdout mean / std</td>
+<td style="text-align: right;">58.00 / 10.17</td>
+<td>Slightly lower mean and wider spread; no parameter retuning</td>
+</tr>
+<tr>
+<td>Best fit</td>
+<td style="text-align: right;">Normal, AIC 2318.05, BIC 2325.54</td>
+<td>Lowest AIC/BIC among five candidates on training data</td>
+</tr>
+<tr>
+<td>Fitted parameters</td>
+<td style="text-align: right;"><code>mu=58.389157</code>, <code>sigma=9.753545</code></td>
+<td>Frozen in model and YAML; truncated <code>[25, 95]</code></td>
+</tr>
+<tr>
+<td>Training calibration</td>
+<td style="text-align: right;"><code>passed=True</code>, CRPS 5.559</td>
+<td>In-sample fit is good, as expected, but not sufficient evidence</td>
+</tr>
+<tr>
+<td>Holdout calibration</td>
+<td style="text-align: right;"><code>passed=True</code>, KS p 0.205, AD p 0.250</td>
+<td>No evidence of distribution mismatch at 5% level</td>
+</tr>
+<tr>
+<td>Calibration error</td>
+<td style="text-align: right;">0.031</td>
+<td>Max nominal-vs-empirical probability deviation under tolerance 0.15</td>
+</tr>
+<tr>
+<td>Holdout CRPS</td>
+<td style="text-align: right;">5.790</td>
+<td>Lower is better; compare alternatives on same holdout</td>
+</tr>
+<tr>
+<td>Empirical alternative</td>
+<td style="text-align: right;">CRPS 5.781, out-of-support 3</td>
+<td>Marginally better score, rigid 2024 support</td>
+</tr>
+<tr>
+<td>Histogram alternative</td>
+<td style="text-align: right;">CRPS 5.790, out-of-support 3</td>
+<td>Similar score to Normal, binned support limits</td>
+</tr>
+<tr>
+<td>Expected total profit</td>
+<td style="text-align: right;">2,060.41 USD</td>
+<td>Model output after fitted demand parameters</td>
+</tr>
+<tr>
+<td>P(total profit &gt; 0)</td>
+<td style="text-align: right;">93.3%</td>
+<td>Probability of positive monthly total profit</td>
+</tr>
+</tbody>
+</table>
+<p>The PIT histogram and calibration curve visualize why the holdout diagnostics
+pass:</p>
+<p><img alt="PIT histogram for fitted Normal demand against 2025 holdout observations with a uniform reference line" src="../../assets/tutorials/coffee-cart/chart-step-07-pit.png" /></p>
+<p><em>Figure 7.4 — PIT values of the 2025 holdout observations against the simulated
+fitted demand sample. The bars are close to the dashed Uniform(0, 1) reference;
+this is the visual counterpart of the PIT uniformity check.</em></p>
+<p><img alt="Calibration curve comparing nominal and empirical probabilities for fitted Normal demand on 2025 holdout" src="../../assets/tutorials/coffee-cart/chart-step-07-calibration.png" /></p>
+<p><em>Figure 7.5 — Calibration curve at 5%, 25%, 50%, 75% and 95% levels. The
+empirical calibration line stays close to the 45-degree perfect-calibration
+reference; the checkpoint's maximum deviation is 0.031.</em></p>
+<p>Do not stop at “p-values pass”. Read the diagnostics together:</p>
+<ul>
+<li><strong>AIC/BIC</strong> chose Normal among the candidates on training data, but they are
+  relative comparisons; a different candidate list or data transform can change
+  rankings.</li>
+<li><strong>KS/AD/PIT/calibration</strong> test distributional adequacy on the holdout; with
+  313 observations they have limited power to detect modest tail problems, and
+  a non-rejection is not proof of correctness.</li>
+<li><strong>CRPS/log score</strong> compare predictive quality; the empirical and histogram
+  alternatives are close in CRPS, so the choice of Normal is also a modeling
+  decision about smoothness, support and interpretability, not solely a score
+  maximization.</li>
+<li><strong>Out-of-support counts</strong> expose a practical risk of empirical/histogram
+  distributions: they cannot extrapolate beyond the training sample range.</li>
+<li>The <strong>change in expected total profit</strong> compared with the chapter 6
+  checkpoint (<code>2,158.56</code> at <code>nsim=2048</code> vs <code>2,060.41</code> at <code>nsim=4096</code>) reflects
+  both the fitted demand parameters (lower mean and slightly narrower
+  untruncated spread) and a different sampling configuration/sample; do not
+  attribute the whole difference to fitting alone.</li>
+</ul>
+<h3 id="interpretation-checklist">Interpretation checklist<a class="headerlink" href="#interpretation-checklist" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Check the 2024/2025 date ranges and 313/313 row counts before trusting
+  diagnostics; never overlap train and holdout.</li>
+<li>Confirm AIC/BIC are compared across candidates fitted to the same training
+  values; Normal wins here, with MLE/moments agreement and frozen constants.</li>
+<li>Confirm the model uses the fitted parameters and <code>[25, 95]</code> truncation.</li>
+<li>Read holdout KS/AD/PIT, calibration error (<code>0.031 &lt;= 0.15</code>) and CRPS
+  (<code>5.790</code>) together instead of declaring success from one p-value.</li>
+<li>Compare empirical/histogram alternatives including CRPS and out-of-support
+  counts; a tiny CRPS edge on one split is not proof of out-of-sample
+  superiority.</li>
+<li>Verify the fit improves provenance (data hashes, fixture dates, exact
+  parameters) and that no tuning was performed on the holdout.</li>
+<li>Remember calibration is a Python hybrid step; Workbench fitting wizard covers
+  candidate fitting/node creation only.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Pitfall: tuning on the holdout</p>
+<p>If you change the normalization, truncation, candidate list or distribution
+family and keep checking the 2025 holdout until every test passes, you have
+turned the holdout into a training set. Record one pre-specified evaluation
+split, or use rolling-origin backtesting / a fresh future period. Also
+report calibration together with interval uncertainty; pass/fail flags can
+flip with modest sample changes.</p>
+</div>
+<h2 id="checkpoint">Checkpoint<a class="headerlink" href="#checkpoint" title="Permanent link">&para;</a></h2>
+<p><strong>Python checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.py"><code>step-07-fitting-calibration.py</code></a><br />
+<strong>Portable YAML checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml"><code>step-07-fitting-calibration.yaml</code></a><br />
+<strong>Data fixtures and generator</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/riverbend_demand_train_2024.csv"><code>riverbend_demand_train_2024.csv</code></a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/riverbend_demand_holdout_2025.csv"><code>riverbend_demand_holdout_2025.csv</code></a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/generate_demand_fixtures.py"><code>generate_demand_fixtures.py</code></a><br />
+<strong>DAG assets</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-07-fitting-calibration.svg">full SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-07-fitting-calibration-diff.svg">diff SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-07-fitting-calibration-diff.txt">terminal diff</a><br />
+<strong>Charts / Workbench</strong>:
+<a href="../../assets/tutorials/coffee-cart/chart-step-07-pit.png">PIT</a> ·
+<a href="../../assets/tutorials/coffee-cart/chart-step-07-calibration.png">calibration curve</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-fitting-step-07.png">fitting wizard screenshot</a></p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source rows / file hash</td>
+<td>626 / <code>8f7b935592842c621306e76976abebb6b223ff21ca2df49922dc72f18ffcc94c</code></td>
+</tr>
+<tr>
+<td>Train / holdout rows</td>
+<td>313 / 313</td>
+</tr>
+<tr>
+<td>Best candidate / params</td>
+<td><code>normal</code>, <code>mu=58.389156731192166</code>, <code>sigma=9.753544706881303</code></td>
+</tr>
+<tr>
+<td>AIC / BIC</td>
+<td>2318.05 / 2325.54</td>
+</tr>
+<tr>
+<td>Holdout calibration</td>
+<td>passed, KS p 0.205, AD p 0.250, error 0.031, CRPS 5.790</td>
+</tr>
+<tr>
+<td>Expected total profit</td>
+<td>2,060.41 USD</td>
+</tr>
+<tr>
+<td>Probability total profit &gt; 0</td>
+<td>93.3%</td>
+</tr>
+<tr>
+<td>Model hash</td>
+<td><code>85c6453e363470895a377a44dd33ce25824082778237bff20424b58412f7e39c</code></td>
+</tr>
+<tr>
+<td>Result checksum</td>
+<td>Linux reference <code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Checksums and platforms</p>
+<p>Model hashes are canonical and portable. The result checksum shown here was
+recorded on the Linux reference environment; vectorized floating-point
+results can differ in the last bits across operating systems or math
+libraries. On your own machine compare Python and YAML checkpoints with each
+other (and repeated runs) and use the model hash for exact model identity.</p>
+</div>
+<p>Verify from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/data/generate_demand_fixtures.py<span class="w"> </span>--check
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.py
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>fit<span class="w"> </span>examples/tutorials/coffee_cart/data/riverbend_demand_train_2024.csv<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">  </span>--column<span class="w"> </span>normalized_cups<span class="w"> </span>--candidates<span class="w"> </span>normal,lognormal,gamma,weibull,triangular<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">  </span>--method<span class="w"> </span>mle<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--n-mc-samples<span class="w"> </span><span class="m">99</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-06-sampling.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<h2 id="common-pitfalls">Common pitfalls<a class="headerlink" href="#common-pitfalls" title="Permanent link">&para;</a></h2>
+<p>Common misinterpretations and recovery:</p>
+<ul>
+<li><strong>Tuning on the holdout.</strong> Evaluating many model variants on 2025 and
+  reporting only the winner as unbiased holdout performance is selection bias.
+  Use rolling-origin splits, pre-register the evaluation window, or validate on
+  a new future period.</li>
+<li><strong>Confusing p-values with proof.</strong> A non-significant KS/AD test means the
+  sample does not provide enough evidence to reject the fitted model at the
+  chosen alpha; it does not prove the model is true, especially with 313
+  observations.</li>
+<li><strong>Comparing AIC across different datasets or transformations.</strong> AIC/BIC are
+  valid for candidates fitted by maximum likelihood to the same response values
+  and sample. Comparing AIC from raw cups to AIC from log-cups is invalid
+  without a Jacobian correction.</li>
+<li><strong>Ignoring support and truncation.</strong> The fitted Normal is truncated to
+  <code>[25, 95]</code>; calibration compares that truncated predictive sample, not an
+  untruncated Normal. Empirical/histogram alternatives cannot generate values
+  outside their observed support, which is why out-of-support counts matter.</li>
+<li><strong>Over-interpreting a tiny CRPS difference.</strong> The holdout CRPS difference
+  between Normal (<code>5.790</code>) and empirical (<code>5.781</code>) is small on one finite
+  sample. Prefer the model that is defensible for out-of-sample use, not just
+  the lowest number on one split.</li>
+<li><strong>Forgetting time dependence.</strong> Daily observations may be autocorrelated or
+  seasonal; i.i.d. calibration tests can look better or worse than warranted.
+  Inspect residuals/time plots and consider rolling backtests.</li>
+<li><strong>Using normalized demand without documenting factors.</strong> The weather/weekend
+  factors are part of a modeling assumption. A different normalization changes
+  what <code>daily_demand_base</code> means and breaks comparability with chapters 2-6.</li>
+<li><strong>Expecting the Workbench wizard to backtest.</strong> The wizard fits candidates
+  and creates a node; it does not run holdout calibration, PIT plots or CRPS
+  tables. Use the Python checkpoint/guide for those and mark the step as hybrid.</li>
+</ul>
+<h2 id="exercises-and-further-reading">Exercises and further reading<a class="headerlink" href="#exercises-and-further-reading" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Compare MLE and moments on other families.</strong> Fit <code>gamma</code>, <code>weibull</code> and
+   <code>lognormal</code> with <code>method="mle"</code> and <code>method="moments"</code>. Do the parameters and
+   AIC rankings change? Which family shows the largest difference between
+   methods?</li>
+<li><strong>Roll a different holdout window.</strong> Refit on January-June 2024 and evaluate
+   on July-December 2024, then evaluate on 2025. Does the Normal model remain
+   calibrated? What does the change tell you about stability?</li>
+<li><strong>Test a shifted distribution.</strong> Fit on 2024 but add 5 cups/day to the 2025
+   holdout observations in a copy. Inspect how PIT, KS, calibration error and
+   CRPS respond. Which diagnostic is most sensitive?</li>
+<li><strong>Try a truncated alternative.</strong> Replace <code>daily_demand_base</code> with an
+   <code>Empirical</code> or <code>Histogram</code> distribution in a copy of the model and run the
+   total-profit simulation. How do total profit's lower tail and out-of-support
+   behavior change?</li>
+<li><strong>Check sensitivity to AD Monte Carlo settings.</strong> Vary <code>n_mc_samples</code> and
+   <code>seed</code> in <code>fit_distributions</code>. Do parameter estimates change? Do p-values
+   change? Explain why.</li>
+</ol>
+<p>Further reading:</p>
+<ul>
+<li><a href="../../guides/calibration.html">Calibration and backtesting guide</a></li>
+<li><a href="../../how-to/fitting.html">Fit distributions how-to</a></li>
+<li><a href="../../guides/data-import-export.html">Data import and result export guide</a></li>
+<li><a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/data/PROVENANCE.md">Data fixtures provenance</a></li>
+<li><a href="../../theory/references.html">Theory references</a></li>
+<li><a href="08-risk-stoplight.html">Next chapter: Risk and stoplight analysis</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./06-sampling.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 6. Sampling, convergence and performance">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                6. Sampling, convergence and performance
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="./08-risk-stoplight.html" class="md-footer__link md-footer__link--next" aria-label="Next: 8. Risk and stoplight analysis">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                8. Risk and stoplight analysis
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2026 qu4nt
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

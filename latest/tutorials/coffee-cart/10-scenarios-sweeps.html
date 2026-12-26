@@ -1,0 +1,4926 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Monte Carlo probabilistic modeling and risk analysis in Python.">
+      
+      
+        <meta name="author" content="qu4nt">
+      
+      
+        <link rel="canonical" href="https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/10-scenarios-sweeps.html">
+      
+      
+      
+        <link rel="describedby" href="../../llms.txt">
+        
+          <link rel="alternate" type="text/markdown" href="./10-scenarios-sweeps.md">
+        
+      
+      
+        <link rel="prev" href="./09-sensitivity.html">
+      
+      
+        <link rel="next" href="../authoring-guide.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>10. Scenarios, weights and sweeps - scikit-risk</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+        <script src="https://unpkg.com/iframe-worker/shim" type="text/javascript"></script>
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../index.html" title="scikit-risk" class="md-header__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            scikit-risk
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              10. Scenarios, weights and sweeps
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../index.html" title="scikit-risk" class="md-nav__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    scikit-risk
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flagship: Riverbend Coffee
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Flagship: Riverbend Coffee
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./00-how-to-use.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0. How to use this tutorial
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./01-problem-and-baseline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Problem and deterministic baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./02-distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. First uncertainty: distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./03-formulas-and-capacity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Safe formulas and capacity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./04-rowwise-festival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./05-correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./06-sampling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Sampling, convergence and performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./07-fitting-calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Data, fitting and calibration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./08-risk-stoplight.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Risk and stoplight analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./09-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="10-scenarios-sweeps.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-scenario-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What a scenario is
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#common-random-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common random numbers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scenario-weights-and-weighted-mixtures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Scenario weights and weighted mixtures
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stochastic-dominance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Stochastic dominance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameter-sweeps-and-selection-bias" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Parameter sweeps and selection bias
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assumptions-and-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assumptions and limitations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-9" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 9
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#declared-scenarios-in-yaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Declared scenarios in YAML
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#declare-scenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Declare scenarios
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-declared-scenarios-and-inspect-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run declared scenarios and inspect tables
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-the-festival-quote-sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run the festival quote sweep
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#run-and-inspect-declared-scenarios-in-the-results-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run and inspect declared scenarios in the Results dashboard
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inspect-the-scenario-manifest-and-individual-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Inspect the scenario manifest and individual runs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#declared-scenarios-side-by-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Declared scenarios side by side
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#festival-quote-sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Festival quote sweep
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoring-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorial verification
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorial verification
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/feature-matrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Capability matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/workbench-parity-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI and output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How-to guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/fitting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fit distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build reproducibility packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate from RiskProject
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RiskProject migration walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report bundle and Quarto details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/data-import-export.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data import and result export
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/correlated-inputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sensitivity-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sampling-and-global-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sampling and global Sobol (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/risk-metrics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Risk metrics (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/summary-statistics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Summary and convergence (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Calibration and backtesting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rowwise-operations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parallel-execution.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel and chunked execution
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/public-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Public API and versioning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Theory and methods
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Theory and methods
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/monte-carlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo simulation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/rng-streams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deterministic RNG streams
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/copulas-correlation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlations and copulas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/var-cvar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VaR and CVaR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/sobol.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Global Sobol sensitivity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/convergence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Convergence diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  References
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gallery and downloads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retirement-planning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Investing for Retirement (textbook §16.6)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/selling-condos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Selling Condos at Blackstone Development (textbook §16.9)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/march-madness.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  March Madness (textbook §16.11)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adr/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0001-core-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0001 Core architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0002-deterministic-rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0002 Deterministic RNG
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0003-model-format-and-expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0003 Model format and expressions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0004-api-and-deprecation-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0004 API and deprecation policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0005-docs-and-reporting-toolchain.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0005 Docs and reporting toolchain
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0006-development-tooling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../es/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Español
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Español
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/ejemplos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ejemplos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/instalacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instalación
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo contribuir
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/funcionamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo funciona
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/montecarlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/qu4nt/scikit-risk" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-scenario-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What a scenario is
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#common-random-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common random numbers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scenario-weights-and-weighted-mixtures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Scenario weights and weighted mixtures
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stochastic-dominance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Stochastic dominance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameter-sweeps-and-selection-bias" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Parameter sweeps and selection bias
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assumptions-and-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assumptions and limitations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-9" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 9
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#declared-scenarios-in-yaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Declared scenarios in YAML
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#declare-scenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Declare scenarios
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-declared-scenarios-and-inspect-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run declared scenarios and inspect tables
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-the-festival-quote-sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run the festival quote sweep
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#run-and-inspect-declared-scenarios-in-the-results-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run and inspect declared scenarios in the Results dashboard
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inspect-the-scenario-manifest-and-individual-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Inspect the scenario manifest and individual runs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#declared-scenarios-side-by-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Declared scenarios side by side
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#festival-quote-sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Festival quote sweep
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../index.html" class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Tutorials
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="./index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Flagship: Riverbend Coffee
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="chapter-10-scenarios-weights-and-sweeps">Chapter 10: Scenarios, weights and sweeps<a class="headerlink" href="#chapter-10-scenarios-weights-and-sweeps" title="Permanent link">&para;</a></h1>
+<p>Chapters 7-9 built a calibrated, correlated model that quantifies risk and
+identifies the main drivers of monthly profit. Maya still has to choose an
+action: keep the single cart, open a second cart, change the festival quote,
+plan for a rainier season, or combine strategies. Sensitivities vary one factor
+at a time in a fixed model; scenarios compare <strong>complete, named alternatives</strong>
+with several overrides at once.</p>
+<p>This chapter declares five scenarios on the fitted model, compares them with
+common random numbers, computes weighted mixtures, risk and stoplight tables,
+tests stochastic dominance and sweeps the festival quote across a grid. It also
+explains why the best grid point on one simulated sample can overstate the true
+out-of-sample performance.</p>
+<h2 id="what-you-will-build">What you will build<a class="headerlink" href="#what-you-will-build" title="Permanent link">&para;</a></h2>
+<p>The DAG stays at the same 31 nodes and 35 edges as chapters 4-9. You will add a
+top-level <code>scenarios</code> section to the model and a Python checkpoint that:</p>
+<ul>
+<li>declares five named strategies with weights:</li>
+<li><code>base</code> (weight <code>2.0</code>): current one-cart operation and 4,200 USD festival
+    quote;</li>
+<li><code>second_cart</code> (weight <code>1.0</code>): <code>daily_capacity_cups=100</code> and
+    <code>monthly_fixed_cost=6200</code> USD;</li>
+<li><code>festival_low_quote</code> (weight <code>1.0</code>): <code>festival_quote=3800</code> USD;</li>
+<li><code>festival_premium_quote</code> (weight <code>1.0</code>): <code>festival_quote=4600</code> USD;</li>
+<li><code>rainy_season</code> (weight <code>1.0</code>): distribution override
+    <code>rainy_days={p: 0.32}</code>;</li>
+<li>runs the declared scenarios with <code>seed=42</code>, Latin Hypercube, <code>nsim=4096</code>
+  and lower-tail confidence levels <code>0.90</code> and <code>0.95</code>, target
+  <code>total_profit &gt;= 2,000</code> USD and stoplight thresholds <code>(0, 2,000)</code> USD;</li>
+<li>reports summary, lower-tail risk, target probability, stoplight, weighted
+  mixture and dominance tables; and</li>
+<li>runs a one-parameter festival quote sweep over
+  <code>(3600, 3800, 4000, 4200, 4400)</code> USD with <code>nsim=1024</code>, lower-tail risk and
+  the same 2,000 USD target.</li>
+</ul>
+<p>The checkpoint model hash is
+<code>d45a425836c9459c7ebc723395b572565f1fdd7340d22d1c6c02b7c2f6a91ea5</code>.</p>
+<h2 id="learning-goals">Learning goals<a class="headerlink" href="#learning-goals" title="Permanent link">&para;</a></h2>
+<p>By the end of this chapter you will be able to:</p>
+<ul>
+<li>define named scenarios with input, distribution and run-setting overrides,
+  weights and descriptions, and explain why the base model is cloned rather
+  than mutated;</li>
+<li>explain common random numbers and why shared seeds make scenario differences
+  more precise;</li>
+<li>read summary, risk, target-probability, stoplight, weighted-mixture and
+  dominance tables side by side;</li>
+<li>interpret scenario weights as deterministic mixture weights rather than
+  automatic probabilities;</li>
+<li>build and graph a one-parameter sweep and recognize selection bias,
+  non-monotone trade-offs and finite-grid limitations;</li>
+<li>reproduce declared scenario comparisons from portable YAML and the CLI,
+  inspect them in the Workbench, and mark scenario authoring/sweeps as hybrid;
+  and</li>
+<li>make a defensible recommendation that considers expected profit, downside
+  risk, target probability, strategy feasibility and model limitations.</li>
+</ul>
+<h2 id="theory-in-context">Theory in context<a class="headerlink" href="#theory-in-context" title="Permanent link">&para;</a></h2>
+<h3 id="what-a-scenario-is">What a scenario is<a class="headerlink" href="#what-a-scenario-is" title="Permanent link">&para;</a></h3>
+<p>A scenario is a named set of changes applied to a <strong>clone</strong> of the base model.
+The supported override categories are:</p>
+<ul>
+<li><strong><code>inputs</code></strong>: replace values of deterministic input nodes, for example
+  <code>daily_capacity_cups: 100</code> or <code>festival_quote: 3800</code>;</li>
+<li><strong><code>distributions</code></strong>: merge partial parameter updates onto a distribution
+  node, for example <code>rainy_days: {p: 0.32}</code> keeps <code>n=26</code> and changes <code>p</code>;</li>
+<li><strong><code>settings</code></strong>: override run settings <code>seed</code>, <code>nsim</code>, <code>sampling</code>;</li>
+<li><strong><code>weight</code></strong>, <strong><code>description</code></strong> and optional <strong><code>metadata</code></strong>.</li>
+</ul>
+<p>The base model is never mutated. All scenarios are validated before any
+simulation starts; unknown nodes, wrong node kinds, malformed distribution
+parameters, invalid settings, duplicate names, empty scenario sets, negative or
+non-finite weights and all-zero weights raise errors. A scenario with no
+overrides is a valid baseline/as-is scenario.</p>
+<p>In this chapter every scenario keeps the same DAG shape, because the strategy
+changes enter through existing input or distribution parameters. Opening a
+second cart is represented by capacity <code>100</code> cups/day and fixed cost <code>6,200</code>
+USD rather than new nodes; a rainier season changes <code>rainy_days.p</code> from <code>0.22</code>
+to <code>0.32</code>; quote changes override <code>festival_quote</code>. This keeps the diagram
+stable, but it also means any real-world effect not represented by those
+parameters (training costs, cannibalization, extra variable labor, etc.) is
+outside the scenario model and must be listed as a limitation.</p>
+<h3 id="common-random-numbers">Common random numbers<a class="headerlink" href="#common-random-numbers" title="Permanent link">&para;</a></h3>
+<p>When scenarios are run with the same model seed and unchanged factor streams,
+each scenario uses the <strong>same underlying random draws</strong> for nodes whose stream
+identity and parameters are unchanged. This is called <strong>common random
+numbers</strong> (CRN). Instead of giving each strategy an unrelated sample, CRN pairs
+months by their random inputs (demand draw, rainy-day draw, cost draw, etc.), so
+differences between scenarios reflect the overrides rather than different luck.</p>
+<p>Consequences in scikit-risk:</p>
+<ul>
+<li>With a shared seed, unchanged nodes reuse identical deterministic streams
+  across clones; repeated runs with the same definitions produce identical
+  arrays.</li>
+<li>Overriding a distribution's parameters changes its marginal transform while
+  preserving its stream identity. For example, <code>rainy_days.p=0.32</code> changes how
+  the same underlying uniform draws map to rainy-day counts; it does not
+  randomize the stream identity.</li>
+<li>A scenario that overrides <code>settings.seed</code>, <code>nsim</code> or <code>sampling</code> changes its
+  design and loses exact CRN pairing with other scenarios. Compare differences
+  cautiously when scenarios have different budgets/settings.</li>
+<li>CRN reduces Monte Carlo error on <em>differences</em> between scenarios; it does not
+  remove model uncertainty or make separate scenarios independent. The weighted
+  mixture treats scenario samples with normalized weights as a deterministic
+  mixture, not as independent draws from a single population.</li>
+</ul>
+<h3 id="scenario-weights-and-weighted-mixtures">Scenario weights and weighted mixtures<a class="headerlink" href="#scenario-weights-and-weighted-mixtures" title="Permanent link">&para;</a></h3>
+<p>Weights express how much emphasis each scenario receives in aggregate tables.
+They can be set per scenario or supplied study-wide; they must be non-negative
+and finite, and at least one positive weight is required. Raw weights are
+recorded alongside normalized weights that sum to one:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th style="text-align: right;">Raw weight</th>
+<th style="text-align: right;">Normalized weight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>base</code></td>
+<td style="text-align: right;">2.0</td>
+<td style="text-align: right;">0.333</td>
+</tr>
+<tr>
+<td><code>second_cart</code></td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">0.167</td>
+</tr>
+<tr>
+<td><code>festival_low_quote</code></td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">0.167</td>
+</tr>
+<tr>
+<td><code>festival_premium_quote</code></td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">0.167</td>
+</tr>
+<tr>
+<td><code>rainy_season</code></td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">0.167</td>
+</tr>
+</tbody>
+</table>
+<p><code>weighted_summary_table(nodes=["total_profit"])</code> combines positive-weight
+scenario samples according to normalized weights. For example, the weighted
+mean is:</p>
+<div class="arithmatex">\[
+\mathbb{E}_{\text{weighted}}[X]
+ = \sum_s \tilde{w}_s \, \mathbb{E}[X \mid s]
+ = \tfrac{1}{3}(2060.41)
+ + \tfrac{1}{6}(-411.13 + 2472.10 + 1328.48 + 1964.09)
+ \approx 1579.06
+\]</div>
+<p>The weighted summary reports <code>valid_count=20,480</code> (five scenarios × 4,096
+samples), <code>mean=1,579.06</code>, <code>p05=-1,322.53</code> and the weighted quantiles from the
+pooled weighted empirical CDF. Note:</p>
+<ul>
+<li><strong>Weights are not automatically probabilities.</strong> Giving <code>base</code> twice the
+  weight of other scenarios is a comparison/decision convention (for example
+  “base is the status quo we weight twice as heavily”), not a claim that base
+  has probability 1/3 of being the true state of the world. If you want
+  probability-weighted expected utility, justify the probabilities externally
+  and document their source.</li>
+<li><strong>A weighted mixture is not a portfolio of independent projects.</strong> The
+  scenarios are alternative strategies (and partly overlapping: base and
+  low quote share the same cart; second cart and low quote could be combined
+  but are not in the declared set). Weighted aggregation combines their output
+  distributions mathematically; it is not an implementable simultaneous
+  portfolio unless you build a joint model.</li>
+<li><strong>A zero-weight scenario</strong> is still executed and reported but contributes
+  nothing to weighted aggregates and emits a warning.</li>
+<li><strong>Weighted quantiles</strong> are not weighted averages of scenario quantiles; they
+  are quantiles of the mixture distribution and are sensitive to tail weights
+  and sample size.</li>
+</ul>
+<h3 id="stochastic-dominance">Stochastic dominance<a class="headerlink" href="#stochastic-dominance" title="Permanent link">&para;</a></h3>
+<p>Dominance compares entire outcome distributions rather than only means. For
+higher-is-better outcomes such as profit and two scenarios A and B with
+empirical CDFs <span class="arithmatex">\(F_A\)</span> and <span class="arithmatex">\(F_B\)</span>:</p>
+<ul>
+<li><strong>First-order stochastic dominance</strong>: A dominates B if <span class="arithmatex">\(F_A(x) \le F_B(x)\)</span>
+  for all <span class="arithmatex">\(x\)</span>. Intuitively, A has at least as high outcomes as B at every
+  threshold (no crossing CDFs; A's distribution is shifted right).</li>
+<li><strong>Second-order stochastic dominance</strong>: A dominates B if the integrated CDF
+  difference is non-positive everywhere, capturing “greater expected value at
+  every lower-tail level” under risk-aversion assumptions. This is weaker than
+  first-order dominance and can hold when CDFs cross once.</li>
+</ul>
+<p>The chapter's <code>dominance_table("total_profit")</code> output for selected pairs:</p>
+<ul>
+<li><code>base</code> first-order dominates <code>second_cart</code> (and second-order too): the base
+  CDF lies below second-cart CDF across the pooled support, with
+  <code>max_abs_cdf_gap ≈ 0.600</code>. The second cart is worse at every threshold in
+  this model, consistent with its higher fixed cost and tiny added capacity
+  value.</li>
+<li><code>base</code> vs <code>festival_low_quote</code>: <strong>neither first-order dominates</strong>. Low quote
+  has higher mean and much better floor, but lower upper tail (its p95 is
+  <code>3,588.97</code> vs base <code>3,887.06</code>), so the CDFs cross. The low quote shows
+  second-order dominance evidence over base in this sample
+  (<code>second_order_b_dominates_a=True</code>), meaning it offers a better risk-return
+  trade-off under the integrated-CDF criterion, but not universal first-order
+  superiority.</li>
+<li><code>base</code> first-order dominates <code>rainy_season</code> (<code>max_abs_cdf_gap ≈ 0.037</code>): the
+  rainier-season scenario shifts the distribution slightly left; because the
+  gap is small, mean/target differences are modest.</li>
+<li><code>second_cart</code> is first-order dominated by every other declared scenario
+  (for example low quote and premium quote), reinforcing that its mean and
+  downside are weak under the current model assumptions; this is not just a
+  tail-noise result.</li>
+<li><code>festival_low_quote</code> vs <code>festival_premium_quote</code>: neither first-order
+  dominates; low quote has higher mean/median/floor, premium quote has higher
+  p95 (<code>3,957.46</code> vs <code>3,588.97</code>), so the CDFs cross. Low quote does show
+  second-order dominance evidence over premium quote (and over base) in this
+  sample, while <code>festival_premium_quote</code> vs <code>rainy_season</code> has neither
+  first- nor second-order dominance. Dominance is sample evidence, not proof of
+  universal dominance: it depends on the simulated sample, model assumptions
+  and shared random numbers.</li>
+</ul>
+<p>See the <a href="../../guides/scenarios.html">scenarios guide</a> for the dominance
+convention (<code>higher_is_better=True</code> by default) and table columns including
+mean differences and CDF/integrated-CDF gaps.</p>
+<h3 id="parameter-sweeps-and-selection-bias">Parameter sweeps and selection bias<a class="headerlink" href="#parameter-sweeps-and-selection-bias" title="Permanent link">&para;</a></h3>
+<p><code>model.run_scenario_sweep(parameter, values, ...)</code> builds one scenario per
+grid point and delegates to the scenario engine. The sweep parameter can be an
+input node name, a <code>"distribution.parameter"</code> path (for example
+<code>"rainy_days.p"</code>) or a <code>(node, parameter)</code> tuple; default scenario names are
+<code>"parameter=value"</code>, and <code>base=</code> supplies common overrides for every point.
+Weights/names can be customized and the same comparison tables apply.</p>
+<p>The festival quote sweep answers: as quote changes, how do win probability,
+margin, mean profit, downside and target probability move? The result is not
+necessarily monotone because profit depends on</p>
+<div class="arithmatex">\[
+\Pi_{\text{fest}} =
+\mathbf{1}\{\text{win}\}\,(q - D_{\text{fest}}) - C_{\text{prep}}
+\]</div>
+<p>where a higher quote <span class="arithmatex">\(q\)</span> increases contribution <em>if</em> Riverbend wins but reduces
+the win probability <span class="arithmatex">\(\Pr(q &lt; \min_i X_i)\)</span> and still pays the 450 USD quote
+preparation cost. The mean trade-off can peak at an interior quote, while the
+upper tail keeps rising with <span class="arithmatex">\(q\)</span> (rare high-margin wins) and the lower tail is
+protected by a lower quote (more frequent wins, lower prep-cost drag).</p>
+<p><strong>Selection bias / winners’ curse.</strong> Choosing the grid point with the highest
+sample mean or target probability from the same simulated sample that you use
+to report its performance is optimistic: the selected point benefits from
+favorable simulation noise. The true expected performance of the selected
+quote will regress toward the average on new data or seeds. Mitigations:</p>
+<ul>
+<li>pre-specify a decision rule or selection criterion (for example maximize
+  target probability subject to p05 ≥ threshold) rather than scanning all
+  metrics for a winner;</li>
+<li>validate the chosen quote on a fresh seed or larger <code>nsim</code>, or split
+  simulation budget into selection and validation sets;</li>
+<li>inspect the whole CDF/risk table, not only mean/target probability;</li>
+<li>consider neighboring quote values and sensitivity to competitor bid
+  assumptions; and</li>
+<li>avoid claiming a continuous optimum from a coarse five-point grid.</li>
+</ul>
+<h3 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Scenario overrides are deterministic and apply to inputs/distribution
+  parameters/settings; they do not change formula expressions or add/remove
+  nodes. Graph changes require a new model/YAML file.</li>
+<li>The <code>second_cart</code> scenario models only capacity 100 cups/day and fixed cost
+  6,200 USD. It ignores additional capital outlay, training, staffing
+  constraints, cannibalization or demand growth; with demand around 58 cups/day
+  and capacity already 62 cups/day on 26 open days, extra capacity barely binds
+  for most months.</li>
+<li><code>rainy_season</code> changes only <code>rainy_days.p</code>; it does not change
+  <code>rain_demand_factor</code>, temperature or correlation magnitude. It is a simple
+  one-parameter weather stress, not a full climate scenario.</li>
+<li>Scenario weights and thresholds are decision-analysis inputs, not statistical
+  estimates from data. Report them explicitly with any table.</li>
+<li>Summary/risk/target/stoplight tables inherit Monte Carlo and model
+  uncertainty; with 4,096 observations, tail differences of a few percentage
+  points can be sampling noise. Common random numbers reduce comparison noise
+  but do not eliminate finite-sample uncertainty.</li>
+<li>The quote sweep uses <code>nsim=1024</code> (faster, but noisier) and the same model
+  defaults otherwise. Its baseline point <code>festival_quote=4200</code> mean
+  (<code>2,078.50</code>) differs from the 4,096-run base mean (<code>2,060.41</code>) because the
+  sampling budget/design changes, not because the quote changed.</li>
+<li>Workbench currently runs declared scenario comparisons but has no scenario
+  authoring editor or parameter-sweep panel (parity audit items <code>G2</code>/<code>G3</code>);
+  scenario authoring and sweeps are hybrid YAML/Python workflows, while the
+  dashboard directly runs/inspects declared scenarios.</li>
+</ul>
+<h2 id="change-the-model-node-by-node">Change the model, node by node<a class="headerlink" href="#change-the-model-node-by-node" title="Permanent link">&para;</a></h2>
+<p>No nodes, edges, distributions, formulas, correlations or run defaults change.
+The model YAML gains a top-level <code>scenarios</code> mapping, and metadata
+descriptions/assumptions document the strategy definitions and weight
+convention.</p>
+<h3 id="full-dag">Full DAG<a class="headerlink" href="#full-dag" title="Permanent link">&para;</a></h3>
+<p><img alt="Riverbend Coffee chapter 10 DAG unchanged from chapter 9, with declared strategy scenarios configured separately" src="../../assets/tutorials/coffee-cart/dag-step-10-scenarios.svg" /></p>
+<p><em>Figure 10.1 — The scenario chapter keeps the same 31-node, 35-edge model.
+Strategies are declared as parameter overrides in the model's <code>scenarios</code>
+section and run on cloned models; they are not extra DAG nodes.</em></p>
+<h3 id="diff-from-chapter-9">Diff from chapter 9<a class="headerlink" href="#diff-from-chapter-9" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<p><img alt="Diff-highlighted DAG from chapter 9 to chapter 10 showing no node or edge changes despite declared scenarios" src="../../assets/tutorials/coffee-cart/dag-step-10-scenarios-diff.svg" /></p>
+<p><em>Figure 10.2 — The diff view shows all 31 nodes and 35 edges unchanged. The
+scenario definitions appear in YAML/metadata rather than as graph structure.</em></p>
+<p>Terminal header and diff summary:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Model DAG: Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>31 nodes · 35 edges · valid (0 errors · 0 warnings)
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>Diff against previous model: Riverbend Coffee: second cart and festival contract -&gt; Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  Added nodes (0): (none)
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>  Removed nodes (0): (none)
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>  Changed nodes (0): (none)
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>  Unchanged nodes (31): ...
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>  Added edges (0): (none)
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>  Removed edges (0): (none)
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>  Changed edges (0): (none)
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>  Unchanged edges (35): ...
+</code></pre></div>
+<p>The complete diff is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-10-scenarios-diff.txt"><code>dag-step-10-scenarios-diff.txt</code></a>
+and the full graph is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-10-scenarios.txt"><code>dag-step-10-scenarios.txt</code></a>.</p>
+<h3 id="declared-scenarios-in-yaml">Declared scenarios in YAML<a class="headerlink" href="#declared-scenarios-in-yaml" title="Permanent link">&para;</a></h3>
+<p>The checkpoint's <code>scenarios</code> section is:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">scenarios</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">base</span><span class="p">:</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.0</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Current one-cart operation and 4,200 USD festival quote</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">second_cart</span><span class="p">:</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">inputs</span><span class="p">:</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">daily_capacity_cups</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">monthly_fixed_cost</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6200.0</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">'Open</span><span class="nv"> </span><span class="s">second</span><span class="nv"> </span><span class="s">cart:</span><span class="nv"> </span><span class="s">capacity</span><span class="nv"> </span><span class="s">100</span><span class="nv"> </span><span class="s">cups/day</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">fixed</span><span class="nv"> </span><span class="s">cost</span><span class="nv"> </span><span class="s">6,200</span><span class="nv"> </span><span class="s">USD'</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">festival_low_quote</span><span class="p">:</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="nt">inputs</span><span class="p">:</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="nt">festival_quote</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3800.0</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Aggressive low festival quote</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">  </span><span class="nt">festival_premium_quote</span><span class="p">:</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="nt">inputs</span><span class="p">:</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">      </span><span class="nt">festival_quote</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4600.0</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Premium festival quote</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">  </span><span class="nt">rainy_season</span><span class="p">:</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="nt">distributions</span><span class="p">:</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">      </span><span class="nt">rainy_days</span><span class="p">:</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">        </span><span class="nt">p</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.32</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Rainier season with 32% rainy-day probability</span>
+</code></pre></div>
+<p><code>base</code> has no overrides; its <code>weight: 2.0</code> makes it the weighted status-quo
+emphasis. The other four scenarios default to weight <code>1.0</code>. The scenario name
+is the mapping key; <code>name</code> fields are supplied automatically when loading the
+model. A portable YAML scenario mapping uses <code>inputs</code>, <code>distributions</code>,
+<code>settings</code>, <code>weight</code>, <code>description</code> and optional <code>metadata</code>; malformed or
+unknown fields fail validation before any runs execute.</p>
+<h2 id="build-it-in-python">Build it in Python<a class="headerlink" href="#build-it-in-python" title="Permanent link">&para;</a></h2>
+<h3 id="declare-scenarios">Declare scenarios<a class="headerlink" href="#declare-scenarios" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Scenario</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">model</span><span class="o">.</span><span class="n">declared_scenarios</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="s2">"base"</span><span class="p">:</span> <span class="n">Scenario</span><span class="p">(</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="s2">"base"</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="n">description</span><span class="o">=</span><span class="s2">"Current one-cart operation and 4,200 USD festival quote"</span><span class="p">,</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>        <span class="n">weight</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="p">),</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="s2">"second_cart"</span><span class="p">:</span> <span class="n">Scenario</span><span class="p">(</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="s2">"second_cart"</span><span class="p">,</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="n">inputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"daily_capacity_cups"</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">"monthly_fixed_cost"</span><span class="p">:</span> <span class="mf">6_200.0</span><span class="p">},</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="n">description</span><span class="o">=</span><span class="s2">"Open second cart: capacity 100 cups/day and fixed cost 6,200 USD"</span><span class="p">,</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="n">weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="p">),</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="s2">"festival_low_quote"</span><span class="p">:</span> <span class="n">Scenario</span><span class="p">(</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>        <span class="s2">"festival_low_quote"</span><span class="p">,</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>        <span class="n">inputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"festival_quote"</span><span class="p">:</span> <span class="mf">3_800.0</span><span class="p">},</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>        <span class="n">description</span><span class="o">=</span><span class="s2">"Aggressive low festival quote"</span><span class="p">,</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>        <span class="n">weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="p">),</span>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>    <span class="s2">"festival_premium_quote"</span><span class="p">:</span> <span class="n">Scenario</span><span class="p">(</span>
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>        <span class="s2">"festival_premium_quote"</span><span class="p">,</span>
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>        <span class="n">inputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"festival_quote"</span><span class="p">:</span> <span class="mf">4_600.0</span><span class="p">},</span>
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>        <span class="n">description</span><span class="o">=</span><span class="s2">"Premium festival quote"</span><span class="p">,</span>
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>        <span class="n">weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>    <span class="p">),</span>
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>    <span class="s2">"rainy_season"</span><span class="p">:</span> <span class="n">Scenario</span><span class="p">(</span>
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>        <span class="s2">"rainy_season"</span><span class="p">,</span>
+<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>        <span class="n">distributions</span><span class="o">=</span><span class="p">{</span><span class="s2">"rainy_days"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"p"</span><span class="p">:</span> <span class="mf">0.32</span><span class="p">}},</span>
+<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>        <span class="n">description</span><span class="o">=</span><span class="s2">"Rainier season with 32</span><span class="si">% r</span><span class="s2">ainy-day probability"</span><span class="p">,</span>
+<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>        <span class="n">weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>    <span class="p">),</span>
+<a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="p">}</span>
+</code></pre></div>
+<p>You can also pass mappings directly to <code>model.run_scenarios({...})</code> or call
+<code>model.run_scenarios</code> with a list of <code>(name, overrides)</code> pairs; <code>Scenario</code>
+objects serialize deterministically via <code>to_dict()</code>/<code>from_dict()</code> and
+<code>dump_model(model, path)</code> writes the <code>scenarios</code> section into YAML. The base
+model itself is not mutated by scenario runs.</p>
+<h3 id="run-declared-scenarios-and-inspect-tables">Run declared scenarios and inspect tables<a class="headerlink" href="#run-declared-scenarios-and-inspect-tables" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">comparison</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run_declared_scenarios</span><span class="p">(</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">confidence_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">targets</span><span class="o">=</span><span class="p">{</span><span class="s2">"total_profit"</span><span class="p">:</span> <span class="mf">2_000.0</span><span class="p">},</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">stoplight_thresholds</span><span class="o">=</span><span class="p">{</span><span class="s2">"total_profit"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2_000.0</span><span class="p">)},</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">)</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">summary_table</span><span class="p">(</span><span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">])</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">risk</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">risk_table</span><span class="p">(</span><span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">])</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">targets</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">target_probability_table</span><span class="p">(</span><span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">])</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">stoplight</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">stoplight_table</span><span class="p">(</span><span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">])</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">weighted</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">weighted_summary_table</span><span class="p">(</span><span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">])</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="n">dominance</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">dominance_table</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">)</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="p">[[</span><span class="s2">"scenario"</span><span class="p">,</span> <span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"std"</span><span class="p">,</span> <span class="s2">"p05"</span><span class="p">,</span> <span class="s2">"p50"</span><span class="p">,</span> <span class="s2">"p95"</span><span class="p">]])</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="nb">print</span><span class="p">(</span><span class="n">risk</span><span class="p">[[</span><span class="s2">"scenario"</span><span class="p">,</span> <span class="s2">"var_90"</span><span class="p">,</span> <span class="s2">"cvar_90"</span><span class="p">,</span> <span class="s2">"var_95"</span><span class="p">,</span> <span class="s2">"cvar_95"</span><span class="p">]])</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="nb">print</span><span class="p">(</span><span class="n">targets</span><span class="p">[[</span><span class="s2">"scenario"</span><span class="p">,</span> <span class="s2">"probability"</span><span class="p">]])</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="nb">print</span><span class="p">(</span><span class="n">weighted</span><span class="p">[[</span><span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"p05"</span><span class="p">,</span> <span class="s2">"p50"</span><span class="p">,</span> <span class="s2">"p95"</span><span class="p">,</span> <span class="s2">"valid_count"</span><span class="p">]])</span>
+</code></pre></div>
+<p>Key API details:</p>
+<ul>
+<li><code>run_declared_scenarios()</code> uses the model's stored <code>declared_scenarios</code> (from
+  YAML or Python) and forwards comparison options. It raises an error if no
+  scenarios are declared.</li>
+<li><code>confidence_levels=(0.90, 0.95)</code> creates <code>var_90</code>/<code>cvar_90</code> and
+  <code>var_95</code>/<code>cvar_95</code> columns in <code>risk_table</code> when <code>tail="lower"</code>.</li>
+<li><code>targets={"total_profit": 2_000.0}</code> configures the target probability table;
+  the default is inclusive <code>&gt;=</code> for each target.</li>
+<li><code>stoplight_thresholds={"total_profit": (0.0, 2_000.0)}</code> uses the same
+  lower-tail convention as the <code>tail="lower"</code> setting unless <code>stoplight_tail</code>
+  is overridden; each scenario's bands sum to 1.</li>
+<li><code>weighted_summary_table()</code> pools positive-weight scenario samples with
+  normalized weights; <code>valid_count</code> is the total number of weighted
+  observation rows across scenarios.</li>
+<li><code>comparison.dominance_table("total_profit")</code> evaluates pairwise first- and
+  second-order dominance on the pooled support. Retrieve a specific pair with
+  boolean filtering on <code>scenario_a</code>/<code>scenario_b</code> (as the checkpoint does).</li>
+<li><code>comparison.to_dict()</code>, <code>.to_json()</code> and <code>.to_manifest()</code> preserve scenario
+  definitions, normalized weights and per-scenario run manifests for replay and
+  reporting. Each scenario's <code>SimulationResult</code> also stores its applied
+  scenario under <code>result.metadata["scenario"]</code> and <code>result.run_config</code>.</li>
+</ul>
+<h3 id="run-the-festival-quote-sweep">Run the festival quote sweep<a class="headerlink" href="#run-the-festival-quote-sweep" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">sweep_quotes</span> <span class="o">=</span> <span class="p">(</span><span class="mf">3_600.0</span><span class="p">,</span> <span class="mf">3_800.0</span><span class="p">,</span> <span class="mf">4_000.0</span><span class="p">,</span> <span class="mf">4_200.0</span><span class="p">,</span> <span class="mf">4_400.0</span><span class="p">)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">sweep</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run_scenario_sweep</span><span class="p">(</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="s2">"festival_quote"</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">sweep_quotes</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">],</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">1_024</span><span class="p">,</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">targets</span><span class="o">=</span><span class="p">{</span><span class="s2">"total_profit"</span><span class="p">:</span> <span class="mf">2_000.0</span><span class="p">},</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">)</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">sweep_summary</span> <span class="o">=</span> <span class="n">sweep</span><span class="o">.</span><span class="n">summary_table</span><span class="p">(</span><span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">])</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">sweep_targets</span> <span class="o">=</span> <span class="n">sweep</span><span class="o">.</span><span class="n">target_probability_table</span><span class="p">(</span><span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">])</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">sweep_summary</span><span class="p">[[</span><span class="s2">"scenario"</span><span class="p">,</span> <span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"p05"</span><span class="p">,</span> <span class="s2">"p95"</span><span class="p">]])</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">sweep_targets</span><span class="p">[[</span><span class="s2">"scenario"</span><span class="p">,</span> <span class="s2">"probability"</span><span class="p">]])</span>
+</code></pre></div>
+<p>Scenario names default to <code>festival_quote=3600</code>, <code>festival_quote=3800</code>, etc.
+The sweep runs on clones with shared seeds at <code>nsim=1024</code>, making its five
+points comparable to each other; the smaller budget relative to the 4,096
+declared-scenario run is a precision/time trade-off. You can also sweep a
+distribution parameter such as <code>"rainy_days.p"</code> or pass <code>base=</code> overrides.</p>
+<p>Run the complete checkpoint:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.py
+</code></pre></div>
+<p>Expected output:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Nodes: 31
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Scenarios: base, second_cart, festival_low_quote, festival_premium_quote, rainy_season
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>Weights: base=0.333, second_cart=0.167, festival_low_quote=0.167, festival_premium_quote=0.167, rainy_season=0.167
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>Scenario summary (total_profit, USD):
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  base: mean=2,060.41 std=1,309.17 p05=-156.92 p50=2,192.25 p95=3,887.06
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  second_cart: mean=-411.13 std=1,407.49 p05=-2,756.92 p50=-277.51 p95=1,710.85
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>  festival_low_quote: mean=2,472.10 std=834.71 p05=967.80 p50=2,606.22 p95=3,588.97
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  festival_premium_quote: mean=1,328.48 std=1,320.84 p05=-464.11 p50=1,116.37 p95=3,957.46
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>  rainy_season: mean=1,964.09 std=1,319.95 p05=-271.07 p50=2,080.21 p95=3,827.22
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>Scenario lower-tail risk (total_profit, USD):
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>  base: VaR90=264.17 CVaR90=-264.78 VaR95=-156.92 CVaR95=-596.04
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>  second_cart: VaR90=-2,335.83 CVaR90=-2,864.78 VaR95=-2,756.92 CVaR95=-3,196.04
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>  festival_low_quote: VaR90=1,342.78 CVaR90=789.12 VaR95=967.80 CVaR95=396.29
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>  festival_premium_quote: VaR90=-133.29 CVaR90=-571.84 VaR95=-464.11 CVaR95=-848.63
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>  rainy_season: VaR90=140.18 CVaR90=-372.42 VaR95=-271.07 CVaR95=-695.95
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>Target probability P(total_profit &gt;= 2,000 USD):
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>  base: 53.2%
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>  second_cart: 2.6%
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>  festival_low_quote: 73.9%
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>  festival_premium_quote: 22.1%
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>  rainy_season: 51.2%
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>Stoplight Red band probability:
+<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>  base: 6.7%
+<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>  second_cart: 57.8%
+<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>  festival_low_quote: 0.9%
+<a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>  festival_premium_quote: 13.1%
+<a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>  rainy_season: 8.0%
+<a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a>Weighted mixture total_profit: mean=1,579.06 p05=-1,322.53
+<a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a>Dominance base vs second_cart: first-order=True
+<a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a>Festival quote sweep (nsim=1024):
+<a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a>  festival_quote=3600: mean=2,355.36 p05=997.52 p95=3,458.23
+<a id="__codelineno-7-32" name="__codelineno-7-32" href="#__codelineno-7-32"></a>  festival_quote=3800: mean=2,457.21 p05=883.22 p95=3,643.65
+<a id="__codelineno-7-33" name="__codelineno-7-33" href="#__codelineno-7-33"></a>  festival_quote=4000: mean=2,339.72 p05=156.64 p95=3,799.91
+<a id="__codelineno-7-34" name="__codelineno-7-34" href="#__codelineno-7-34"></a>  festival_quote=4200: mean=2,078.50 p05=-134.75 p95=3,920.79
+<a id="__codelineno-7-35" name="__codelineno-7-35" href="#__codelineno-7-35"></a>  festival_quote=4400: mean=1,667.29 p05=-376.01 p95=4,023.31
+<a id="__codelineno-7-36" name="__codelineno-7-36" href="#__codelineno-7-36"></a>Sweep target probability P(total_profit &gt;= 2,000 USD):
+<a id="__codelineno-7-37" name="__codelineno-7-37" href="#__codelineno-7-37"></a>  festival_quote=3600: 68.4%
+<a id="__codelineno-7-38" name="__codelineno-7-38" href="#__codelineno-7-38"></a>  festival_quote=3800: 72.2%
+<a id="__codelineno-7-39" name="__codelineno-7-39" href="#__codelineno-7-39"></a>  festival_quote=4000: 66.6%
+<a id="__codelineno-7-40" name="__codelineno-7-40" href="#__codelineno-7-40"></a>  festival_quote=4200: 52.8%
+<a id="__codelineno-7-41" name="__codelineno-7-41" href="#__codelineno-7-41"></a>  festival_quote=4400: 36.0%
+<a id="__codelineno-7-42" name="__codelineno-7-42" href="#__codelineno-7-42"></a>Model hash: d45a425836c9459c7ebc723395b572565f1fdd7340d22d1c6c02b7c2f6a91ea5
+</code></pre></div>
+<p>The complete script is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.py"><code>step-10-scenarios.py</code></a>.</p>
+<h2 id="build-it-from-yaml-and-the-cli">Build it from YAML and the CLI<a class="headerlink" href="#build-it-from-yaml-and-the-cli" title="Permanent link">&para;</a></h2>
+<p>The portable YAML declares the five scenarios in the <code>scenarios</code> section shown
+above. Validate and run the declared comparison from the CLI:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>scenarios<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">4096</span><span class="w"> </span>--sampler<span class="w"> </span>latin_hypercube<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-scenarios
+</code></pre></div>
+<p><code>skrisk scenarios</code> uses the same service layer as Python
+<code>run_declared_scenarios</code>, runs the model's declared scenarios (or passes
+<code>--scenarios FILE</code> for an external JSON/YAML scenario definition), and writes
+<code>scenarios.json</code>, <code>scenarios.csv</code> and a verifiable scenario <code>manifest.json</code> when
+<code>--output DIR</code> is supplied. Use <code>--json</code> for machine-readable stdout, <code>--csv
+PATH</code> for an explicit summary table, and <code>--manifest PATH</code> to place the
+manifest. The scenario manifest records each scenario's raw/normalized weight,
+override definition, model hash, environment and per-scenario run manifest, so
+individual scenarios can be replayed with <code>skrisk replay</code>.</p>
+<p>There is <strong>no <code>skrisk sweep</code> subcommand</strong> in this version; parameter sweeps are
+a Python API workflow (<code>Model.run_scenario_sweep</code>) or can be expressed as
+explicit declared scenarios in YAML/scenario files if you need a portable
+comparison. That boundary matches parity audit item <code>G3</code>.</p>
+<h2 id="build-it-in-the-workbench">Build it in the Workbench<a class="headerlink" href="#build-it-in-the-workbench" title="Permanent link">&para;</a></h2>
+<h3 id="run-and-inspect-declared-scenarios-in-the-results-dashboard">Run and inspect declared scenarios in the Results dashboard<a class="headerlink" href="#run-and-inspect-declared-scenarios-in-the-results-dashboard" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Open the chapter 10 checkpoint model on the <strong>Model</strong> page or use an
+   existing run of
+   <code>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml</code>
+   (<code>runs/step-10</code>, seed 42, Latin Hypercube, <code>nsim=4096</code>).</li>
+<li>Go to the <strong>Results</strong> page and open the saved run <code>runs/step-10</code> from
+   <strong>Saved runs</strong> (or run the model on <strong>Run</strong> and click <strong>Open results
+   dashboard</strong>). The dashboard restores the saved manifest, model hash and
+   result checksum.</li>
+<li>Scroll to the <strong>Scenario comparison</strong> card. Set <strong>Scenario model path</strong> to
+   <code>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml</code> (the
+   model version must match the saved run; use the same path or a workspace
+   copy with identical hash).</li>
+<li>Click <strong>Run scenario comparison</strong>. The status reports
+   <code>Compared 5 scenario(s).</code> after the shared scenario service runs the
+   declared scenarios using the saved run's seed, <code>nsim</code> and sampler.</li>
+<li>Inspect the scenario summary table with columns <strong>Scenario</strong>, <strong>Output</strong>,
+   <strong>Mean</strong>, <strong>Std</strong>, <strong>Median</strong>, <strong>P05</strong>, <strong>P95</strong> and additional summary
+   columns, plus the <strong>Scenario comparison — mean output</strong> bar chart below it.
+   Use the table pagination if needed; all five scenarios and all model outputs
+   are included.</li>
+</ol>
+<p><img alt="Workbench Results dashboard scenario comparison table and mean-output chart for the chapter 10 declared scenarios" src="../../assets/tutorials/coffee-cart/workbench-scenarios-step-10.png" /></p>
+<p><em>Figure 10.3 — The Workbench Results dashboard after running the chapter 10
+declared scenarios from the saved run. The table shows scenario-by-output mean,
+std, median and percentiles; the bar chart compares mean outputs across the five
+scenarios. The base and <code>second_cart</code> rows are visible in the table region
+above the mean-output chart <code>Scenario comparison — mean output</code>.</em></p>
+<div class="admonition info">
+<p class="admonition-title">Workbench path and hybrid boundary</p>
+<p>The Results dashboard directly runs and displays <strong>declared</strong> scenarios for
+a model linked to the current run, with summary tables and a mean-output
+bar chart. The current Workbench (v0.7.0) has <strong>no scenario authoring
+editor</strong> in the Model workspace (parity audit <code>G2</code>) and <strong>no parameter
+sweep panel</strong> (<code>G3</code>). Author or edit the <code>scenarios:</code> YAML section (or
+Python <code>Scenario</code> objects) first, then open/reload the model and run the
+comparison in the Workbench. For weighted mixtures, dominance tables,
+lower-tail risk/target/stoplight tables, CDF plots and quote sweeps, use the
+Python checkpoint/API or CLI <code>skrisk scenarios</code>; export the tables/charts
+and include them in the report. Do not look for UI buttons that do not
+exist in this version; the parity audit records these hybrid bridges
+explicitly.</p>
+</div>
+<h3 id="inspect-the-scenario-manifest-and-individual-runs">Inspect the scenario manifest and individual runs<a class="headerlink" href="#inspect-the-scenario-manifest-and-individual-runs" title="Permanent link">&para;</a></h3>
+<p>The scenario manifest returned by <code>skrisk scenarios</code> (or
+<code>comparison.to_manifest()</code>) includes each scenario's override record, weights
+and run manifest. In Python you can verify a scenario's result directly:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">comparison</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run_declared_scenarios</span><span class="p">(</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    <span class="n">confidence_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">targets</span><span class="o">=</span><span class="p">{</span><span class="s2">"total_profit"</span><span class="p">:</span> <span class="mf">2_000.0</span><span class="p">},</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="n">stoplight_thresholds</span><span class="o">=</span><span class="p">{</span><span class="s2">"total_profit"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2_000.0</span><span class="p">)},</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="p">)</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">comparison</span><span class="o">.</span><span class="n">normalized_weights</span><span class="p">)</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">comparison</span><span class="p">[</span><span class="s2">"second_cart"</span><span class="p">]</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">comparison</span><span class="p">[</span><span class="s2">"base"</span><span class="p">]</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"scenario"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">])</span>
+</code></pre></div>
+<p>The Workbench saved-run workflow keeps the manifest path and model hash visible
+at the top of the dashboard; check them before comparing results across
+sessions.</p>
+<h2 id="run-it-and-interpret-the-result">Run it and interpret the result<a class="headerlink" href="#run-it-and-interpret-the-result" title="Permanent link">&para;</a></h2>
+<h3 id="declared-scenarios-side-by-side">Declared scenarios side by side<a class="headerlink" href="#declared-scenarios-side-by-side" title="Permanent link">&para;</a></h3>
+<p>The checkpoint's declared scenario comparison uses common random numbers at
+<code>nsim=4096</code>, seed 42, Latin Hypercube and lower-tail risk conventions:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th style="text-align: right;">Mean</th>
+<th style="text-align: right;">Std</th>
+<th style="text-align: right;">P05</th>
+<th style="text-align: right;">Median</th>
+<th style="text-align: right;">P95</th>
+<th style="text-align: right;">P(profit)</th>
+<th style="text-align: right;">P(&gt;=2k)</th>
+<th style="text-align: right;">Red band</th>
+<th style="text-align: right;">VaR95</th>
+<th style="text-align: right;">CVaR95</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>base</code></td>
+<td style="text-align: right;">2,060.41</td>
+<td style="text-align: right;">1,309.17</td>
+<td style="text-align: right;">-156.92</td>
+<td style="text-align: right;">2,192.25</td>
+<td style="text-align: right;">3,887.06</td>
+<td style="text-align: right;">93.3%</td>
+<td style="text-align: right;">53.2%</td>
+<td style="text-align: right;">6.7%</td>
+<td style="text-align: right;">-156.92</td>
+<td style="text-align: right;">-596.04</td>
+</tr>
+<tr>
+<td><code>second_cart</code></td>
+<td style="text-align: right;">-411.13</td>
+<td style="text-align: right;">1,407.49</td>
+<td style="text-align: right;">-2,756.92</td>
+<td style="text-align: right;">-277.51</td>
+<td style="text-align: right;">1,710.85</td>
+<td style="text-align: right;">42.2%</td>
+<td style="text-align: right;">2.6%</td>
+<td style="text-align: right;">57.8%</td>
+<td style="text-align: right;">-2,756.92</td>
+<td style="text-align: right;">-3,196.04</td>
+</tr>
+<tr>
+<td><code>festival_low_quote</code></td>
+<td style="text-align: right;">2,472.10</td>
+<td style="text-align: right;">834.71</td>
+<td style="text-align: right;">967.80</td>
+<td style="text-align: right;">2,606.22</td>
+<td style="text-align: right;">3,588.97</td>
+<td style="text-align: right;">99.1%</td>
+<td style="text-align: right;">73.9%</td>
+<td style="text-align: right;">0.9%</td>
+<td style="text-align: right;">967.80</td>
+<td style="text-align: right;">396.29</td>
+</tr>
+<tr>
+<td><code>festival_premium_quote</code></td>
+<td style="text-align: right;">1,328.48</td>
+<td style="text-align: right;">1,320.84</td>
+<td style="text-align: right;">-464.11</td>
+<td style="text-align: right;">1,116.37</td>
+<td style="text-align: right;">3,957.46</td>
+<td style="text-align: right;">86.9%</td>
+<td style="text-align: right;">22.1%</td>
+<td style="text-align: right;">13.1%</td>
+<td style="text-align: right;">-464.11</td>
+<td style="text-align: right;">-848.63</td>
+</tr>
+<tr>
+<td><code>rainy_season</code></td>
+<td style="text-align: right;">1,964.09</td>
+<td style="text-align: right;">1,319.95</td>
+<td style="text-align: right;">-271.07</td>
+<td style="text-align: right;">2,080.21</td>
+<td style="text-align: right;">3,827.22</td>
+<td style="text-align: right;">92.0%</td>
+<td style="text-align: right;">51.2%</td>
+<td style="text-align: right;">8.0%</td>
+<td style="text-align: right;">-271.07</td>
+<td style="text-align: right;">-695.95</td>
+</tr>
+</tbody>
+</table>
+<p><em>(The checkpoint prints mean/std/percentiles, VaR/CVaR, target probability and
+Red band probability. <code>P(profit)</code> values shown here are computed from the same
+scenario results as <code>P(total_profit &gt; 0)</code>. Note that <code>second_cart</code> has
+<code>P(total_profit &gt; 0)=42.2%</code> even though its cart-only <code>is_profitable</code> mean is
+only <code>7.6%</code>: festival wins can offset a negative cart operating profit, which
+is why the model reports both <code>monthly_profit</code> and <code>total_profit</code>.)</em></p>
+<p>The most important observations:</p>
+<ol>
+<li><strong>Second cart is a clear loser under these assumptions.</strong> Mean profit falls
+   from <code>2,060.41</code> to <code>-411.13</code> USD, P05 falls to <code>-2,756.92</code>, Red band rises
+   to <code>57.8%</code> and target probability collapses to <code>2.6%</code>. Base first-order
+   dominates second cart. Why? Capacity rises from <code>62</code> to <code>100</code> cups/day
+   (<code>62 × 26 = 1,612</code> to <code>100 × 26 = 2,600</code> cups/month), but average demand is
+   only about <code>58.4 × effective_days ≈ 1,440</code> cups/month, so extra capacity
+   removes only ~38 lost-sales cups on average—worth far less than the
+   additional <code>2,600 USD</code> monthly fixed cost. This is a valuable finding: the
+   bottleneck for opening a second cart is demand, not the current one-cart
+   capacity, under the current model.</li>
+<li><strong>Low quote improves mean and downside but caps upside.</strong> <code>festival_low_quote</code>
+   raises mean profit to <code>2,472.10</code> and target probability to <code>73.9%</code>, cuts
+   standard deviation from <code>1,309</code> to <code>835</code>, raises P05 to <code>967.80</code> and cuts
+   Red band to <code>0.9%</code>. Its P95 (<code>3,588.97</code>) is lower than base (<code>3,887.06</code>), so
+   neither strategy first-order dominates; low quote offers a stronger
+   floor/mean trade-off while base has a higher upside tail. Whether that is
+   preferable depends on Maya's risk preference and target.</li>
+<li><strong>Premium quote hurts mean and downside but raises the upper tail.</strong> At
+   4,600 USD, mean profit drops to <code>1,328.48</code>, P05 to <code>-464.11</code>, Red band rises
+   to <code>13.1%</code>, target probability falls to <code>22.1%</code>, while P95 rises to
+   <code>3,957.46</code> because rare wins carry larger margins. Higher variance and
+   lower win probability make the 450 USD prep cost a bigger drag.</li>
+<li><strong>Rainier season modestly degrades profit.</strong> Raising rainy-day probability
+   from <code>0.22</code> to <code>0.32</code> lowers mean to <code>1,964.09</code>, target probability to
+   <code>51.2%</code>, and raises Red band to <code>8.0%</code>. Because rainy days affect effective
+   selling days and demand through the correlation structure, the effect is
+   visible without being catastrophic under this model's mild rain factor.</li>
+<li><strong>Weighted mixture is a comparison summary, not a strategy.</strong> The normalized
+   2:1:1:1:1 weights give mean <code>1,579.06</code> and P05 <code>-1,322.53</code> across the pooled
+   weighted scenarios; the low/negative mean reflects the heavy weight on base
+   plus the poor second-cart scenario. It does not represent opening multiple
+   carts simultaneously; report weights and interpretation whenever you quote
+   it.</li>
+<li><strong>Dominance adds distributional evidence.</strong> Base first-order dominates
+   second cart and rainy season, and every other scenario first-order dominates
+   second cart. Neither base nor low quote first-order dominates the other, and
+   neither base nor low quote first-order dominates premium quote (their CDFs
+   cross because premium has the highest p95); low quote has second-order
+   dominance evidence over base and premium in this sample, and base has
+   second-order dominance over premium. These statements depend on the
+   sample/model and should be paired with CDF plots.</li>
+</ol>
+<p>The overlaid empirical CDFs show the full distributions, not just means:</p>
+<p><img alt="Overlaid empirical CDFs of total monthly profit for the five named chapter 10 scenarios" src="../../assets/tutorials/coffee-cart/chart-step-10-scenario-cdf.png" /></p>
+<p><em>Figure 10.4 — Named scenario CDFs for <code>total_profit</code> at <code>nsim=4096</code>.
+<code>second_cart</code> sits far left (worst outcomes), <code>festival_low_quote</code> sits right
+across most of the distribution with a steeper shape (higher floor, less
+spread), <code>festival_premium_quote</code> crosses base near the upper tail (higher
+upside p95 but worse lower/middle), and <code>rainy_season</code> is slightly left of
+base.</em></p>
+<h3 id="festival-quote-sweep">Festival quote sweep<a class="headerlink" href="#festival-quote-sweep" title="Permanent link">&para;</a></h3>
+<p>At <code>nsim=1024</code> with shared seeds, the sweep results are:</p>
+<table>
+<thead>
+<tr>
+<th>Quote scenario</th>
+<th style="text-align: right;">Mean</th>
+<th style="text-align: right;">P05</th>
+<th style="text-align: right;">P95</th>
+<th style="text-align: right;">P(&gt;=2,000)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>festival_quote=3600</code></td>
+<td style="text-align: right;">2,355.36</td>
+<td style="text-align: right;">997.52</td>
+<td style="text-align: right;">3,458.23</td>
+<td style="text-align: right;">68.4%</td>
+</tr>
+<tr>
+<td><code>festival_quote=3800</code></td>
+<td style="text-align: right;">2,457.21</td>
+<td style="text-align: right;">883.22</td>
+<td style="text-align: right;">3,643.65</td>
+<td style="text-align: right;">72.2%</td>
+</tr>
+<tr>
+<td><code>festival_quote=4000</code></td>
+<td style="text-align: right;">2,339.72</td>
+<td style="text-align: right;">156.64</td>
+<td style="text-align: right;">3,799.91</td>
+<td style="text-align: right;">66.6%</td>
+</tr>
+<tr>
+<td><code>festival_quote=4200</code></td>
+<td style="text-align: right;">2,078.50</td>
+<td style="text-align: right;">-134.75</td>
+<td style="text-align: right;">3,920.79</td>
+<td style="text-align: right;">52.8%</td>
+</tr>
+<tr>
+<td><code>festival_quote=4400</code></td>
+<td style="text-align: right;">1,667.29</td>
+<td style="text-align: right;">-376.01</td>
+<td style="text-align: right;">4,023.31</td>
+<td style="text-align: right;">36.0%</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Overlaid empirical CDFs of total monthly profit across the festival quote sweep values" src="../../assets/tutorials/coffee-cart/chart-step-10-sweep-cdf.png" /></p>
+<p><em>Figure 10.5 — Festival quote sweep CDFs (<code>nsim=1024</code>). Lower quotes shift the
+CDF right across low/mid outcomes; higher quotes stretch the right tail (higher
+P95) but move much of the distribution left and worsen lower-tail/target
+probabilities.</em></p>
+<p>Interpretation:</p>
+<ul>
+<li>Mean profit and target probability peak at <code>festival_quote=3800</code> on this
+  grid; <code>3600</code> has the best P05 (<code>997.52</code>) because lower quote wins more often,
+  while <code>3800</code> has higher mean (<code>2,457.21</code>) and target probability (<code>72.2%</code>)
+  at the cost of slightly lower P05 (<code>883.22</code>).</li>
+<li>As quote rises from 3,800 to 4,400, mean falls (<code>2,457</code> → <code>1,667</code>) and target
+  probability falls (<code>72.2%</code> → <code>36.0%</code>), while P95 rises (<code>3,644</code> → <code>4,023</code>)—the
+  classic win-probability versus margin trade-off. A risk-averse owner may favor
+  3,600-3,800; an owner focused on rare large wins might prefer a higher quote
+  only if the upper tail compensates, which it does not on mean/floor here.</li>
+<li>The sweep's <code>festival_quote=4200</code> point (<code>2,078.50</code>, 52.8%) is close to but
+  not identical to the main base run (<code>2,060.41</code>, 53.2%) because the sweep uses
+  <code>nsim=1024</code> with a different LHS design than the 4,096-run base. Never mix
+  numbers from different simulation budgets when comparing a single scenario
+  unless you explicitly account for that.</li>
+<li><strong>Selection bias warning.</strong> The grid was chosen after seeing the model and
+  the best point (3,800) is the highest sample mean/target on this one sample.
+  On a fresh seed or larger <code>nsim</code>, the ranking or the recommended quote could
+  shift. Treat 3,800 as evidence of an interior optimum region, not a precise
+  optimum. A proper decision analysis would validate candidate quotes on new
+  samples, include competitor bid uncertainty and choose based on a stated
+  objective/risk constraint.</li>
+</ul>
+<h3 id="interpretation-checklist">Interpretation checklist<a class="headerlink" href="#interpretation-checklist" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Verify all five scenarios are present, normalized weights sum to one, and
+  comparisons share seed/<code>nsim</code>/sampler (common random numbers).</li>
+<li>Compare mean, median, P05, P95, target probability, Red band and VaR/CVaR
+  together rather than choosing a winner from the mean alone.</li>
+<li>Check first- and second-order dominance statements against CDFs; remember
+  crossings (for example low quote vs premium) rule out first-order dominance.</li>
+<li>Confirm second-cart economics: extra capacity removes only ~38 lost-sales
+  cups while adding 2,600 USD fixed cost, and check omitted implementation cost
+  assumptions before recommending it.</li>
+<li>Treat weighted mixture mean/P05 as aggregation under declared weights, not a
+  portfolio or probability claim.</li>
+<li>Treat the quote sweep's 3,800 optimum as finite-grid/sample evidence; verify
+  it on fresh seeds or larger <code>nsim</code> and note the baseline <code>nsim</code> mismatch.</li>
+<li>Check hybrid boundaries: Workbench runs declared scenarios; authoring,
+  sweeps, weighted/risk/dominance tables and CDF charts use YAML/Python/CLI.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Pitfall: choosing a scenario or quote from the same sample</p>
+<p>Reporting the best of many simulated alternatives as if its sample
+performance were guaranteed is selection bias. Similarly, comparing a
+scenario run at <code>nsim=1024</code> with a different scenario or baseline at
+<code>nsim=4096</code> can show a difference caused by sampling noise rather than the
+strategy. Keep seed/nsim/sampler matched for comparisons (common random
+numbers), pre-declare the selection criterion, and validate the chosen
+strategy on fresh runs or a larger budget before committing.</p>
+</div>
+<h2 id="checkpoint">Checkpoint<a class="headerlink" href="#checkpoint" title="Permanent link">&para;</a></h2>
+<p><strong>Python checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.py"><code>step-10-scenarios.py</code></a><br />
+<strong>Portable YAML checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml"><code>step-10-scenarios.yaml</code></a><br />
+<strong>DAG assets</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-10-scenarios.svg">full SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-10-scenarios-diff.svg">diff SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-10-scenarios-diff.txt">terminal diff</a><br />
+<strong>Charts / Workbench</strong>:
+<a href="../../assets/tutorials/coffee-cart/chart-step-10-scenario-cdf.png">scenario CDF</a> ·
+<a href="../../assets/tutorials/coffee-cart/chart-step-10-sweep-cdf.png">sweep CDF</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-scenarios-step-10.png">Workbench scenario comparison screenshot</a></p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Validation</td>
+<td>valid, 0 errors, 0 warnings</td>
+</tr>
+<tr>
+<td>Nodes / edges</td>
+<td>31 / 35</td>
+</tr>
+<tr>
+<td>Declared scenarios</td>
+<td><code>base</code>, <code>second_cart</code>, <code>festival_low_quote</code>, <code>festival_premium_quote</code>, <code>rainy_season</code></td>
+</tr>
+<tr>
+<td>Normalized weights</td>
+<td>base 0.333; others 0.167 each</td>
+</tr>
+<tr>
+<td>Base mean / P05 / target</td>
+<td>2,060.41 / -156.92 / 53.2%</td>
+</tr>
+<tr>
+<td>Second cart mean / P05 / target</td>
+<td>-411.13 / -2,756.92 / 2.6%</td>
+</tr>
+<tr>
+<td>Low quote mean / P05 / target</td>
+<td>2,472.10 / 967.80 / 73.9%</td>
+</tr>
+<tr>
+<td>Premium quote mean / P05 / target</td>
+<td>1,328.48 / -464.11 / 22.1%</td>
+</tr>
+<tr>
+<td>Rainy season mean / P05 / target</td>
+<td>1,964.09 / -271.07 / 51.2%</td>
+</tr>
+<tr>
+<td>Weighted mixture mean / P05</td>
+<td>1,579.06 / -1,322.53</td>
+</tr>
+<tr>
+<td>Base vs second cart dominance</td>
+<td>base first-order dominates (<code>True</code>)</td>
+</tr>
+<tr>
+<td>Sweep best mean / target</td>
+<td><code>festival_quote=3800</code>: 2,457.21 / 72.2%</td>
+</tr>
+<tr>
+<td>Model hash</td>
+<td><code>d45a425836c9459c7ebc723395b572565f1fdd7340d22d1c6c02b7c2f6a91ea5</code></td>
+</tr>
+<tr>
+<td>Result checksum</td>
+<td>Linux reference <code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Checksums and platforms</p>
+<p>Model hashes are canonical and portable. The result checksum shown here was
+recorded on the Linux reference environment; vectorized floating-point
+results can differ in the last bits across operating systems or math
+libraries. Compare Python and YAML checkpoints and repeated runs on your own
+platform, and use the model hash for exact model identity.</p>
+</div>
+<p>Verify from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.py
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>scenarios<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">4096</span><span class="w"> </span>--sampler<span class="w"> </span>latin_hypercube<span class="w"> </span>--output<span class="w"> </span>/tmp/riverbend-scenarios
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<h2 id="common-pitfalls">Common pitfalls<a class="headerlink" href="#common-pitfalls" title="Permanent link">&para;</a></h2>
+<p>Common misinterpretations and recovery:</p>
+<ul>
+<li><strong>Breaking common random numbers.</strong> Comparing scenarios with different seeds,
+  <code>nsim</code>, samplers or chunking (where sampling design changes) introduces
+  unrelated simulation noise. Keep shared seeds and run settings for like-for-like
+  comparisons; if you must vary settings, report why and validate the
+  difference.</li>
+<li><strong>Treating weights as probabilities without justification.</strong> The normalized
+  weights are aggregation weights. If they are meant to be probabilities of
+  future states, derive and document them from data/decision analysis; do not
+  let an arbitrary <code>weight: 2</code> in YAML imply a probability claim.</li>
+<li><strong>Interpreting weighted quantiles as portfolios.</strong> The weighted summary pools
+  alternative scenario distributions; it does not create a feasible combined
+  strategy or account for correlations between scenarios (they are not jointly
+  simulated). Build an explicit combined model if strategies can be pursued
+  simultaneously.</li>
+<li><strong>Using weighted mean to pick a winner.</strong> A weighted mean can be dominated by
+  an arbitrary weight on the base scenario; decision-makers usually care about
+  target probability, downside risk and dominance/CDFs. Report the weight
+  rationale and avoid hiding strategy differences in one aggregate number.</li>
+<li><strong>Selecting a quote on the same sample.</strong> Picking the best grid point from a
+  finite seeded sweep and reporting its sample metrics is selection bias. Use
+  a validation seed/sample or larger <code>nsim</code>, choose a pre-declared criterion,
+  and avoid overclaiming between grid points.</li>
+<li><strong>Comparing mismatched budgets.</strong> The quote sweep's 4,200 point mean
+  (<code>2,078.50</code>, <code>nsim=1024</code>) differs from base (<code>2,060.41</code>, <code>nsim=4096</code>);
+  comparing them as if the quote itself caused the difference is wrong.</li>
+<li><strong>Assuming second cart must help because capacity increases.</strong> In this model
+  capacity is rarely the binding constraint on average; extra fixed cost
+  dominates. Check lost sales and utilization before recommending capacity
+  expansion, and model real implementation costs.</li>
+<li><strong>Over-reading sampled dominance.</strong> Dominance is evaluated on the pooled
+  empirical CDF of one simulated sample; CDF crossings near the threshold or
+  sample noise can make a borderline dominance result fragile. Report CDFs,
+  gaps and sample size alongside.</li>
+<li><strong>Expecting Workbench scenario authoring or sweeps.</strong> The Workbench can run
+  declared scenarios and display summary tables/charts, but does not edit
+  <code>scenarios</code> or run sweeps (<code>G2</code>/<code>G3</code> hybrid). Author in YAML/Python and use
+  the Workbench for inspection, or use CLI/Python for weighted/risk/dominance/
+  sweep tables and plots.</li>
+</ul>
+<h2 id="exercises-and-further-reading">Exercises and further reading<a class="headerlink" href="#exercises-and-further-reading" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Add a combined strategy scenario.</strong> Create <code>second_cart_low_quote</code> with
+   <code>daily_capacity_cups=100</code>, <code>monthly_fixed_cost=6200</code>,
+   <code>festival_quote=3800</code>, weight 1.0. Run the declared comparison and check
+   whether the combined scenario is dominated by base or low quote. What does
+   this show about additive thinking?</li>
+<li><strong>Validate the quote sweep.</strong> Rerun the festival quote sweep with <code>nsim=4096</code>
+   and with seeds 40-44. Does 3,800 remain best by mean and by target
+   probability? Compare the selected quote's optimistic bias against fresh
+   seeds.</li>
+<li><strong>Change the weight convention.</strong> Set weights equal to 1.0 for all five
+   scenarios and also try weights emphasizing base 4.0. How do weighted mean
+   and weighted P05 change? Which conclusions should depend on weights and
+   which should not?</li>
+<li><strong>Sweep a distribution parameter.</strong> Run
+   <code>model.run_scenario_sweep("rainy_days.p", (0.22, 0.27, 0.32, 0.37),
+   nodes=["total_profit"], nsim=1024, tail="lower")</code>. How does rainy probability
+   affect mean, P05 and target probability? Compare with the single
+   <code>rainy_season</code> scenario.</li>
+<li><strong>Inspect dominance tables fully.</strong> Print all columns of
+   <code>comparison.dominance_table("total_profit")</code> for every pair. Identify which
+   pairs are first-order, second-order-only or incomparable, and explain why
+   base vs low quote is a trade-off rather than dominance.</li>
+<li><strong>Run the CLI scenario workflow.</strong> Run <code>skrisk scenarios ... --output
+   /tmp/riverbend-scenarios</code>, inspect <code>scenarios.json</code>, <code>scenarios.csv</code> and
+   <code>manifest.json</code>, then replay one scenario's manifest with <code>skrisk replay</code>.</li>
+<li><strong>Write a decision memo.</strong> Using the chapter tables and CDFs, recommend a
+   cart/festival strategy for Maya with an explicit risk criterion (for example
+   maximize <code>P(total_profit &gt;= 2,000)</code> subject to <code>P(red) &lt;= 5%</code>). State model
+   limitations, weights and selection-bias caveats.</li>
+</ol>
+<p>Further reading:</p>
+<ul>
+<li><a href="../../guides/scenarios.html">Scenarios, sweeps and strategy comparison guide</a></li>
+<li><a href="../scenarios.html">Scenarios and sweeps tutorial</a></li>
+<li><a href="../../guides/risk-metrics.html">Risk metrics guide</a></li>
+<li><a href="../../guides/sampling-and-global-sensitivity.html">Sampling and global sensitivity guide</a></li>
+<li><a href="../../theory/monte-carlo.html">Theory: Monte Carlo (common random numbers)</a></li>
+<li><a href="../verification/feature-matrix.html">Tutorial verification capability matrix</a></li>
+<li><a href="../verification/workbench-parity-audit.html">Workbench parity audit</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./09-sensitivity.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 9. Sensitivity analysis">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                9. Sensitivity analysis
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../authoring-guide.html" class="md-footer__link md-footer__link--next" aria-label="Next: Authoring guide">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Authoring guide
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2026 qu4nt
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

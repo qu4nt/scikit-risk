@@ -1,0 +1,4410 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Monte Carlo probabilistic modeling and risk analysis in Python.">
+      
+      
+        <meta name="author" content="qu4nt">
+      
+      
+        <link rel="canonical" href="https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/08-risk-stoplight.html">
+      
+      
+      
+        <link rel="describedby" href="../../llms.txt">
+        
+          <link rel="alternate" type="text/markdown" href="./08-risk-stoplight.md">
+        
+      
+      
+        <link rel="prev" href="./07-fitting-calibration.html">
+      
+      
+        <link rel="next" href="./09-sensitivity.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>8. Risk and stoplight analysis - scikit-risk</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+        <script src="https://unpkg.com/iframe-worker/shim" type="text/javascript"></script>
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../index.html" title="scikit-risk" class="md-header__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            scikit-risk
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              8. Risk and stoplight analysis
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../index.html" title="scikit-risk" class="md-nav__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    scikit-risk
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flagship: Riverbend Coffee
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Flagship: Riverbend Coffee
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./00-how-to-use.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0. How to use this tutorial
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./01-problem-and-baseline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Problem and deterministic baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./02-distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. First uncertainty: distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./03-formulas-and-capacity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Safe formulas and capacity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./04-rowwise-festival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./05-correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./06-sampling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Sampling, convergence and performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./07-fitting-calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Data, fitting and calibration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Risk and stoplight analysis
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="08-risk-stoplight.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Risk and stoplight analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#setting-the-direction-profit-versus-loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Setting the direction: profit versus loss
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#probability-of-profit-targets-and-exceedance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Probability of profit, targets and exceedance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stoplight-bands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Stoplight bands
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assumptions-precision-and-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assumptions, precision and limitations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 7
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#yaml-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        YAML change
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#run-or-open-the-chapter-8-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run or open the chapter 8 model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inspect-the-risk-and-stoplight-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Inspect the risk and stoplight tables
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./09-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./10-scenarios-sweeps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoring-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorial verification
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorial verification
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/feature-matrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Capability matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/workbench-parity-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI and output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How-to guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/fitting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fit distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build reproducibility packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate from RiskProject
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RiskProject migration walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report bundle and Quarto details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/data-import-export.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data import and result export
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/correlated-inputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sensitivity-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sampling-and-global-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sampling and global Sobol (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/risk-metrics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Risk metrics (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/summary-statistics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Summary and convergence (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Calibration and backtesting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rowwise-operations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parallel-execution.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel and chunked execution
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/public-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Public API and versioning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Theory and methods
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Theory and methods
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/monte-carlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo simulation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/rng-streams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deterministic RNG streams
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/copulas-correlation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlations and copulas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/var-cvar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VaR and CVaR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/sobol.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Global Sobol sensitivity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/convergence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Convergence diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  References
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gallery and downloads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retirement-planning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Investing for Retirement (textbook §16.6)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/selling-condos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Selling Condos at Blackstone Development (textbook §16.9)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/march-madness.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  March Madness (textbook §16.11)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adr/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0001-core-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0001 Core architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0002-deterministic-rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0002 Deterministic RNG
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0003-model-format-and-expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0003 Model format and expressions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0004-api-and-deprecation-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0004 API and deprecation policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0005-docs-and-reporting-toolchain.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0005 Docs and reporting toolchain
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0006-development-tooling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../es/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Español
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Español
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/ejemplos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ejemplos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/instalacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instalación
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo contribuir
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/funcionamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo funciona
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/montecarlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/qu4nt/scikit-risk" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#setting-the-direction-profit-versus-loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Setting the direction: profit versus loss
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#probability-of-profit-targets-and-exceedance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Probability of profit, targets and exceedance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stoplight-bands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Stoplight bands
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assumptions-precision-and-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assumptions, precision and limitations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 7
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#yaml-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        YAML change
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#run-or-open-the-chapter-8-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run or open the chapter 8 model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inspect-the-risk-and-stoplight-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Inspect the risk and stoplight tables
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../index.html" class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Tutorials
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="./index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Flagship: Riverbend Coffee
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="chapter-8-risk-and-stoplight-analysis">Chapter 8: Risk and stoplight analysis<a class="headerlink" href="#chapter-8-risk-and-stoplight-analysis" title="Permanent link">&para;</a></h1>
+<p>Expected profit is not enough to answer Maya's question. A strategy with a
+higher average profit can still have a meaningful chance of losing money or
+failing a lender's target. Risk analytics turns the simulated profit
+distribution into the numbers a decision-maker actually needs: downside
+thresholds, average shortfall beyond those thresholds, probabilities of
+meeting targets and explicit warning bands.</p>
+<p>This chapter uses the fitted correlated model from chapter 7 and computes
+<strong>lower-tail</strong> risk metrics for <code>total_profit</code>: 90% and 95% VaR/CVaR,
+probability of profit, target probabilities, exceedance probabilities and
+Red/Yellow/Green stoplight bands. It also explains how the Workbench Results
+dashboard presents risk and stoplight tables, including the current upper-tail
+display convention.</p>
+<h2 id="what-you-will-build">What you will build<a class="headerlink" href="#what-you-will-build" title="Permanent link">&para;</a></h2>
+<p>The model structure and parameters stay exactly as in chapter 7 (31 nodes, 35
+edges, fitted Normal demand, correlations, Latin Hypercube with <code>nsim=4096</code>
+and seed <code>42</code>). You will:</p>
+<ul>
+<li>compute lower-tail risk metrics for <code>total_profit</code> at confidence levels
+  <code>0.90</code> and <code>0.95</code> using <code>result.risk_metrics(...)</code>;</li>
+<li>compute <code>P(total_profit &gt; 0)</code>, <code>P(total_profit &gt;= 2,000 USD)</code>, and
+  exceedance probabilities at thresholds <code>0</code>, <code>1,000</code>, <code>2,000</code> and <code>3,000</code>
+  USD;</li>
+<li>define lower-tail stoplight thresholds <code>(0, 2,000)</code> USD and report the
+  Red/Yellow/Green band probabilities; and</li>
+<li>compare the interpretation of mean, median, VaR, CVaR, target probability
+  and stoplight bands, and understand their sampling limitations.</li>
+</ul>
+<p>The checkpoint model hash is
+<code>024bb0661d3f7e98719f34de8ffd70b901bb3d630328e71e7dc1704e308e9aaf</code>.
+The chapter adds no structural model changes; only the metadata assumptions
+record the risk conventions and stoplight thresholds.</p>
+<h2 id="learning-goals">Learning goals<a class="headerlink" href="#learning-goals" title="Permanent link">&para;</a></h2>
+<p>By the end of this chapter you will be able to:</p>
+<ul>
+<li>define lower-tail empirical VaR and CVaR for a profit output and explain why
+  signs are easy to misread;</li>
+<li>distinguish a quantile threshold from an expected shortfall and from the
+  probability of falling below a threshold;</li>
+<li>compute probability of profit, probability of meeting a target and
+  exceedance curves with the public <code>SimulationResult</code> API;</li>
+<li>construct and read lower-tail stoplight bands with explicit thresholds;</li>
+<li>explain how risk metrics depend on the simulation sample, fitted model,
+  correlations and tail confidence level; and</li>
+<li>use the Workbench Results dashboard for direct inspection while documenting
+  its current upper-tail risk display and Python hybrid needs for lower-tail
+  profit bands.</li>
+</ul>
+<h2 id="theory-in-context">Theory in context<a class="headerlink" href="#theory-in-context" title="Permanent link">&para;</a></h2>
+<h3 id="setting-the-direction-profit-versus-loss">Setting the direction: profit versus loss<a class="headerlink" href="#setting-the-direction-profit-versus-loss" title="Permanent link">&para;</a></h3>
+<p>scikit-risk never silently sign-flips an output. You choose the adverse tail:
+<code>tail="lower"</code> treats small values as bad (profits, revenue), while
+<code>tail="upper"</code> treats large values as bad (costs, losses). For <code>total_profit</code>,
+the chapter uses the lower tail. Let <span class="arithmatex">\(X\)</span> be monthly total profit with CDF <span class="arithmatex">\(F\)</span>.
+At confidence level <span class="arithmatex">\(c \in (0,1)\)</span> and lower-tail direction:</p>
+<div class="arithmatex">\[
+\operatorname{VaR}^{\mathrm{low}}_c(X) = F^{-1}(1-c),
+\qquad
+\operatorname{CVaR}^{\mathrm{low}}_c(X)
+ = \frac{1}{1-c}\int_0^{1-c} F^{-1}(u)\,du
+\]</div>
+<p>In words:</p>
+<ul>
+<li><strong>VaR at 95% lower tail</strong> is the 5th percentile of profit: 5% of simulated
+  months are at or below this value.</li>
+<li><strong>CVaR at 95% lower tail</strong> is the average profit across the worst 5% tail,
+  integrating the empirical quantile function exactly (including fractional
+  boundary mass for discrete ties). It is always at least as adverse as VaR
+  (for profit, <span class="arithmatex">\(\operatorname{CVaR}^{\mathrm{low}} \le
+  \operatorname{VaR}^{\mathrm{low}}\)</span>).</li>
+<li>Both values are reported in profit units. A negative value is a loss. If you
+  want positive loss magnitudes, define <span class="arithmatex">\(L=-X\)</span> and compute upper-tail risk on
+  <span class="arithmatex">\(L\)</span>; the guide and API never hide the sign convention.</li>
+</ul>
+<p>For the chapter checkpoint:</p>
+<ul>
+<li>90% lower-tail VaR is <code>264.17 USD</code>; CVaR is <code>-264.78 USD</code>. This means 10% of
+  simulated months have total profit at or below about 264 USD, and the average
+  across that worst 10% is about a 265 USD loss.</li>
+<li>95% lower-tail VaR is <code>-156.92 USD</code>; CVaR is <code>-596.04 USD</code>. This means 5% of
+  simulated months lose more than about 157 USD, and the average loss in that
+  worst 5% is about 596 USD.</li>
+</ul>
+<p>See <a href="../../theory/var-cvar.html">VaR and CVaR theory</a> for the formal definitions,
+coherence properties (CVaR/expected shortfall is coherent under standard
+conditions; VaR is not subadditive in general) and references (Jorion, 2007;
+McNeil, Frey &amp; Embrechts, 2015; Artzner et al., 1999).</p>
+<h3 id="probability-of-profit-targets-and-exceedance">Probability of profit, targets and exceedance<a class="headerlink" href="#probability-of-profit-targets-and-exceedance" title="Permanent link">&para;</a></h3>
+<p>Quantiles describe the shape of the tail; probabilities answer threshold
+questions:</p>
+<ul>
+<li><strong>Probability of profit</strong> is <span class="arithmatex">\(P(X&gt;0)\)</span> by default (<code>inclusive=False</code>). The
+  checkpoint reports <code>93.3%</code>: about 6.7% of simulated months have negative or
+  zero total profit. Notice this is a <em>probability</em>, not a magnitude; a 6.7%
+  chance of a small loss and a 6.7% chance of ruin would produce the same
+  number.</li>
+<li><strong>Probability of target</strong> is <span class="arithmatex">\(P(X\ge t)\)</span> by default (<code>inclusive=True</code>). For
+  a 2,000 USD monthly target the checkpoint reports <code>53.2%</code>.</li>
+<li><strong>Exceedance</strong> at thresholds <code>0</code>, <code>1,000</code>, <code>2,000</code> and <code>3,000</code> USD gives
+  <code>P(X&gt;t)</code> = <code>93.3%</code>, <code>76.0%</code>, <code>53.2%</code> and <code>31.2%</code>. Exceedance is
+  non-increasing in the threshold. Boundary equality is rare for continuous
+  profit except at zero or exact target values created by discrete festival
+  outcomes; always state whether the comparison is strict or inclusive.</li>
+</ul>
+<p>The API functions are <code>result.probability_of_profit(node)</code>,
+<code>result.probability_of_target(node, target)</code> and
+<code>result.exceedance_probability(node, thresholds)</code>. The module-level helpers
+<code>risk_metrics</code> / <code>stoplight_table</code> in <code>skrisk.analytics</code> expose the same
+calculations outside a simulation result.</p>
+<h3 id="stoplight-bands">Stoplight bands<a class="headerlink" href="#stoplight-bands" title="Permanent link">&para;</a></h3>
+<p>A <strong>stoplight</strong> partitions an output distribution into ordered probability
+bands using thresholds <span class="arithmatex">\(t_1 &lt; \cdots &lt; t_n\)</span>:</p>
+<div class="arithmatex">\[
+(-\infty, t_1],\quad (t_1, t_2],\quad \ldots,\quad (t_n, \infty)
+\]</div>
+<p>Boundary values fall into the lower band. For an <strong>upper tail</strong> (large values
+bad), the default labels are <code>Green</code> below the first threshold, <code>Yellow</code> in the
+middle and <code>Red</code> above the last threshold. For a <strong>lower tail</strong> (small values
+bad), the labels reverse: <code>Red</code> below the first threshold, <code>Yellow</code> in the
+middle and <code>Green</code> above the last threshold.</p>
+<p>The chapter uses lower-tail thresholds <code>(0, 2,000)</code> USD for <code>total_profit</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Band</th>
+<th>Profit range</th>
+<th style="text-align: right;">Probability</th>
+<th style="text-align: right;">Count of 4,096</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Red</td>
+<td><code>total_profit &lt;= 0</code></td>
+<td style="text-align: right;">6.7%</td>
+<td style="text-align: right;">273</td>
+</tr>
+<tr>
+<td>Yellow</td>
+<td><code>0 &lt; total_profit &lt;= 2,000</code></td>
+<td style="text-align: right;">40.1%</td>
+<td style="text-align: right;">1,642</td>
+</tr>
+<tr>
+<td>Green</td>
+<td><code>total_profit &gt; 2,000</code></td>
+<td style="text-align: right;">53.2%</td>
+<td style="text-align: right;">2,181</td>
+</tr>
+</tbody>
+</table>
+<p>The bands sum to 100% of valid observations. Each band is a probability
+statement about the model, not a statistical confidence interval and not a
+guarantee that boundary outcomes cannot occur. Choosing thresholds is a
+business/governance decision: <code>0</code> separates loss from profit, while <code>2,000</code>
+encodes a minimum acceptable monthly result. The thresholds must be declared
+and justified before looking at the favorable band, and the band labels must
+match the tail direction.</p>
+<h3 id="assumptions-precision-and-limitations">Assumptions, precision and limitations<a class="headerlink" href="#assumptions-precision-and-limitations" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Empirical tails depend on sample size.</strong> With <code>nsim=4,096</code>, the worst 5%
+  tail contains about 205 observations and the worst 10% about 410. That is
+  adequate for a rough 90/95% summary in this teaching model, but 99% or 99.9%
+  tails would have only ~41 or ~4 observations and would be very noisy. Increase
+  <code>nsim</code> and/or examine variability across seeds before making extreme-tail
+  claims.</li>
+<li><strong>CVaR does not extrapolate.</strong> Empirical CVaR averages the simulated values in
+  the tail; it cannot invent outcomes beyond the observed support. A parametric
+  tail model or much larger simulation is needed for rare-event extrapolation.</li>
+<li><strong>Model risk dominates tail risk.</strong> These numbers depend on the fitted
+  demand truncation, Binomial rainy days, correlated inputs, row-wise festival
+  competition and triangular costs. If the model's assumptions are wrong, a
+  precise simulation gives a precise wrong answer. Chapter 7 showed the demand
+  distribution is calibrated on one holdout; that does not validate every node.</li>
+<li><strong>Correlation matters in the tail.</strong> Chapter 5's negative demand/rain
+  correlation and positive rainy/spoilage correlation change joint bad months.
+  Marginal risk metrics computed from a model without those correlations can
+  understate joint downside risk even when means are similar.</li>
+<li><strong>VaR is not a maximum loss.</strong> VaR is a quantile; losses can be much larger
+  than VaR (as CVaR makes visible). VaR can also fail subadditivity, so adding
+  or splitting projects requires simulating their joint distribution.</li>
+<li><strong>Threshold direction matters.</strong> Workbench/API callers must select
+  <code>tail="lower"</code> for profit risk or <code>tail="upper"</code> for cost risk. Using the
+  wrong tail silently inverts the interpretation of VaR and stoplight colors.</li>
+<li><strong>One-month horizon.</strong> The model estimates one month's operating profit. It
+  does not model cash reserves, multi-month ruin, financing costs or
+  path-dependent survival.</li>
+</ul>
+<h2 id="change-the-model-node-by-node">Change the model, node by node<a class="headerlink" href="#change-the-model-node-by-node" title="Permanent link">&para;</a></h2>
+<p>No nodes, edges, distributions, formulas, correlations or settings change in
+this chapter. The model remains the fitted chapter 7 model with 31 nodes and 35
+edges; the chapter adds metadata assumptions documenting lower-tail risk
+conventions and stoplight thresholds so reports and manifests carry the
+analysis choices alongside the model.</p>
+<h3 id="full-dag">Full DAG<a class="headerlink" href="#full-dag" title="Permanent link">&para;</a></h3>
+<p><img alt="Riverbend Coffee chapter 8 DAG unchanged from chapter 7, used for risk and stoplight analysis" src="../../assets/tutorials/coffee-cart/dag-step-08-risk.svg" /></p>
+<p><em>Figure 8.1 — The risk chapter reuses the fitted 31-node model. Risk analysis
+is a post-processing and decision layer over the same simulated profit
+distribution.</em></p>
+<h3 id="diff-from-chapter-7">Diff from chapter 7<a class="headerlink" href="#diff-from-chapter-7" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<p><img alt="Diff-highlighted DAG from chapter 7 to chapter 8 showing zero changed nodes and edges" src="../../assets/tutorials/coffee-cart/dag-step-08-risk-diff.svg" /></p>
+<p><em>Figure 8.2 — The diff view reports 31 unchanged nodes, 35 unchanged edges,
+zero added/removed/changed nodes and edges. Only model metadata descriptions and
+assumptions change to document the risk analysis.</em></p>
+<p>Terminal header and diff summary:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Model DAG: Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>31 nodes · 35 edges · valid (0 errors · 0 warnings)
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>Diff against previous model: Riverbend Coffee: second cart and festival contract -&gt; Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  Added nodes (0): (none)
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>  Removed nodes (0): (none)
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>  Changed nodes (0): (none)
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>  Unchanged nodes (31): ...
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>  Added edges (0): (none)
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>  Removed edges (0): (none)
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>  Changed edges (0): (none)
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>  Unchanged edges (35): ...
+</code></pre></div>
+<p>The complete diff is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-08-risk-diff.txt"><code>dag-step-08-risk-diff.txt</code></a>
+and the full graph is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-08-risk.txt"><code>dag-step-08-risk.txt</code></a>.</p>
+<h3 id="yaml-change">YAML change<a class="headerlink" href="#yaml-change" title="Permanent link">&para;</a></h3>
+<p>The checkpoint YAML adds risk assumptions to metadata and keeps the model
+parameters from chapter 7. The risk thresholds are analysis configuration, not
+new model nodes; the Python checkpoint passes them to <code>risk_metrics</code>,
+<code>stoplight</code> and <code>run_declared_scenarios</code> (chapter 10). For example, the
+checkpoint uses:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">risk</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">risk_metrics</span><span class="p">(</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"monthly_profit"</span><span class="p">,</span> <span class="s2">"total_profit"</span><span class="p">],</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">confidence_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="p">)</span>
+</code></pre></div>
+<p>and:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">stoplight</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">stoplight</span><span class="p">(</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">"total_profit"</span><span class="p">,</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2_000.0</span><span class="p">),</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">)</span>
+</code></pre></div>
+<p>Keeping thresholds explicit in analysis code/report configuration avoids
+hiding the decision convention inside the model graph.</p>
+<h2 id="build-it-in-python">Build it in Python<a class="headerlink" href="#build-it-in-python" title="Permanent link">&para;</a></h2>
+<p>Start from the chapter 7 fitted model and run it with the default Latin
+Hypercube settings (<code>nsim=4096</code>, seed <code>42</code>). Then compute lower-tail risk:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="s2">"examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml"</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">risk</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">risk_metrics</span><span class="p">(</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"monthly_profit"</span><span class="p">,</span> <span class="s2">"total_profit"</span><span class="p">],</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">confidence_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="p">)</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="n">total_risk</span> <span class="o">=</span> <span class="n">risk</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">]</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">total_risk</span><span class="o">.</span><span class="n">var_at</span><span class="p">(</span><span class="mf">0.90</span><span class="p">),</span> <span class="n">total_risk</span><span class="o">.</span><span class="n">cvar_at</span><span class="p">(</span><span class="mf">0.90</span><span class="p">))</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="nb">print</span><span class="p">(</span><span class="n">total_risk</span><span class="o">.</span><span class="n">var_at</span><span class="p">(</span><span class="mf">0.95</span><span class="p">),</span> <span class="n">total_risk</span><span class="o">.</span><span class="n">cvar_at</span><span class="p">(</span><span class="mf">0.95</span><span class="p">))</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">probability_of_profit</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">))</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">probability_of_target</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">,</span> <span class="mf">2_000.0</span><span class="p">))</span>
+</code></pre></div>
+<p><code>risk_metrics</code> returns a <code>RiskMetricsResult</code> mapping node names to
+<code>NodeRiskMetrics</code>; each node exposes <code>mean</code>, <code>std</code>, <code>var_at(level)</code>,
+<code>cvar_at(level)</code>, <code>var_95</code>, <code>cvar_95</code> and <code>to_dict()</code>. The checkpoint asserts
+the ordering relationships:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">cvar95</span> <span class="o">&lt;=</span> <span class="n">var95</span> <span class="o">&lt;=</span> <span class="n">median</span><span class="p">(</span><span class="n">profit</span><span class="p">)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">cvar90</span> <span class="o">&lt;=</span> <span class="n">var90</span>
+</code></pre></div>
+<p>and verifies that <code>probability_of_profit</code> matches
+<code>(result["total_profit"] &gt; 0).mean()</code> exactly.</p>
+<p>Compute exceedance probabilities and stoplight bands:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">thresholds</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1_000.0</span><span class="p">,</span> <span class="mf">2_000.0</span><span class="p">,</span> <span class="mf">3_000.0</span><span class="p">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">exceedance</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">exceedance_probability</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">,</span> <span class="n">thresholds</span><span class="p">)</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="n">b</span> <span class="o">&lt;=</span> <span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">exceedance</span><span class="p">,</span> <span class="n">exceedance</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">stoplight</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">stoplight</span><span class="p">(</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="s2">"total_profit"</span><span class="p">,</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2_000.0</span><span class="p">),</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">)</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="n">stoplight</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">]:</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">band</span><span class="o">.</span><span class="n">band</span><span class="p">,</span> <span class="n">band</span><span class="o">.</span><span class="n">lower</span><span class="p">,</span> <span class="n">band</span><span class="o">.</span><span class="n">upper</span><span class="p">,</span> <span class="n">band</span><span class="o">.</span><span class="n">probability</span><span class="p">,</span> <span class="n">band</span><span class="o">.</span><span class="n">count</span><span class="p">)</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="k">assert</span> <span class="nb">sum</span><span class="p">(</span><span class="n">band</span><span class="o">.</span><span class="n">probability</span> <span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="n">stoplight</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">])</span> <span class="o">==</span> <span class="mf">1.0</span>
+</code></pre></div>
+<p>Key behaviors to note:</p>
+<ul>
+<li><code>risk_metrics</code> uses linear empirical quantiles for VaR and exact fractional
+  boundary integration for CVaR, so results are deterministic for a fixed
+  sample even with ties.</li>
+<li><code>stoplight</code> returns a <code>StoplightResult</code> with <code>StoplightBand</code> records; its
+  <code>to_dataframe()</code> includes lower/upper thresholds, probabilities, percentages,
+  counts and valid counts.</li>
+<li>Exceedance uses strict <code>&gt;</code> by default; <code>probability_of_target</code> uses inclusive
+  <code>&gt;=</code> by default. The API accepts both fractions and percentages for
+  confidence levels and normalizes them.</li>
+<li>You can compute risk for <code>monthly_profit</code> (cart only) alongside
+  <code>total_profit</code> (cart plus festival) to see how the festival contract shifts
+  the tail.</li>
+</ul>
+<p>Run the complete checkpoint:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.py
+</code></pre></div>
+<p>Expected output:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Nodes: 31
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>Total profit mean: 2,060.41 std: 1,309.17
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>Lower-tail 90% VaR: 264.17 CVaR: -264.78
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>Lower-tail 95% VaR: -156.92 CVaR: -596.04
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>Probability of profit: 93.3%
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>Probability of total profit &gt;= 2,000 USD: 53.2%
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>Exceedance: P(total_profit &gt; 0)=93.3%, P(total_profit &gt; 1,000)=76.0%, P(total_profit &gt; 2,000)=53.2%, P(total_profit &gt; 3,000)=31.2%
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>Stoplight bands:
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>  Red: 6.7% (273 of 4096 observations)
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>  Yellow: 40.1% (1642 of 4096 observations)
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>  Green: 53.2% (2181 of 4096 observations)
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>Model hash: 024bb0661d3f7e98719f34de8ffd70b901bb3d630328e71e7dc1704e308e9aaf
+</code></pre></div>
+<p>The complete script is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-08-risk.py"><code>step-08-risk.py</code></a>.</p>
+<h2 id="build-it-from-yaml-and-the-cli">Build it from YAML and the CLI<a class="headerlink" href="#build-it-from-yaml-and-the-cli" title="Permanent link">&para;</a></h2>
+<p>Validate and run the chapter checkpoint from the CLI:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-step-08<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">4096</span><span class="w"> </span>--sampler<span class="w"> </span>latin_hypercube
+</code></pre></div>
+<p><code>skrisk run</code> writes <code>manifest.json</code>, <code>results.json</code>, <code>summary.csv</code> and
+<code>samples.csv</code> to the explicit output directory. In this version there is no
+standalone <code>skrisk risk</code> subcommand for lower-tail VaR/CVaR/stoplight tables;
+use the Python API shown above, the Workbench Results dashboard for direct
+upper-tail inspection, or a report/export workflow that calls the analytics
+service. For reproducible lower-tail tables, the checkpoint script is the
+authoritative CLI-equivalent calculation:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.py
+</code></pre></div>
+<p>The manifest records the exact model hash, seed, sampler, <code>nsim</code> and result
+checksum so a saved run can be reopened and analyzed later.</p>
+<h2 id="build-it-in-the-workbench">Build it in the Workbench<a class="headerlink" href="#build-it-in-the-workbench" title="Permanent link">&para;</a></h2>
+<h3 id="run-or-open-the-chapter-8-model">Run or open the chapter 8 model<a class="headerlink" href="#run-or-open-the-chapter-8-model" title="Permanent link">&para;</a></h3>
+<ol>
+<li>On the <strong>Model</strong> page, open
+   <code>examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml</code> in
+   <strong>Model path</strong> and click <strong>Open model</strong>. Confirm the validation panel shows
+   <code>Valid model</code> with 31 nodes.</li>
+<li>On the <strong>Run</strong> page, set:</li>
+<li><strong>Model path</strong> to the checkpoint path;</li>
+<li><strong>Output directory</strong> to <code>runs/step-08</code>;</li>
+<li><strong>Seed</strong> <code>42</code>, <strong>Simulations</strong> <code>4096</code>, <strong>Sampler</strong> <code>Latin Hypercube</code>,
+     <strong>Chunk size</strong> <code>256</code> (or another positive chunk size).</li>
+<li>Click <strong>Run simulation</strong>, wait for completion, then click <strong>Open results
+   dashboard</strong> (or open <code>runs/step-08</code> later from <strong>Saved runs</strong> on the
+   <strong>Results</strong> page).</li>
+<li>In <strong>Dashboard controls</strong>, choose <strong>Output</strong> = <code>total_profit</code> so the
+   distribution chart and convergence view focus on total profit, and optionally
+   set <strong>Distribution chart</strong> to <code>Histogram</code> or <code>CDF</code>.</li>
+</ol>
+<h3 id="inspect-the-risk-and-stoplight-tables">Inspect the risk and stoplight tables<a class="headerlink" href="#inspect-the-risk-and-stoplight-tables" title="Permanent link">&para;</a></h3>
+<p>Scroll to <strong>Risk metrics and stoplight</strong>. The dashboard shows:</p>
+<ul>
+<li>a risk table with columns <strong>Output</strong>, <strong>Tail</strong>, <strong>Mean</strong>, <strong>Std</strong>, <strong>VaR</strong> and
+  <strong>CVaR</strong>;</li>
+<li>a <strong>Stoplight thresholds</strong> line and a <strong>Stoplight</strong> table with columns
+  <strong>Output</strong>, <strong>Tail</strong>, <strong>Band</strong>, <strong>Lower</strong>, <strong>Upper</strong>, <strong>Probability</strong> and <strong>%</strong>;</li>
+<li>below that, the <strong>Sensitivity drivers and tornado</strong> tables.</li>
+</ul>
+<p><img alt="Workbench Results dashboard risk metrics and stoplight tables for the chapter 8 run" src="../../assets/tutorials/coffee-cart/workbench-risk-step-08.png" /></p>
+<p><em>Figure 8.3 — The Workbench Results dashboard after opening the chapter 8 run.
+The risk table shows upper-tail (<code>Tail = upper</code>) metrics for the selected
+outputs and stoplight thresholds default to the selected output's 25th/75th
+percentiles (<code>1045.08</code> and <code>3205.69</code> USD for <code>total_profit</code>). Enter custom
+comma-separated thresholds in <strong>Stoplight thresholds</strong> to recompute the band
+table; the dashboard's current display convention is upper-tail, not the
+lower-tail profit bands reported by the Python checkpoint.</em></p>
+<div class="admonition info">
+<p class="admonition-title">Workbench path and hybrid boundary</p>
+<p>The Results dashboard directly displays summary/risk/stoplight tables,
+convergence charts, distribution charts and local sensitivity/tornado
+tables. In this build the dashboard builds risk and stoplight tables with
+<code>tail="upper"</code> and defaults stoplight thresholds to the selected output's
+25th/75th percentiles; there is no tail-direction selector. To reproduce the
+chapter's lower-tail 90%/95% VaR/CVaR, <code>P(total_profit &gt; 0)</code>, target
+probability and lower-tail <code>(0, 2000)</code> stoplight bands, run the Python
+checkpoint (or call <code>result.risk_metrics(..., tail="lower")</code> /
+<code>result.stoplight(..., tail="lower")</code> in Python) and compare/export those
+tables. This is a documented Workbench inspection/analysis boundary, not a
+missing model feature; the dashboard remains useful for quickly inspecting
+the run's upper-tail metrics and saved-run provenance.</p>
+</div>
+<p>If you want to explore the Workbench stoplight interactively, enter thresholds
+such as <code>0, 2000</code> in <strong>Stoplight thresholds (comma-separated, optional)</strong> and
+inspect the resulting probabilities. Remember the upper-tail color direction:
+with <code>tail="upper"</code>, <code>Green</code> is below the first threshold, <code>Yellow</code> between and
+<code>Red</code> above the last, which is appropriate for cost or loss outputs but
+opposite to the lower-tail profit interpretation. Do not relabel risk bands in
+a report without stating the tail direction.</p>
+<h2 id="run-it-and-interpret-the-result">Run it and interpret the result<a class="headerlink" href="#run-it-and-interpret-the-result" title="Permanent link">&para;</a></h2>
+<p>The chapter's simulation results are summarized below. The profit distribution
+is slightly left-skewed and heavy in both tails because festival outcomes add a
+win/loss component on top of cart operating profit:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align: right;">Value</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mean total profit</td>
+<td style="text-align: right;">2,060.41 USD</td>
+<td>Expected monthly profit across all simulated months</td>
+</tr>
+<tr>
+<td>Standard deviation</td>
+<td style="text-align: right;">1,309.17 USD</td>
+<td>Wide month-to-month variation, comparable to the mean</td>
+</tr>
+<tr>
+<td>Median total profit</td>
+<td style="text-align: right;">2,192.25 USD</td>
+<td>Typical month is above the mean; lower tail pulls mean down</td>
+</tr>
+<tr>
+<td>Lower-tail VaR 90%</td>
+<td style="text-align: right;">264.17 USD</td>
+<td>10th percentile of profit</td>
+</tr>
+<tr>
+<td>Lower-tail CVaR 90%</td>
+<td style="text-align: right;">-264.78 USD</td>
+<td>Average profit in the worst 10%</td>
+</tr>
+<tr>
+<td>Lower-tail VaR 95%</td>
+<td style="text-align: right;">-156.92 USD</td>
+<td>5th percentile of profit</td>
+</tr>
+<tr>
+<td>Lower-tail CVaR 95%</td>
+<td style="text-align: right;">-596.04 USD</td>
+<td>Average profit in the worst 5%</td>
+</tr>
+<tr>
+<td>Probability of profit</td>
+<td style="text-align: right;">93.3%</td>
+<td><code>P(total_profit &gt; 0)</code></td>
+</tr>
+<tr>
+<td>Probability of target</td>
+<td style="text-align: right;">53.2%</td>
+<td><code>P(total_profit &gt;= 2,000)</code></td>
+</tr>
+<tr>
+<td>Exceedance at 0 / 1,000 / 2,000 / 3,000 USD</td>
+<td style="text-align: right;">93.3% / 76.0% / 53.2% / 31.2%</td>
+<td>Strict exceedance curve, non-increasing</td>
+</tr>
+<tr>
+<td>Stoplight Red / Yellow / Green</td>
+<td style="text-align: right;">6.7% / 40.1% / 53.2%</td>
+<td>Lower-tail bands at thresholds 0 and 2,000 USD</td>
+</tr>
+</tbody>
+</table>
+<p>The histogram visualizes the center, spread and both tails of the chapter 8
+simulation:</p>
+<p><img alt="Histogram of simulated total monthly profit with mean, median and 5th/95th percentile markers" src="../../assets/tutorials/coffee-cart/chart-step-08-profit-histogram.png" /></p>
+<p><em>Figure 8.4 — Simulated <code>total_profit</code> for chapter 8 (<code>nsim=4096</code>, Latin
+Hypercube, seed 42). The dashed mean is 2,060 USD, the dotted median is 2,192
+USD, and the dash-dot markers show the 5th and 95th percentiles (-156.9 and
+3,887.1 USD). The left tail contains the loss outcomes summarized by lower-tail
+VaR/CVaR and the stoplight Red band.</em></p>
+<p>Reading the numbers together:</p>
+<ul>
+<li>The mean (<code>2,060</code>) is noticeably below the median (<code>2,192</code>) because the left
+  tail is heavier than the right in this sample; the festival contract has
+  outcomes where the prep cost is paid but the quote loses, while wins add a
+  bounded contribution. A single “average profit” number hides that asymmetry.</li>
+<li><code>P(profit) = 93.3%</code> and Red band <code>6.7%</code> are complementary because the Red
+  threshold is <code>0</code> and probability of profit is strict <code>&gt; 0</code>; equality at zero
+  does not occur in this continuous-demand sample. Always check strict versus
+  inclusive definitions when percentages do not add exactly in other models.</li>
+<li>The 95% CVaR (<code>-596.04</code>) is much worse than the 95% VaR (<code>-156.92</code>). A report
+  that mentions only VaR would understate the severity of the worst 5% tail.</li>
+<li>The 90% CVaR (<code>-264.78</code>) is worse than the 90% VaR (<code>264.17</code>), illustrating
+  the same tail-averaging effect at a less extreme cutoff.</li>
+<li>Target probability (<code>53.2%</code>) is close to the probability of exceeding 2,000
+  USD (<code>53.2%</code>) because the target uses inclusive <code>&gt;=</code> and exceedance uses
+  strict <code>&gt;</code>; they coincide here to reported precision.</li>
+<li>Stoplight bands translate those probabilities into governance language, but
+  the thresholds are chosen policy limits. Changing the Yellow/Green boundary
+  from 2,000 to 1,000 USD redistributes probability between bands without
+  changing the underlying simulation.</li>
+</ul>
+<h3 id="interpretation-checklist">Interpretation checklist<a class="headerlink" href="#interpretation-checklist" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Verify <code>tail="lower"</code>, confidence levels <code>0.90/0.95</code> and the sign convention
+  (negative profit values are losses).</li>
+<li>Check VaR90/CVaR90 (<code>264.17/-264.78</code>) and VaR95/CVaR95
+  (<code>-156.92/-596.04</code>), confirming CVaR is never less adverse than VaR.</li>
+<li>Check probability of profit (<code>93.3%</code>), target probability (<code>53.2%</code>) and
+  monotone exceedance probabilities (<code>93.3/76.0/53.2/31.2%</code>).</li>
+<li>Confirm lower-tail stoplight thresholds <code>(0, 2,000)</code> map Red/Yellow/Green to
+  <code>6.7%/40.1%/53.2%</code> and sum to 100%.</li>
+<li>Check tail sample counts and whether the decision depends on a rare tail; do
+  not call VaR a maximum loss or a stoplight band a confidence interval.</li>
+<li>Compare the Workbench dashboard's upper-tail display/default-quartile
+  thresholds with the Python lower-tail outputs and do not mix their labels.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Pitfall: misreading VaR or tail direction</p>
+<p>Negative lower-tail profit VaR is not an error: it says 5% of months lose
+at least about 157 USD. Meanwhile <code>CVaR</code> is not another quantile—it is the
+average beyond the quantile and is more negative than VaR for this profit
+distribution. If you switch to <code>tail="upper"</code> without changing the story,
+you will report the 95th percentile of profit (about 3,887 USD) as if it
+were a downside risk number, and stoplight colors will invert. State the
+output, tail, confidence level, threshold units and strict/inclusive rule
+every time you report a risk metric.</p>
+</div>
+<h2 id="checkpoint">Checkpoint<a class="headerlink" href="#checkpoint" title="Permanent link">&para;</a></h2>
+<p><strong>Python checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-08-risk.py"><code>step-08-risk.py</code></a><br />
+<strong>Portable YAML checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml"><code>step-08-risk.yaml</code></a><br />
+<strong>DAG assets</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-08-risk.svg">full SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-08-risk-diff.svg">diff SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-08-risk-diff.txt">terminal diff</a><br />
+<strong>Chart / Workbench</strong>:
+<a href="../../assets/tutorials/coffee-cart/chart-step-08-profit-histogram.png">profit histogram</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-risk-step-08.png">Workbench risk dashboard screenshot</a></p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Validation</td>
+<td>valid, 0 errors, 0 warnings</td>
+</tr>
+<tr>
+<td>Nodes / edges</td>
+<td>31 / 35</td>
+</tr>
+<tr>
+<td>Default sampler / nsim</td>
+<td><code>latin_hypercube</code> / <code>4096</code></td>
+</tr>
+<tr>
+<td>Mean / std total profit</td>
+<td>2,060.41 / 1,309.17 USD</td>
+</tr>
+<tr>
+<td>Lower-tail VaR 90% / CVaR 90%</td>
+<td>264.17 / -264.78 USD</td>
+</tr>
+<tr>
+<td>Lower-tail VaR 95% / CVaR 95%</td>
+<td>-156.92 / -596.04 USD</td>
+</tr>
+<tr>
+<td>Probability of profit</td>
+<td>93.3%</td>
+</tr>
+<tr>
+<td>Probability total profit &gt;= 2,000 USD</td>
+<td>53.2%</td>
+</tr>
+<tr>
+<td>Exceedance (&gt;0, &gt;1k, &gt;2k, &gt;3k)</td>
+<td>93.3% / 76.0% / 53.2% / 31.2%</td>
+</tr>
+<tr>
+<td>Lower-tail stoplight Red / Yellow / Green</td>
+<td>6.7% / 40.1% / 53.2%</td>
+</tr>
+<tr>
+<td>Model hash</td>
+<td><code>024bb0661d3f7e98719f34de8ffd70b901bb3d630328e71e7dc1704e308e9aaf</code></td>
+</tr>
+<tr>
+<td>Result checksum</td>
+<td>Linux reference <code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Checksums and platforms</p>
+<p>Model hashes are canonical and portable. The result checksum shown here was
+recorded on the Linux reference environment; vectorized floating-point
+results can differ in the last bits across operating systems or math
+libraries. On your own machine compare Python and YAML checkpoints with each
+other (and repeated runs) and use the model hash for exact model identity.</p>
+</div>
+<p>Verify from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.py
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibration.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<h2 id="common-pitfalls">Common pitfalls<a class="headerlink" href="#common-pitfalls" title="Permanent link">&para;</a></h2>
+<p>Common misinterpretations and recovery:</p>
+<ul>
+<li><strong>Wrong tail direction.</strong> Using <code>tail="upper"</code> for profit reports the 95th
+  percentile as “VaR” and reverses stoplight colors. Always pair a profit
+  output with <code>tail="lower"</code> (or sign-flip to loss explicitly).</li>
+<li><strong>Reporting VaR without CVaR or probability.</strong> A quantile alone hides the
+  average severity beyond it and the chance of crossing a policy limit. Report
+  VaR, CVaR, target/profit probabilities and stoplight bands together with the
+  model assumptions.</li>
+<li><strong>Reading negative VaR as a bug.</strong> For profitable-but-risky distributions,
+  the lower tail can cross zero; a negative 95% VaR means a real loss threshold.</li>
+<li><strong>Treating stoplight thresholds as statistical confidence levels.</strong> The
+  thresholds are business limits; the probabilities depend on the simulation
+  sample and model. Changing thresholds does not change the underlying risk.</li>
+<li><strong>Ignoring tail sample size.</strong> With a few thousand simulations, 5% tail
+  estimates are noisy and 1% tails are very noisy. Compare seeds or increase
+  <code>nsim</code> before relying on a tail number for a high-stakes decision.</li>
+<li><strong>Ignoring model/parameter uncertainty.</strong> Risk metrics computed from fixed
+  fitted parameters do not include uncertainty in the fitted distribution or
+  in assumptions such as correlations, festival competitor bid shapes or
+  truncation. Treat them as conditional on the model.</li>
+<li><strong>Pooling dependent observations as if independent.</strong> The summary assumes
+  exchangeable draws for its uncertainty diagnostics; correlated inputs and
+  row-wise RNG are handled inside the model, but you should not reuse one
+  sample as repeated independent backtests.</li>
+<li><strong>Using the Workbench dashboard's upper-tail table as the chapter result.</strong>
+  The dashboard displays upper-tail metrics in this build; use Python
+  <code>risk_metrics(..., tail="lower")</code> and <code>stoplight(..., tail="lower")</code> for the
+  chapter's lower-tail numbers.</li>
+</ul>
+<h2 id="exercises-and-further-reading">Exercises and further reading<a class="headerlink" href="#exercises-and-further-reading" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Stress the tail sample.</strong> Run the chapter model with <code>nsim=512</code>, <code>2048</code>
+   and <code>8192</code> (seed 42) and print 90%/95% VaR and CVaR. How much do the tail
+   estimates move? Repeat with seeds 40-44 to see seed sensitivity.</li>
+<li><strong>Change the policy thresholds.</strong> Keep the lower-tail stoplight but use
+   thresholds <code>(0, 1000)</code> and <code>(0, 2500)</code> USD. Recompute the band
+   probabilities. Which threshold better matches Maya's cash-flow needs?</li>
+<li><strong>Compare cart-only and total profit.</strong> Run risk metrics for
+   <code>monthly_profit</code> and <code>total_profit</code> with <code>tail="lower"</code>. How do the festival
+   contract and its prep cost affect the lower tail and median?</li>
+<li><strong>Compute loss-space risk.</strong> Construct <code>loss = -result["total_profit"]</code> and
+   compute upper-tail 95% VaR/CVaR with the module-level <code>risk_metrics</code> helper.
+   Verify the relationship between profit lower-tail and loss upper-tail
+   numbers.</li>
+<li><strong>Inspect the Workbench dashboard.</strong> Open <code>runs/step-08</code> in the Workbench and
+   compare the upper-tail table/thresholds with custom thresholds. Then export
+   or call the Python risk API and explain why the bands differ.</li>
+<li><strong>Test a wrong-tail mistake.</strong> Compute <code>risk_metrics(...,
+   tail="upper")</code> for <code>total_profit</code> and explain how a reader could be misled
+   if the tail label were dropped from a report.</li>
+</ol>
+<p>Further reading:</p>
+<ul>
+<li><a href="../../theory/var-cvar.html">VaR and CVaR theory</a></li>
+<li><a href="../../guides/risk-metrics.html">Risk metrics guide</a></li>
+<li><a href="../scenarios.html">Scenarios and sweeps tutorial</a></li>
+<li><a href="../../theory/references.html">Theory references</a></li>
+<li><a href="09-sensitivity.html">Next chapter: Sensitivity analysis</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./07-fitting-calibration.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 7. Data, fitting and calibration">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                7. Data, fitting and calibration
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="./09-sensitivity.html" class="md-footer__link md-footer__link--next" aria-label="Next: 9. Sensitivity analysis">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                9. Sensitivity analysis
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2026 qu4nt
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

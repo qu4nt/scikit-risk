@@ -391,6 +391,18 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -564,6 +576,168 @@
     
   
   4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./05-correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./06-sampling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Sampling, convergence and performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./07-fitting-calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Data, fitting and calibration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./08-risk-stoplight.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Risk and stoplight analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./09-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./10-scenarios-sweeps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Scenarios, weights and sweeps
 
     
   </span>
@@ -2968,6 +3142,18 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3006,11 +3192,15 @@ each step, and build the model one node at a time through Python, YAML/CLI and
 the NiceGUI Workbench.</p>
 <div class="admonition info">
 <p class="admonition-title">Curriculum status</p>
-<p>Chapters 0-4 are now available: start with <a href="00-how-to-use.html">Chapter 0: How to use this
+<p>Chapters 0-10 are now available: start with <a href="00-how-to-use.html">Chapter 0: How to use this
 tutorial</a>, then build the deterministic baseline,
-distributions, capacity formulas and row-wise festival contract using the
-links in the roadmap below. Remaining chapters will link their checkpoints,
-diagrams and verification commands here as they are published.</p>
+distributions, capacity formulas, row-wise festival contract, correlated
+inputs, sampling/convergence workflow, fitted and calibrated demand
+distribution, lower-tail risk/stoplight analysis, sensitivity analysis and
+declared scenario/sweep comparison using the links in the roadmap below.
+Each chapter links its standalone Python/YAML checkpoints, DAG diagrams,
+charts and Workbench screenshots plus verification commands. Remaining
+chapters will link their checkpoints and assets here as they are published.</p>
 </div>
 <h2 id="the-problem-statement">The problem statement<a class="headerlink" href="#the-problem-statement" title="Permanent link">&para;</a></h2>
 <p>Riverbend Coffee operates one successful coffee cart near the riverwalk. Maya,
@@ -3239,44 +3429,44 @@ typing and running the examples.</p>
 </tr>
 <tr>
 <td style="text-align: right;">5</td>
-<td>Correlated inputs</td>
+<td><a href="05-correlations.html">Correlated inputs</a></td>
 <td>Spearman vs Pearson, Gaussian copula, Iman-Conover, PSD validation, target vs achieved</td>
-<td>Correlated demand/weather/spoilage or cost assumptions; correlation matrix editor and diagnostics</td>
+<td>Correlated demand/rainy days/spoilage; correlation matrix editor, target/achieved diagnostics and heatmap</td>
 <td style="text-align: right;">20 min</td>
 </tr>
 <tr>
 <td style="text-align: right;">6</td>
-<td>Sampling, convergence and performance</td>
+<td><a href="06-sampling.html">Sampling, convergence and performance</a></td>
 <td>LLN, CLT, batch means, ESS, convergence tolerance, LHS/Halton/Sobol sampling, deterministic streams</td>
-<td>Compare samplers/<code>nsim</code>, chunk invariance, parallel workers, progress/cancellation</td>
+<td>Compare samplers/<code>nsim</code>, chunk invariance, parallel workers, progress/cancellation; convergence dashboard</td>
 <td style="text-align: right;">25 min</td>
 </tr>
 <tr>
 <td style="text-align: right;">7</td>
-<td>Data, fitting and calibration</td>
+<td><a href="07-fitting-calibration.html">Data, fitting and calibration</a></td>
 <td>Empirical/histogram distributions, MLE vs moments, AIC/BIC, KS/AD, PIT, calibration, CRPS</td>
-<td>Synthetic sales CSV, fit candidates, create fitted node, holdout calibration/backtesting; fitting wizard</td>
+<td>Normalized 2024/2025 fixtures, fit candidates, frozen Normal node, holdout calibration/backtesting; fitting wizard</td>
 <td style="text-align: right;">30 min</td>
 </tr>
 <tr>
 <td style="text-align: right;">8</td>
-<td>Risk and stoplight analysis</td>
+<td><a href="08-risk-stoplight.html">Risk and stoplight analysis</a></td>
 <td>Quantiles, VaR, CVaR/expected shortfall, probability of profit/target, exceedance, stoplight bands</td>
-<td>Lower-tail risk, stoplight thresholds, exceedance metrics; Results dashboard tables</td>
+<td>Lower-tail 90/95% VaR/CVaR, profit/target probabilities, exceedance and 0/2,000 stoplight bands; dashboard table boundary</td>
 <td style="text-align: right;">20 min</td>
 </tr>
 <tr>
 <td style="text-align: right;">9</td>
-<td>Sensitivity analysis</td>
+<td><a href="09-sensitivity.html">Sensitivity analysis</a></td>
 <td>Spearman/Pearson, SRC, variance contributions, tornado, Sobol <code>S1</code>/<code>ST</code>, interactions, correlation caveats</td>
-<td>Local/global driver ranking, tornado and Sobol interpretation; note Workbench vs CLI/Python</td>
+<td>Local/tornado/global Sobol driver ranking and warnings; correlation/row-wise RNG caveats; hybrid dashboard/CLI path</td>
 <td style="text-align: right;">30 min</td>
 </tr>
 <tr>
 <td style="text-align: right;">10</td>
-<td>Scenarios, weights and sweeps</td>
+<td><a href="10-scenarios-sweeps.html">Scenarios, weights and sweeps</a></td>
 <td>Common random numbers, scenario overrides, weighted mixtures, dominance, CDF comparison, selection bias</td>
-<td>Pricing/capacity/weather/bid strategies, price/bid sweep and comparison tables/charts</td>
+<td>Second cart/quote/rainy strategies, weighted mixture, dominance and quote sweep CDFs; Workbench comparison</td>
 <td style="text-align: right;">30 min</td>
 </tr>
 <tr>

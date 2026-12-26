@@ -1,0 +1,386 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3160" height="2608.5" viewBox="0 0 3160 2608.5" role="img" aria-labelledby="skrisk-dag-title skrisk-dag-desc">
+<title id="skrisk-dag-title">Riverbend Coffee: second cart and festival contract — Model DAG</title>
+<desc id="skrisk-dag-desc">Model DAG with 31 nodes and 35 edges. Node types present: distribution, formula, input, operation, output. 0 validation error(s) and 0 warning(s).</desc>
+<defs>
+<marker id="skrisk-dag-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+</marker>
+<marker id="skrisk-dag-arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626" />
+</marker>
+<style>
+text { font-family: 'DejaVu Sans', 'Helvetica Neue', Arial, sans-serif; }
+.skrisk-dag-bg { fill: #f8fafc; }
+.skrisk-dag-title { font-size: 20px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-meta { font-size: 11.5px; fill: #64748b; }
+.skrisk-dag-meta-error { font-size: 11.5px; fill: #dc2626; font-weight: 600; }
+.skrisk-dag-meta-warning { font-size: 11.5px; fill: #d97706; font-weight: 600; }
+.skrisk-dag-meta-ok { font-size: 11.5px; fill: #64748b; }
+.skrisk-dag-legend-text { font-size: 10.5px; }
+.skrisk-dag-node-name { font-family: 'DejaVu Sans Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-node-type { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .05em; fill: #64748b; }
+.skrisk-dag-node-summary { font-family: 'DejaVu Sans Mono', ui-monospace, Menlo, monospace; font-size: 9.5px; fill: #0f172a; }
+.skrisk-dag-badge-text { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8px; font-weight: 700; }
+.skrisk-dag-edge-path { fill: none; stroke: #64748b; stroke-width: 1.8; }
+.skrisk-dag-edge-invalid .skrisk-dag-edge-path { stroke: #dc2626; stroke-width: 2.4; stroke-dasharray: 7 4; }
+.skrisk-dag-edge-label { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9.5px; fill: #64748b; paint-order: stroke; stroke: #f8fafc; stroke-width: 3.5px; }
+.skrisk-dag-footer-title { font-size: 11px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-footer-error { font-size: 10px; fill: #dc2626; }
+.skrisk-dag-footer-warning { font-size: 10px; fill: #d97706; }
+@media print { .skrisk-dag-bg { fill: #ffffff; } svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</defs>
+<rect class="skrisk-dag-bg" x="0" y="0" width="3160" height="2608.5" />
+<text x="24" y="38.5" class="skrisk-dag-title">Riverbend Coffee: second cart and festival contract</text>
+<text x="24" y="63.5" class="skrisk-dag-meta">Description: Flagship Riverbend Coffee tutorial model; chapter 9 ranks local drivers, tornado swings and global Sobol sensitivity indices.</text>
+<text x="24" y="80" class="skrisk-dag-meta">Authors: Riverbend Coffee tutorial</text>
+<text x="24" y="96.5" class="skrisk-dag-meta">Organization: scikit-risk tutorials</text>
+<text x="24" y="113" class="skrisk-dag-meta">Assumptions: The cart operates 26 selling days per month (closed Mondays)., Rainy days follow Binomial(26, 0.22); each reduces effective demand to 75%., The one-cart setup can serve at most 62 cups on each open day., Variable cost per cup is Triangular(1.35, 1.65, 2.05)., Spoilage rate is Beta(2, 18) truncated to [0.02, 0.16]., Festival competitor count is Binomial(4, 0.50)., Daily demand, rainy days and spoilage follow target Spearman correlations of -0.35, 0.15 and 0.20.,</text>
+<text x="24" y="129.5" class="skrisk-dag-meta">Correlations use a Gaussian copula for continuous marginals and Iman-Conover rank adjustment for discrete rainy days., Correlations are unconditional and each distribution belongs to one correlation group., Training data are the 2024 synthetic open-day records; 2025 is held out for calibration evaluation., Weather- and weekend-normalized daily demand is fitted by MLE; Normal(58.39, 9.75) wins by AIC., Fitted demand parameters are frozen from 2024 and truncated to [25, 95]</text>
+<text x="24" y="146" class="skrisk-dag-meta">cups/day., The checkpoint default is Latin Hypercube sampling with 4,096 observations and seed 42., Local sensitivity uses stored simulation samples; global Sobol uses a 256-row Saltelli base design., Sobol warnings document that declared correlations and row-wise injected RNG streams violate its ideal assumptions., Competitor quotes are triangular multipliers of the 3,800 USD reference bid., Riverbend quotes 4,200 USD, pays 450 USD to prepare the quote, and wins only if its quote...</text>
+<text x="24" y="162.5" class="skrisk-dag-meta">Citations: Riverbend Coffee synthetic teaching dataset and tutorial (2026)., Albright, S. C., Winston, W. L., &amp; Zappe, C. J. (2010). Data Analysis and Decision Making (4th ed.)., James, G., Witten, D., Hastie, T., &amp; Tibshirani, R. (2021). An Introduction to Statistical Learning (2nd ed.). Springer., Sobol, I. M. (1993). Sensitivity estimates for nonlinear mathematical models. Mathematical Modelling and Computational Experiments, 1(4), 407-414., Saltelli, A., Ratto, M., Andres, T.,</text>
+<text x="24" y="179" class="skrisk-dag-meta">Campolongo, F., Cariboni, J., Gatelli, D., Saisana, M., &amp; Tarantola, S. (2008). Global Sensitivity Analysis: The Primer. Wiley., Nelsen, R. B. (2006). An Introduction to Copulas (2nd ed.). Springer.</text>
+<text x="24" y="195.5" class="skrisk-dag-meta">Units: cart_operating_profit: USD, daily_capacity_cups: cups/day, daily_demand_base: cups/day, effective_selling_days: days/month, festival_competing_bids: USD, festival_delivery_cost: USD, festival_num_competitors: vendors, festival_profit: USD, festival_quote: USD, festival_quote_prep_cost: USD, lost_sales_cups: cups/month, monthly_capacity_cups: cups/month, monthly_fixed_cost: USD, monthly_profit: USD, monthly_revenue: USD, monthly_variable_cost: USD, potential_cups:</text>
+<text x="24" y="212" class="skrisk-dag-meta">cups/month, purchased_cups: cups/month, rainy_days: days/month, served_cups: cups/month, spoilage_cups: cups/month, spoilage_rate: fraction, total_profit: USD, variable_cost_per_cup: USD/cup</text>
+<text x="24" y="228.5" class="skrisk-dag-meta-ok">Validation: valid (0 errors · 0 warnings)</text>
+<rect x="24" y="242.5" width="26" height="16" rx="2" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6" /><text x="56" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Input</text>
+<polygon points="105,242.5 117,242.5 123,250.5 117,258.5 105,258.5 99,250.5" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6" /><text x="129" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Distribution</text>
+<polygon points="219.4,242.5 239.4,242.5 233.4,258.5 213.4,258.5" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6" /><text x="245.4" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Formula</text>
+<rect x="298.8" y="242.5" width="26" height="16" rx="4" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6" /><text x="330.8" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Operation</text>
+<rect x="396.6" y="242.5" width="26" height="16" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6" /><text x="428.6" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Output</text>
+<rect x="475.8" y="242.5" width="26" height="16" rx="2" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 3" /><text x="507.8" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Missing reference</text>
+<rect x="623.2" y="242.5" width="26" height="16" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4" /><text x="655.2" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Row-wise</text>
+<rect x="714.8" y="242.5" width="26" height="16" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.4" /><text x="746.8" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Output</text>
+<rect x="794" y="242.5" width="26" height="16" rx="5" fill="#dc2626" stroke="#ffffff" stroke-width="1.4" /><text x="826" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Error</text>
+<rect x="867" y="242.5" width="26" height="16" rx="5" fill="#d97706" stroke="#05101f" stroke-width="1.4" /><text x="899" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Warning</text>
+<line x1="952.4" y1="250.5" x2="976.4" y2="250.5" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4" /><circle cx="976.4" cy="250.5" r="2.4" fill="#dc2626" /><text x="984.4" y="254.5" class="skrisk-dag-legend-text" fill="#64748b">Invalid / cycle edge</text>
+<g class="skrisk-dag-content" transform="translate(24, 280.5)">
+<g class="skrisk-dag-edges">
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 92 C 378.4 92, 389.6 86, 440 86" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 556 C 378.4 556, 389.6 100, 440 100" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 1620 C 378.4 1620, 389.6 114, 440 114" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 1468 C 554.8 1468, 605.2 108, 832 108" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 712 100 C 766 100, 778 92, 832 92" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 708 C 378.4 708, 389.6 260, 440 260" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 108 C 378.4 108, 389.6 244, 440 244" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1104 92 C 1158 92, 1170 92, 1224 92" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 712 244 C 942.4 244, 993.6 108, 1224 108" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1496 86 C 1550 86, 1562 92, 1616 92" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 1924 C 907.6 1924, 1036.4 108, 1616 108" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1496 100 C 1550 100, 1562 244, 1616 244" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 252 C 907.6 252, 1036.4 260, 1616 260" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1888 92 C 1942 92, 1954 92, 2008 92" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 1772 C 1084 1772, 1252 108, 2008 108" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1888 252 C 2118.4 252, 2169.6 100, 2400 100" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 2280 100 C 2334 100, 2346 86, 2400 86" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 404 C 1260.4 404, 1467.6 114, 2400 114" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1112 252 C 1162.4 252, 1173.6 231, 1224 231" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 852 C 731.2 852, 820.8 245, 1224 245" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 2228 C 731.2 2228, 820.8 273, 1224 273" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 1316 C 731.2 1316, 820.8 259, 1224 259" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 1164 C 376 1164, 384 404, 432 404" marker-end="url(#skrisk-dag-arrow)" />
+<text class="skrisk-dag-edge-label" x="380" y="776" text-anchor="middle">param_competitors</text>
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 2076 C 376 2076, 384 418, 432 418" marker-end="url(#skrisk-dag-arrow)" />
+<text class="skrisk-dag-edge-label" x="380" y="1239" text-anchor="middle">num_competitors</text>
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 1012 C 376 1012, 384 390, 432 390" marker-end="url(#skrisk-dag-arrow)" />
+<text class="skrisk-dag-edge-label" x="380" y="693" text-anchor="middle">base_bid</text>
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 720 404 C 768 404, 776 244, 824 244" marker-end="url(#skrisk-dag-arrow)" />
+<text class="skrisk-dag-edge-label" x="772" y="316" text-anchor="middle">competing_bids</text>
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 868 C 551.2 868, 600.8 260, 824 260" marker-end="url(#skrisk-dag-arrow)" />
+<text class="skrisk-dag-edge-label" x="576" y="556" text-anchor="middle">my_bid</text>
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1104 108 C 1154.4 108, 1165.6 396, 1216 396" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 712 260 C 938.8 260, 989.2 412, 1216 412" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1888 108 C 1938.4 108, 1949.6 244, 2000 244" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1496 114 C 1722.8 114, 1773.2 260, 2000 260" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 2672 86 C 2722.4 86, 2733.6 100, 2784 100" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 2672 100 C 2722.4 100, 2733.6 252, 2784 252" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 2672 114 C 2722.4 114, 2733.6 396, 2784 396" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1496 252 C 2075.6 252, 2204.4 412, 2784 412" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+</g>
+<g class="skrisk-dag-nodes">
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-0" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="40" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="67" class="skrisk-dag-node-name">open_days</text>
+<text x="62" y="87" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="107" class="skrisk-dag-node-summary">26</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-1" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="192" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="219" class="skrisk-dag-node-name">price_per_cup</text>
+<text x="62" y="239" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="259" class="skrisk-dag-node-summary">5.25</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-2" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="344" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="371" class="skrisk-dag-node-name">monthly_fixed_cost</text>
+<text x="62" y="391" class="skrisk-dag-node-type">INPUT · USD</text>
+<text x="62" y="411" class="skrisk-dag-node-summary">3600</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-3" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="496" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="523" class="skrisk-dag-node-name">rain_demand_factor</text>
+<text x="62" y="543" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="563" class="skrisk-dag-node-summary">0.75</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-4" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="648" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="675" class="skrisk-dag-node-name">daily_capacity_cups</text>
+<text x="62" y="695" class="skrisk-dag-node-type">INPUT · cups/day</text>
+<text x="62" y="715" class="skrisk-dag-node-summary">62</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-5" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="800" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="827" class="skrisk-dag-node-name">festival_quote</text>
+<text x="62" y="847" class="skrisk-dag-node-type">INPUT · USD</text>
+<text x="62" y="867" class="skrisk-dag-node-summary">4200</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-6" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="952" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="979" class="skrisk-dag-node-name">festival_base_bid</text>
+<text x="62" y="999" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="1019" class="skrisk-dag-node-summary">3800</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-7" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="1104" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="1131" class="skrisk-dag-node-name">festival_competitor_multiplie…</text>
+<text x="62" y="1151" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="1171" class="skrisk-dag-node-summary">{left: 0.95, mode: 1.15, right: 1.45}</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-8" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="1256" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="1283" class="skrisk-dag-node-name">festival_quote_prep_cost</text>
+<text x="62" y="1303" class="skrisk-dag-node-type">INPUT · USD</text>
+<text x="62" y="1323" class="skrisk-dag-node-summary">450</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-9" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,1408 304,1408 328,1468 304,1528 64,1528 40,1468" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="1435" class="skrisk-dag-node-name">daily_demand_base</text>
+<text x="62" y="1455" class="skrisk-dag-node-type">DISTRIBUTION · cups/day</text>
+<text x="62" y="1475" class="skrisk-dag-node-summary">normal(mu=58.3892,</text>
+<text x="62" y="1491" class="skrisk-dag-node-summary">sigma=9.75354)[lower=25, upper=95]</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-10" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,1560 304,1560 328,1620 304,1680 64,1680 40,1620" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="1587" class="skrisk-dag-node-name">rainy_days</text>
+<text x="62" y="1607" class="skrisk-dag-node-type">DISTRIBUTION · days/month</text>
+<text x="62" y="1627" class="skrisk-dag-node-summary">binomial(n=26, p=0.22)</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-11" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,1712 304,1712 328,1772 304,1832 64,1832 40,1772" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="1739" class="skrisk-dag-node-name">variable_cost_per_cup</text>
+<text x="62" y="1759" class="skrisk-dag-node-type">DISTRIBUTION · USD/cup</text>
+<text x="62" y="1779" class="skrisk-dag-node-summary">triangular(left=1.35, mode=1.65,</text>
+<text x="62" y="1795" class="skrisk-dag-node-summary">right=2.05)</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-12" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,1864 304,1864 328,1924 304,1984 64,1984 40,1924" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="1891" class="skrisk-dag-node-name">spoilage_rate</text>
+<text x="62" y="1911" class="skrisk-dag-node-type">DISTRIBUTION · fraction</text>
+<text x="62" y="1931" class="skrisk-dag-node-summary">beta(alpha=2, beta=18)[lower=0.02,</text>
+<text x="62" y="1947" class="skrisk-dag-node-summary">upper=0.16]</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-13" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,2016 304,2016 328,2076 304,2136 64,2136 40,2076" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="2043" class="skrisk-dag-node-name">festival_num_competitors</text>
+<text x="62" y="2063" class="skrisk-dag-node-type">DISTRIBUTION · vendors</text>
+<text x="62" y="2083" class="skrisk-dag-node-summary">binomial(n=4, p=0.5)</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-14" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,2168 304,2168 328,2228 304,2288 64,2288 40,2228" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="2195" class="skrisk-dag-node-name">festival_delivery_cost</text>
+<text x="62" y="2215" class="skrisk-dag-node-type">DISTRIBUTION · USD</text>
+<text x="62" y="2235" class="skrisk-dag-node-summary">triangular(left=1500, mode=1900,</text>
+<text x="62" y="2251" class="skrisk-dag-node-summary">right=2500)</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-15" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="448,40 720,40 704,160 432,160" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="454" y="67" class="skrisk-dag-node-name">effective_selling_days</text>
+<text x="454" y="87" class="skrisk-dag-node-type">FORMULA · days/month</text>
+<text x="454" y="107" class="skrisk-dag-node-summary">open_days - (1 - rain_demand_factor) *</text>
+<text x="454" y="123" class="skrisk-dag-node-summary">rainy_days</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-16" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="840,40 1112,40 1096,160 824,160" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="846" y="67" class="skrisk-dag-node-name">potential_cups</text>
+<text x="846" y="87" class="skrisk-dag-node-type">FORMULA · cups/month</text>
+<text x="846" y="107" class="skrisk-dag-node-summary">daily_demand_base *</text>
+<text x="846" y="123" class="skrisk-dag-node-summary">effective_selling_days</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-17" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="448,192 720,192 704,312 432,312" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="454" y="219" class="skrisk-dag-node-name">monthly_capacity_cups</text>
+<text x="454" y="239" class="skrisk-dag-node-type">FORMULA · cups/month</text>
+<text x="454" y="259" class="skrisk-dag-node-summary">daily_capacity_cups * open_days</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-18" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="1232,40 1504,40 1488,160 1216,160" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="1238" y="67" class="skrisk-dag-node-name">served_cups</text>
+<text x="1238" y="87" class="skrisk-dag-node-type">FORMULA · cups/month</text>
+<text x="1238" y="107" class="skrisk-dag-node-summary">min(potential_cups,</text>
+<text x="1238" y="123" class="skrisk-dag-node-summary">monthly_capacity_cups)</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-19" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="1624,40 1896,40 1880,160 1608,160" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="1630" y="67" class="skrisk-dag-node-name">purchased_cups</text>
+<text x="1630" y="87" class="skrisk-dag-node-type">FORMULA · cups/month</text>
+<text x="1630" y="107" class="skrisk-dag-node-summary">served_cups / (1 - spoilage_rate)</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-20" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="1624,192 1896,192 1880,312 1608,312" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="1630" y="219" class="skrisk-dag-node-name">monthly_revenue</text>
+<text x="1630" y="239" class="skrisk-dag-node-type">FORMULA · USD</text>
+<text x="1630" y="259" class="skrisk-dag-node-summary">served_cups * price_per_cup</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-21" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="2016,40 2288,40 2272,160 2000,160" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="2022" y="67" class="skrisk-dag-node-name">monthly_variable_cost</text>
+<text x="2022" y="87" class="skrisk-dag-node-type">FORMULA · USD</text>
+<text x="2022" y="107" class="skrisk-dag-node-summary">purchased_cups * variable_cost_per_cup</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-22" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="2408,40 2680,40 2664,160 2392,160" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="2414" y="67" class="skrisk-dag-node-name">cart_operating_profit</text>
+<text x="2414" y="87" class="skrisk-dag-node-type">FORMULA · USD</text>
+<text x="2414" y="107" class="skrisk-dag-node-summary">monthly_revenue -</text>
+<text x="2414" y="123" class="skrisk-dag-node-summary">monthly_variable_cost -...</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-23" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="1232,192 1504,192 1488,312 1216,312" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="1238" y="219" class="skrisk-dag-node-name">festival_profit</text>
+<text x="1238" y="239" class="skrisk-dag-node-type">FORMULA · USD</text>
+<text x="1238" y="259" class="skrisk-dag-node-summary">where(festival_win, festival_quote -</text>
+<text x="1238" y="275" class="skrisk-dag-node-summary">festival_delivery_cost, 0) -...</text>
+</g>
+<g class="skrisk-dag-node node-operation" id="skrisk-dag-node-24" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="432" y="344" width="288" height="120" rx="14" ry="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2" />
+<text x="454" y="371" class="skrisk-dag-node-name">festival_competing_bids</text>
+<text x="454" y="391" class="skrisk-dag-node-type">OPERATION · USD</text>
+<text x="454" y="411" class="skrisk-dag-node-summary">competing_bids(base_bid=festival_base_</text>
+<text x="454" y="427" class="skrisk-dag-node-summary">bid,...</text>
+<rect x="454" y="438" width="51.2" height="18" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2" />
+<text x="479.6" y="450.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#4f46e5">rowwise</text>
+</g>
+<g class="skrisk-dag-node node-operation" id="skrisk-dag-node-25" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="824" y="192" width="288" height="120" rx="14" ry="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2" />
+<text x="846" y="219" class="skrisk-dag-node-name">festival_win</text>
+<text x="846" y="239" class="skrisk-dag-node-type">OPERATION</text>
+<text x="846" y="259" class="skrisk-dag-node-summary">beats_competing_bids(competing_bids=fe</text>
+<text x="846" y="275" class="skrisk-dag-node-summary">stival_competing_bids,...</text>
+<rect x="846" y="286" width="51.2" height="18" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2" />
+<text x="871.6" y="298.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#4f46e5">rowwise</text>
+</g>
+<g class="skrisk-dag-node node-output" id="skrisk-dag-node-26" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="1216" y="344" width="288" height="120" rx="60" ry="60" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+<text x="1238" y="371" class="skrisk-dag-node-name">lost_sales_cups</text>
+<text x="1238" y="391" class="skrisk-dag-node-type">OUTPUT · cups/month</text>
+<text x="1238" y="411" class="skrisk-dag-node-summary">max(potential_cups -</text>
+<text x="1238" y="427" class="skrisk-dag-node-summary">monthly_capacity_cups, 0)</text>
+<rect x="1238" y="438" width="45.6" height="18" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" />
+<text x="1260.8" y="450.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#ea580c">output</text>
+</g>
+<g class="skrisk-dag-node node-output" id="skrisk-dag-node-27" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="2000" y="192" width="288" height="120" rx="60" ry="60" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+<text x="2022" y="219" class="skrisk-dag-node-name">spoilage_cups</text>
+<text x="2022" y="239" class="skrisk-dag-node-type">OUTPUT · cups/month</text>
+<text x="2022" y="259" class="skrisk-dag-node-summary">purchased_cups - served_cups</text>
+<rect x="2022" y="286" width="45.6" height="18" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" />
+<text x="2044.8" y="298.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#ea580c">output</text>
+</g>
+<g class="skrisk-dag-node node-output" id="skrisk-dag-node-28" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="2784" y="40" width="288" height="120" rx="60" ry="60" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+<text x="2806" y="67" class="skrisk-dag-node-name">is_profitable</text>
+<text x="2806" y="87" class="skrisk-dag-node-type">OUTPUT</text>
+<text x="2806" y="107" class="skrisk-dag-node-summary">cart_operating_profit &gt; 0</text>
+<rect x="2806" y="134" width="45.6" height="18" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" />
+<text x="2828.8" y="146.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#ea580c">output</text>
+</g>
+<g class="skrisk-dag-node node-output" id="skrisk-dag-node-29" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="2784" y="192" width="288" height="120" rx="60" ry="60" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+<text x="2806" y="219" class="skrisk-dag-node-name">monthly_profit</text>
+<text x="2806" y="239" class="skrisk-dag-node-type">OUTPUT · USD</text>
+<text x="2806" y="259" class="skrisk-dag-node-summary">cart_operating_profit</text>
+<rect x="2806" y="286" width="45.6" height="18" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" />
+<text x="2828.8" y="298.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#ea580c">output</text>
+</g>
+<g class="skrisk-dag-node node-output" id="skrisk-dag-node-30" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="2784" y="344" width="288" height="120" rx="60" ry="60" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+<text x="2806" y="371" class="skrisk-dag-node-name">total_profit</text>
+<text x="2806" y="391" class="skrisk-dag-node-type">OUTPUT · USD</text>
+<text x="2806" y="411" class="skrisk-dag-node-summary">cart_operating_profit +</text>
+<text x="2806" y="427" class="skrisk-dag-node-summary">festival_profit</text>
+<rect x="2806" y="438" width="45.6" height="18" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" />
+<text x="2828.8" y="450.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#ea580c">output</text>
+</g>
+</g>
+</g>
+</svg>

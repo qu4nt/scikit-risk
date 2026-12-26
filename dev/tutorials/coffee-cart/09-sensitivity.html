@@ -1,0 +1,4636 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Monte Carlo probabilistic modeling and risk analysis in Python.">
+      
+      
+        <meta name="author" content="qu4nt">
+      
+      
+        <link rel="canonical" href="https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/09-sensitivity.html">
+      
+      
+      
+        <link rel="describedby" href="../../llms.txt">
+        
+          <link rel="alternate" type="text/markdown" href="./09-sensitivity.md">
+        
+      
+      
+        <link rel="prev" href="./08-risk-stoplight.html">
+      
+      
+        <link rel="next" href="./10-scenarios-sweeps.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>9. Sensitivity analysis - scikit-risk</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+        <script src="https://unpkg.com/iframe-worker/shim" type="text/javascript"></script>
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../index.html" title="scikit-risk" class="md-header__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            scikit-risk
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              9. Sensitivity analysis
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../index.html" title="scikit-risk" class="md-nav__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    scikit-risk
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flagship: Riverbend Coffee
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Flagship: Riverbend Coffee
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./00-how-to-use.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0. How to use this tutorial
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./01-problem-and-baseline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Problem and deterministic baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./02-distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. First uncertainty: distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./03-formulas-and-capacity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Safe formulas and capacity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./04-rowwise-festival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./05-correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./06-sampling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Sampling, convergence and performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./07-fitting-calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Data, fitting and calibration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./08-risk-stoplight.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Risk and stoplight analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="09-sensitivity.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#factor-roles-and-what-sensitivity-analysis-measures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Factor roles and what sensitivity analysis measures
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#local-measures-from-stored-samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local measures from stored samples
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tornado-swings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tornado swings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sobol-variance-decomposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sobol variance decomposition
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 8
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#yaml-and-analysis-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        YAML and analysis configuration
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#local-sensitivity-and-tornado-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local sensitivity and tornado data
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#global-sobol-indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Global Sobol indices
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspect-local-sensitivity-and-tornado-in-the-results-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Inspect local sensitivity and tornado in the Results dashboard
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#local-ranking-and-variance-contribution" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local ranking and variance contribution
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#global-sobol-results-and-the-warnings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Global Sobol results and the warnings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./10-scenarios-sweeps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoring-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorial verification
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorial verification
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/feature-matrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Capability matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/workbench-parity-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI and output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How-to guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/fitting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fit distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build reproducibility packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate from RiskProject
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RiskProject migration walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report bundle and Quarto details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/data-import-export.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data import and result export
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/correlated-inputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sensitivity-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sampling-and-global-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sampling and global Sobol (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/risk-metrics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Risk metrics (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/summary-statistics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Summary and convergence (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Calibration and backtesting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rowwise-operations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parallel-execution.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel and chunked execution
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/public-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Public API and versioning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Theory and methods
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Theory and methods
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/monte-carlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo simulation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/rng-streams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deterministic RNG streams
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/copulas-correlation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlations and copulas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/var-cvar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VaR and CVaR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/sobol.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Global Sobol sensitivity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/convergence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Convergence diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  References
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gallery and downloads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retirement-planning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Investing for Retirement (textbook §16.6)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/selling-condos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Selling Condos at Blackstone Development (textbook §16.9)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/march-madness.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  March Madness (textbook §16.11)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adr/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0001-core-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0001 Core architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0002-deterministic-rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0002 Deterministic RNG
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0003-model-format-and-expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0003 Model format and expressions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0004-api-and-deprecation-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0004 API and deprecation policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0005-docs-and-reporting-toolchain.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0005 Docs and reporting toolchain
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0006-development-tooling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../es/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Español
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Español
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/ejemplos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ejemplos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/instalacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instalación
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo contribuir
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/funcionamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo funciona
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/montecarlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/qu4nt/scikit-risk" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#factor-roles-and-what-sensitivity-analysis-measures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Factor roles and what sensitivity analysis measures
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#local-measures-from-stored-samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local measures from stored samples
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tornado-swings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tornado swings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sobol-variance-decomposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sobol variance decomposition
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-dag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Full DAG
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 8
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#yaml-and-analysis-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        YAML and analysis configuration
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#local-sensitivity-and-tornado-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local sensitivity and tornado data
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#global-sobol-indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Global Sobol indices
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspect-local-sensitivity-and-tornado-in-the-results-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Inspect local sensitivity and tornado in the Results dashboard
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#local-ranking-and-variance-contribution" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local ranking and variance contribution
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#global-sobol-results-and-the-warnings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Global Sobol results and the warnings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../index.html" class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Tutorials
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="./index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Flagship: Riverbend Coffee
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="chapter-9-sensitivity-analysis">Chapter 9: Sensitivity analysis<a class="headerlink" href="#chapter-9-sensitivity-analysis" title="Permanent link">&para;</a></h1>
+<p>Maya now has a calibrated profit distribution and a clear picture of its
+downside. The next question is practical: <strong>where should she focus attention
+and data collection to improve the decision?</strong> If daily demand variation drives
+most of the profit spread, improving the demand forecast or adding capacity may
+matter more than renegotiating a small supplier cost. If festival competition
+dominates, the bidding strategy deserves the next experiment.</p>
+<p>This chapter compares <strong>local sensitivity measures</strong> computed from the stored
+simulation sample with <strong>global variance-based Sobol indices</strong> from a new
+Saltelli design. It also teaches the most important caveat in this model:
+standard Sobol decomposition assumes independent inputs, while Riverbend's
+model declares correlations and uses a row-wise operation with injected RNG
+streams. The result includes explicit warnings, and you must read the indices
+as conditional on those violations rather than as an exact variance budget.</p>
+<h2 id="what-you-will-build">What you will build<a class="headerlink" href="#what-you-will-build" title="Permanent link">&para;</a></h2>
+<p>The model structure remains the fitted 31-node correlated model from chapters
+7-8 with Latin Hypercube defaults (<code>nsim=4096</code>, seed <code>42</code>). You will:</p>
+<ul>
+<li>compute local sensitivity for <code>total_profit</code> from the stored samples:
+  Spearman, Pearson, standardized regression coefficients (SRC), contribution
+  to variance, conditional expectation swings and conditional variance
+  contributions;</li>
+<li>build tornado data comparing the 10th and 90th percentile factor groups;</li>
+<li>run global Sobol analysis for the six stochastic distribution factors with a
+  <code>256</code>-row Saltelli base design, <code>seed=42</code> and <code>100</code> bootstrap resamples
+  (<code>2048</code> model evaluations total);</li>
+<li>inspect the recorded warnings about correlated inputs and the row-wise
+  <code>festival_competing_bids</code> RNG stream; and</li>
+<li>compare which drivers rank highest under local, tornado and global views and
+  explain disagreements.</li>
+</ul>
+<p>The checkpoint model hash is
+<code>8ef6fa4fdf1842c7a62e159087b667c242344f68ebe8c5f07ccff8e3921e34b2</code>.
+Only model metadata/assumptions describing the analysis choices change; the
+DAG, parameters, correlations and run defaults are identical to chapter 8.</p>
+<h2 id="learning-goals">Learning goals<a class="headerlink" href="#learning-goals" title="Permanent link">&para;</a></h2>
+<p>By the end of this chapter you will be able to:</p>
+<ul>
+<li>interpret Spearman/Pearson association, standardized regression coefficients
+  and contribution-to-variance measures, including their linearity and
+  collinearity limitations;</li>
+<li>construct tornado swings from conditional factor quantiles and read the
+  signed <code>output_high - output_low</code> convention;</li>
+<li>explain first-order Sobol <code>S1</code>, total-effect <code>ST</code> and interaction share
+  <code>ST - S1</code> using the Saltelli/Jansen design;</li>
+<li>state the independence assumptions of Sobol decomposition and recognize when
+  correlated inputs or row-wise injected randomness invalidate a clean
+  variance share;</li>
+<li>combine local, tornado and global evidence instead of relying on a single
+  ranking; and</li>
+<li>use the Workbench local/tornado dashboard directly and the CLI/Python Sobol
+  path documented as a hybrid bridge.</li>
+</ul>
+<h2 id="theory-in-context">Theory in context<a class="headerlink" href="#theory-in-context" title="Permanent link">&para;</a></h2>
+<h3 id="factor-roles-and-what-sensitivity-analysis-measures">Factor roles and what sensitivity analysis measures<a class="headerlink" href="#factor-roles-and-what-sensitivity-analysis-measures" title="Permanent link">&para;</a></h3>
+<p>For an output <span class="arithmatex">\(Y\)</span> (<code>total_profit</code>) and uncertain factors
+<span class="arithmatex">\(X_1,\ldots,X_d\)</span>, sensitivity analysis asks how variation in <span class="arithmatex">\(Y\)</span> would change
+if one or more inputs changed. In this model the default factors are the
+distribution ancestors of <code>total_profit</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Factor</th>
+<th>Distribution</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>daily_demand_base</code></td>
+<td><code>Normal(58.389, 9.754)</code> truncated <code>[25, 95]</code></td>
+<td>cups/day</td>
+</tr>
+<tr>
+<td><code>rainy_days</code></td>
+<td><code>Binomial(26, 0.22)</code></td>
+<td>days/month</td>
+</tr>
+<tr>
+<td><code>variable_cost_per_cup</code></td>
+<td><code>Triangular(1.35, 1.65, 2.05)</code></td>
+<td>USD/cup</td>
+</tr>
+<tr>
+<td><code>spoilage_rate</code></td>
+<td><code>Beta(2, 18)</code> truncated <code>[0.02, 0.16]</code></td>
+<td>fraction</td>
+</tr>
+<tr>
+<td><code>festival_num_competitors</code></td>
+<td><code>Binomial(4, 0.50)</code></td>
+<td>vendors</td>
+</tr>
+<tr>
+<td><code>festival_delivery_cost</code></td>
+<td><code>Triangular(1500, 1900, 2500)</code></td>
+<td>USD</td>
+</tr>
+</tbody>
+</table>
+<p>Deterministic input nodes (<code>price_per_cup</code>, <code>festival_quote</code>, etc.) are
+constants and have no Monte Carlo variation; the local analysis skips them with
+a warning. Intermediate formula/operation nodes are excluded by default unless
+you pass <code>include_intermediate=True</code> or an explicit <code>factors=[...]</code> list.</p>
+<p>Local and global methods answer related but different questions:</p>
+<ul>
+<li><strong>Local sensitivity</strong> uses the existing simulation rows. It measures
+  association and linearized contribution in the sample actually simulated.</li>
+<li><strong>Global Sobol</strong> runs a new designed experiment that independently varies
+  factors to decompose output variance into main effects and interactions.</li>
+<li><strong>Tornado</strong> compares conditional output means at low versus high quantiles of
+  each factor—useful for communication, but not a variance decomposition and
+  not causal.</li>
+</ul>
+<p>See the <a href="../../guides/sensitivity-analysis.html">sensitivity analysis guide</a> for
+full metric definitions and the <a href="../../theory/sobol.html">Sobol theory page</a> for
+estimators and references.</p>
+<h3 id="local-measures-from-stored-samples">Local measures from stored samples<a class="headerlink" href="#local-measures-from-stored-samples" title="Permanent link">&para;</a></h3>
+<p>Let <span class="arithmatex">\(Y\)</span> be total profit and <span class="arithmatex">\(X_j\)</span> a factor sample over the same <span class="arithmatex">\(N=4096\)</span>
+simulation rows. The checkpoint reports:</p>
+<ul>
+<li><strong>Spearman rank correlation</strong> <span class="arithmatex">\(\rho_S(X_j, Y)\)</span>: correlation of average ranks,
+  capturing monotone (including nonlinear but monotone) association robust to
+  extreme values. It is not directionally causal and can be shared across
+  correlated factors.</li>
+<li><strong>Pearson correlation</strong> <span class="arithmatex">\(\rho(X_j, Y)\)</span>: linear association of the raw values.</li>
+<li><strong>Standardized regression coefficient (SRC)</strong> <span class="arithmatex">\(\beta_j\)</span>: coefficient from
+  ordinary least squares on standardized <span class="arithmatex">\(X_j\)</span> and <span class="arithmatex">\(Y\)</span>. Positive/negative sign
+  shows the direction of the linearized effect, and magnitude ranks relative
+  importance if factors are not strongly collinear. With nonlinearity,
+  collinearity or interactions, the linear model may fit poorly.</li>
+<li><strong>Contribution to variance</strong> <span class="arithmatex">\(C_j = \mathrm{SRC}_j \cdot
+  \rho(X_j, Y)\)</span>: covariance-based share that sums to the regression <span class="arithmatex">\(R^2\)</span> when
+  factors are independent or registered. Here the six contributions sum to
+  about <code>0.340</code>, matching the CLI's reported regression <span class="arithmatex">\(R^2 \approx 0.339\)</span>;
+  the remaining ~66% of output variance is not explained by a linear additive
+  model of These six factors.</li>
+<li><strong>Conditional expectation low/high and swing</strong>: mean output for rows where a
+  factor is at or below its low quantile versus at or above its high quantile.</li>
+<li><strong>Conditional variance contribution / correlation ratio</strong>: binned
+  <span class="arithmatex">\(\eta^2 = \operatorname{Var}(\mathbb{E}[Y\mid \text{bin}(X)]) /
+  \operatorname{Var}(Y)\)</span>, which can reveal non-monotone effects missed by rank
+  correlation.</li>
+</ul>
+<h3 id="tornado-swings">Tornado swings<a class="headerlink" href="#tornado-swings" title="Permanent link">&para;</a></h3>
+<p>For each factor, <code>tornado_data("total_profit", quantiles=(0.10, 0.90))</code> finds
+the 10th and 90th percentile groups of the factor and computes conditional
+mean output in each group:</p>
+<div class="arithmatex">\[
+\text{swing}_j
+ = \mathbb{E}[Y \mid X_j \ge Q_{0.90}(X_j)]
+ - \mathbb{E}[Y \mid X_j \le Q_{0.10}(X_j)]
+\]</div>
+<p><code>output_low</code> is the conditional mean in the low-factor group and <code>output_high</code>
+in the high-factor group; <code>swing = output_high - output_low</code> can be positive or
+negative. Rows are sorted by absolute swing. The baseline mean (<code>2,060.41 USD</code>)
+is shown for orientation.</p>
+<p>Important cautions:</p>
+<ul>
+<li>The swing compares overlapping tails of the factor's marginal distribution
+  and is not a full-range effect; discrete factors such as <code>rainy_days</code> and
+  <code>festival_num_competitors</code> can have different group sizes and ties.</li>
+<li>Conditional groups in a correlated simulation blend the factor's direct
+  effect with correlated partners. For example, low-rainy-day months also tend
+  to have higher demand under the <code>-0.35</code> demand/rain correlation, so the
+  rainy-day tornado swing is not purely a weather-only intervention effect.</li>
+<li>Quantile groups are descriptive associations, not do-interventions.</li>
+</ul>
+<h3 id="sobol-variance-decomposition">Sobol variance decomposition<a class="headerlink" href="#sobol-variance-decomposition" title="Permanent link">&para;</a></h3>
+<p>For independent uncertain inputs <span class="arithmatex">\(X_1,\ldots,X_d\)</span> and square-integrable output
+<span class="arithmatex">\(Y=f(X)\)</span>, the Hoeffding-Sobol decomposition writes <span class="arithmatex">\(Y\)</span> as a constant plus main
+effects plus interactions. First-order and total-effect indices are:</p>
+<div class="arithmatex">\[
+S_i = \frac{\operatorname{Var}(\mathbb{E}[Y \mid X_i])}
+          {\operatorname{Var}(Y)},
+\qquad
+S_{T,i} = 1 -
+\frac{\operatorname{Var}(\mathbb{E}[Y \mid X_{\sim i}])}
+     {\operatorname{Var}(Y)}
+\]</div>
+<p>Interpretation:</p>
+<ul>
+<li><code>S1</code> is the fraction of output variance explained by factor <span class="arithmatex">\(i\)</span> alone.</li>
+<li><code>ST</code> includes all variance involving factor <span class="arithmatex">\(i\)</span>, including interactions with
+  other factors.</li>
+<li>Interaction share is approximately <code>ST - S1</code>. Small negative values can occur
+  from estimator noise and finite-sample bootstrap variation.</li>
+</ul>
+<p>scikit-risk uses a Saltelli design with two base matrices <span class="arithmatex">\(A, B\)</span> of size
+<span class="arithmatex">\(N \times d\)</span> plus <span class="arithmatex">\(d\)</span> mixed matrices <span class="arithmatex">\(A_B^{(i)}\)</span>, using the Saltelli
+first-order estimator and Jansen total-effect estimator. The total evaluation
+budget is:</p>
+<div class="arithmatex">\[
+N(d+2) = 256 \times (6+2) = 2{,}048
+\]</div>
+<p>model evaluations for the checkpoint, which is why Sobol is more expensive than
+a single simulation. The base design uses a scrambled Sobol sequence in <span class="arithmatex">\(2d\)</span>
+dimensions by default, bootstrap resampling produces standard errors and
+confidence intervals (<code>n_bootstrap=100</code> here), and convergence can be inspected
+at increasing prefixes of <code>nsim</code>.</p>
+<p><strong>Assumptions and diagnostics.</strong> The decomposition is valid for independent
+factors. Two warnings are recorded for this model:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Model defines correlated stochastic inputs; Sobol indices assume independent
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>factors and do not attribute shared variance from input correlation.
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Row-wise stochastic node(s) festival_competing_bids use injected RNG streams;
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>random noise in these nodes can affect Sobol estimates.
+</code></pre></div>
+<p>Consequences:</p>
+<ol>
+<li><strong>Correlation breaks additivity of shares.</strong> <code>daily_demand_base</code>,
+   <code>rainy_days</code> and <code>spoilage_rate</code> are correlated in chapter 5. Shared variance
+   between them is not attributable to one factor in a standard Sobol
+   decomposition, and the Renyi/Ishigami-style variance decomposition no longer
+   partitions total variance cleanly.</li>
+<li><strong>Row-wise injected RNG adds uncontrolled noise.</strong> The built-in
+   <code>competing_bids</code> operation draws per-observation random competitor bids from
+   an injected deterministic RNG stream. That randomness affects <code>total_profit</code>
+   but is not an input dimension of the Sobol design, so it behaves like extra
+   noise and can bias indices or keep their sum below 1.</li>
+<li><strong>Finite <code>nsim=256</code> and interactions.</strong> The model has nonlinear <code>min</code>/<code>max</code>
+   capacity and <code>where(festival_win, ...)</code> terms. With only 256 base rows,
+   bootstrap standard errors are non-trivial and negative interaction estimates
+   can appear from noise.</li>
+<li><strong>Sum of indices is not guaranteed to be 1 here.</strong> Because of the
+   correlation and row-wise noise warnings, do not interpret the six Sobol
+   indices as a complete variance budget or adjust them by force to sum to 1.
+   Use them as approximate rankings under explicit caveats, and compare with
+   local/tornado analysis.</li>
+</ol>
+<h2 id="change-the-model-node-by-node">Change the model, node by node<a class="headerlink" href="#change-the-model-node-by-node" title="Permanent link">&para;</a></h2>
+<p>No model graph, parameters, correlation, settings or outputs change in this
+chapter. The chapter adds metadata assumptions describing the local/tornado
+analysis and the 256-row Saltelli Sobol design with its warnings. The DAG diff
+therefore shows zero changed nodes/edges.</p>
+<h3 id="full-dag">Full DAG<a class="headerlink" href="#full-dag" title="Permanent link">&para;</a></h3>
+<p><img alt="Riverbend Coffee chapter 9 DAG unchanged from chapter 8, used for local tornado and Sobol sensitivity analysis" src="../../assets/tutorials/coffee-cart/dag-step-09-sensitivity.svg" /></p>
+<p><em>Figure 9.1 — Sensitivity analysis operates on the same fitted 31-node model.
+The six distribution nodes are the default factors; deterministic constants and
+intermediate formulas are not varied independently by default.</em></p>
+<h3 id="diff-from-chapter-8">Diff from chapter 8<a class="headerlink" href="#diff-from-chapter-8" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<p><img alt="Diff-highlighted DAG from chapter 8 to chapter 9 showing no node or edge changes" src="../../assets/tutorials/coffee-cart/dag-step-09-sensitivity-diff.svg" /></p>
+<p><em>Figure 9.2 — The chapter 9 diff reports all 31 nodes and 35 edges unchanged;
+the sensitivity analysis configuration lives in analysis code and metadata
+assumptions.</em></p>
+<p>Terminal header and diff summary:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Model DAG: Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>31 nodes · 35 edges · valid (0 errors · 0 warnings)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>Diff against previous model: Riverbend Coffee: second cart and festival contract -&gt; Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>  Added nodes (0): (none)
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>  Removed nodes (0): (none)
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>  Changed nodes (0): (none)
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>  Unchanged nodes (31): ...
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>  Added edges (0): (none)
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>  Removed edges (0): (none)
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>  Changed edges (0): (none)
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>  Unchanged edges (35): ...
+</code></pre></div>
+<p>The complete diff is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-09-sensitivity-diff.txt"><code>dag-step-09-sensitivity-diff.txt</code></a>
+and the full graph is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-09-sensitivity.txt"><code>dag-step-09-sensitivity.txt</code></a>.</p>
+<h3 id="yaml-and-analysis-configuration">YAML and analysis configuration<a class="headerlink" href="#yaml-and-analysis-configuration" title="Permanent link">&para;</a></h3>
+<p>The YAML checkpoint keeps the fitted model from chapter 8 and adds metadata
+assumptions such as:</p>
+<ul>
+<li><code>Local sensitivity uses stored simulation samples; global Sobol uses a
+  256-row Saltelli base design.</code></li>
+<li><code>Sobol warnings document that declared correlations and row-wise injected RNG
+  streams violate its ideal assumptions.</code></li>
+</ul>
+<p>The Sobol sample size, bootstrap count and target output are analysis arguments:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">sobol</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">sobol_indices</span><span class="p">(</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">"total_profit"</span><span class="p">,</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">)</span>
+</code></pre></div>
+<p>Documenting these choices matters because changing <code>nsim</code>, <code>seed</code>, the Sobol
+design or <code>n_bootstrap</code> changes the reported indices and intervals just as
+changing <code>nsim</code> changes Monte Carlo means.</p>
+<h2 id="build-it-in-python">Build it in Python<a class="headerlink" href="#build-it-in-python" title="Permanent link">&para;</a></h2>
+<h3 id="local-sensitivity-and-tornado-data">Local sensitivity and tornado data<a class="headerlink" href="#local-sensitivity-and-tornado-data" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="s2">"examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml"</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>  <span class="c1"># Latin Hypercube, nsim=4096, seed=42</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">local</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">sensitivity</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">)</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">local_frame</span> <span class="o">=</span> <span class="n">local</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">()</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">local_frame</span><span class="p">[[</span><span class="s2">"factor"</span><span class="p">,</span> <span class="s2">"spearman"</span><span class="p">,</span> <span class="s2">"pearson"</span><span class="p">,</span> <span class="s2">"src"</span><span class="p">,</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>                   <span class="s2">"contribution_to_variance"</span><span class="p">]])</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">local</span><span class="o">.</span><span class="n">ranking</span><span class="p">(</span><span class="s2">"abs_spearman"</span><span class="p">))</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="n">tornado</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tornado_data</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">,</span> <span class="n">quantiles</span><span class="o">=</span><span class="p">(</span><span class="mf">0.10</span><span class="p">,</span> <span class="mf">0.90</span><span class="p">))</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">tornado</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">()[[</span><span class="s2">"factor"</span><span class="p">,</span> <span class="s2">"output_low"</span><span class="p">,</span> <span class="s2">"output_high"</span><span class="p">,</span> <span class="s2">"swing"</span><span class="p">]])</span>
+</code></pre></div>
+<p><code>result.sensitivity(...)</code> uses only the already simulated sample and does not
+re-run the model. <code>SensitivityResult</code> exposes <code>.to_dataframe()</code>,
+<code>.ranking(metric)</code> and <code>.to_records()</code>; <code>TornadoResult.to_dataframe()</code> includes
+factor quantile values, conditional means, swing, baseline, counts and rank.
+The checkpoint asserts:</p>
+<ul>
+<li>six local rows and six tornado rows (the six distribution factors);</li>
+<li>finite Spearman/SRC/variance-contribution values;</li>
+<li>top local factor by absolute Spearman is <code>daily_demand_base</code>;</li>
+<li>tornado rows sorted by decreasing <code>absolute_swing</code>; and</li>
+<li>top local factor and top tornado factor agree on <code>daily_demand_base</code>.</li>
+</ul>
+<h3 id="global-sobol-indices">Global Sobol indices<a class="headerlink" href="#global-sobol-indices" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">sobol</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">sobol_indices</span><span class="p">(</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="s2">"total_profit"</span><span class="p">,</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">sobol</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">())</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">sobol</span><span class="o">.</span><span class="n">ranking</span><span class="p">(</span><span class="s2">"total_effect"</span><span class="p">))</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="k">for</span> <span class="n">warning</span> <span class="ow">in</span> <span class="n">sobol</span><span class="o">.</span><span class="n">warnings</span><span class="p">:</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">warning</span><span class="p">)</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="k">assert</span> <span class="n">sobol</span><span class="o">.</span><span class="n">n_evaluations</span> <span class="o">==</span> <span class="mi">256</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">sobol</span><span class="o">.</span><span class="n">factors</span><span class="p">)</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># 2048</span>
+</code></pre></div>
+<p><code>SobolResult.to_dataframe()</code> returns columns including <code>factor</code>,
+<code>first_order</code>, <code>total_effect</code>, <code>interaction_effect</code> (also <code>S1</code>/<code>ST</code> aliases),
+bootstrap standard errors and confidence interval bounds. The checkpoint
+asserts all first-order/total-effect values are finite, the top two by
+<code>total_effect</code> are <code>festival_num_competitors</code> and <code>daily_demand_base</code>, and both
+warnings (correlation and row-wise RNG) are present.</p>
+<p>You can also compute bootstrap-free indices by setting <code>n_bootstrap=0</code> when
+you want faster exploratory runs; for reporting, keep bootstrap uncertainty
+visible. To analyze a factor subset, pass <code>factors=[...]</code>; unselected
+distribution ancestors are held at a central value and a warning is recorded.
+Prefer power-of-two <code>nsim</code> when using the default scrambled Sobol design.</p>
+<p>Run the complete checkpoint:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.py
+</code></pre></div>
+<p>Expected output:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Nodes: 31
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Local sensitivity ranking (absolute Spearman):
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  daily_demand_base: spearman=0.472 pearson=0.468 src=0.466 variance_contribution=0.218
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  festival_num_competitors: spearman=-0.270 pearson=-0.273 src=-0.271 variance_contribution=0.074
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  rainy_days: spearman=-0.248 pearson=-0.248 src=-0.059 variance_contribution=0.015
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  variable_cost_per_cup: spearman=-0.157 pearson=-0.151 src=-0.154 variance_contribution=0.023
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>  festival_delivery_cost: spearman=-0.094 pearson=-0.080 src=-0.095 variance_contribution=0.008
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  spoilage_rate: spearman=-0.023 pearson=-0.019 src=-0.081 variance_contribution=0.002
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>Tornado swings (90% vs 10% factor quantiles):
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>  daily_demand_base: low=717.99 high=2,722.10 swing=2,004.11
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>  rainy_days: low=2,574.44 high=1,555.29 swing=-1,019.15
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>  festival_num_competitors: low=2,523.84 high=1,664.09 swing=-859.75
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>  variable_cost_per_cup: low=2,369.88 high=1,747.72 swing=-622.16
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>  festival_delivery_cost: low=2,267.95 high=1,914.32 swing=-353.63
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>  spoilage_rate: low=2,092.02 high=2,030.15 swing=-61.87
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>Global Sobol: nsim=256 base rows, 2048 model evaluations
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>  daily_demand_base: S1=0.262 ST=0.264 interaction=0.002
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>  rainy_days: S1=0.002 ST=0.004 interaction=0.002
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>  variable_cost_per_cup: S1=0.042 ST=0.030 interaction=-0.012
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>  spoilage_rate: S1=0.002 ST=0.007 interaction=0.005
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>  festival_num_competitors: S1=0.294 ST=0.303 interaction=0.009
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>  festival_delivery_cost: S1=0.016 ST=0.015 interaction=-0.002
+<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>Sobol warnings:
+<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>  - Model defines correlated stochastic inputs; Sobol indices assume independent factors and do not attribute shared variance from input correlation.
+<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>  - Row-wise stochastic node(s) festival_competing_bids use injected RNG streams; random noise in these nodes can affect Sobol estimates.
+<a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>Expected total profit: 2,060.41
+<a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>Model hash: 8ef6fa4fdf1842c7a62e159087b667c242344f68ebe8c5f07ccff8e3921e34b2
+</code></pre></div>
+<p>The complete script is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.py"><code>step-09-sensitivity.py</code></a>.</p>
+<h2 id="build-it-from-yaml-and-the-cli">Build it from YAML and the CLI<a class="headerlink" href="#build-it-from-yaml-and-the-cli" title="Permanent link">&para;</a></h2>
+<p>The CLI exposes local, tornado and Sobol sensitivity modes via the shared
+service layer:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span>--node<span class="w"> </span>total_profit<span class="w"> </span>--method<span class="w"> </span><span class="nb">local</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">4096</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-sensitivity-local
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">  </span>--node<span class="w"> </span>total_profit<span class="w"> </span>--method<span class="w"> </span>tornado<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">4096</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-sensitivity-tornado
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">  </span>--node<span class="w"> </span>total_profit<span class="w"> </span>--method<span class="w"> </span>sobol<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">256</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-sensitivity-sobol
+</code></pre></div>
+<p><code>--output DIR</code> writes <code>sensitivity.json</code> and <code>sensitivity.csv</code>; <code>--json</code>
+prints the structured payload and <code>--csv PATH</code> writes an explicit table. The
+local/tornado commands consume the model's simulation default (<code>nsim=4096</code>,
+Latin Hypercube) unless overridden; the Sobol command uses <code>--nsim</code> as the
+number of base rows (so <code>256</code> gives <code>256 * (6 + 2) = 2,048</code> evaluations) and
+uses a designed Sobol sample rather than the model's default LHS. The Sobol
+command prints the same two warnings shown above; preserve those warnings in
+notes or reports rather than copying only the numeric table. Passing
+<code>--output</code> paths outside the repository (for example <code>/tmp/...</code>) keeps the
+working tree clean.</p>
+<h2 id="build-it-in-the-workbench">Build it in the Workbench<a class="headerlink" href="#build-it-in-the-workbench" title="Permanent link">&para;</a></h2>
+<h3 id="inspect-local-sensitivity-and-tornado-in-the-results-dashboard">Inspect local sensitivity and tornado in the Results dashboard<a class="headerlink" href="#inspect-local-sensitivity-and-tornado-in-the-results-dashboard" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Open the chapter 9 checkpoint model in <strong>Model</strong> or run it on the <strong>Run</strong>
+   page using <code>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml</code>
+   with output directory <code>runs/step-09</code>, seed <code>42</code>, simulations <code>4096</code>,
+   sampler <code>Latin Hypercube</code>, chunk size <code>256</code>.</li>
+<li>On the <strong>Results</strong> page, open the saved run <code>runs/step-09</code>.</li>
+<li>In <strong>Dashboard controls</strong>, select <strong>Output</strong> = <code>total_profit</code>. (The saved
+   run can also be opened directly from <strong>Saved runs</strong>; the dashboard restores
+   the manifest, result checksum and summary without re-running the model.)</li>
+<li>Scroll to <strong>Sensitivity drivers and tornado</strong>. You will see:</li>
+<li>a table with columns <strong>Factor</strong>, <strong>Output</strong>, <strong>Role</strong>, <strong>Spearman</strong>,
+     <strong>Pearson</strong>, <strong>SRC</strong>, <strong>Variance contribution</strong> and <strong>Conditional swing</strong>;</li>
+<li>a tornado table with columns <strong>Factor</strong>, <strong>Output</strong>, <strong>Low output</strong>,
+     <strong>High output</strong> and <strong>Swing</strong>, sorted by absolute swing;</li>
+<li>a red/orange tornado chart with the baseline mean line.</li>
+</ol>
+<p><img alt="Workbench Results dashboard sensitivity drivers table and tornado view for the chapter 9 run" src="../../assets/tutorials/coffee-cart/workbench-sensitivity-step-09.png" /></p>
+<p><em>Figure 9.3 — The Workbench Results dashboard after selecting <code>total_profit</code>
+in the chapter 9 saved run. The local sensitivity table and tornado data show
+<code>daily_demand_base</code> at the top with Spearman ~0.472 and a 10th-90th percentile
+swing of about 2,004 USD. The tornado chart below the tables visualizes the
+same conditional means and signed swings.</em></p>
+<div class="admonition info">
+<p class="admonition-title">Workbench path and hybrid boundary</p>
+<p>The dashboard directly provides local sensitivity driver tables and tornado
+tables/charts from the stored simulation samples. Global Sobol analysis is
+<strong>not</strong> exposed as a Workbench panel in this version (parity audit item
+<code>G6</code>): use the Python checkpoint or the <code>skrisk sensitivity --method sobol</code>
+CLI command above, inspect <code>sensitivity.csv</code>/<code>sensitivity.json</code>, and include
+the warnings and table in your report. Local sensitivity on the dashboard
+also shows the same deterministic constants-skipped warning in its
+underlying service output; only the stochastic/numeric factors appear.</p>
+<p>The dashboard's tornado chart labels bars "Low quantile output" and "High
+quantile output"; remember the signed swing convention is
+<code>output_high - output_low</code>, so a negative swing means higher values of the
+factor are associated with lower total profit.</p>
+</div>
+<h2 id="run-it-and-interpret-the-result">Run it and interpret the result<a class="headerlink" href="#run-it-and-interpret-the-result" title="Permanent link">&para;</a></h2>
+<h3 id="local-ranking-and-variance-contribution">Local ranking and variance contribution<a class="headerlink" href="#local-ranking-and-variance-contribution" title="Permanent link">&para;</a></h3>
+<p>For the chapter 9 run (<code>total_profit</code>, <code>nsim=4096</code>, seed 42), the local
+sensitivity table is:</p>
+<table>
+<thead>
+<tr>
+<th>Factor</th>
+<th style="text-align: right;">Spearman</th>
+<th style="text-align: right;">Pearson</th>
+<th style="text-align: right;">SRC</th>
+<th style="text-align: right;">Variance contribution</th>
+<th style="text-align: right;">Conditional swing (USD)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>daily_demand_base</code></td>
+<td style="text-align: right;">0.472</td>
+<td style="text-align: right;">0.468</td>
+<td style="text-align: right;">0.466</td>
+<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">+2,004.11</td>
+</tr>
+<tr>
+<td><code>festival_num_competitors</code></td>
+<td style="text-align: right;">-0.270</td>
+<td style="text-align: right;">-0.273</td>
+<td style="text-align: right;">-0.271</td>
+<td style="text-align: right;">0.074</td>
+<td style="text-align: right;">-859.75</td>
+</tr>
+<tr>
+<td><code>rainy_days</code></td>
+<td style="text-align: right;">-0.248</td>
+<td style="text-align: right;">-0.248</td>
+<td style="text-align: right;">-0.059</td>
+<td style="text-align: right;">0.015</td>
+<td style="text-align: right;">-1,019.15</td>
+</tr>
+<tr>
+<td><code>variable_cost_per_cup</code></td>
+<td style="text-align: right;">-0.157</td>
+<td style="text-align: right;">-0.151</td>
+<td style="text-align: right;">-0.154</td>
+<td style="text-align: right;">0.023</td>
+<td style="text-align: right;">-622.16</td>
+</tr>
+<tr>
+<td><code>festival_delivery_cost</code></td>
+<td style="text-align: right;">-0.094</td>
+<td style="text-align: right;">-0.080</td>
+<td style="text-align: right;">-0.095</td>
+<td style="text-align: right;">0.008</td>
+<td style="text-align: right;">-353.63</td>
+</tr>
+<tr>
+<td><code>spoilage_rate</code></td>
+<td style="text-align: right;">-0.023</td>
+<td style="text-align: right;">-0.019</td>
+<td style="text-align: right;">-0.081</td>
+<td style="text-align: right;">0.002</td>
+<td style="text-align: right;">-61.87</td>
+</tr>
+</tbody>
+</table>
+<p>Read these as complementary signals:</p>
+<ul>
+<li><strong><code>daily_demand_base</code> is the dominant local driver</strong> by absolute Spearman
+  (<code>0.472</code>), SRC (<code>0.466</code>) and variance contribution (<code>0.218</code>). Higher demand
+  raises revenue, though capacity limits flatten the effect at high demand.
+  Its tornado swing is positive: high-demand months average <code>2,722.10</code> USD vs
+  <code>717.99</code> USD in low-demand months.</li>
+<li><strong><code>festival_num_competitors</code> is second</strong> by rank/SRC/variance
+  (<code>-0.270</code>, variance contribution <code>0.074</code>). More competitors reduce win
+  probability and make the sunk quote preparation cost more likely to be
+  unrecovered. Its tornado swing is <code>-859.75</code> USD (low-competitor mean
+  <code>2,523.84</code> vs high-competitor <code>1,664.09</code>).</li>
+<li><strong><code>rainy_days</code> shows a large tornado swing (<code>-1,019.15</code>) but a small SRC
+  (<code>-0.059</code>) and variance contribution (<code>0.015</code>).</strong> This is not a
+  contradiction: Spearman/Pearson are moderate (<code>-0.248</code>) and tornado compares
+  the conditions of low- vs high-rain groups, while SRC measures a linear
+  additive slope in the presence of correlated demand, capacity nonlinearity
+  and discrete ties. Low-rain months also tend to have higher demand through
+  the <code>-0.35</code> demand/rain correlation, so its conditional swing blends direct
+  weather effects with correlated demand.</li>
+<li><strong><code>variable_cost_per_cup</code> and <code>festival_delivery_cost</code></strong> have moderate
+  negative effects; a higher cost reduces profit, and delivery cost matters
+  only when the festival is won.</li>
+<li><strong><code>spoilage_rate</code></strong> is small in this sample locally (<code>-0.023</code>, variance
+  contribution <code>0.002</code>) and has the smallest tornado swing (<code>-61.87</code>), because
+  spoilage interacts with purchased cups and capacity but varies over a
+  relatively narrow <code>[0.02, 0.16]</code> range.</li>
+<li><strong>Linear variance coverage is modest.</strong> The six variance contributions sum
+  to about <code>0.340</code>, matching the CLI's <code>Regression R^2: 0.3394</code>. Most profit
+  variance comes from nonlinearities, interactions or marginal effects that a
+  linear additive regression does not capture; this is why local metrics alone
+  are insufficient.</li>
+</ul>
+<p><img alt="Tornado chart of total monthly profit 10th-90th percentile factor swings" src="../../assets/tutorials/coffee-cart/chart-step-09-tornado.png" /></p>
+<p><em>Figure 9.4 — Tornado chart for <code>total_profit</code>: blue bar for positive swing
+(<code>daily_demand_base</code>, high demand -&gt; higher profit), red bars for negative
+swings (higher rainy days, competitor count, costs -&gt; lower profit). The dashed
+baseline is the overall mean 2,060 USD. Bar length is the conditional swing
+between factor 10th/90th percentile groups, not a causal effect.</em></p>
+<h3 id="global-sobol-results-and-the-warnings">Global Sobol results and the warnings<a class="headerlink" href="#global-sobol-results-and-the-warnings" title="Permanent link">&para;</a></h3>
+<p>The Saltelli/Jansen Sobol result with <code>nsim=256</code> base rows (<code>2,048</code>
+evaluations) and <code>100</code> bootstrap resamples is:</p>
+<table>
+<thead>
+<tr>
+<th>Factor</th>
+<th style="text-align: right;">S1</th>
+<th style="text-align: right;">ST</th>
+<th style="text-align: right;">Interaction</th>
+<th>Approx. bootstrap SE (S1, ST)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>daily_demand_base</code></td>
+<td style="text-align: right;">0.262</td>
+<td style="text-align: right;">0.264</td>
+<td style="text-align: right;">0.002</td>
+<td>0.086, 0.026</td>
+</tr>
+<tr>
+<td><code>rainy_days</code></td>
+<td style="text-align: right;">0.002</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.002</td>
+<td>0.011, 0.0005</td>
+</tr>
+<tr>
+<td><code>variable_cost_per_cup</code></td>
+<td style="text-align: right;">0.042</td>
+<td style="text-align: right;">0.030</td>
+<td style="text-align: right;">-0.012</td>
+<td>0.029, 0.003</td>
+</tr>
+<tr>
+<td><code>spoilage_rate</code></td>
+<td style="text-align: right;">0.002</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.005</td>
+<td>0.015, 0.0007</td>
+</tr>
+<tr>
+<td><code>festival_num_competitors</code></td>
+<td style="text-align: right;">0.294</td>
+<td style="text-align: right;">0.303</td>
+<td style="text-align: right;">0.009</td>
+<td>0.087, 0.045</td>
+</tr>
+<tr>
+<td><code>festival_delivery_cost</code></td>
+<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.015</td>
+<td style="text-align: right;">-0.002</td>
+<td>0.024, 0.002</td>
+</tr>
+</tbody>
+</table>
+<p>Sobol ranks <code>festival_num_competitors</code> (<code>ST=0.303</code>) and <code>daily_demand_base</code>
+(<code>ST=0.264</code>) as the top two factors, consistent with the local/tornado view
+that these two dominate. Interpret the rest cautiously:</p>
+<ul>
+<li><code>variable_cost_per_cup</code> (<code>S1=0.042</code>, <code>ST=0.030</code>) and
+  <code>festival_delivery_cost</code> (<code>S1=0.016</code>, <code>ST=0.015</code>) have small shares;
+  <code>spoilage_rate</code> has <code>ST=0.007</code>.</li>
+<li><code>rainy_days</code> has almost zero Sobol effect (<code>ST=0.004</code>, confidence interval
+  very narrow), which contrasts with its large local/tornado swing. The standard
+  Sobol design varies factors without preserving the model's declared
+  correlation group, and correlated inputs' shared variance is not attributed
+  to any one index. Do not interpret either number as a clean causal share for
+  rainy days; use the warning and complementary local analysis.</li>
+<li>The six <code>ST</code> values sum to about <code>0.62</code>, and <code>S1</code> values to about <code>0.62</code>, not
+  <code>1.0</code>. The correlated-input warning, row-wise injected RNG stream in
+  <code>festival_competing_bids</code>, nonlinear capacity/festival logic and finite
+  <code>nsim=256</code> design noise mean these indices are approximate rankings, not an
+  exhaustive variance budget. Negative interaction values (<code>-0.012</code>, <code>-0.002</code>)
+  are estimator noise, not literal negative variance shares; bootstrap
+  uncertainty and convergence diagnostics in <code>SobolResult</code> help quantify this.</li>
+<li>The row-wise RNG warning is easy to overlook because <code>festival_competing_bids</code>
+  is not one of the six factors. Its per-row random competitor draws still
+  vary across evaluations, adding output variation that Sobol's input matrix
+  does not control. When row-wise noise matters, increase <code>nsim</code> or use a
+  seeded/decomposed design and report the warning; compare with scenarios or a
+  conditional analysis of festival outcomes.</li>
+</ul>
+<h3 id="interpretation-checklist">Interpretation checklist<a class="headerlink" href="#interpretation-checklist" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Confirm the six distribution factors are analyzed and deterministic inputs
+  are skipped with warnings; check intermediate formulas are excluded unless
+  requested.</li>
+<li>Read Spearman, Pearson, SRC, variance contribution and tornado swing
+  together; note the linear regression only covers <code>R^2 ≈ 0.339</code> of variance.</li>
+<li>Read the tornado signed swing convention (<code>output_high - output_low</code>) and
+  remember correlated conditional groups mix effects.</li>
+<li>Read Sobol <code>S1</code>, <code>ST</code>, interaction and bootstrap uncertainty together; top
+  two total effects are <code>festival_num_competitors</code> (<code>0.303</code>) and
+  <code>daily_demand_base</code> (<code>0.264</code>).</li>
+<li>Do not ignore the correlated-input and row-wise RNG warnings, and do not
+  force indices to sum to 1 or call a low rainy-day Sobol share proof that
+  weather is irrelevant.</li>
+<li>Explain method disagreements (for example <code>rainy_days</code> tornado vs Sobol) from
+  assumptions and design, not by selecting the most convenient ranking.</li>
+<li>Use Workbench for local/tornado inspection and CLI/Python for Sobol.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Pitfall: treating Sobol as a causal variance budget here</p>
+<p>Standard Sobol decomposition requires independent inputs and deterministic
+(or input-controlled) output evaluation. This model declares correlations
+among demand, rainy days and spoilage and uses a row-wise stochastic
+operation. Reporting only “Sobol says rainy days are 0%” or scaling indices
+to sum to 100% would be misleading. Report the warnings alongside the
+indices, compare with local/tornado evidence, and frame Sobol as a
+sensitivity diagnostic under known violations—not a proof that weather
+does not matter.</p>
+</div>
+<h2 id="checkpoint">Checkpoint<a class="headerlink" href="#checkpoint" title="Permanent link">&para;</a></h2>
+<p><strong>Python checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.py"><code>step-09-sensitivity.py</code></a><br />
+<strong>Portable YAML checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml"><code>step-09-sensitivity.yaml</code></a><br />
+<strong>DAG assets</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-09-sensitivity.svg">full SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-09-sensitivity-diff.svg">diff SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-09-sensitivity-diff.txt">terminal diff</a><br />
+<strong>Chart / Workbench</strong>:
+<a href="../../assets/tutorials/coffee-cart/chart-step-09-tornado.png">tornado chart</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-sensitivity-step-09.png">Workbench sensitivity dashboard screenshot</a></p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Validation</td>
+<td>valid, 0 errors, 0 warnings</td>
+</tr>
+<tr>
+<td>Nodes / edges</td>
+<td>31 / 35</td>
+</tr>
+<tr>
+<td>Default sampler / nsim</td>
+<td><code>latin_hypercube</code> / <code>4096</code></td>
+</tr>
+<tr>
+<td>Top local factor (absolute Spearman)</td>
+<td><code>daily_demand_base</code> (0.472)</td>
+</tr>
+<tr>
+<td>Local second / third</td>
+<td><code>festival_num_competitors</code> (-0.270), <code>rainy_days</code> (-0.248)</td>
+</tr>
+<tr>
+<td>Top tornado swing</td>
+<td><code>daily_demand_base</code>: 2,004.11 USD</td>
+</tr>
+<tr>
+<td>Local regression variance coverage</td>
+<td>~0.340 (R^2 0.3394)</td>
+</tr>
+<tr>
+<td>Sobol design / evaluations</td>
+<td>256 base rows × (6+2) = 2,048</td>
+</tr>
+<tr>
+<td>Sobol top two (total effect)</td>
+<td><code>festival_num_competitors</code> (0.303), <code>daily_demand_base</code> (0.264)</td>
+</tr>
+<tr>
+<td>Sobol warnings</td>
+<td>correlated inputs + row-wise <code>festival_competing_bids</code> RNG</td>
+</tr>
+<tr>
+<td>Expected total profit</td>
+<td>2,060.41 USD</td>
+</tr>
+<tr>
+<td>Model hash</td>
+<td><code>8ef6fa4fdf1842c7a62e159087b667c242344f68ebe8c5f07ccff8e3921e34b2</code></td>
+</tr>
+<tr>
+<td>Result checksum</td>
+<td>Linux reference <code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Checksums and platforms</p>
+<p>Model hashes are canonical and portable. The result checksum shown here was
+recorded on the Linux reference environment; vectorized floating-point
+results can differ in the last bits across operating systems or math
+libraries. Compare Python and YAML checkpoints and repeated runs on your own
+platform, and use the model hash for exact model identity.</p>
+</div>
+<p>Verify from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.py
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span>--node<span class="w"> </span>total_profit<span class="w"> </span>--method<span class="w"> </span>sobol<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">256</span><span class="w"> </span>--output<span class="w"> </span>/tmp/riverbend-sensitivity-sobol
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<h2 id="common-pitfalls">Common pitfalls<a class="headerlink" href="#common-pitfalls" title="Permanent link">&para;</a></h2>
+<p>Common misinterpretations and recovery:</p>
+<ul>
+<li><strong>Treating Sobol as valid with correlations.</strong> The model has a declared
+  correlation group; standard Sobol shares are not a clean partition of
+  correlated variance. Keep the warning visible and supplement with local,
+  tornado, conditional or scenario analyses.</li>
+<li><strong>Ignoring row-wise injected noise.</strong> <code>festival_competing_bids</code> draws
+  competitor bids from per-row injected RNG streams; Sobol's design does not
+  vary that noise as a factor. This can affect indices and contributes to
+  missing variance; do not treat all residual variance as interaction.</li>
+<li><strong>Confusing local/tornado/global ranks.</strong> Local/tornado use the correlated
+  simulation sample (conditional associations), while Sobol uses an independent
+  design; disagreements such as <code>rainy_days</code> are expected diagnostics, not
+  something to average away.</li>
+<li><strong>Reading base-case correlation in tornado swings as causal effect.</strong>
+  Low-rain groups also have higher demand due to correlation. Intervene on one
+  factor only if the model's causal/decision structure actually supports that
+  intervention, and consider re-simulating with modified correlations.</li>
+<li><strong>Over-interpreting small Sobol <code>nsim=256</code>.</strong> Bootstrap standard errors are
+  large for <code>daily_demand_base</code> and <code>festival_num_competitors</code>; interactions
+  can appear negative. Increase <code>nsim</code> (powers of two) and inspect convergence
+  and bootstrap intervals before making fine rankings.</li>
+<li><strong>Forgetting deterministic constants and intermediate nodes.</strong> <code>price_per_cup</code>,
+  <code>festival_quote</code>, <code>daily_capacity_cups</code>, etc. are fixed inputs and skipped
+  with warnings; intermediate formulas such as <code>served_cups</code> are excluded by
+  default. To study them, use scenarios/sweeps (chapter 10) or pass
+  <code>include_intermediate=True</code> deliberately.</li>
+<li><strong>Using local regression <code>R^2</code> as a complete explanation.</strong> The linear
+  approximation explains only ~34% of variance here; missing nonlinearity and
+  interactions do not mean the factors are unimportant.</li>
+<li><strong>Expecting the Workbench to show Sobol.</strong> The dashboard directly shows
+  local sensitivity and tornado; Sobol is a CLI/Python hybrid path (<code>G6</code>) in
+  this version. Do not claim a Workbench Sobol button exists.</li>
+</ul>
+<h2 id="exercises-and-further-reading">Exercises and further reading<a class="headerlink" href="#exercises-and-further-reading" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Stabilize Sobol with a larger design.</strong> Run <code>sobol_indices</code> with
+   <code>nsim=512</code> and <code>1024</code> (keeping <code>seed=42</code>, <code>n_bootstrap=100</code>). How do <code>S1</code>,
+   <code>ST</code>, bootstrap intervals and the warnings change? How many model
+   evaluations does each run require?</li>
+<li><strong>Analyze a factor subset.</strong> Run <code>model.sobol_indices("total_profit",
+   factors=["daily_demand_base", "rainy_days", "festival_num_competitors"],
+   nsim=512, seed=42, n_bootstrap=100)</code>. Read the recorded warnings and explain
+   why holding other distribution ancestors fixed changes the analysis.</li>
+<li><strong>Compare outputs.</strong> Run <code>result.sensitivity("monthly_profit")</code> and
+   <code>result.sensitivity("total_profit")</code>. Which factors enter or leave the top
+   ranks when festival profit is included? Compare the tornado tables.</li>
+<li><strong>Try a correlation-free counterfactual.</strong> Clone the model, remove the
+   correlation group and rerun local/tornado/Sobol analyses. Does the
+   <code>rainy_days</code> ranking converge across methods? What does that tell you about
+   the effect of correlation on sensitivity?</li>
+<li><strong>Inspect bootstrap uncertainty.</strong> Export <code>sobol.to_dataframe()</code> and compare
+   the 95% confidence intervals for <code>daily_demand_base</code> and
+   <code>festival_num_competitors</code>. Which factor's ranking is more certain at
+   <code>nsim=256</code>?</li>
+<li><strong>Run the hybrid CLI workflow.</strong> Execute the three <code>skrisk sensitivity</code>
+   commands above, inspect <code>sensitivity.csv</code>/<code>sensitivity.json</code>, and write a
+   short note explaining which results came directly from the Workbench
+   dashboard and which required CLI/Python.</li>
+</ol>
+<p>Further reading:</p>
+<ul>
+<li><a href="../../guides/sensitivity-analysis.html">Sensitivity analysis guide</a></li>
+<li><a href="../../guides/sampling-and-global-sensitivity.html">Sampling and global Sobol sensitivity guide</a></li>
+<li><a href="../../theory/sobol.html">Theory: Sobol sensitivity</a></li>
+<li><a href="../../theory/monte-carlo.html">Theory: Monte Carlo</a></li>
+<li><a href="../sensitivity.html">Sensitivity tutorial</a></li>
+<li><a href="10-scenarios-sweeps.html">Next chapter: Scenarios, weights and sweeps</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./08-risk-stoplight.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 8. Risk and stoplight analysis">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                8. Risk and stoplight analysis
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="./10-scenarios-sweeps.html" class="md-footer__link md-footer__link--next" aria-label="Next: 10. Scenarios, weights and sweeps">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                10. Scenarios, weights and sweeps
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2026 qu4nt
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

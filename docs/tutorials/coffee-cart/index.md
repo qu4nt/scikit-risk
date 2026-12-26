@@ -185,6 +185,9 @@ typing and running the examples.
     rowwise/output/validation badges and edges. `--diff-from` prints the exact
     added, removed, changed and unchanged nodes/edges summary for that step;
     `--json` emits the same structured graph/diff metadata for automation.
+    Published reports carry the same diagram as a **Model structure** section
+    with `model_dag.svg`/`model_dag.png` assets, and the Workbench preview
+    offers **Download DAG SVG** / **Download DAG PNG** actions.
 
 ## Planned companion capstones
 

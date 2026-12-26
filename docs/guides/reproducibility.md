@@ -262,8 +262,9 @@ uv run skrisk export examples/models/miller.yaml \
 ```
 
 Existing archives are protected by default; pass `--overwrite` explicitly to
-replace one. `--no-report` skips Quarto rendering, `--no-samples` excludes
-`results/samples.csv` for large runs, `--no-input-files` or
+replace one. `--no-report` skips Quarto rendering, `--no-model-dag` suppresses
+model DAG assets, `--no-samples` excludes `results/samples.csv` for large runs,
+`--no-input-files` or
 `--max-input-file-bytes` control external input copies, and
 `--archive-format zip|tar|tar.gz` (or a `--format` token) selects the archive
 container.
@@ -317,7 +318,8 @@ rejected.
 | `results/metadata.json`, `results/results.json` | Deterministic result metadata, checksums and JSON summary/risk records. |
 | `results` / `report/report.html`, `report/report.pdf`, `report/report.docx` | Rendered report files for each selected format. |
 | `report/report.json`, `report/manifest.json`, `report/references.bib`, `report/figures/` | Versioned report contract, matching manifest copy, bibliography and materialized figures. |
-| `report/quarto-source/` | Complete Quarto source project (branding, sections, bibliography, scripts/styles, figures and rendered source). |
+| `report/model_dag.svg`, `report/model_dag.png` | Deterministic print-friendly model DAG vector asset and raster fallback (also under `report/figures/` and `report/quarto-source/`). |
+| `report/quarto-source/` | Complete Quarto source project (branding, sections, bibliography, scripts/styles, figures, model DAG assets and rendered source). |
 | `CITATION.cff`, `CITATION.bib`, `citations.json` | Citation File Format metadata, BibTeX model/software citations and structured citation metadata with recommended citation and model/result hashes. |
 
 ### Replay from an extracted package

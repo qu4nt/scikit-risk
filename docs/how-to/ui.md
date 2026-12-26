@@ -255,7 +255,9 @@ Report rendering uses the shared service APIs `render_run_report` /
 `ApplicationService.render_report`, `report_export_options` and
 `report_branding_preset`, which invoke the core
 `skrisk.reporting.render_report` renderer. The report bundle records the run
-manifest, checksum and model version, so exported reports remain traceable to
+manifest, checksum, model version and optional model-DAG descriptor/assets
+(including `model_dag.svg`/`model_dag.png` and the Model structure section), so
+exported reports remain traceable to
 the UI run. Quarto is an external binary and PDF additionally needs Typst (or
 LaTeX); when either is missing the dialog shows the actionable installation
 guidance from the reporting layer and writes no partial report. The same report
@@ -312,11 +314,13 @@ and metadata editor:
   and auto-lays out the
   current nodes and dependency edges, highlights errors, warnings, missing
   references and cycles, and selects a node into the form on click or
-  Enter/Space. The P5-03 spike chose this read-only preview plus structured
-  forms over a full drag-editing graph canvas; the outcome is recorded in
-  [ADR 0008](../adr/0008-dag-canvas-spike.md). The custom component ships as a
-  local JS asset inside `skrisk/ui/` with no Node build chain or external
-  network dependency.
+  Enter/Space. **Download DAG SVG** and **Download DAG PNG** buttons export the
+  same shared layout/shapes/badges as the CLI and report diagrams without
+  writing workspace files. The P5-03 spike chose this read-only preview plus
+  structured forms over a full drag-editing graph canvas; the outcome is
+  recorded in [ADR 0008](../adr/0008-dag-canvas-spike.md). The custom component
+  ships as a local JS asset inside `skrisk/ui/` with no Node build chain or
+  external network dependency.
 - **Building Miller end-to-end** — starting from the starter template, remove
   the starter nodes and add `base_bid`, `param_competitors` (mapping input),
   `my_bid`, `num_competitors` (binomial), `project_cost`/`bid_cost`

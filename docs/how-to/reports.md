@@ -78,6 +78,7 @@ Useful options:
 | `--execute/--no-execute` | Opt-in executable academic mode through a Jupyter kernel in the project uv environment (default off; never runs during default rendering). |
 | `--bundle` | Render an existing `report.json` without re-running a simulation. |
 | `--sensitivity/--no-sensitivity`, `--figures/--no-figures` | Control optional tables/figures. |
+| `--model-dag/--no-model-dag` | Include or suppress the shared Model structure section and `model_dag.svg`/`.png` assets (defaults to report settings/branding). |
 | `--overwrite/--no-overwrite` | Protect existing output directories. |
 
 For an existing bundle:
@@ -172,23 +173,26 @@ render_report(
 
 A brand file supports standard Quarto keys (`meta`, `color`, `typography`,
 `logo`) plus the scikit-risk `report` block (`logo`, `logo_alt`, `logo_width`,
-`contact`, `footer`, `classification`). The packaged default uses the
-scikit-risk logo, red/orange/navy palette and Source Sans Pro-style typography.
+`contact`, `footer`, `classification`, and `include_model_dag`/`model_dag` for
+DAG suppression/configuration). The packaged default uses the scikit-risk logo,
+red/orange/navy palette and Source Sans Pro-style typography.
 
 ## Report content
 
 The default consulting report includes cover/branding, executive summary,
-scope and methodology, assumptions and limitations, data provenance,
-distributions, correlations, convergence diagnostics, results summary, risk
-metrics/stoplight, sensitivity/tornado, scenario comparison, figures,
-provenance, appendices and references. The academic manuscript template
-includes a title/abstract block, introduction, methods, results, discussion,
-conclusions, computational reproducibility appendix and citeproc bibliography.
-Missing optional metrics degrade to explicit placeholders instead of failing
-the render.
+scope and methodology, assumptions and limitations, data provenance, **Model
+structure** (shared model DAG figure, legend, model structure table,
+validation and provenance), distributions, correlations, convergence
+diagnostics, results summary, risk metrics/stoplight, sensitivity/tornado,
+scenario comparison, figures, provenance, appendices and references. The
+academic manuscript template includes a title/abstract block, introduction,
+methods, model structure, results, discussion, conclusions, computational
+reproducibility appendix and citeproc bibliography. Missing optional metrics
+degrade to explicit placeholders instead of failing the render.
 
 The output directory contains `report.<format>`, `report.json`, `manifest.json`,
-`references.bib`, `figures/` and optional `quarto-source/`. See the complete
+`references.bib`, `model_dag.svg`, `model_dag.png`, `figures/` and optional
+`quarto-source/`. See the complete
 [reporting guide](../guides/reporting.md) for the versioned bundle contract,
 branding precedence and section list.
 

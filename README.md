@@ -159,7 +159,8 @@ CSV/Parquet results, see the
 [data import and result export guide](https://qu4nt.github.io/scikit-risk/latest/guides/data-import-export.html).
 For versioned report data bundles, consulting-grade sections/branding and
 headless Quarto rendering to HTML, PDF (Typst by default, LaTeX optional) and
-DOCX, see the [reporting guide](https://qu4nt.github.io/scikit-risk/latest/guides/reporting.html).
+DOCX (including a shared Model structure DAG section and `model_dag.svg`/`.png`
+assets), see the [reporting guide](https://qu4nt.github.io/scikit-risk/latest/guides/reporting.html).
 The documentation site includes [tutorials](https://qu4nt.github.io/scikit-risk/latest/tutorials/index.html),
 [theory and methods](https://qu4nt.github.io/scikit-risk/latest/theory/index.html), an
 [API reference](https://qu4nt.github.io/scikit-risk/latest/api.html) and an

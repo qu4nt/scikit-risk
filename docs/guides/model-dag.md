@@ -141,10 +141,21 @@ metadata (`description`, authors, organization, units) where space permits,
 and the validation summary/issue list when enabled.
 
 The Workbench `DagCanvas` consumes the same node dimensions, shapes, badges
-and precomputed edge paths from `ModelDAG.to_dict()`. The `skrisk graph` CLI
-command renders this shared payload to the terminal or writes explicit
-Mermaid/SVG/PNG files, and report-bundle diagram embedding (P7-04) builds on
-the same layer.
+and precomputed edge paths from `ModelDAG.to_dict()`, and the Model page offers
+**Download DAG SVG** / **Download DAG PNG** actions using the same renderer.
+The `skrisk graph` CLI command renders this shared payload to the terminal or
+writes explicit Mermaid/SVG/PNG files.
+
+Reports additionally stage `model_dag.svg` (vector) and `model_dag.png`
+(raster fallback), record a `model_dag` descriptor in `report.json` (title,
+caption, alt text, legend, node/edge counts, validation, asset paths and
+provenance) and render a **Model structure** section with a visual-language
+legend, node type summary, model structure table and provenance note. The same
+section and assets are included in consulting, technical and academic reports
+and reproducibility packages. Suppress or configure it with model report
+settings (`include_model_dag` / `model_dag`), brand-file `report` options,
+`include_model_dag=`/`model_dag=` arguments or the CLI
+`--model-dag/--no-model-dag` flags.
 
 ## Command-line usage
 
@@ -173,6 +184,10 @@ files return the standard exit code `1` with actionable issue diagnostics (or a
 JSON error payload). When `--format` is omitted and `--output` has a known
 suffix (`.svg`, `.png`, `.mmd`, `.mermaid`, `.txt`, `.ascii`), the format is
 inferred from the path.
+
+Reports can also be configured with `skrisk graph`-compatible visual language;
+see the [reporting guide](reporting.md) for the report bundle descriptor,
+asset layout and suppression controls.
 
 For flagship tutorial checkpoints,
 `uv run python scripts/generate_tutorial_dags.py` auto-discovers

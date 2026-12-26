@@ -359,7 +359,8 @@ Options: `MODEL` or `--model PATH` (simulates once with `--seed`, `--nsim`,
 `typst`); `--template`/`--template-dir DIR`; `--report-template report|academic`;
 `--brand`/`--brand-file FILE`; `--csl FILE`;
 `--execute/--no-execute`; `--sensitivity/--no-sensitivity`;
-`--figures/--no-figures`; `--overwrite/--no-overwrite`; `--keep-source`;
+`--figures/--no-figures`; `--model-dag/--no-model-dag`; `--overwrite/--no-overwrite`;
+`--keep-source`;
 `--quarto PATH`; `--timeout SECONDS`;
 `--audience consulting|technical|academic`;
 `--sections SECTIONS` (comma-separated section IDs or `all`);
@@ -399,7 +400,8 @@ Outputs written inside the explicit directory:
 | `report.html` | Self-contained HTML report with embedded CSS, bibliography and offline figure data URIs. |
 | `report.pdf` | PDF rendered through Quarto's Typst engine by default (or LaTeX when selected). |
 | `report.docx` | Word report with embedded figures and tables. |
-| `report.json` | Versioned report data contract (`manifest.json` copy is alongside). |
+| `report.json` | Versioned report data contract (`manifest.json` copy is alongside), including optional `model_dag` descriptor. |
+| `model_dag.svg`, `model_dag.png` | Print-friendly accessible model DAG vector asset and deterministic raster fallback (also under `figures/`). |
 | `manifest.json`, `references.bib`, `figures/` | Provenance manifest, bibliography and materialized figure files. |
 | `citation-style.csl` | Optional staged CSL style file when `--csl`/`csl=` is supplied. |
 | `quarto-source/` | Optional staged project source when `--keep-source` is used (including `model.yaml` in executable mode). |
@@ -470,7 +472,7 @@ or existing directory receiving `<model-slug>-reproducibility.<ext>`);
 `all`) and/or an archive token (`zip`, `tar`, `tar.gz`); `--archive-format`/
 `--bundle-format`; `--report-formats`; `--seed`, `--nsim`, `--sampler`/
 `--sampling`, `--chunk-size`, `--workers`; `--report/--no-report`;
-`--sensitivity/--no-sensitivity`; `--figures/--no-figures`;
+`--sensitivity/--no-sensitivity`; `--figures/--no-figures`; `--model-dag/--no-model-dag`;
 `--samples/--no-samples`; `--input-files/--no-input-files`;
 `--max-input-file-bytes`; repeatable `--input-file PATH`; `--lockfile PATH`;
 `--template`/`--template-dir`; `--brand`/`--brand-file`; `--pdf-engine`;
@@ -486,8 +488,9 @@ simulation, report and re-export commands plus expected outputs/checksums;
 `uv.lock` copies; `data/input-data.json` and permitted `data/files/`;
 `results/{summary.csv,risk_metrics.csv,samples.csv,metadata.json,results.json}`;
 `report/report.{html,pdf,docx}`, `report/report.json`,
-`report/manifest.json`, `report/references.bib`, `report/figures/` and
-`report/quarto-source/`; and `CITATION.cff`, `CITATION.bib`, `citations.json`.
+`report/manifest.json`, `report/references.bib`, `report/model_dag.svg`,
+`report/model_dag.png`, `report/figures/` and `report/quarto-source/`; and
+`CITATION.cff`, `CITATION.bib`, `citations.json`.
 All member paths are validated against traversal/absolute/duplicate/symlink
 attacks, secret-looking and oversized input copies are skipped with warnings
 (hash provenance retained), and archive timestamps/metadata are deterministic

@@ -1,4 +1,5 @@
 import json
+import re
 import struct
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -7,6 +8,12 @@ from skrisk import Model, Normal, dump_model
 from skrisk.cli import EXIT_ERROR, EXIT_OK, EXIT_USAGE, app
 from skrisk.services import GraphArtifacts, render_model_graph_file
 from typer.testing import CliRunner
+
+_ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def _plain(text: str) -> str:
+    return _ANSI_ESCAPE_RE.sub("", text)
 
 
 def _runner() -> CliRunner:
@@ -110,6 +117,7 @@ def test_cli_graph_help_and_default_unicode_output(tmp_path):
     runner = _runner()
     help_result = runner.invoke(app, ["graph", "--help"])
     assert help_result.exit_code == EXIT_OK
+    help_output = _plain(help_result.output)
     for expected in (
         "Render a model DAG",
         "--format",
@@ -123,7 +131,7 @@ def test_cli_graph_help_and_default_unicode_output(tmp_path):
         "--expand",
         "--json",
     ):
-        assert expected in help_result.output, expected
+        assert expected in help_output, expected
 
     model_path = _write_simple(tmp_path / "model.yaml")
     before = sorted(tmp_path.iterdir())

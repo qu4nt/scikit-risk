@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1592" height="669" viewBox="0 0 1592 669" role="img" aria-labelledby="skrisk-dag-title skrisk-dag-desc">
+<title id="skrisk-dag-title">Sample DAG — Model DAG</title>
+<desc id="skrisk-dag-desc">Model DAG with 6 nodes and 5 edges. Node types present: distribution, formula, input, operation, output. 0 validation error(s) and 0 warning(s).</desc>
+<defs>
+<marker id="skrisk-dag-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+</marker>
+<marker id="skrisk-dag-arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626" />
+</marker>
+<style>
+text { font-family: 'DejaVu Sans', 'Helvetica Neue', Arial, sans-serif; }
+.skrisk-dag-bg { fill: #f8fafc; }
+.skrisk-dag-title { font-size: 20px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-meta { font-size: 11.5px; fill: #64748b; }
+.skrisk-dag-meta-error { font-size: 11.5px; fill: #dc2626; font-weight: 600; }
+.skrisk-dag-meta-warning { font-size: 11.5px; fill: #d97706; font-weight: 600; }
+.skrisk-dag-meta-ok { font-size: 11.5px; fill: #64748b; }
+.skrisk-dag-legend-text { font-size: 10.5px; }
+.skrisk-dag-node-name { font-family: 'DejaVu Sans Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-node-type { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .05em; fill: #64748b; }
+.skrisk-dag-node-summary { font-family: 'DejaVu Sans Mono', ui-monospace, Menlo, monospace; font-size: 9.5px; fill: #0f172a; }
+.skrisk-dag-badge-text { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8px; font-weight: 700; }
+.skrisk-dag-edge-path { fill: none; stroke: #64748b; stroke-width: 1.8; }
+.skrisk-dag-edge-invalid .skrisk-dag-edge-path { stroke: #dc2626; stroke-width: 2.4; stroke-dasharray: 7 4; }
+.skrisk-dag-edge-label { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9.5px; fill: #64748b; paint-order: stroke; stroke: #f8fafc; stroke-width: 3.5px; }
+.skrisk-dag-footer-title { font-size: 11px; font-weight: 700; fill: #0f172a; }
+.skrisk-dag-footer-error { font-size: 10px; fill: #dc2626; }
+.skrisk-dag-footer-warning { font-size: 10px; fill: #d97706; }
+@media print { .skrisk-dag-bg { fill: #ffffff; } svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</defs>
+<rect class="skrisk-dag-bg" x="0" y="0" width="1592" height="669" />
+<text x="24" y="38.5" class="skrisk-dag-title">Sample DAG</text>
+<text x="24" y="63.5" class="skrisk-dag-meta">Description: Small deterministic graph for golden snapshots.</text>
+<text x="24" y="80" class="skrisk-dag-meta">Authors: Ada Example</text>
+<text x="24" y="96.5" class="skrisk-dag-meta">Units: profit: USD</text>
+<text x="24" y="113" class="skrisk-dag-meta-ok">Validation: valid (0 errors · 0 warnings)</text>
+<rect x="24" y="127" width="26" height="16" rx="2" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6" /><text x="56" y="139" class="skrisk-dag-legend-text" fill="#64748b">Input</text>
+<polygon points="105,127 117,127 123,135 117,143 105,143 99,135" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6" /><text x="129" y="139" class="skrisk-dag-legend-text" fill="#64748b">Distribution</text>
+<polygon points="219.4,127 239.4,127 233.4,143 213.4,143" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6" /><text x="245.4" y="139" class="skrisk-dag-legend-text" fill="#64748b">Formula</text>
+<rect x="298.8" y="127" width="26" height="16" rx="4" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6" /><text x="330.8" y="139" class="skrisk-dag-legend-text" fill="#64748b">Operation</text>
+<rect x="396.6" y="127" width="26" height="16" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6" /><text x="428.6" y="139" class="skrisk-dag-legend-text" fill="#64748b">Output</text>
+<rect x="475.8" y="127" width="26" height="16" rx="2" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 3" /><text x="507.8" y="139" class="skrisk-dag-legend-text" fill="#64748b">Missing reference</text>
+<rect x="623.2" y="127" width="26" height="16" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4" /><text x="655.2" y="139" class="skrisk-dag-legend-text" fill="#64748b">Row-wise</text>
+<rect x="714.8" y="127" width="26" height="16" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.4" /><text x="746.8" y="139" class="skrisk-dag-legend-text" fill="#64748b">Output</text>
+<rect x="794" y="127" width="26" height="16" rx="5" fill="#dc2626" stroke="#ffffff" stroke-width="1.4" /><text x="826" y="139" class="skrisk-dag-legend-text" fill="#64748b">Error</text>
+<rect x="867" y="127" width="26" height="16" rx="5" fill="#d97706" stroke="#05101f" stroke-width="1.4" /><text x="899" y="139" class="skrisk-dag-legend-text" fill="#64748b">Warning</text>
+<line x1="952.4" y1="135" x2="976.4" y2="135" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4" /><circle cx="976.4" cy="135" r="2.4" fill="#dc2626" /><text x="984.4" y="139" class="skrisk-dag-legend-text" fill="#64748b">Invalid / cycle edge</text>
+<g class="skrisk-dag-content" transform="translate(24, 165)">
+<g class="skrisk-dag-edges">
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 100 C 378.4 100, 389.6 92, 440 92" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 252 C 378.4 252, 389.6 108, 440 108" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 712 100 C 762.4 100, 773.6 92, 824 92" marker-end="url(#skrisk-dag-arrow)" />
+<text class="skrisk-dag-edge-label" x="768" y="88" text-anchor="middle">a</text>
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 328 404 C 551.2 404, 600.8 108, 824 108" marker-end="url(#skrisk-dag-arrow)" />
+<text class="skrisk-dag-edge-label" x="576" y="248" text-anchor="middle">b</text>
+</g>
+<g class="skrisk-dag-edge skrisk-dag-edge-valid">
+<path class="skrisk-dag-edge-path" d="M 1112 100 C 1160 100, 1168 100, 1216 100" marker-end="url(#skrisk-dag-arrow)" />
+</g>
+</g>
+<g class="skrisk-dag-nodes">
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-0" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="40" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="67" class="skrisk-dag-node-name">price</text>
+<text x="62" y="87" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="107" class="skrisk-dag-node-summary">10</text>
+</g>
+<g class="skrisk-dag-node node-distribution" id="skrisk-dag-node-1" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="64,192 304,192 328,252 304,312 64,312 40,252" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+<text x="62" y="219" class="skrisk-dag-node-name">demand</text>
+<text x="62" y="239" class="skrisk-dag-node-type">DISTRIBUTION</text>
+<text x="62" y="259" class="skrisk-dag-node-summary">normal(mu=50, sigma=5)</text>
+</g>
+<g class="skrisk-dag-node node-input" id="skrisk-dag-node-2" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="40" y="344" width="288" height="120" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+<text x="62" y="371" class="skrisk-dag-node-name">cost</text>
+<text x="62" y="391" class="skrisk-dag-node-type">INPUT</text>
+<text x="62" y="411" class="skrisk-dag-node-summary">20</text>
+</g>
+<g class="skrisk-dag-node node-formula" id="skrisk-dag-node-3" tabindex="0">
+<polygon class="skrisk-dag-node-shape" points="448,40 720,40 704,160 432,160" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+<text x="454" y="67" class="skrisk-dag-node-name">revenue</text>
+<text x="454" y="87" class="skrisk-dag-node-type">FORMULA</text>
+<text x="454" y="107" class="skrisk-dag-node-summary">price * demand</text>
+</g>
+<g class="skrisk-dag-node node-operation" id="skrisk-dag-node-4" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="824" y="40" width="288" height="120" rx="14" ry="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2" />
+<text x="846" y="67" class="skrisk-dag-node-name">total</text>
+<text x="846" y="87" class="skrisk-dag-node-type">OPERATION</text>
+<text x="846" y="107" class="skrisk-dag-node-summary">subtract(a=revenue, b=cost)</text>
+<rect x="846" y="134" width="51.2" height="18" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2" />
+<text x="871.6" y="146.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#4f46e5">rowwise</text>
+</g>
+<g class="skrisk-dag-node node-output" id="skrisk-dag-node-5" tabindex="0">
+<rect class="skrisk-dag-node-shape" x="1216" y="40" width="288" height="120" rx="60" ry="60" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+<text x="1238" y="67" class="skrisk-dag-node-name">profit</text>
+<text x="1238" y="87" class="skrisk-dag-node-type">OUTPUT · USD</text>
+<text x="1238" y="107" class="skrisk-dag-node-summary">total</text>
+<rect x="1238" y="134" width="45.6" height="18" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" />
+<text x="1260.8" y="146.5" text-anchor="middle" class="skrisk-dag-badge-text" fill="#ea580c">output</text>
+</g>
+</g>
+</g>
+</svg>

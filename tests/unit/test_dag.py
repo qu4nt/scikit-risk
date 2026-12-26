@@ -12,6 +12,7 @@ from skrisk import (
     ModelDAGNode,
     Normal,
     build_model_dag,
+    diff_model_dags,
     render_model_dag,
 )
 from skrisk.services import (
@@ -534,3 +535,160 @@ def test_dag_merges_edge_labels_for_repeated_source_mappings():
     assert "(first, second)" in text
     mermaid = render_model_dag(dag, "mermaid")
     assert "-->|first, second|" in mermaid
+
+
+def test_diff_model_dags_statuses_fields_ghost_elements_and_renderers():
+    previous = Model(metadata={"title": "Previous"})
+    previous.add_input("price", 10)
+    previous.add_input("old_cost", 5)
+    previous.add_distribution("demand", Normal(mu=50, sigma=5))
+    previous.add_formula("revenue", "price * demand")
+    previous.add_output_formula("profit", "revenue - old_cost")
+
+    current = Model(metadata={"title": "Current"})
+    current.add_input("price", 12)
+    current.add_input("cost", 5)
+    current.add_distribution("demand", Normal(mu=50, sigma=5))
+    current.add_formula("revenue", "price * demand")
+    current.add_output_formula("profit", "revenue - cost")
+
+    previous_dag = build_model_dag(previous)
+    current_dag = build_model_dag(current)
+    diff = diff_model_dags(previous_dag, current_dag)
+    assert diff.title == "Current"
+    assert diff.diff is not None
+    payload = diff.diff
+    assert payload["enabled"] is True
+    assert payload["previous_title"] == "Previous"
+    assert payload["current_title"] == "Current"
+    assert payload["added_nodes"] == ["cost"]
+    assert payload["removed_nodes"] == ["old_cost"]
+    assert set(payload["changed_nodes"]) == {"price", "profit"}
+    assert set(payload["unchanged_nodes"]) == {"demand", "revenue"}
+    assert "expression" in payload["node_changes"]["profit"]
+    assert "value" in payload["node_changes"]["price"]
+    assert payload["added_edges"] == [
+        {
+            "key": "cost->profit",
+            "source": "cost",
+            "target": "profit",
+            "label": "",
+            "invalid": False,
+            "cycle": False,
+            "diff_fields": [],
+        }
+    ]
+    assert payload["removed_edges"][0]["source"] == "old_cost"
+    assert payload["removed_edges"][0]["target"] == "profit"
+    assert payload["counts"]["added_nodes"] == 1
+    assert payload["counts"]["removed_nodes"] == 1
+    assert payload["counts"]["changed_nodes"] == 2
+    assert payload["counts"]["unchanged_nodes"] == 2
+    assert payload["counts"]["added_edges"] == 1
+    assert payload["counts"]["removed_edges"] == 1
+
+    nodes = diff.node_map
+    assert nodes["cost"].diff_status == "added"
+    assert nodes["old_cost"].diff_status == "removed"
+    assert nodes["price"].diff_status == "changed"
+    assert nodes["demand"].diff_status == "unchanged"
+    assert nodes["profit"].diff_fields == (
+        "expression",
+        "inputs",
+        "dependencies",
+    )
+    edges = {(edge.source, edge.target): edge for edge in diff.edges}
+    assert edges[("cost", "profit")].diff_status == "added"
+    assert edges[("old_cost", "profit")].diff_status == "removed"
+    assert edges[("price", "revenue")].diff_status == "unchanged"
+
+    restored = ModelDAG.from_dict(diff.to_dict())
+    assert restored.to_dict() == diff.to_dict()
+    assert diff_model_dags(previous_dag, current_dag).to_dict() == diff.to_dict()
+
+    text = render_model_dag(diff, "unicode")
+    assert "Diff legend: + added" in text
+    assert "Added nodes (1): cost" in text
+    assert "Removed nodes (1): old_cost" in text
+    assert (
+        "Changed nodes (2): price (value), profit (expression, inputs, dependencies)"
+        in text
+    )
+    assert "Unchanged nodes (2): demand, revenue" in text
+    assert "[+]" in text and "[-]" in text and "[~]" in text and "[=]" in text
+    assert "[+] cost ──▶ profit" in text
+    assert "[-] old_cost ──▶ profit" in text
+
+    mermaid = render_model_dag(diff, "mermaid")
+    assert "%% Diff: + added, - removed, ~ changed, = unchanged" in mermaid
+    assert "%% Added nodes: cost" in mermaid
+    assert "%% Removed nodes: old_cost" in mermaid
+    assert "classDef diffAdded" in mermaid
+    assert "classDef diffRemoved" in mermaid
+    assert "classDef diffChanged" in mermaid
+    assert "classDef diffUnchanged" in mermaid
+    assert "diffAdded" in mermaid and "diffRemoved" in mermaid
+
+    svg = render_model_dag(diff, "svg")
+    ET.fromstring(svg)
+    for expected in (
+        "diff-added",
+        "diff-removed",
+        "diff-changed",
+        "diff-unchanged",
+        "Added nodes:",
+        "Removed nodes:",
+        "Changed nodes:",
+        "skrisk-dag-arrow-diff-added",
+        "skrisk-dag-arrow-diff-removed",
+    ):
+        assert expected in svg, expected
+
+    png = render_model_dag(diff, "png", compact=True)
+    assert _png_dimensions(png)[0] > 0
+
+    unchanged = diff_model_dags(current_dag, current_dag)
+    assert unchanged.diff["added_nodes"] == []
+    assert unchanged.diff["removed_nodes"] == []
+    assert unchanged.diff["changed_nodes"] == []
+    assert set(unchanged.diff["unchanged_nodes"]) == {
+        "price",
+        "cost",
+        "demand",
+        "revenue",
+        "profit",
+    }
+    assert "No node or edge changes" in render_model_dag(
+        unchanged, "mermaid", compact=True
+    ) or "No node or edge changes" in render_model_dag(
+        diff_model_dags(current_dag, current_dag), "svg"
+    )
+
+
+def test_diff_model_dags_changed_edge_labels_are_recorded():
+    previous = Model(metadata={"title": "Previous"})
+    previous.add_input("x", 1)
+    previous.add_input("y", 2)
+    previous.add_operation("total", "subtract", {"a": "x", "b": "y"})
+    previous.add_output_formula("out", "total")
+
+    current = Model(metadata={"title": "Current"})
+    current.add_input("x", 1)
+    current.add_input("y", 2)
+    current.add_operation("total", "subtract", {"a": "y", "b": "x"})
+    current.add_output_formula("out", "total")
+
+    diff = diff_model_dags(build_model_dag(previous), build_model_dag(current))
+    assert diff.diff["added_edges"] == []
+    assert diff.diff["removed_edges"] == []
+    assert len(diff.diff["changed_edges"]) == 2
+    by_key = {item["key"]: item for item in diff.diff["changed_edges"]}
+    assert by_key["x->total"]["diff_fields"] == ["label"]
+    assert by_key["x->total"]["label"] == "b"
+    assert by_key["x->total"]["previous_label"] == "a"
+    assert by_key["y->total"]["label"] == "a"
+    assert by_key["y->total"]["previous_label"] == "b"
+    text = render_model_dag(diff, "unicode")
+    assert "Changed edges (2):" in text
+    assert "x -> total (b) [was: a] [changed: label]" in text
+    assert "x -> total (b)" in text

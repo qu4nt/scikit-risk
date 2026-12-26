@@ -24,7 +24,10 @@ Each chapter 1-4 Python checkpoint is standalone, validates, runs with
 `seed=42` and `nsim=2000`, prints a short worked summary, and never writes to
 the working directory. Every Python checkpoint has an equivalent portable
 YAML file generated from the same model definition. Chapter 0 is a setup
-check only and intentionally has no model YAML checkpoint.
+check only and intentionally has no model YAML checkpoint. Model hashes are
+portable; compare result checksums between the Python and YAML checkpoints on
+your own platform because vectorized floating-point results can differ in the
+last bits across operating systems and math libraries.
 
 ## Verify checkpoints
 

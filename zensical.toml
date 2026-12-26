@@ -22,7 +22,14 @@ nav = [
   { "Home" = "index.md" },
   { "Tutorials" = [
     { "Tutorial index" = "tutorials/index.md" },
-    { "Flagship: Riverbend Coffee" = "tutorials/coffee-cart/index.md" },
+    { "Flagship: Riverbend Coffee" = [
+      { "Tutorial overview" = "tutorials/coffee-cart/index.md" },
+      { "0. How to use this tutorial" = "tutorials/coffee-cart/00-how-to-use.md" },
+      { "1. Problem and deterministic baseline" = "tutorials/coffee-cart/01-problem-and-baseline.md" },
+      { "2. First uncertainty: distributions" = "tutorials/coffee-cart/02-distributions.md" },
+      { "3. Safe formulas and capacity" = "tutorials/coffee-cart/03-formulas-and-capacity.md" },
+      { "4. Festival contract with row-wise operations" = "tutorials/coffee-cart/04-rowwise-festival.md" },
+    ] },
     { "Authoring guide" = "tutorials/authoring-guide.md" },
     { "Tutorial verification" = [
       { "Capability matrix" = "tutorials/verification/feature-matrix.md" },

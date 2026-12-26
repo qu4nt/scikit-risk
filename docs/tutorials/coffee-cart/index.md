@@ -7,10 +7,11 @@ the NiceGUI Workbench.
 
 !!! info "Curriculum status"
 
-    This landing page is the approved tutorial skeleton and chapter roadmap.
-    Chapters are being authored incrementally (the chapter list below is the
-    planned full path). Each finished chapter will link its checkpoints,
-    diagrams and verification commands here.
+    Chapters 0-4 are now available: start with [Chapter 0: How to use this
+    tutorial](00-how-to-use.md), then build the deterministic baseline,
+    distributions, capacity formulas and row-wise festival contract using the
+    links in the roadmap below. Remaining chapters will link their checkpoints,
+    diagrams and verification commands here as they are published.
 
 ## The problem statement
 
@@ -148,11 +149,11 @@ typing and running the examples.
 
 | Chapter | Title | Theory / focus | What you add / verify | Estimated time |
 |---:|---|---|---|---:|
-| 0 | How to use this tutorial | Model boundaries, assumptions, notation, reproducibility conventions | Setup, two tracks, checkpoint workflow, expected outputs; understand the final DAG | 10 min |
-| 1 | The problem and the deterministic baseline | Fixed/variable cost, contribution margin, DAGs, units | Inputs and formulas for deterministic monthly profit; build in Python and Workbench; first DAG | 20 min |
-| 2 | First uncertainty: distributions | Random variables, distribution parameters, moments, truncation, independence, Monte Carlo standard error | Replace fixed demand/cost/spoilage/weather with distributions; distribution picker and live preview | 25 min |
-| 3 | Safe formulas and capacity decisions | Vectorized expressions, safe AST, conditional logic, `min`/`max`, indicators, event probabilities | Capacity, served cups, lost sales, spoilage and profitable indicator; formula validation | 25 min |
-| 4 | A festival contract with row-wise operations | Ragged arrays, per-observation RNG, competition/order statistics, row-wise cost trade-offs | Built-in competitor-bid operations, win indicator, festival profit and total profit; row-wise controls | 25 min |
+| 0 | [How to use this tutorial](00-how-to-use.md) | Model boundaries, assumptions, notation, reproducibility conventions | Setup, two tracks, checkpoint workflow, expected outputs; understand the final DAG | 10 min |
+| 1 | [The problem and the deterministic baseline](01-problem-and-baseline.md) | Fixed/variable cost, contribution margin, DAGs, units | Inputs and formulas for deterministic monthly profit; build in Python and Workbench; first DAG | 20 min |
+| 2 | [First uncertainty: distributions](02-distributions.md) | Random variables, distribution parameters, moments, truncation, independence, Monte Carlo standard error | Replace fixed demand/cost/spoilage/weather with distributions; distribution picker and live preview | 25 min |
+| 3 | [Safe formulas and capacity decisions](03-formulas-and-capacity.md) | Vectorized expressions, safe AST, conditional logic, `min`/`max`, indicators, event probabilities | Capacity, served cups, lost sales, spoilage and profitable indicator; formula validation | 25 min |
+| 4 | [A festival contract with row-wise operations](04-rowwise-festival.md) | Ragged arrays, per-observation RNG, competition/order statistics, row-wise cost trade-offs | Built-in competitor-bid operations, win indicator, festival profit and total profit; row-wise controls | 25 min |
 | 5 | Correlated inputs | Spearman vs Pearson, Gaussian copula, Iman-Conover, PSD validation, target vs achieved | Correlated demand/weather/spoilage or cost assumptions; correlation matrix editor and diagnostics | 20 min |
 | 6 | Sampling, convergence and performance | LLN, CLT, batch means, ESS, convergence tolerance, LHS/Halton/Sobol sampling, deterministic streams | Compare samplers/`nsim`, chunk invariance, parallel workers, progress/cancellation | 25 min |
 | 7 | Data, fitting and calibration | Empirical/histogram distributions, MLE vs moments, AIC/BIC, KS/AD, PIT, calibration, CRPS | Synthetic sales CSV, fit candidates, create fitted node, holdout calibration/backtesting; fitting wizard | 30 min |
@@ -176,9 +177,9 @@ typing and running the examples.
     Inspect each checkpoint from the terminal and generate docs assets with:
 
     ```bash
-    uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yaml
-    uv run skrisk graph checkpoints/step-02.yaml --format svg \
-      --output docs/assets/tutorials/coffee-cart/dag-step-02.svg
+    uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-02-distributions.yaml \
+      --diff-from examples/tutorials/coffee_cart/checkpoints/step-01-baseline.yaml
+    uv run python scripts/generate_tutorial_dags.py --check
     ```
 
     The default terminal view includes the legend, node parameters/formulas,

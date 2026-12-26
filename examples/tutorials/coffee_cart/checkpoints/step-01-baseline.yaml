@@ -1,0 +1,55 @@
+format_version: 1
+metadata:
+  name: riverbend-coffee
+  title: 'Riverbend Coffee: second cart and festival contract'
+  description: Flagship Riverbend Coffee tutorial model; chapter 1 deterministic monthly cart profit baseline.
+  authors:
+  - Riverbend Coffee tutorial
+  organization: scikit-risk tutorials
+  assumptions:
+  - The cart operates 26 selling days per month (closed Mondays).
+  - The deterministic baseline sells 60 cups per day.
+  - The menu price is 5.25 USD per cup and variable cost is 1.65 USD per cup.
+  - Monthly fixed cost is 3,600 USD (rent, permits, base staffing).
+  - The baseline excludes taxes, financing, spoilage and weather variation.
+  citations:
+  - Riverbend Coffee synthetic teaching dataset and tutorial (2026).
+  units:
+    monthly_revenue: USD
+    monthly_variable_cost: USD
+    monthly_fixed_cost: USD
+    cart_operating_profit: USD
+    monthly_profit: USD
+seed: 42
+nsim: 2000
+sampling: monte_carlo
+inputs:
+  open_days:
+    value: 26
+    description: Selling days in a month (closed Mondays)
+  cups_per_day:
+    value: 60
+    description: Deterministic cups sold per open day
+  price_per_cup:
+    value: 5.25
+    description: Menu price per cup (USD)
+  variable_cost_per_cup:
+    value: 1.65
+    description: Ingredients and cup cost per cup (USD)
+  monthly_fixed_cost:
+    value: 3600.0
+    description: Monthly fixed cost (USD)
+formulas:
+  monthly_revenue:
+    expression: open_days * cups_per_day * price_per_cup
+    description: Monthly beverage revenue (USD)
+  monthly_variable_cost:
+    expression: open_days * cups_per_day * variable_cost_per_cup
+    description: Monthly ingredient and cup cost (USD)
+  cart_operating_profit:
+    expression: monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+    description: Monthly operating profit before festival contract (USD)
+outputs:
+  monthly_profit:
+    expression: cart_operating_profit
+    description: Deterministic monthly operating profit (USD)

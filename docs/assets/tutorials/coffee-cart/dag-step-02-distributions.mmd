@@ -1,0 +1,57 @@
+%% Model DAG: Riverbend Coffee: second cart and festival contract
+%% Nodes: 15, Edges: 15, Errors: 0, Warnings: 0
+%% Legend: rectangle=input, hexagon=distribution, parallelogram=formula, subroutine=operation, stadium=output, rounded-dashed=missing
+flowchart LR
+  n0[/"open_days<br/>Input<br/>26<br/>Selling days in a month (closed Mondays)"/]
+  n1[/"price_per_cup<br/>Input<br/>5.25<br/>Menu price per cup (USD)"/]
+  n2[/"monthly_fixed_cost<br/>Input · USD<br/>3600<br/>Monthly fixed cost (USD)"/]
+  n3[/"rain_demand_factor<br/>Input<br/>0.75<br/>Demand multiplier on a rainy open day"/]
+  n4{{"daily_demand_base<br/>Distribution · cups/day<br/>normal(mu=60, sigma=10)[lower=25, upper=95]<br/>Weather-neutral daily demand, truncated to plausible range"}}
+  n5{{"rainy_days<br/>Distribution · days/month<br/>binomial(n=26, p=0.22)<br/>Number of rainy open days in the month"}}
+  n6{{"variable_cost_per_cup<br/>Distribution · USD/cup<br/>triangular(left=1.35, mode=1.65, right=2.05)<br/>Contracted supplier cost per cup (USD)"}}
+  n7{{"spoilage_rate<br/>Distribution · fraction<br/>beta(alpha=2, beta=18)[lower=0.02, upper=0.16]<br/>Share of purchased cups spoiled before sale"}}
+  n8[/"effective_selling_days<br/>Formula · days/month<br/>open_days - (1 - rain_demand_factor) * rainy_days<br/>Rain-adjusted equivalent selling days"\]
+  n9[/"potential_cups<br/>Formula · cups/month<br/>daily_demand_base * effective_selling_days<br/>Monthly demand before capacity limits (cups)"\]
+  n10[/"purchased_cups<br/>Formula · cups/month<br/>potential_cups / (1 - spoilage_rate)<br/>Cups purchased to deliver potential demand after spoilage"\]
+  n11[/"monthly_revenue<br/>Formula · USD<br/>potential_cups * price_per_cup<br/>Monthly beverage revenue (USD)"\]
+  n12[/"monthly_variable_cost<br/>Formula · USD<br/>purchased_cups * variable_cost_per_cup<br/>Monthly ingredient and cup cost (USD)"\]
+  n13[/"cart_operating_profit<br/>Formula · USD<br/>monthly_revenue - monthly_variable_cost - monthly_fixed_cost<br/>Monthly operating profit before festival contract (USD)"\]
+  n14(["monthly_profit<br/>Output · output · USD<br/>cart_operating_profit<br/>Monthly operating profit (USD)"])
+  n0 --> n8
+  n3 --> n8
+  n5 --> n8
+  n4 --> n9
+  n8 --> n9
+  n9 --> n10
+  n7 --> n10
+  n9 --> n11
+  n1 --> n11
+  n10 --> n12
+  n6 --> n12
+  n11 --> n13
+  n12 --> n13
+  n2 --> n13
+  n13 --> n14
+  classDef input fill:#eff6ff,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+  classDef distribution fill:#f5f3ff,stroke:#7c3aed,color:#5b21b6,stroke-width:2px
+  classDef formula fill:#f0fdfa,stroke:#0d9488,color:#115e59,stroke-width:2px
+  classDef operation fill:#eef2ff,stroke:#4f46e5,color:#3730a3,stroke-width:2px
+  classDef output fill:#fff7ed,stroke:#ea580c,color:#9a3412,stroke-width:2px
+  classDef missing fill:#fef2f2,stroke:#dc2626,color:#991b1b,stroke-dasharray:5 4,stroke-width:2px
+  classDef hasError stroke:#dc2626,stroke-width:3px
+  classDef hasWarning stroke:#d97706,stroke-width:3px
+  class n0 input
+  class n1 input
+  class n2 input
+  class n3 input
+  class n4 distribution
+  class n5 distribution
+  class n6 distribution
+  class n7 distribution
+  class n8 formula
+  class n9 formula
+  class n10 formula
+  class n11 formula
+  class n12 formula
+  class n13 formula
+  class n14 output

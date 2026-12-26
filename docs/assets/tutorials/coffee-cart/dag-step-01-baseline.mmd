@@ -1,0 +1,40 @@
+%% Model DAG: Riverbend Coffee: second cart and festival contract
+%% Nodes: 9, Edges: 10, Errors: 0, Warnings: 0
+%% Legend: rectangle=input, hexagon=distribution, parallelogram=formula, subroutine=operation, stadium=output, rounded-dashed=missing
+flowchart LR
+  n0[/"open_days<br/>Input<br/>26<br/>Selling days in a month (closed Mondays)"/]
+  n1[/"cups_per_day<br/>Input<br/>60<br/>Deterministic cups sold per open day"/]
+  n2[/"price_per_cup<br/>Input<br/>5.25<br/>Menu price per cup (USD)"/]
+  n3[/"variable_cost_per_cup<br/>Input<br/>1.65<br/>Ingredients and cup cost per cup (USD)"/]
+  n4[/"monthly_fixed_cost<br/>Input · USD<br/>3600<br/>Monthly fixed cost (USD)"/]
+  n5[/"monthly_revenue<br/>Formula · USD<br/>open_days * cups_per_day * price_per_cup<br/>Monthly beverage revenue (USD)"\]
+  n6[/"monthly_variable_cost<br/>Formula · USD<br/>open_days * cups_per_day * variable_cost_per_cup<br/>Monthly ingredient and cup cost (USD)"\]
+  n7[/"cart_operating_profit<br/>Formula · USD<br/>monthly_revenue - monthly_variable_cost - monthly_fixed_cost<br/>Monthly operating profit before festival contract (USD)"\]
+  n8(["monthly_profit<br/>Output · output · USD<br/>cart_operating_profit<br/>Deterministic monthly operating profit (USD)"])
+  n0 --> n5
+  n1 --> n5
+  n2 --> n5
+  n0 --> n6
+  n1 --> n6
+  n3 --> n6
+  n5 --> n7
+  n6 --> n7
+  n4 --> n7
+  n7 --> n8
+  classDef input fill:#eff6ff,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+  classDef distribution fill:#f5f3ff,stroke:#7c3aed,color:#5b21b6,stroke-width:2px
+  classDef formula fill:#f0fdfa,stroke:#0d9488,color:#115e59,stroke-width:2px
+  classDef operation fill:#eef2ff,stroke:#4f46e5,color:#3730a3,stroke-width:2px
+  classDef output fill:#fff7ed,stroke:#ea580c,color:#9a3412,stroke-width:2px
+  classDef missing fill:#fef2f2,stroke:#dc2626,color:#991b1b,stroke-dasharray:5 4,stroke-width:2px
+  classDef hasError stroke:#dc2626,stroke-width:3px
+  classDef hasWarning stroke:#d97706,stroke-width:3px
+  class n0 input
+  class n1 input
+  class n2 input
+  class n3 input
+  class n4 input
+  class n5 formula
+  class n6 formula
+  class n7 formula
+  class n8 output

@@ -1,0 +1,119 @@
+Model DAG: Riverbend Coffee: second cart and festival contract
+Description: Flagship Riverbend Coffee tutorial model; chapter 8 quantifies lower-tail risk, exceedance probabilities and stoplight bands.
+Authors: Riverbend Coffee tutorial
+Organization: scikit-risk tutorials
+Assumptions: The cart operates 26 selling days per month (closed Mondays)., Rainy days follow Binomial(26, 0.22); each reduces effective demand to 75%., The one-cart setup can serve at most 62 cups on each open day., Variable cost per cup is Triangular(1.35, 1.65, 2.05)., Spoilage rate is Beta(2, 18) truncated to [0.02, 0.16]., Festival competitor count is Binomial(4, 0.50)., Daily demand, rainy days and spoilage follow target Spearman correlations of -0.35, 0.15 and 0.20., Correlations use a Gaussian copula for continuous marginals and Iman-Conover rank adjustment for discrete rainy days., Correlations are unconditional and each distribution belongs to one correlation group., Training data are the 2024 synthetic open-day records; 2025 is held out for calibration evaluation., Weather- and weekend-normalized daily demand is fitted by MLE; Normal(58.39, 9.75) wins by AIC., Fitted demand parameters are frozen from 2024 and truncated to [25, 95] cups/day., The checkpoint default is Latin Hypercube sampling with 4,096 observations and seed 42., Lower-tail risk treats small total_profit as bad and reports VaR/CVaR at 90% and 95% confidence., Stoplight thresholds for total_profit are 0 and 2,000 USD with Red/Yellow/Green bands., Competitor quotes are triangular multipliers of the 3,800 USD reference bid., Riverbend quotes 4,200 USD, pays 450 USD to prepare the quote, and wins only if its quote is lowest., Festival delivery cost is Triangular(1,500, 1,900, 2,500) USD when the contract is won., Monthly fixed cost is 3,600 USD and menu price is 5.25 USD per cup.
+Citations: Riverbend Coffee synthetic teaching dataset and tutorial (2026)., Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making (4th ed.)., James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). An Introduction to Statistical Learning (2nd ed.). Springer., Artzner, P., Delbaen, F., Eber, J.-M., & Heath, D. (1999). Coherent measures of risk. Mathematical Finance, 9(3), 203-228., McNeil, A. J., Frey, R., & Embrechts, P. (2015). Quantitative Risk Management (revised ed.). Princeton University Press., Nelsen, R. B. (2006). An Introduction to Copulas (2nd ed.). Springer.
+Units: cart_operating_profit: USD, daily_capacity_cups: cups/day, daily_demand_base: cups/day, effective_selling_days: days/month, festival_competing_bids: USD, festival_delivery_cost: USD, festival_num_competitors: vendors, festival_profit: USD, festival_quote: USD, festival_quote_prep_cost: USD, lost_sales_cups: cups/month, monthly_capacity_cups: cups/month, monthly_fixed_cost: USD, monthly_profit: USD, monthly_revenue: USD, monthly_variable_cost: USD, potential_cups: cups/month, purchased_cups: cups/month, rainy_days: days/month, served_cups: cups/month, spoilage_cups: cups/month, spoilage_rate: fraction, total_profit: USD, variable_cost_per_cup: USD/cup
+31 nodes · 35 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+
+Layers (left → right)
+  Layer 0
+    ▭ open_days [Input] = 26
+      Selling days in a month (closed Mondays)
+    ▭ price_per_cup [Input] = 5.25
+      Menu price per cup (USD)
+    ▭ monthly_fixed_cost [Input] (USD) = 3600
+      Monthly fixed cost (USD)
+    ▭ rain_demand_factor [Input] = 0.75
+      Demand multiplier on a rainy open day
+    ▭ daily_capacity_cups [Input] (cups/day) = 62
+      Maximum cups the one-cart setup can serve per day
+    ▭ festival_quote [Input] (USD) = 4200
+      Riverbend Coffee festival catering quote (USD)
+    ▭ festival_base_bid [Input] = 3800
+      Reference festival quote used to scale competitors (USD)
+    ▭ festival_competitor_multipliers [Input] = {left: 0.95, mode: 1.15, right: 1.45}
+      Triangular multipliers for competing festival quotes
+    ▭ festival_quote_prep_cost [Input] (USD) = 450
+      Cost paid to prepare and submit the festival quote (USD)
+    ⬡ daily_demand_base [Distribution] (cups/day) = normal(mu=58.3892, sigma=9.75354)[lower=25, upper=95]
+      Fitted weather-neutral daily demand, truncated to plausible range
+    ⬡ rainy_days [Distribution] (days/month) = binomial(n=26, p=0.22)
+      Number of rainy open days in the month
+    ⬡ variable_cost_per_cup [Distribution] (USD/cup) = triangular(left=1.35, mode=1.65, right=2.05)
+      Contracted supplier cost per cup (USD)
+    ⬡ spoilage_rate [Distribution] (fraction) = beta(alpha=2, beta=18)[lower=0.02, upper=0.16]
+      Share of purchased cups spoiled before sale, correlated with demand and weather
+    ⬡ festival_num_competitors [Distribution] (vendors) = binomial(n=4, p=0.5)
+      Number of competing festival vendors
+    ⬡ festival_delivery_cost [Distribution] (USD) = triangular(left=1500, mode=1900, right=2500)
+      Cost to deliver the festival contract if won (USD)
+  Layer 1
+    ▱ effective_selling_days [Formula] (days/month) = open_days - (1 - rain_demand_factor) * rainy_days
+      Rain-adjusted equivalent selling days
+    ▱ monthly_capacity_cups [Formula] (cups/month) = daily_capacity_cups * open_days
+      Monthly serving capacity (cups)
+    ▢ festival_competing_bids [Operation, rowwise] (USD) = competing_bids(base_bid=festival_base_bid, num_competitors=festival_num_competitors, param_competitors=festival_competitor_multipliers)
+      Ragged array of competing festival quotes per observation (USD)
+  Layer 2
+    ▱ potential_cups [Formula] (cups/month) = daily_demand_base * effective_selling_days
+      Monthly demand before capacity limits (cups)
+    ▢ festival_win [Operation, rowwise] = beats_competing_bids(competing_bids=festival_competing_bids, my_bid=festival_quote)
+      True when Riverbend's festival quote beats every competitor
+  Layer 3
+    ▱ served_cups [Formula] (cups/month) = min(potential_cups, monthly_capacity_cups)
+      Cups actually served after capacity limits
+    ▱ festival_profit [Formula] (USD) = where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost
+      Festival contribution after delivery and quote preparation costs (USD)
+    ◉ lost_sales_cups [Output, output] (cups/month) = max(potential_cups - monthly_capacity_cups, 0)
+      Demand that cannot be served because capacity is full
+  Layer 4
+    ▱ purchased_cups [Formula] (cups/month) = served_cups / (1 - spoilage_rate)
+      Cups purchased to deliver served cups after spoilage
+    ▱ monthly_revenue [Formula] (USD) = served_cups * price_per_cup
+      Monthly beverage revenue (USD)
+  Layer 5
+    ▱ monthly_variable_cost [Formula] (USD) = purchased_cups * variable_cost_per_cup
+      Monthly ingredient and cup cost (USD)
+    ◉ spoilage_cups [Output, output] (cups/month) = purchased_cups - served_cups
+      Cups spoiled before sale
+  Layer 6
+    ▱ cart_operating_profit [Formula] (USD) = monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+      Monthly operating profit before festival contract (USD)
+  Layer 7
+    ◉ is_profitable [Output, output] = cart_operating_profit > 0
+      Indicator that monthly cart profit is positive
+    ◉ monthly_profit [Output, output] (USD) = cart_operating_profit
+      Monthly cart operating profit excluding festival contract (USD)
+    ◉ total_profit [Output, output] (USD) = cart_operating_profit + festival_profit
+      Combined monthly cart and festival profit (USD)
+
+Edges (35)
+  open_days ──▶ effective_selling_days
+  rain_demand_factor ──▶ effective_selling_days
+  rainy_days ──▶ effective_selling_days
+  daily_demand_base ──▶ potential_cups
+  effective_selling_days ──▶ potential_cups
+  daily_capacity_cups ──▶ monthly_capacity_cups
+  open_days ──▶ monthly_capacity_cups
+  potential_cups ──▶ served_cups
+  monthly_capacity_cups ──▶ served_cups
+  served_cups ──▶ purchased_cups
+  spoilage_rate ──▶ purchased_cups
+  served_cups ──▶ monthly_revenue
+  price_per_cup ──▶ monthly_revenue
+  purchased_cups ──▶ monthly_variable_cost
+  variable_cost_per_cup ──▶ monthly_variable_cost
+  monthly_revenue ──▶ cart_operating_profit
+  monthly_variable_cost ──▶ cart_operating_profit
+  monthly_fixed_cost ──▶ cart_operating_profit
+  festival_win ──▶ festival_profit
+  festival_quote ──▶ festival_profit
+  festival_delivery_cost ──▶ festival_profit
+  festival_quote_prep_cost ──▶ festival_profit
+  festival_competitor_multipliers ──(param_competitors)──▶ festival_competing_bids
+  festival_num_competitors ──(num_competitors)──▶ festival_competing_bids
+  festival_base_bid ──(base_bid)──▶ festival_competing_bids
+  festival_competing_bids ──(competing_bids)──▶ festival_win
+  festival_quote ──(my_bid)──▶ festival_win
+  potential_cups ──▶ lost_sales_cups
+  monthly_capacity_cups ──▶ lost_sales_cups
+  purchased_cups ──▶ spoilage_cups
+  served_cups ──▶ spoilage_cups
+  cart_operating_profit ──▶ is_profitable
+  cart_operating_profit ──▶ monthly_profit
+  cart_operating_profit ──▶ total_profit
+  festival_profit ──▶ total_profit

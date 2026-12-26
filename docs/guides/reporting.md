@@ -316,7 +316,7 @@ render_report(
     model,
     result,
     "out/report",
-    include_model_dag=True,             # explicit enable/disable override
+    include_model_dag=True,  # explicit enable/disable override
     model_dag={"theme": "light", "show_params": True, "compact": False},
 )
 ```

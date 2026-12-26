@@ -10,7 +10,7 @@
 
 ## Start here
 
-- [Tutorials](<https://qu4nt.github.io/scikit-risk/dev/tutorials/index.html>) — guided, runnable lessons for your first model, distributions, correlations, sensitivity, scenarios and the CLI.
+- [Tutorials](<https://qu4nt.github.io/scikit-risk/dev/tutorials/index.html>) — guided, runnable lessons, including the progressive [Riverbend Coffee course](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>), focused topic tutorials and the tutorial authoring/verification guides.
 - [How-to guides](<https://qu4nt.github.io/scikit-risk/dev/how-to/index.html>) — task recipes for fitting distributions, rendering reports, launching the local UI workbench, building reproducibility packages and migrating from `RiskProject`.
 - [Theory and methods](<https://qu4nt.github.io/scikit-risk/dev/theory/index.html>) — formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence diagnostics.
 - [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) — complete Python API rendered from source docstrings with `mkdocstrings`.

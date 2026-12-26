@@ -1,0 +1,157 @@
+# Riverbend Coffee: should we open a second cart?
+
+This is the flagship progressive tutorial for scikit-risk. Instead of copying a finished model, you will start with a real decision, explain the theory at each step, and build the model one node at a time through Python, YAML/CLI and the NiceGUI Workbench.
+
+> [!NOTE]
+>
+> **Curriculum status**
+>
+> This landing page is the approved tutorial skeleton and chapter roadmap. Chapters are being authored incrementally (the chapter list below is the planned full path). Each finished chapter will link its checkpoints, diagrams and verification commands here.
+
+## The problem statement
+
+Riverbend Coffee operates one successful coffee cart near the riverwalk. Maya, the owner, is evaluating two linked opportunities:
+
+1. **Open a second cart** near the new transit stop. A second cart requires a significant upfront investment, additional daily fixed costs and enough capacity to serve demand without long queues.
+2. **Bid for a seasonal festival catering contract.** The contract would add revenue and visibility, but the guild chooses the lowest valid quote among several competing vendors. Preparing a quote has a cost, and winning changes staffing and ingredient demand.
+
+Maya has 24 months of daily sales records (a synthetic teaching dataset included with the tutorial) containing weekday/weekend demand, weather, temperature, cups sold and catering requests. She does not need a single "most likely" profit forecast: she needs to understand the range of outcomes, the chance of losing money, what drives the downside and whether the second cart is worth the risk.
+
+The central question is:
+
+> **Should Riverbend Coffee open a second cart, and what festival quote gives a defensible risk–return trade-off?**
+
+### What the model will answer
+
+- What are expected monthly profit, median profit and the probability of a loss for the current cart and the proposed second cart?
+- How much do demand variability, weather, ingredient costs, spoilage and festival competition affect the result?
+- Which uncertainties matter most for profit, both locally and globally?
+- Are the demand/cost assumptions consistent with historical sales data, and how well does the model backtest?
+- How do named pricing, capacity and bidding strategies compare, including tail risk and stoplight bands?
+- How can the final analysis be reported to a lender/investor and reproduced exactly?
+
+### Scope and boundaries
+
+The model deliberately focuses on monthly operating profit and the festival contract. It does not include taxes, external equity financing, detailed staff scheduling or long-term brand effects; those are listed as explicit limitations in reports. Every model assumption is stated in prose and carried into metadata so the report and manifest can explain it later.
+
+## Audience and prerequisites
+
+This tutorial is designed for:
+
+- analysts, students, researchers and consultants who are new to Monte Carlo but comfortable with basic algebra and spreadsheets;
+- Python learners who know variables, functions/expressions and running a script (the tutorial explains every modeling API it uses);
+- readers who prefer to build visually in the Workbench—each chapter includes a graphical path as well as a code path.
+
+No prior probability, simulation, Quarto or NiceGUI experience is assumed. Optional extras are introduced only when the chapter needs them.
+
+| Need | Command |
+| --- | --- |
+| Core Python/CLI tutorials | `uv sync --locked` |
+| Headless plots | `uv sync --locked --extra plot` |
+| Workbench chapters | `uv sync --locked --extra ui` |
+| Quarto reports | `uv sync --locked --extra report` plus Quarto/Typst on `PATH` |
+| Executable academic mode (optional) | `uv sync --locked --extra report --extra execute` |
+| Excel/Parquet data paths (optional) | `uv sync --locked --extra excel --extra parquet` |
+
+## Learning outcomes
+
+By the end of the full tutorial you will be able to:
+
+- turn a business decision into an explicit DAG of inputs, distributions, formulas, operations and outputs;
+- choose appropriate continuous, discrete, empirical or data-driven distributions, including truncation and validation;
+- write safe expressions and use built-in/row-wise operations correctly;
+- model dependence with a target Spearman correlation matrix and inspect achieved diagnostics;
+- choose a sampling strategy, reason about Monte Carlo error and convergence, and verify chunk/parallel reproducibility;
+- fit distributions to observed data and evaluate calibration/backtesting on held-out observations;
+- quantify tail risk with VaR/CVaR, expected shortfall, exceedance probabilities and stoplight bands;
+- rank drivers with local sensitivity, tornado views and global Sobol indices;
+- compare named scenarios, weighted mixtures and parameter sweeps using common random numbers;
+- persist, validate and run portable YAML models and the full CLI workflow;
+- create headless visualizations, CSV/Parquet exports, professional reports with DAG diagrams and reproducibility packages;
+- rebuild and verify the model through the local-first NiceGUI Workbench, including accessibility, native launch and workspace security boundaries;
+- extend scikit-risk with custom operations/distributions and migrate a legacy `RiskProject` model.
+
+## Notation and working conventions
+
+| Convention | Value in this tutorial |
+| --- | --- |
+| Currency | US dollars (`USD`), reported with appropriate precision |
+| Time basis | One month of operations = `open_days` selling days |
+| Shared teaching seed | `42` unless a chapter compares seeds/samplers |
+| Teaching simulation count | `nsim = 1_000`–`2_000` for quick checkpoints; final/report examples state their own `nsim` |
+| Model graph names | `snake_case` node names matching Python, YAML and DAG labels |
+| DAG previews | Full graph plus a diff highlighted against the previous checkpoint |
+| Checkpoints | Standalone `.py` and portable `.yaml` files under `examples/tutorials/coffee_cart/checkpoints/` |
+| Result claims | Fixed-seed deterministic checksums/invariants plus explained interpretation |
+
+## Learning paths
+
+Choose the route that matches how you like to learn; all routes reach the same model checkpoints.
+
+- **Python-first:** read the theory, code the node changes, then use the Workbench path as a visual check.
+- **Workbench-first:** build the graph and inspect the DAG/validation in the Workbench, then read the Python/YAML step to see what the interface is doing.
+- **CLI/YAML-first:** edit portable YAML, use `skrisk validate/run/report/...` and inspect the DAG from the terminal; use Python for advanced extension analyses.
+- **Classroom / self-study:** work part by part with the checkpoint verification commands and exercises; estimate about 6–7 hours for the full tutorial or roughly 3 hours for the core modeling path (chapters 0–8 plus the final report chapter).
+
+## Chapter roadmap
+
+Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) and adds one focused capability. Times are hands-on estimates for a reader typing and running the examples.
+
+| Chapter | Title | Theory / focus | What you add / verify | Estimated time |
+| ---: | --- | --- | --- | ---: |
+| 0 | How to use this tutorial | Model boundaries, assumptions, notation, reproducibility conventions | Setup, two tracks, checkpoint workflow, expected outputs; understand the final DAG | 10 min |
+| 1 | The problem and the deterministic baseline | Fixed/variable cost, contribution margin, DAGs, units | Inputs and formulas for deterministic monthly profit; build in Python and Workbench; first DAG | 20 min |
+| 2 | First uncertainty: distributions | Random variables, distribution parameters, moments, truncation, independence, Monte Carlo standard error | Replace fixed demand/cost/spoilage/weather with distributions; distribution picker and live preview | 25 min |
+| 3 | Safe formulas and capacity decisions | Vectorized expressions, safe AST, conditional logic, `min`/`max`, indicators, event probabilities | Capacity, served cups, lost sales, spoilage and profitable indicator; formula validation | 25 min |
+| 4 | A festival contract with row-wise operations | Ragged arrays, per-observation RNG, competition/order statistics, row-wise cost trade-offs | Built-in competitor-bid operations, win indicator, festival profit and total profit; row-wise controls | 25 min |
+| 5 | Correlated inputs | Spearman vs Pearson, Gaussian copula, Iman-Conover, PSD validation, target vs achieved | Correlated demand/weather/spoilage or cost assumptions; correlation matrix editor and diagnostics | 20 min |
+| 6 | Sampling, convergence and performance | LLN, CLT, batch means, ESS, convergence tolerance, LHS/Halton/Sobol sampling, deterministic streams | Compare samplers/`nsim`, chunk invariance, parallel workers, progress/cancellation | 25 min |
+| 7 | Data, fitting and calibration | Empirical/histogram distributions, MLE vs moments, AIC/BIC, KS/AD, PIT, calibration, CRPS | Synthetic sales CSV, fit candidates, create fitted node, holdout calibration/backtesting; fitting wizard | 30 min |
+| 8 | Risk and stoplight analysis | Quantiles, VaR, CVaR/expected shortfall, probability of profit/target, exceedance, stoplight bands | Lower-tail risk, stoplight thresholds, exceedance metrics; Results dashboard tables | 20 min |
+| 9 | Sensitivity analysis | Spearman/Pearson, SRC, variance contributions, tornado, Sobol `S1`/`ST`, interactions, correlation caveats | Local/global driver ranking, tornado and Sobol interpretation; note Workbench vs CLI/Python | 30 min |
+| 10 | Scenarios, weights and sweeps | Common random numbers, scenario overrides, weighted mixtures, dominance, CDF comparison, selection bias | Pricing/capacity/weather/bid strategies, price/bid sweep and comparison tables/charts | 30 min |
+| 11 | YAML, CLI and data formats | Model-as-data, versioned schema, hashing, JSON automation, exit codes, CSV/Parquet | YAML dump/load, CLI commands, schema validation, result/data exports; CLI and GUI parity | 25 min |
+| 12 | Visualization and result exports | Chart selection, uncertainty communication, tail/ECDF plots, themes, chart specs | Histograms/density/CDF/exceedance/box/violin/pie/bar/scatter/tornado, themes and CSV/Parquet/PNG/CSV exports | 25 min |
+| 13 | Reports, branding and academic mode | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Consulting report from CLI and Workbench; custom brand; DAG section; optional academic manuscript mode | 35 min |
+| 14 | Reproducibility and package verification | Manifests, model/result checksums, environment snapshots, strict replay, archives | Write manifest, verify replay, export/extract/verify reproducibility package; compare paths | 25 min |
+| 15 | Full Workbench walkthrough | Local-first security, workspace confinement, accessibility, native window, UI mental model | Rebuild final model in Workbench, run/analyze, compare scenarios, export report/package, compare results with code path | 35 min |
+| 16 | Extending and migrating | Registry hooks, custom operations/distributions, safe-expression limits, vectorization trade-offs, `RiskProject` migration | Distribution zoo, custom rowwise operation, migration lab and pre-1.0 extension limits | 25 min |
+
+> [!TIP]
+>
+> **DAG-first learning**
+>
+> Starting with chapter 1, every step is shown as a model DAG. The shared diagram renderer (CLI `skrisk graph`, report diagrams and Workbench preview) highlights which nodes and edges are new, so you always see how the model grew rather than only the final file.
+
+## Planned companion capstones
+
+After or alongside the flagship, shorter complete tutorials reuse the same authoring guide with different domains:
+
+| Capstone | Domain and theory focus | Key scikit-risk features |
+| --- | --- | --- |
+| Miller contract bidding | Competition and order statistics; bid cost, win probability, downside | Row-wise ragged bids, scenarios/sweeps, consulting report |
+| Camera warranty and reliability | Lifetime distributions, conditional claims, discounting, calibration | Gamma/lognormal, fitting/backtesting, academic manuscript |
+| Retirement planning | Historical scenario sampling, compounding, inflation, sequence risk | Empirical/weighted scenarios, lower-tail risk, report |
+
+Selling Condos and March Madness remain reference verification examples with short educational notes and DAG diagrams covering Poisson monthly demand and large discrete tournament simulations.
+
+## Verification and authoring references
+
+- [Tutorial authoring guide and chapter checklist](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) — voice, chapter template, code/checkpoint/screenshot/DAG/equation/callout conventions and the chapter checklist.
+- [Draft capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) — every public Python API, CLI command and Workbench feature mapped to theory, tutorials, tests and dispositions.
+- [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) — what the Workbench can author now, which gaps will be implemented for tutorials, and which workflows are documented hybrid Python/CLI bridges.
+- [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) — current graphical interface reference, screenshots, accessibility, native launch and local-first security notes.
+- [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) and [reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>) — command and report details used by later chapters.
+
+## What you will have at the end
+
+By the final chapter you will have:
+
+- a validated portable Riverbend Coffee model YAML;
+- Python and CLI checkpoints for deterministic and Monte Carlo analysis;
+- a calibrated, correlated model with risk/sensitivity/scenario results;
+- DAG diagrams for every build step and the final report;
+- HTML/PDF/DOCX consulting report artifacts and an academic manuscript option;
+- a verified reproducibility package and replay;
+- a complete Workbench walkthrough with accessibility/security checks; and
+- the confidence to adapt the same workflow to your own decision problem.

@@ -10,7 +10,7 @@ uv run skrisk --help
 uv run skrisk --version
 ```
 
-The main commands are `init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
+The main commands are `ui`, `init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
 
 ## 1\. Create and validate a model
 
@@ -95,6 +95,15 @@ print(sensitivity.table)
 
 `skrisk` exits `0` on success, `1` on model/validation/run/I/O errors and `2` for command-line usage errors. With `--json`, errors are emitted as structured objects containing `status`, `error` and optional issue details.
 
-## Graphical/interactive output
+## Graphical and interactive output
 
-The current user interface is the CLI plus Python and notebook APIs. Rich tables and progress cover interactive terminal use, and the visualization API produces headless Matplotlib figures with explicit output paths; there is no separate web or desktop GUI in this release. See [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) and the full [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
+The CLI, Python/notebook APIs and optional local-first **NiceGUI Workbench** share the same model format and service layer. Rich tables and progress cover interactive terminal use; the visualization API produces headless Matplotlib figures with explicit output paths; and the Workbench provides a browser-based local workspace for building/editing models, previewing distributions and correlations, running simulations, exploring results dashboards, comparing scenarios and exporting reports/packages.
+
+Install the optional UI extra and launch it on localhost:
+
+```
+uv sync --extra ui
+uv run skrisk ui
+```
+
+The Workbench binds to `127.0.0.1` by default, confines paths to the workspace and has no authentication; see the [Workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) for its pages, screenshots, accessibility notes, local-first security model and optional native-window launch (`--native`, `--window-size`). The progressive [Riverbend Coffee tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) shows the same workflow through both Python/CLI and the Workbench. See also [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) and the full [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).

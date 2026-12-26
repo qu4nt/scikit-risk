@@ -6,13 +6,17 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 
 ## Tutorials
 
+- [Authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.md>)
 - [CLI and output](<https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.md>)
+- [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.md>)
 - [Correlated inputs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/correlations.md>)
 - [Distributions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/distributions.md>)
 - [Your first model](<https://qu4nt.github.io/scikit-risk/dev/tutorials/first-model.md>)
 - [Tutorial index](<https://qu4nt.github.io/scikit-risk/dev/tutorials/index.md>)
 - [Scenarios and sweeps](<https://qu4nt.github.io/scikit-risk/dev/tutorials/scenarios.md>)
 - [Sensitivity analysis](<https://qu4nt.github.io/scikit-risk/dev/tutorials/sensitivity.md>)
+- [Capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.md>)
+- [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.md>)
 
 ## How-to guides
 

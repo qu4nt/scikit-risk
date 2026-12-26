@@ -307,6 +307,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -358,6 +364,177 @@
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
               
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./coffee-cart/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flagship: Riverbend Coffee
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./authoring-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorial verification
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorial verification
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./verification/feature-matrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Capability matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./verification/workbench-parity-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
                 
               
                 
@@ -627,10 +804,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#graphicalinteractive-output" class="md-nav__link">
+  <a href="#graphical-and-interactive-output" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Graphical/interactive output
+        Graphical and interactive output
       </span>
     </span>
   </a>
@@ -2530,10 +2707,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#graphicalinteractive-output" class="md-nav__link">
+  <a href="#graphical-and-interactive-output" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Graphical/interactive output
+        Graphical and interactive output
       </span>
     </span>
   </a>
@@ -2600,6 +2777,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -2641,7 +2824,7 @@ render a report and export a reproducibility package.</p>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>--help
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>--version
 </code></pre></div>
-<p>The main commands are <code>init</code>, <code>validate</code>, <code>run</code>, <code>list-distributions</code>,
+<p>The main commands are <code>ui</code>, <code>init</code>, <code>validate</code>, <code>run</code>, <code>list-distributions</code>,
 <code>sensitivity</code>, <code>fit</code>, <code>scenarios</code>, <code>report</code>, <code>export</code>, <code>schema</code> and <code>replay</code>.
 Every command supports <code>--json</code> where meaningful; human mode prints Rich
 tables and progress to stderr.</p>
@@ -2735,11 +2918,24 @@ without printing Rich output:</p>
 <p><code>skrisk</code> exits <code>0</code> on success, <code>1</code> on model/validation/run/I/O errors and <code>2</code>
 for command-line usage errors. With <code>--json</code>, errors are emitted as structured
 objects containing <code>status</code>, <code>error</code> and optional issue details.</p>
-<h2 id="graphicalinteractive-output">Graphical/interactive output<a class="headerlink" href="#graphicalinteractive-output" title="Permanent link">&para;</a></h2>
-<p>The current user interface is the CLI plus Python and notebook APIs. Rich
-tables and progress cover interactive terminal use, and the visualization API
-produces headless Matplotlib figures with explicit output paths; there is no
-separate web or desktop GUI in this release. See
+<h2 id="graphical-and-interactive-output">Graphical and interactive output<a class="headerlink" href="#graphical-and-interactive-output" title="Permanent link">&para;</a></h2>
+<p>The CLI, Python/notebook APIs and optional local-first <strong>NiceGUI Workbench</strong>
+share the same model format and service layer. Rich tables and progress cover
+interactive terminal use; the visualization API produces headless Matplotlib
+figures with explicit output paths; and the Workbench provides a browser-based
+local workspace for building/editing models, previewing distributions and
+correlations, running simulations, exploring results dashboards, comparing
+scenarios and exporting reports/packages.</p>
+<p>Install the optional UI extra and launch it on localhost:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui
+</code></pre></div>
+<p>The Workbench binds to <code>127.0.0.1</code> by default, confines paths to the workspace
+and has no authentication; see the <a href="../how-to/ui.html">Workbench guide</a> for its
+pages, screenshots, accessibility notes, local-first security model and
+optional native-window launch (<code>--native</code>, <code>--window-size</code>). The progressive
+<a href="coffee-cart/index.html">Riverbend Coffee tutorial</a> shows the same workflow
+through both Python/CLI and the Workbench. See also
 <a href="../guides/visualization.html">Visualization guide</a> and the full
 <a href="../guides/cli.html">CLI guide</a>.</p>
 

@@ -6,6 +6,190 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 
 # Tutorials
 
+# Tutorial authoring guide and chapter checklist
+
+This guide is the authoring contract for the progressive scikit-risk curriculum. It keeps the flagship tutorial, companion capstones and appendices consistent, teachable and testable.
+
+The style is inspired by the official Django tutorial and Django Girls:
+
+- start from a concrete problem a reader can care about;
+- introduce one concept at a time, just before it is needed;
+- explain why a model or node exists before showing how to build it;
+- keep the reader building, running and checking their work at every step;
+- provide complete checkpoints for comparison, not unexplained files to copy.
+
+## Audience and voice
+
+- **Primary audience:** analysts, students, researchers and consultants who know basic spreadsheets or Python but may have no prior Monte Carlo or probability-modeling experience. State prerequisites at the start of each tutorial and name optional prerequisites explicitly.
+- Use second person, direct present tense and short paragraphs: "You will add a demand node…", "Run the model and compare…".
+- Define every term on first use (for example *random variable*, *distribution*, *VaR*, *dependent variable*, *row-wise node*) and link to the theory page for the full treatment.
+- Prefer concrete numbers, units and business meaning over abstractions. Avoid unexplained abbreviations, assertoric slogans and "simply/just" language.
+- Do not hide important code in a complete-file download. The narrative must explain the decisions that lead to the code and the graphical steps.
+
+## Tutorial types
+
+| Type | Purpose | Where it lives |
+| --- | --- | --- |
+| **Flagship progressive tutorial** | Build one realistic model from a problem statement through reporting and reproducibility in small chapters. | `docs/tutorials/coffee-cart/` |
+| **Companion capstones** | Shorter complete studies of distinct domains/features using the same chapter pattern. | `docs/tutorials/miller-bidding/`, `camera-warranty/`, `retirement-planning/` (planned) |
+| **Topic tutorials** | Focused introductions to existing features; remain useful as reference lessons. | `docs/tutorials/*.md` |
+| **Appendices and labs** | Distribution zoo, expression/operation reference, extensions, CLI cookbook, migration lab. | `docs/tutorials/coffee-cart/` appendices or `docs/tutorials/appendices/` |
+| **Verification docs** | Feature matrix, Workbench parity audit, acceptance runner and manual checklists. | `docs/tutorials/verification/` |
+
+## Chapter template
+
+Every tutorial chapter should use this order. Omit a section only when it truly does not apply, and say why in the chapter.
+
+1. **Problem / question** — the decision or modeling question for this step, why it matters and what the reader will have built by the end.
+2. **Learning goals** — a short bullet list of 3–6 measurable outcomes.
+3. **Theory in context** — notation, assumptions, equations, intuition, limitations and a link to the deeper `docs/theory/` page. Define symbols before using them and connect them to model node names.
+4. **Node-by-node model change** — what changes in the DAG, why the node is needed, its inputs/outputs, units, distribution or formula/operation semantics, validation rules and a **before/after DAG view**.
+5. **Python path** — incremental code for the change, with each new call or parameter explained. Use the public `skrisk` API, not private modules.
+6. **CLI/YAML path** — the portable YAML fragment and the relevant `skrisk` command(s). Show how the YAML checkpoint can be validated and run.
+7. **Workbench path** — exact pages, labels/controls, validation feedback, save/reload steps and expected state. Mark hybrid steps explicitly when the Workbench can run/inspect a feature but authoring requires Python/YAML.
+8. **Run and interpret** — a small command or Python call plus the important output/table/chart. Explain what changed from the previous checkpoint and how to read the result. Include a Pitfall or "What could go wrong" note where appropriate.
+9. **Checkpoint** — links to the standalone Python and (when portable) YAML checkpoint files, expected invariants/checksums or tolerances, and exact verification commands. Remind readers to compare their work rather than paste blindly.
+10. **Common pitfalls and troubleshooting** — error messages they may see, invalid inputs, subtle interpretation mistakes and recovery steps.
+11. **Exercises and going deeper** — one or two small experiments, a concept check and links to theory, API reference, how-to guides and capstones.
+
+Recommended top-level section names for chapters:
+
+- `## What you will build`
+- `## Theory in context`
+- `## Change the model, node by node`
+- `## Build it in Python`
+- `## Build it from YAML and the CLI`
+- `## Build it in the Workbench`
+- `## Run it and interpret the result`
+- `## Checkpoint`
+- `## Common pitfalls`
+- `## Exercises and further reading`
+
+## Code snippet conventions
+
+- Target Python 3.11+ and the v2 `Model` API. Import public objects from `skrisk`; do not teach implementation modules.
+- Keep snippets focused and executable in context. If a snippet is a fragment, say so and link to the complete checkpoint file for the chapter.
+- Use fenced blocks with the correct language (`python`, `bash`, `yaml`, `text`, `json`). Do not put commands or output in Python code blocks.
+- Prefer readable node names in `snake_case`; use matching names in code, YAML, equations (as `code` or math symbols) and DAG diagrams.
+- Record `seed` and `nsim` explicitly for reproducible examples. Teaching checkpoints should use the shared seed `42` and fast `nsim` values (`1_000`–`2_000`) unless a chapter explains why a larger count is required.
+- Use `description=` and model metadata (`title`, `description`, `assumptions`, `units`, `citations`) so reports and manifests explain themselves.
+- Do not write files to the current working directory implicitly. Use explicit workspace-relative or temporary output paths and state where files are written.
+- Show the expected error text for validation examples and point to the validation panel/CLI message the reader should see.
+- Keep code lines reasonably short and avoid `print` output dumps; summarize the result and show only the rows/values that teach the point.
+
+## Checkpoint conventions
+
+Checkpoint files live under:
+
+```
+examples/tutorials/<tutorial-slug>/
+  data/                         # small synthetic or clearly cited datasets
+  checkpoints/
+    step-01-slug.py
+    step-01-slug.yaml
+    step-02-slug.py
+    step-02-slug.yaml
+  README.md
+```
+
+- Name checkpoints by two-digit chapter number plus a short slug: `step-02-distributions.py`, `step-02-distributions.yaml`.
+- Each checkpoint is standalone and should rebuild the same model state as the chapter; it must not depend on files from earlier checkpoints or on the current working directory.
+- Python and portable YAML checkpoints must validate and produce the same model graph and deterministic result for the same settings. If a node uses a custom Python callable/distribution that cannot round-trip through YAML, say so explicitly and keep the YAML checkpoint as a documented hybrid or omit it for that lab chapter.
+- Prefer deterministic assertions/invariants and results documented in the chapter. When exact checksums depend on a platform or package version, document the tested environment and compare stable values/checksums according to the repository's reference-artifact policy.
+- Checkpoint scripts must leave the repository clean unless an explicit output directory is given. Tests will run them in temporary directories.
+- In the chapter, link to both checkpoint files near the end and include a "compare your work" note; never make the checkpoint the first code a reader sees.
+
+## DAG diagram conventions
+
+The shared model-DAG representation is delivered by the DAG visualization issues before tutorial diagram assets are finalized. Authoring rules:
+
+- Every model-building chapter must include a DAG view showing the full model at that step and, where practical, a diff/highlight view showing the nodes and edges added or changed since the previous step.
+- Generate diagrams from checkpoint models with the shared CLI/API once available (`skrisk graph ...`), not by hand-editing SVG/PNG or drawing a separate picture. Store generated assets under `docs/assets/tutorials/<tutorial-slug>/` with names such as `dag-step-02.svg` and `dag-step-02-diff.svg`.
+- Prefer SVG for documentation and reports; use PNG only as a raster fallback where required. Keep a Mermaid or terminal-text alternative when it helps readers inspect the graph in plain text.
+- Show node type, node name, key parameter/formula/operation summary, rowwise badges, outputs and validation status. Include a legend or caption that explains shapes/colors without relying on color alone.
+- Use accessible Markdown images with descriptive alt text and captions, for example: `![Model DAG after adding demand, capacity and lost sales](...)`.
+- Diagrams must match the Workbench preview/node vocabulary and the final report DAG. If the graph is too large, show a focused subgraph and link to the full DAG asset.
+
+## Screenshot conventions
+
+- Use real screenshots of the current NiceGUI Workbench (or a deterministic browser test capture). Do not hand-draw controls that do not exist.
+- Capture at a wide, readable light-theme viewport (1280×760 or larger), cropped to the relevant page/section, with no personal paths, secrets or unrelated data.
+- File names: `docs/assets/tutorials/<tutorial-slug>/workbench-<page>-<step>.png` (or `.webp` only if the repository adopts it consistently).
+- Every screenshot needs meaningful alt text and a caption stating what the reader should notice. Do not use screenshots as a substitute for the click-by-click narration.
+- Update screenshots when labels/layout change; docs tests will check that referenced assets exist and have alt text.
+
+## Equation and notation conventions
+
+- MathJax/Arithmatex is enabled in Zensical. Use `$...$` for inline math and `$$ ... $$` for display equations. Render and check formulas in the local docs site.
+- Introduce symbols in prose or a compact notation table before displaying equations; keep node names in `code` and mathematical variables in math notation (for example, node `monthly_profit` and symbol \\(P\\)).
+- State assumptions, domains, units and the meaning of each term. Connect formulas to the theory page and identify when an approximation or assumption can fail.
+- Avoid unexplained Unicode math in place of LaTeX; keep formulas readable in plain text where a code block is more natural.
+
+## Callout conventions
+
+Use Zensical/MkDocs admonitions sparingly and consistently:
+
+- `!!! note "Theory"` — a definition, derivation note or important assumption.
+- `!!! tip "Try it"` — a quick verification or exercise.
+- `!!! example "Checkpoint"` — expected state/results and verification command.
+- `!!! warning "Pitfall"` — a likely mistake, misleading interpretation or caveat (correlation/Sobol, tails, calibration, path confinement).
+- `!!! danger "Security"` — local-first boundary, untrusted data, executable report or path escape warnings.
+- `!!! info "Workbench path"` — when the GUI differs from the Python/CLI path or requires a hybrid reload.
+
+Do not use color alone to convey state; include explicit text in prose and admonition titles.
+
+## Accessibility and link conventions
+
+- Use one `#` title and a logical heading hierarchy. Do not skip heading levels.
+- Give links descriptive text instead of "click here"; use relative links to docs pages and absolute links only for external references.
+- Always include alt text for images and a language tag for code blocks.
+- Write tables with headers and avoid tables as page-layout devices.
+- Check keyboard/screen-reader instructions in the Workbench chapter and keep screenshots/DAG labels legible at zoom.
+
+## Optional extras and environment conventions
+
+| Capability | Install command | Notes |
+| --- | --- | --- |
+| Core tutorials | `uv sync --locked` | Base install; deterministic checkpoints, CLI/YAML, risk, scenarios, reports requiring no optional plots/UI. |
+| Headless charts | `uv sync --locked --extra plot` | Matplotlib/Seaborn visualization examples. |
+| Workbench | `uv sync --locked --extra ui` | NiceGUI Workbench and user fixture tests. |
+| Reports | `uv sync --locked --extra report` + Quarto/Typst CLI | HTML/PDF/DOCX examples; missing Quarto/Typst is an actionable error. |
+| Academic executable mode | `uv sync --locked --extra report --extra execute` | Requires Jupyter kernel; opt-in `--execute` only. |
+| Excel/Parquet data | `uv sync --locked --extra excel --extra parquet` | Optional data formats; skip or document clearly. |
+| Browser E2E | `uv sync --locked --extra ui --extra e2e` | Requires Chrome/Chromium; CI `e2e` job supplies browser and Quarto/Typst. |
+
+State optional extras next to the chapter where they first appear. Never make the docs build require optional tools or network access; tutorial artifacts consumed by docs are committed/generated ahead of time.
+
+## Chapter checklist
+
+Before considering a chapter complete:
+
+- [ ] The problem statement and learning goals are clear at the top.
+- [ ] Theory is explained in context with notation, assumptions, limitations and links to `docs/theory/`.
+- [ ] Every new node/parameter has a purpose, inputs/outputs, units and validation explanation.
+- [ ] The change is shown in the DAG (full graph plus diff/highlight view).
+- [ ] Python code is incremental, public-API-only and explained line by line.
+- [ ] Portable YAML/CLI commands are shown where applicable, with exit/output behavior.
+- [ ] Workbench instructions use real labels/controls; hybrid steps are explicit and link to the parity audit.
+- [ ] Expected output/interpretation and a "what changed" explanation are included.
+- [ ] The checkpoint `.py`/`.yaml` files exist, are standalone, deterministic and leave no files outside explicit outputs.
+- [ ] Pitfalls/troubleshooting and one or two exercises are included.
+- [ ] Images have alt text; code fences have languages; links and formulas render under `zensical build --strict`.
+- [ ] The chapter is added to `zensical.toml` nav and tutorial index, and docs/tutorial tests cover its assets and claims.
+- [ ] Optional extras/tool requirements are stated and CI paths are recorded.
+
+## Documentation test plan
+
+Until the tutorial acceptance suite lands, docs tests enforce the contract:
+
+1. Every page added to `zensical.toml` navigation exists and strict Zensical build passes.
+2. The flagship landing page contains the problem statement, audience, learning outcomes and chapter roadmap with time estimates.
+3. This guide contains the chapter template, conventions and checklist.
+4. The capability matrix contains every top-level public API name, every shared service/UI public name, every CLI command and every Workbench page/ control group.
+5. Every identified Workbench gap appears in the parity audit with an explicit `Implement` or `Hybrid` disposition.
+6. Outdated statements such as the CLI tutorial claiming there is no GUI are removed, and tutorial pages link to the Workbench guide.
+7. Tutorial checkpoint and verdict tests (follow-up issues) execute code/YAML checkpoints, verify DAG assets and test Workbench tutorial flows.
+
 # CLI and output
 
 scikit-risk provides a `skrisk` command-line interface with Rich tables and progress in a terminal and strict JSON output for scripts and CI. In this tutorial you will initialize a model, validate and run it, produce analytics, render a report and export a reproducibility package.
@@ -18,7 +202,7 @@ uv run skrisk --help
 uv run skrisk --version
 ```
 
-The main commands are `init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
+The main commands are `ui`, `init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
 
 ## 1\. Create and validate a model
 
@@ -103,9 +287,176 @@ print(sensitivity.table)
 
 `skrisk` exits `0` on success, `1` on model/validation/run/I/O errors and `2` for command-line usage errors. With `--json`, errors are emitted as structured objects containing `status`, `error` and optional issue details.
 
-## Graphical/interactive output
+## Graphical and interactive output
 
-The current user interface is the CLI plus Python and notebook APIs. Rich tables and progress cover interactive terminal use, and the visualization API produces headless Matplotlib figures with explicit output paths; there is no separate web or desktop GUI in this release. See [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) and the full [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
+The CLI, Python/notebook APIs and optional local-first **NiceGUI Workbench** share the same model format and service layer. Rich tables and progress cover interactive terminal use; the visualization API produces headless Matplotlib figures with explicit output paths; and the Workbench provides a browser-based local workspace for building/editing models, previewing distributions and correlations, running simulations, exploring results dashboards, comparing scenarios and exporting reports/packages.
+
+Install the optional UI extra and launch it on localhost:
+
+```
+uv sync --extra ui
+uv run skrisk ui
+```
+
+The Workbench binds to `127.0.0.1` by default, confines paths to the workspace and has no authentication; see the [Workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) for its pages, screenshots, accessibility notes, local-first security model and optional native-window launch (`--native`, `--window-size`). The progressive [Riverbend Coffee tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) shows the same workflow through both Python/CLI and the Workbench. See also [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) and the full [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
+
+# Riverbend Coffee: should we open a second cart?
+
+This is the flagship progressive tutorial for scikit-risk. Instead of copying a finished model, you will start with a real decision, explain the theory at each step, and build the model one node at a time through Python, YAML/CLI and the NiceGUI Workbench.
+
+> [!NOTE]
+>
+> **Curriculum status**
+>
+> This landing page is the approved tutorial skeleton and chapter roadmap. Chapters are being authored incrementally (the chapter list below is the planned full path). Each finished chapter will link its checkpoints, diagrams and verification commands here.
+
+## The problem statement
+
+Riverbend Coffee operates one successful coffee cart near the riverwalk. Maya, the owner, is evaluating two linked opportunities:
+
+1. **Open a second cart** near the new transit stop. A second cart requires a significant upfront investment, additional daily fixed costs and enough capacity to serve demand without long queues.
+2. **Bid for a seasonal festival catering contract.** The contract would add revenue and visibility, but the guild chooses the lowest valid quote among several competing vendors. Preparing a quote has a cost, and winning changes staffing and ingredient demand.
+
+Maya has 24 months of daily sales records (a synthetic teaching dataset included with the tutorial) containing weekday/weekend demand, weather, temperature, cups sold and catering requests. She does not need a single "most likely" profit forecast: she needs to understand the range of outcomes, the chance of losing money, what drives the downside and whether the second cart is worth the risk.
+
+The central question is:
+
+> **Should Riverbend Coffee open a second cart, and what festival quote gives a defensible risk–return trade-off?**
+
+### What the model will answer
+
+- What are expected monthly profit, median profit and the probability of a loss for the current cart and the proposed second cart?
+- How much do demand variability, weather, ingredient costs, spoilage and festival competition affect the result?
+- Which uncertainties matter most for profit, both locally and globally?
+- Are the demand/cost assumptions consistent with historical sales data, and how well does the model backtest?
+- How do named pricing, capacity and bidding strategies compare, including tail risk and stoplight bands?
+- How can the final analysis be reported to a lender/investor and reproduced exactly?
+
+### Scope and boundaries
+
+The model deliberately focuses on monthly operating profit and the festival contract. It does not include taxes, external equity financing, detailed staff scheduling or long-term brand effects; those are listed as explicit limitations in reports. Every model assumption is stated in prose and carried into metadata so the report and manifest can explain it later.
+
+## Audience and prerequisites
+
+This tutorial is designed for:
+
+- analysts, students, researchers and consultants who are new to Monte Carlo but comfortable with basic algebra and spreadsheets;
+- Python learners who know variables, functions/expressions and running a script (the tutorial explains every modeling API it uses);
+- readers who prefer to build visually in the Workbench—each chapter includes a graphical path as well as a code path.
+
+No prior probability, simulation, Quarto or NiceGUI experience is assumed. Optional extras are introduced only when the chapter needs them.
+
+| Need | Command |
+| --- | --- |
+| Core Python/CLI tutorials | `uv sync --locked` |
+| Headless plots | `uv sync --locked --extra plot` |
+| Workbench chapters | `uv sync --locked --extra ui` |
+| Quarto reports | `uv sync --locked --extra report` plus Quarto/Typst on `PATH` |
+| Executable academic mode (optional) | `uv sync --locked --extra report --extra execute` |
+| Excel/Parquet data paths (optional) | `uv sync --locked --extra excel --extra parquet` |
+
+## Learning outcomes
+
+By the end of the full tutorial you will be able to:
+
+- turn a business decision into an explicit DAG of inputs, distributions, formulas, operations and outputs;
+- choose appropriate continuous, discrete, empirical or data-driven distributions, including truncation and validation;
+- write safe expressions and use built-in/row-wise operations correctly;
+- model dependence with a target Spearman correlation matrix and inspect achieved diagnostics;
+- choose a sampling strategy, reason about Monte Carlo error and convergence, and verify chunk/parallel reproducibility;
+- fit distributions to observed data and evaluate calibration/backtesting on held-out observations;
+- quantify tail risk with VaR/CVaR, expected shortfall, exceedance probabilities and stoplight bands;
+- rank drivers with local sensitivity, tornado views and global Sobol indices;
+- compare named scenarios, weighted mixtures and parameter sweeps using common random numbers;
+- persist, validate and run portable YAML models and the full CLI workflow;
+- create headless visualizations, CSV/Parquet exports, professional reports with DAG diagrams and reproducibility packages;
+- rebuild and verify the model through the local-first NiceGUI Workbench, including accessibility, native launch and workspace security boundaries;
+- extend scikit-risk with custom operations/distributions and migrate a legacy `RiskProject` model.
+
+## Notation and working conventions
+
+| Convention | Value in this tutorial |
+| --- | --- |
+| Currency | US dollars (`USD`), reported with appropriate precision |
+| Time basis | One month of operations = `open_days` selling days |
+| Shared teaching seed | `42` unless a chapter compares seeds/samplers |
+| Teaching simulation count | `nsim = 1_000`–`2_000` for quick checkpoints; final/report examples state their own `nsim` |
+| Model graph names | `snake_case` node names matching Python, YAML and DAG labels |
+| DAG previews | Full graph plus a diff highlighted against the previous checkpoint |
+| Checkpoints | Standalone `.py` and portable `.yaml` files under `examples/tutorials/coffee_cart/checkpoints/` |
+| Result claims | Fixed-seed deterministic checksums/invariants plus explained interpretation |
+
+## Learning paths
+
+Choose the route that matches how you like to learn; all routes reach the same model checkpoints.
+
+- **Python-first:** read the theory, code the node changes, then use the Workbench path as a visual check.
+- **Workbench-first:** build the graph and inspect the DAG/validation in the Workbench, then read the Python/YAML step to see what the interface is doing.
+- **CLI/YAML-first:** edit portable YAML, use `skrisk validate/run/report/...` and inspect the DAG from the terminal; use Python for advanced extension analyses.
+- **Classroom / self-study:** work part by part with the checkpoint verification commands and exercises; estimate about 6–7 hours for the full tutorial or roughly 3 hours for the core modeling path (chapters 0–8 plus the final report chapter).
+
+## Chapter roadmap
+
+Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) and adds one focused capability. Times are hands-on estimates for a reader typing and running the examples.
+
+| Chapter | Title | Theory / focus | What you add / verify | Estimated time |
+| ---: | --- | --- | --- | ---: |
+| 0 | How to use this tutorial | Model boundaries, assumptions, notation, reproducibility conventions | Setup, two tracks, checkpoint workflow, expected outputs; understand the final DAG | 10 min |
+| 1 | The problem and the deterministic baseline | Fixed/variable cost, contribution margin, DAGs, units | Inputs and formulas for deterministic monthly profit; build in Python and Workbench; first DAG | 20 min |
+| 2 | First uncertainty: distributions | Random variables, distribution parameters, moments, truncation, independence, Monte Carlo standard error | Replace fixed demand/cost/spoilage/weather with distributions; distribution picker and live preview | 25 min |
+| 3 | Safe formulas and capacity decisions | Vectorized expressions, safe AST, conditional logic, `min`/`max`, indicators, event probabilities | Capacity, served cups, lost sales, spoilage and profitable indicator; formula validation | 25 min |
+| 4 | A festival contract with row-wise operations | Ragged arrays, per-observation RNG, competition/order statistics, row-wise cost trade-offs | Built-in competitor-bid operations, win indicator, festival profit and total profit; row-wise controls | 25 min |
+| 5 | Correlated inputs | Spearman vs Pearson, Gaussian copula, Iman-Conover, PSD validation, target vs achieved | Correlated demand/weather/spoilage or cost assumptions; correlation matrix editor and diagnostics | 20 min |
+| 6 | Sampling, convergence and performance | LLN, CLT, batch means, ESS, convergence tolerance, LHS/Halton/Sobol sampling, deterministic streams | Compare samplers/`nsim`, chunk invariance, parallel workers, progress/cancellation | 25 min |
+| 7 | Data, fitting and calibration | Empirical/histogram distributions, MLE vs moments, AIC/BIC, KS/AD, PIT, calibration, CRPS | Synthetic sales CSV, fit candidates, create fitted node, holdout calibration/backtesting; fitting wizard | 30 min |
+| 8 | Risk and stoplight analysis | Quantiles, VaR, CVaR/expected shortfall, probability of profit/target, exceedance, stoplight bands | Lower-tail risk, stoplight thresholds, exceedance metrics; Results dashboard tables | 20 min |
+| 9 | Sensitivity analysis | Spearman/Pearson, SRC, variance contributions, tornado, Sobol `S1`/`ST`, interactions, correlation caveats | Local/global driver ranking, tornado and Sobol interpretation; note Workbench vs CLI/Python | 30 min |
+| 10 | Scenarios, weights and sweeps | Common random numbers, scenario overrides, weighted mixtures, dominance, CDF comparison, selection bias | Pricing/capacity/weather/bid strategies, price/bid sweep and comparison tables/charts | 30 min |
+| 11 | YAML, CLI and data formats | Model-as-data, versioned schema, hashing, JSON automation, exit codes, CSV/Parquet | YAML dump/load, CLI commands, schema validation, result/data exports; CLI and GUI parity | 25 min |
+| 12 | Visualization and result exports | Chart selection, uncertainty communication, tail/ECDF plots, themes, chart specs | Histograms/density/CDF/exceedance/box/violin/pie/bar/scatter/tornado, themes and CSV/Parquet/PNG/CSV exports | 25 min |
+| 13 | Reports, branding and academic mode | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Consulting report from CLI and Workbench; custom brand; DAG section; optional academic manuscript mode | 35 min |
+| 14 | Reproducibility and package verification | Manifests, model/result checksums, environment snapshots, strict replay, archives | Write manifest, verify replay, export/extract/verify reproducibility package; compare paths | 25 min |
+| 15 | Full Workbench walkthrough | Local-first security, workspace confinement, accessibility, native window, UI mental model | Rebuild final model in Workbench, run/analyze, compare scenarios, export report/package, compare results with code path | 35 min |
+| 16 | Extending and migrating | Registry hooks, custom operations/distributions, safe-expression limits, vectorization trade-offs, `RiskProject` migration | Distribution zoo, custom rowwise operation, migration lab and pre-1.0 extension limits | 25 min |
+
+> [!TIP]
+>
+> **DAG-first learning**
+>
+> Starting with chapter 1, every step is shown as a model DAG. The shared diagram renderer (CLI `skrisk graph`, report diagrams and Workbench preview) highlights which nodes and edges are new, so you always see how the model grew rather than only the final file.
+
+## Planned companion capstones
+
+After or alongside the flagship, shorter complete tutorials reuse the same authoring guide with different domains:
+
+| Capstone | Domain and theory focus | Key scikit-risk features |
+| --- | --- | --- |
+| Miller contract bidding | Competition and order statistics; bid cost, win probability, downside | Row-wise ragged bids, scenarios/sweeps, consulting report |
+| Camera warranty and reliability | Lifetime distributions, conditional claims, discounting, calibration | Gamma/lognormal, fitting/backtesting, academic manuscript |
+| Retirement planning | Historical scenario sampling, compounding, inflation, sequence risk | Empirical/weighted scenarios, lower-tail risk, report |
+
+Selling Condos and March Madness remain reference verification examples with short educational notes and DAG diagrams covering Poisson monthly demand and large discrete tournament simulations.
+
+## Verification and authoring references
+
+- [Tutorial authoring guide and chapter checklist](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) — voice, chapter template, code/checkpoint/screenshot/DAG/equation/callout conventions and the chapter checklist.
+- [Draft capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) — every public Python API, CLI command and Workbench feature mapped to theory, tutorials, tests and dispositions.
+- [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) — what the Workbench can author now, which gaps will be implemented for tutorials, and which workflows are documented hybrid Python/CLI bridges.
+- [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) — current graphical interface reference, screenshots, accessibility, native launch and local-first security notes.
+- [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) and [reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>) — command and report details used by later chapters.
+
+## What you will have at the end
+
+By the final chapter you will have:
+
+- a validated portable Riverbend Coffee model YAML;
+- Python and CLI checkpoints for deterministic and Monte Carlo analysis;
+- a calibrated, correlated model with risk/sensitivity/scenario results;
+- DAG diagrams for every build step and the final report;
+- HTML/PDF/DOCX consulting report artifacts and an academic manuscript option;
+- a verified reproducibility package and replay;
+- a complete Workbench walkthrough with accessibility/security checks; and
+- the confidence to adapt the same workflow to your own decision problem.
 
 # Correlated inputs
 
@@ -444,7 +795,9 @@ uv run skrisk run out/bidding/model.yaml --output out/bidding/run \
 
 # Tutorials
 
-These tutorials are guided, runnable introductions to the main scikit-risk workflows. Start with **Your first model**, then follow the topic that matches your task. Every tutorial uses the v2 `Model` API and can be run from a normal Python session or a notebook.
+These tutorials are guided, runnable introductions to the main scikit-risk workflows. Start with the progressive **Riverbend Coffee** course to build one realistic model from a problem statement through reporting and reproducibility, or choose a focused topic tutorial when you already know what you need.
+
+Every tutorial uses the v2 `Model` API and can be run from Python, portable YAML/CLI or the optional local-first Workbench.
 
 ## Before you begin
 
@@ -461,7 +814,22 @@ uv sync --locked --extra plot
 uv run python examples/model_quickstart.py
 ```
 
-## Learning path
+## Progressive learning paths
+
+| Path | You will learn | Estimated time |
+| --- | --- | --- |
+| [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) | Build a complete decision model incrementally: problem statement, distributions, safe formulas, row-wise operations, correlations, calibration, risk, sensitivity, scenarios, YAML/CLI, visualization, reports, reproducibility, DAG diagrams and Workbench parity. | \~6–7 h full; \~3 h core path (chapters 0–8 + reporting) |
+| [Tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) | The voice, chapter template, code/checkpoint/DAG/screenshot/equation/callout conventions and checklist used by all tutorials. | Reference (10 min) |
+| [Capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) | Draft audit mapping every public Python API, CLI command and Workbench feature to theory, planned tutorial chapters, labels and verification status. | Reference |
+| [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) | What the Workbench can author today, which gaps will be implemented for tutorials and which workflows are documented hybrid bridges. | Reference |
+
+Planned companion capstones reuse the flagship structure for distinct domains:
+
+- **Miller contract bidding** — row-wise competition, scenarios/sweeps and consulting reports.
+- **Camera warranty and reliability** — lifetime distributions, conditional claims, calibration and academic manuscripts.
+- **Retirement planning** — historical scenario sampling, compounding and lower-tail risk.
+
+## Focused topic tutorials
 
 | Tutorial | You will learn | Estimated time |
 | --- | --- | --- |
@@ -478,6 +846,7 @@ uv run python examples/model_quickstart.py
 - **Theory and methods** explains the Monte Carlo, RNG, correlation, risk, sensitivity and convergence formulas with references.
 - **Examples gallery** links to the runnable reference models and a downloadable Quarto reference report.
 - **API Reference** documents every public class and function from source docstrings.
+- **Local UI workbench** explains the optional NiceGUI application, its screenshots, local-first security notes and how to run the same model graphically.
 
 > [!TIP]
 >
@@ -662,6 +1031,212 @@ for factor, index in sobol.items():
 - [Scenarios and sweeps](<https://qu4nt.github.io/scikit-risk/dev/tutorials/scenarios.html>): compare named alternatives.
 - [Local sensitivity guide](<https://qu4nt.github.io/scikit-risk/dev/guides/sensitivity-analysis.html>): full metric definitions and warnings.
 - [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>): `skrisk.sensitivity`, `skrisk.sobol`, `SensitivityResult`/`SobolResult`.
+
+# Tutorial capability matrix (draft)
+
+This matrix is the working audit for Issue \#128. It maps every public Python API, CLI command and Workbench feature to planned theory, tutorial coverage and verification status before the tutorial chapters are written.
+
+**Legend**
+
+- **Direct** — the Workbench can author, run and inspect the feature with current controls or a committed tutorial-parity enhancement.
+- **Hybrid** — the tutorial explains a deliberate handoff between Python/YAML/CLI authoring and Workbench loading, running, inspection or export.
+- **Planned Ch N** — flagship Riverbend Coffee tutorial chapter in the approved roadmap.
+- **Lab / Capstone** — planned appendix lab or companion capstone tutorial.
+- **Reference/QA** — public API or benchmark surface verified by unit/integration tests and API docs rather than a chapter exercise.
+
+Status is intentionally honest: anything not authorable in the current Workbench appears in the [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) with either an implementation target or a documented hybrid bridge.
+
+## Top-level public Python API
+
+Source of truth: `skrisk.__all__` and the grouped public API table in the [public API guide](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>). Every name below is part of the documented public surface.
+
+| Area and public names | Theory / reference | Python tutorial coverage | CLI coverage | Workbench coverage | Status / disposition |
+| --- | --- | --- | --- | --- | --- |
+| **Core model and results**: `Model`, `SimulationResult`, `SimulationRunner`, `ProgressEvent` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) | Planned Ch 1–14 | `run`, `report`, `export`, `replay` | Direct: Model/Run/Results pages | Planned core tour; deterministic checks at every checkpoint |
+| **Distributions**: `Distribution`, `DiscreteDistribution`, `Normal`, `Uniform`, `Triangular`, `PERT`, `Lognormal`, `Beta`, `Gamma`, `Weibull`, `Exponential`, `Binomial`, `Poisson`, `NegativeBinomial`, `Geometric`, `DiscreteValues`, `Categorical`, `Empirical`, `Histogram`, `DISTRIBUTION_REGISTRY`, `available_distributions`, `get_distribution`, `distribution_from_dict`, `register_distribution` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) | Planned Ch 2, 7; Distribution Lab | `list-distributions`, `fit` | Direct: distribution picker/live preview; fitting wizard | Planned; every registered family exercised in the lab |
+| **Sampling and RNG**: `Sampler`, `SAMPLING_METHODS`, `get_sampler`, `create_sampler`, `normalize_sampler`, `normalize_sampling_method`, `list_sampling_methods`, `inverse_cdf_transform`, `RNG_SCHEME_VERSION`, `RowRNGStream`, `correlation_rng`, `correlation_seed_words`, `node_rng`, `node_seed_hex`, `node_seed_sequence`, `node_seed_words`, `observation_rng`, `sampling_rng`, `sampling_seed_words`, `seed_fingerprint` | [RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>), [Convergence](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) | Planned Ch 6; Lab | `run --seed/--sampler/--chunk-size/--workers`, `replay` | Direct: Run sampler/chunk controls; hybrid seed/replay introspection | Planned + hybrid for low-level RNG helpers |
+| **Operations and expressions**: `OperationSpec`, `OPERATION_REGISTRY`, `available_operations`, `get_operation`, `operation_name`, `operation`, `register_operation`, `operation_to_dict`, `operation_from_dict`, `npv`, `irr`, `Expression`, `compile_expression`, `parse_expression`, `validate_expression`, `evaluate_expression`, `expression_from_dict` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) | Planned Ch 3–4, 16 | `validate`, `run`, `report` | Direct: formula/operation node editor, variable picker, rowwise toggle | Planned; custom registration is a hybrid extension lab |
+| **Correlations**: `CorrelationGroupSampler`, `validate_correlation_matrix`, `latent_correlation_from_spearman`, `spearman_correlation_matrix`, `correlation_diagnostics` | [Copulas and correlation](<https://qu4nt.github.io/scikit-risk/dev/theory/copulas-correlation.html>) | Planned Ch 5 | `run` | Direct: Correlation matrix editor and heatmap | Planned |
+| **Model files and hashing**: `load_model`, `loads_model`, `dump_model`, `dumps_model`, `model_from_dict`, `model_to_dict`, `validate_model_file`, `validate_model_dict`, `validate_model_data`, `model_schema`, `model_schema_json`, `MODEL_FORMAT_VERSION`, `FORMAT_VERSION`, `MODEL_HASH_ALGORITHM`, `SCHEMA_PATH`, `MIGRATIONS`, `MIGRATION_REGISTRY`, `register_migration`, `unregister_migration`, `migrate_model_data`, `canonical_model_dict`, `canonical_model_json`, `canonical_model_hash`, `model_hash` | [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) | Planned Ch 11, 16 | `init`, `validate`, `schema`, `replay` | Direct: open/save/duplicate/export YAML; hybrid schema/migration internals | Planned; migration helpers in Ch 16 lab |
+| **Reproducibility and replay**: `ReplayVerification`, `ReplayMismatchError`, `replay_manifest`, `verify_replay`, `verify_result_against_manifest`, `build_run_manifest`, `write_run_manifest`, `load_run_manifest`, `manifest_json`, `environment_snapshot`, `model_provenance`, `result_checksum`, `result_checksum_details`, `node_checksums`, `sanitize_command`, `sanitize_manifest_data`, `scenario_result_checksum`, `ReproducibilityPackageArtifacts`, `export_reproducibility_package`, `build_reproducibility_package`, `verify_reproducibility_package`, `extract_reproducibility_package`, `REPRODUCIBILITY_PACKAGE_KIND`, `REPRODUCIBILITY_PACKAGE_VERSION`, `REPRODUCIBILITY_PACKAGE_FORMATS`, `MANIFEST_FORMAT_VERSION`, `MANIFEST_KIND`, `SCENARIO_MANIFEST_KIND`, `RESULT_CHECKSUM_FORMAT`, `RESULT_CHECKSUM_ALGORITHM`, `ENVIRONMENT_SNAPSHOT_FORMAT` | [RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>), [Reproducibility guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>) | Planned Ch 14 | `export`, `replay`, `run` | Direct: export package, saved-run reopen; hybrid verify/extract via CLI/Python | Planned with documented hybrid verification |
+| **Scenarios and sweeps**: `Scenario`, `ScenarioRun`, `ScenarioComparison`, `ScenarioStudy`, `ScenarioSweepResult`, `run_scenarios`, `compare_scenarios`, `run_scenario_sweep`, `scenario_sweep` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Scenarios guide](<https://qu4nt.github.io/scikit-risk/dev/guides/scenarios.html>) | Planned Ch 10 | `scenarios` | Hybrid: run declared scenarios and inspect comparison; authoring planned in P7-08; sweeps CLI/Python | Hybrid authoring + planned declared-scenario editor |
+| **Summary and risk analytics**: `SummaryResult`, `NodeSummary`, `ConvergenceDiagnostics`, `QuantileUncertainty`, `DEFAULT_PERCENTILES`, `summarize_result`, `RiskMetricsResult`, `NodeRiskMetrics`, `StoplightResult`, `StoplightBand`, `risk_metrics`, `stoplight_table`, `value_at_risk`, `conditional_value_at_risk`, `expected_shortfall`, `probability_of_profit`, `probability_of_target`, `empirical_cdf`, `empirical_percentile`, `exceedance_probability` | [VaR and CVaR](<https://qu4nt.github.io/scikit-risk/dev/theory/var-cvar.html>), [Convergence](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) | Planned Ch 8 | `run`, `report`, `sensitivity` | Direct: Results dashboard summary, convergence, risk/stoplight tables | Planned |
+| **Sensitivity and global Sobol**: `SensitivityResult`, `FactorSensitivity`, `TornadoResult`, `TornadoRow`, `sensitivity_analysis`, `tornado_data`, `SobolResult`, `SobolIndex`, `SobolConvergence`, `sobol_indices`, `sobol_sensitivity`, `global_sensitivity`, `sobol` | [Sobol sensitivity](<https://qu4nt.github.io/scikit-risk/dev/theory/sobol.html>) | Planned Ch 9 | `sensitivity` (`local`, `tornado`, `sobol`) | Hybrid: local sensitivity/tornado direct; Sobol via CLI/Python | Hybrid for global Sobol; local/tornado direct |
+| **Calibration and backtesting**: `ComparisonResult`, `CalibrationResult`, `BacktestResult`, `compare_simulated_observed`, `compare_simulation_to_observed`, `compare_to_observed`, `compare_samples`, `simulated_vs_observed`, `backtest`, `calibration_table`, `pit_table`, `pit_values`, `probability_integral_transform`, `empirical_crps`, `crps_score` | [Calibration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/calibration.html>) | Planned Ch 7 | None (Python API only today) | Hybrid: Python analysis plus report export; no calibration panel | Hybrid; no Workbench/CLI command planned for 1.0 tutorials |
+| **Fitting**: `FitResult`, `FitResults`, `fit_distribution`, `fit_distributions` | [Fitting guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>) | Planned Ch 7 | `fit` | Direct: Fitting wizard upload/rank/create distribution node | Planned |
+| **Data import and result export**: `LoadedData`, `DataLoadResult`, `load_data`, `load_csv`, `load_excel`, `hash_dataframe`, `hash_data`, `ExportArtifacts`, `export_results`, `export_csv`, `export_parquet`, `export_samples`, `export_summary`, `export_risk_metrics`, `write_samples`, `write_summary`, `write_risk_metrics`, `samples_dataframe`, `summary_dataframe`, `risk_metrics_dataframe`, `metadata_payload` | [Data import/export guide](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>) | Planned Ch 7, 11, 12 | `fit` (CSV/TSV/JSON), `run`, `report`, `export` | Direct: fitting uploads (CSV/XLSX), dashboard CSV/PNG; hybrid Excel/Parquet | Mixed: CSV/PNG direct in Workbench; Excel/Parquet hybrid Python |
+| **Reports and Quarto**: `ReportBundle`, `ReportArtifacts`, `REPORT_BUNDLE_KIND`, `REPORT_BUNDLE_VERSION`, `REPORT_BUNDLE_FILENAME`, `MIN_QUARTO_VERSION`, `SUPPORTED_REPORT_FORMATS`, `REPORT_SECTION_IDS`, `ACADEMIC_REPORT_SECTION_IDS`, `REPORT_AUDIENCE_PRESETS`, `REPORT_TEMPLATE_NAMES`, `build_report_bundle`, `write_report_bundle`, `load_report_bundle`, `render_report`, `render_report_bundle`, `copy_report_template`, `find_quarto`, `quarto_version` | [Reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>), [Reports how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>) | Planned Ch 13 | `report`, `export` | Direct: Export report dialog (formats/template/audience/branding/progress/links); hybrid advanced options | Mixed: normal reports direct; executable/CSL/custom sections hybrid |
+| **Visualization**: `PlotTheme`, `PlotConfig`, `VisualizationConfig`, `DEFAULT_PALETTE`, `DEFAULT_THEME`, `plot_histogram`, `plot_density`, `plot_cdf`, `plot_exceedance`, `plot_ccdf`, `plot_box`, `plot_violin`, `plot_pie`, `plot_bar`, `plot_scatter`, `plot_tornado`, `tornado_chart`, `plot_result`, `build_chart_spec`, `chart_spec`, `render_chart_spec`, `save_figure`, `close_figure` | [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) | Planned Ch 12 | `report` figures only (plot creation is Python API) | Direct: dashboard charts and PNG/CSV downloads; hybrid advanced plot types/themes | Mixed: dashboard direct; extended visualization hybrid Python |
+| **Benchmarks**: `benchmark_parallel_execution`, `benchmark_parallel_suite`, `build_benchmark_models`, `estimate_result_memory_bytes` | [Parallel execution guide](<https://qu4nt.github.io/scikit-risk/dev/guides/parallel-execution.html>) | Planned Ch 6 / Verification | None | N/A (QA/reference API) | Reference/verification only; covered by benchmark tests |
+| **Validation and exceptions**: `ValidationIssue`, `ValidationReport`, `SkriskError`, `ModelValidationError`, `CycleError`, `InvalidParameterError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionError`, `ExpressionSyntaxError`, `UnsafeExpressionError`, `UnknownVariableError`, `SerializationError`, `ModelSchemaError`, `ReplayMismatchError`, `SimulationCancelled` | [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) | Planned Ch 3, 11, 15 | All commands: validation errors, JSON errors and exit codes | Direct: validation panels, formula/correlation errors and notifications | Planned; error behavior verified throughout |
+| **Legacy compatibility**: `RiskProject` | [Migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) | Planned Ch 16 migration lab | None | N/A (legacy Python API) | Lab/reference only; deprecation behavior remains under test |
+
+## Shared service-layer public API (`skrisk.services`)
+
+The CLI and Workbench delegate to these service APIs. They are public for automation/embedding and are covered by service tests (`tests/unit/test_ui_services.py`).
+
+| Area and public names | Tutorial coverage | CLI / Workbench exposure | Status / disposition |
+| --- | --- | --- | --- |
+| **Model workspace, editing, fitting inputs and validation**: `DEFAULT_MODEL_FILENAME`, `ApplicationService`, `ModelDocument`, `ModelWorkspaceEntry`, `ModelGraph`, `ModelGraphEdge`, `ModelGraphNode`, `ModelNodeView`, `ModelEditHistory`, `ModelTemplate`, `ModelCorrelationGroup`, `FormulaValidation`, `CorrelationValidation`, `add_model_node`, `build_model_graph`, `create_model_document`, `create_template_project`, `distribution_catalog`, `duplicate_model_document`, `export_model_yaml`, `format_model_node_value`, `import_model_document`, `initialize_model_file`, `list_model_correlations`, `list_model_nodes`, `list_model_templates`, `list_workspace_models`, `metadata_editor_fields`, `model_node_dependents`, `model_node_view`, `open_model_file`, `operation_catalog`, `parse_model_node_value`, `remove_model_correlation_group`, `remove_model_node`, `rename_model_node`, `render_model_yaml`, `replace_model_node`, `resolve_safe_path`, `save_model_document`, `set_model_correlation_group`, `update_model_metadata`, `validate_correlation_matrix_editor`, `validate_formula_expression`, `validate_model_correlation`, `validate_model_object`, `validate_model_yaml`, `validate_model_path` | Ch 1–5, 11, 15 | `init`, `validate`, `schema`, `ui` | Direct: Model workspace, node editor, DAG preview, metadata/save/duplicate, fitting/correlation editors |
+| **Run, summary, dashboard and saved-run services**: `RunArtifacts`, `RunProgressSnapshot`, `RunProgressTracker`, `RunWorkspaceEntry`, `ResultSummary`, `ResultChart`, `ResultDashboard`, `DashboardExportArtifacts`, `run_model_file`, `summarize_result`, `build_result_chart`, `build_result_dashboard`, `export_result_dashboard`, `result_dashboard_csv`, `open_run_artifacts`, `list_workspace_runs` | Ch 6, 8, 9, 12 | `run`, `report`, `export` | Direct: Run page, Results dashboard, saved runs, CSV/PNG downloads and dashboard export |
+| **Fit, distribution preview, sensitivity and scenario services**: `FitArtifacts`, `FitUploadInspection`, `DistributionPreview`, `ScenarioArtifacts`, `SensitivityArtifacts`, `create_distribution_node_from_fit`, `fit_candidate_distributions`, `fit_default_candidates`, `fit_uploaded_data`, `inspect_fit_upload`, `preview_distribution`, `run_fit`, `run_scenario_comparison`, `run_sensitivity_analysis` | Ch 2, 5, 7, 9, 10 | `fit`, `scenarios`, `sensitivity` | Direct: distribution preview, fitting wizard, correlation/sensitivity panels, scenario comparison; Sobol/scenario authoring hybrid |
+| **Report export and reproducibility package services**: `REPORT_EXPORT_FORMATS`, `report_branding_preset`, `report_export_options`, `render_run_report`, `run_export`, `run_report` | Ch 13, 14 | `report`, `export` | Direct: Export page and report dialog; hybrid for advanced CLI options |
+
+## Optional UI package public API (`skrisk.ui`)
+
+| Public names | Tutorial coverage | CLI / Workbench exposure | Status / disposition |
+| --- | --- | --- | --- |
+| `DEFAULT_UI_HOST`, `DEFAULT_UI_PORT`, `UiBindingError`, `UiDependencyError`, `build_ui`, `ensure_available`, `is_available`, `is_loopback_host`, `launch_ui`, `resolve_bind_address` | Ch 15 | `skrisk ui` options and shell launch | Planned Workbench chapter; native-window/HTTP binding and security tests remain in UI/CLI suites |
+
+## CLI command matrix
+
+Source of truth: `skrisk --help`, subcommand help and [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>). Every registered command and option group is listed; exact advanced flags remain covered by CLI tests and the CLI cookbook appendix.
+
+| Command | Options / features | Tutorial coverage | Python / Workbench path | Status / disposition |
+| --- | --- | --- | --- | --- |
+| Global | `--help`, `--version`; exit codes `0` success, `1` model/validation/run/I/O error, `2` usage error; `--json` error/service payloads | All chapters | CLI entry point | Planned/direct CLI verification |
+| `init` | `--output/-o`, `--name`, `--title`, `--force/--overwrite`, `--json` | Ch 11 | Python `create_model_document`/`dump_model`; Workbench starter/template flows | Planned CLI + Workbench parity |
+| `validate` | `--json`; schema/model/path validation issues with locations | Ch 1, 3, 11, 15 | Python `validate_model_file`/`load_model`; Workbench validation panel | Planned/direct |
+| `list-distributions` | `--json`; registry parameters/defaults/truncation support | Ch 2, 16 | Python `available_distributions`/`distribution_catalog`; Workbench distribution picker | Planned/direct |
+| `run` | `--output/-o`, `--seed`, `--nsim`, `--sampler`, `--manifest`, `--chunk-size`, `--workers`, `--progress/--no-progress`, `--json` | Ch 1, 6, 8, 11, 15 | Python `Model.run`/`run_model_file`; Workbench Run page progress/cancel (workers hybrid in current UI) | Planned CLI; Workbench direct except workers |
+| `report` | `--model`, `--bundle`, `--output/-o`, `--format(s)`, `--template`, `--report-template`, `--brand`, `--csl`, `--execute/--no-execute`, `--pdf-engine`, `--seed`, `--nsim`, `--sampler`, `--chunk-size`, `--workers`, `--audience`, `--sections`, `--outputs`, `--stoplight-thresholds`, `--keep-source`, `--overwrite/--no-overwrite`, `--quarto`, `--timeout`, `--json` | Ch 13 | Python `render_report`/`build_report_bundle`; Workbench Export report dialog (advanced CSL/execute/sections hybrid) | Planned CLI; normal reports direct in Workbench |
+| `export` | `--model`, `--output/-o`, `--format(s)`, `--archive-format`, `--report-format(s)`, `--template`, `--brand`, `--pdf-engine`, `--seed`, `--nsim`, `--sampler`, `--chunk-size`, `--workers`, `--audience`, `--sections`, `--outputs`, `--stoplight-*`, `--report/--no-report`, `--sensitivity/--no-sensitivity`, `--figures/--no-figures`, `--samples/--no-samples`, `--input-files/--no-input-files`, `--max-input-file-bytes`, `--lockfile`, `--frozen`, `--overwrite`, `--json` | Ch 14 | Python `export_reproducibility_package`; Workbench Export package form (advanced flags hybrid) | Planned CLI; basic packaging direct in Workbench |
+| `sensitivity` | `--output-node`, `--method local\|tornado\|sobol`, `--factors`, `--include-intermediate`, `--seed`, `--nsim`, `--sampler`, `--output`, `--csv`, `--json` | Ch 9 | Python `sensitivity_analysis`/`sobol_indices`; Workbench local/tornado dashboard only | Hybrid: Sobol and full options CLI/Python |
+| `fit` | `--data`, `--column`, `--candidates`, `--method`, `--seed`, `--n-mc-samples`, `--fixed-parameters`, `--header/--no-header`, `--delimiter`, `--output`, `--csv`, `--json` | Ch 7 | Python `fit_distributions`; Workbench fitting wizard | Planned; CSV/TSV/JSON CLI vs CSV/XLSX Workbench |
+| `scenarios` (`compare` alias) | `--model`, `--scenarios`, `--seed`, `--nsim`, `--sampler`, `--chunk-size`, `--workers`, `--output`, `--manifest`, `--csv`, `--json` | Ch 10 | Python `run_scenarios`/`compare_scenarios`; Workbench declared-scenario comparison | Hybrid until P7-08 scenario editor; CLI/Python sweep support |
+| `schema` | `--version`, `--output`, `--compact`, `--json` | Ch 11 | Python `model_schema`/`model_schema_json`; Workbench saves/validates YAML but does not display schema | Hybrid: CLI/Python verification |
+| `replay` | `--model`, `--strict-environment`, `--no-verify`, `--json` | Ch 14 | Python `replay_manifest`/`verify_replay`; Workbench saved-run reopen does not replay verification | Hybrid: CLI/Python verification |
+| `ui` | `--host`, `--port`, `--allow-remote`, `--workspace`, `--show/--no-show`, `--reload/--no-reload`, `--native/--no-native`, `--window-size` | Ch 15 | Python `launch_ui`/`build_ui`; Workbench shell itself | Direct; native window documented and tested via CLI/UI tests |
+
+## Workbench page and control matrix
+
+Source of truth: `skrisk/ui/` and the [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>). The matrix records the current state; Workbench parity implementation/hybrid decisions are detailed in the [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>).
+
+| Page / area | Controls and workflows | Tutorial coverage | Status / disposition |
+| --- | --- | --- | --- |
+| **Shell / Home** | Navigation (Home, Model, Run, Results, Export), workspace/model/latest-run cards, workflow shortcuts, dark-mode toggle, skip link, footer, brand logo/favicon | Ch 0, 15 | Direct: home/shell; existing tests + Ch 15 accessibility check |
+| **Model — workspace files** | Recent models list, model path, **Open model**, **Validate**, workspace-relative path confinement/errors | Ch 1, 11, 15 | Direct author/open/validate; planned/verified in UI tests |
+| **Model — templates** | Reference templates cards, metadata tags/outputs, **Open project** (`projects/<key>.yaml`), **Use template** unsaved draft, overwrite/error handling | Ch 2–4, 15 | Direct; templates seed starter/galleries; existing template tests |
+| **Model — upload** | Import from upload (`.yaml`/`.yml`, max 10 MiB, in-memory validate, dirty draft, explicit save) | Ch 1, 15 | Direct upload YAML models only; data fitting upload separate |
+| **Model — metadata editor** | Title, description, authors, assumptions, citations; validate, save, discard, export YAML; save path/overwrite; duplicate path | Ch 1, 13, 15 | Direct; preserves unknown metadata/settings/scenarios; extended report metadata hybrid/implement in P7-08 |
+| **Model — structure editor** | Add/select/clear node; name/type/description; input values; distribution parameters/truncation/preview; formula/expression validation and variable picker; operation catalog/input mapping/rowwise; output mode; save/delete node; undo/redo; keyboard shortcuts | Ch 1–4, 16 | Direct authoring for registered node types; custom callable definitions hybrid |
+| **Model — DAG preview** | Auto-layout graph, selection into forms, error/warning/missing/cycle badges, edge list, node list, keyboard selection | Ch 1–16 | Direct inspect; shared export/renderer consistency planned P7-02/P7-04 |
+| **Model — validation panel** | Valid/invalid status, issue count, severity/node/path/message, inline validation, dirty state, unsaved changes confirmation | Ch 3, 11, 15 | Direct; planned/direct |
+| **Model — fitting wizard** | Upload CSV/TSV/TXT/XLSX/XLSM, target column, candidates, MLE/moments, seed, AD Monte Carlo samples, run fit, ranked table, **Use fit** to create node | Ch 7 | Direct; Python `fit_distributions` equivalent |
+| **Model — correlation matrix editor** | Select distribution nodes, add/new group, symmetric upper-triangle cells, fixed diagonal, validation/PSD warnings, heatmap, save/remove groups, undoable | Ch 5 | Direct; Python `set_correlations` equivalent |
+| **Run — controls** | Model path, output directory, seed, simulations, sampler, chunk size, optional outputs, validation gate, **Run simulation**, **Cancel simulation** | Ch 1, 6, 15 | Direct except workers control (implement/hybrid) |
+| **Run — progress/results** | Live progress bar/status with `aria-live`, cancellation, result checksum/simulations/sampling/output dir/model hash, summary table, open Results dashboard | Ch 6, 8, 15 | Direct; planned/direct |
+| **Results — saved runs** | List saved manifests, path input, **Open saved run**, status, checksum/model hash/summary restoration, reopen without rerun | Ch 8, 14, 15 | Direct; planned/direct |
+| **Results — dashboard controls** | Output, distribution chart kind, exceedance threshold, stoplight thresholds, dashboard export directory, **Export dashboard CSV/PNG**, **Download summary CSV**, **Download chart PNG**, status | Ch 8, 9, 12, 15 | Direct; additional formats/plots hybrid |
+| **Results — dashboard views** | Summary/uncertainty/convergence charts, distribution charts, risk/stoplight tables, sensitivity/tornado tables, scenario comparison table/chart | Ch 8, 9, 10, 12, 15 | Direct local/tornado/scenario run; Sobol/calibration absent |
+| **Results — scenario comparison** | Scenario model path, **Run scenario comparison**, status, summary table/chart; scenarios must be declared in YAML | Ch 10 | Hybrid/planned P7-08 editor; currently run-only |
+| **Report export dialog** | Output directory, template (report/academic), audience, branding preset/custom brand YAML, HTML/PDF/DOCX formats, Quarto executable, overwrite/keep source, render/cancel, progress/status, errors, generated file/report JSON links | Ch 13 | Direct for normal reports; advanced CSL/executable/custom sections hybrid CLI/Python |
+| **Export — reproducibility package** | Model path, archive path, include Quarto report, overwrite existing archive, **Export package**, archive summary/warnings | Ch 14 | Direct basic package; advanced packaging flags/replay hybrid |
+| **Export — report card** | Same report export dialog from Export page | Ch 13 | Direct; planned/direct |
+| **Accessibility / native / security** | Skip link, focus-visible outlines, reduced-motion CSS, labels/aria-live, contrast, dark-toggle name, workspace confinement, localhost default/no-auth warning, native window `--native/--window-size` | Ch 15 | Direct shell checks; native launch is CLI-hosted |
+| **CLI/Workbench parity surface** | Model settings defaults, declared scenarios, workers control, report metadata fields, custom callables, Sobol/calibration panels, advanced reports/exports/replay | Ch 10, 13–16 | See [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) — explicitly classified as Implement (P7-08) or Hybrid |
+
+## Optional extras and external-tool matrix
+
+Source of truth: `pyproject.toml` optional dependencies and the tutorial authoring guide's environment table.
+
+| Extra / tool | Capability | Tutorial coverage | CLI / Workbench path | Status / disposition |
+| --- | --- | --- | --- | --- |
+| Base install (no extra) | Core Model, distributions, RNG/sampling, analytics, scenarios, YAML/schema, reproducibility, CSV/JSON export | All core chapters 0–11, 14 | All base CLI commands; Workbench core pages require UI extra | Existing/base tutorial path |
+| `plot` | Seaborn/Matplotlib visualization integration and chart styling | Ch 6, 12 | Python visualization APIs; Workbench chart rendering uses installed plotting stack | Planned; charts are headless/explicit output |
+| `report` | Report helpers/legacy reporting dependency support + Quarto external CLI | Ch 13, 14 | `report`, `export`; Workbench report dialog | Existing/planned; Quarto/Typst external tools documented |
+| `jupyter` | JupyterLab/notebook workflows | Ch 0, 7, 13 (exploration path) | Notebook Python path only | Reference/optional; not required for CLI or Workbench |
+| `execute` | Jupyter kernel for opt-in executable academic manuscripts | Ch 13 | `report --execute`; Workbench normal reports only | Hybrid: CLI/Python executable mode; off by default |
+| `excel` / `xlsx` | XLSX/XLSM data loading via `load_excel` and Workbench fitting uploads | Ch 7, 11 | Python `load_excel`; Workbench fitting wizard accepts XLSX/XLSM | Existing; GUI fitting upload + Python import |
+| `parquet` / `arrow` | Parquet result loading/export via `export_parquet` and data extras | Ch 11, 12 | Python `export_parquet`; CLI/Workbench run artifacts use CSV/JSON | Hybrid: Python/CLI verification, no Workbench Parquet button |
+| `ui` | NiceGUI Workbench (`skrisk ui`) and UI fixture tests | Ch 15 | `skrisk ui`; Workbench itself | Existing/planned; optional local-first app |
+| `e2e` | Selenium/NiceGUI Screen browser tests with Chrome/Chromium | Verification/Ch 15 | `tests/e2e` + CI `e2e` job | Existing/planned; browser/tool availability documented |
+| External Quarto/Typst CLI | HTML/PDF/DOCX report rendering from staged Quarto project | Ch 13, 14 | `report`, `export`, Workbench report dialog | Existing; missing tools return actionable errors |
+
+## Verification status summary
+
+- **Maintained by tests:** every top-level `skrisk.__all__` name, `skrisk.services.__all__` name and `skrisk.ui.__all__` name must appear in this matrix; every CLI command must be present; the tutorial docs tests also check the flagship outline, authoring guide and parity audit.
+- **Follow-up automation:** P7-11 adds executable checkpoint, YAML parity, DAG snapshot and Workbench/E2E tutorial tests; P8-05 turns this draft into the release-candidate verification matrix with explicit row-level test/manual links.
+- **No silent gaps:** any new public API, CLI command or Workbench page must update this matrix and the parity audit before it can be considered documented for 1.0.
+
+# Workbench parity audit
+
+This audit compares the implemented NiceGUI Workbench (`skrisk/ui/`) and the [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) with the planned Riverbend Coffee curriculum. Its purpose is to make the Python/CLI/Workbench learning paths honest: every tutorial step must either be authorable in the Workbench or explicitly use a documented hybrid handoff.
+
+**Audit scope:** metadata/node/distribution/formula/operation/correlation/ fitting/run/results/report/export workflows as of the current `v0.7.0` UI, plus deferred tutorial capabilities. Dispositions are assigned to follow-up tutorial parity work (`P7-08`, Issue \#135 in the roadmap).
+
+## Disposition legend
+
+- **Implement** — add or extend the Workbench control so the tutorial can be completed graphically; include validation, accessible names and tests.
+- **Hybrid bridge** — intentionally author in Python/YAML/CLI, then load, run, inspect, analyze or export in the Workbench. The chapter must show the exact handoff and expected result; it must not pretend a UI control exists.
+- **Planned separately** — related infrastructure is owned by another planned issue (for example shared DAG rendering/export).
+
+## Authorable or directly supported in Workbench now
+
+These features are already exposed in the current shell and are the backbone of the Workbench-first learning path:
+
+| Area | Current Workbench capability |
+| --- | --- |
+| Workspace and paths | Open workspace YAML model by path, recent models list, validate model, workspace confinement/path error notifications, save/duplicate/export YAML, discard changes/unsaved confirmation |
+| Templates | Reference template gallery with tags/outputs; **Open project** saves `projects/<key>.yaml`; **Use template** loads an unsaved draft |
+| Model metadata | Edit title, description, authors, assumptions and citations while preserving unknown metadata/settings/scenarios on save |
+| Model graph authoring | Add/select/rename/delete nodes; inputs, distributions with parameters/truncation/preview, output formulas, registered operations with mapped inputs and rowwise toggle; formula validation and variable picker; undo/redo; DAG preview and validation panel |
+| Fitting | Upload CSV/TSV/TXT/XLSX/XLSM in memory, choose target/candidates/method/seed/AD samples, inspect ranked fits and create a distribution node from a fit |
+| Correlations | Select distribution nodes, edit symmetric Spearman matrix, validation/PSD warnings, live heatmap, save/edit/remove correlation groups |
+| Run | Model path, output directory, seed, nsim, sampler, chunk size, output subset, validation gate, background run, live progress/status, cancellation and result summary |
+| Saved results | Discover/open saved runs from workspace manifests, restore summary without re-running, inspect checksum/model hash/model version |
+| Dashboard | Summary/uncertainty/convergence table and chart, distribution chart kinds (histogram/density/CDF/exceedance) with threshold, risk/stoplight tables, local sensitivity/tornado tables, CSV/PNG downloads and dashboard export |
+| Scenario comparison | Run declared scenarios from the model linked to the run and inspect summary table/chart |
+| Report export | Export an existing UI run through Quarto as HTML/PDF/DOCX with consulting/academic template, audience, branding preset or brand YAML, output directory, Quarto path, overwrite/keep-source, progress/errors and generated-file links |
+| Reproducibility export | Create a workspace-confined reproducibility package archive with optional Quarto report inclusion and overwrite control |
+| Shell/accessibility/security | Navigation, dark toggle, skip link, focus-visible outlines, reduced-motion CSS, labelled controls, live regions, localhost default/no-auth warning, workspace confinement, optional native window launch via CLI |
+
+## Authoring gaps and dispositions
+
+| ID | Gap | Current state | Tutorial impact | Disposition |
+| --- | --- | --- | --- | --- |
+| G1 | Model-level settings (`seed`, `nsim`, `sampling` defaults) | Run page overrides seed/nsim/sampler per run, but the model YAML's default settings cannot be edited in Model workspace; saves preserve them as loaded. | Ch 6/11/15 need a model that can be built/edited and exported consistently from the Workbench. | **Implement in P7-08:** add a compact Model settings section (seed, nsim, sampling) with validation and a test checkpoint. |
+| G2 | Declared scenario authoring (names, descriptions, weights, input/distribution/settings overrides) | Results can run declared scenarios and compare them, but Model workspace has no scenario editor. | Ch 10 constructs pricing/capacity/bid scenarios and compares them. | **Implement in P7-08 (basic editor):** create/edit/delete named scenarios with input/distribution overrides, description and weight; advanced sweeps remain hybrid. |
+| G3 | Parameter sweep authoring/visualization | Scenario stress/comparison exists only via Python `run_scenario_sweep`/CLI; Workbench runs declared scenarios only. | Ch 10 introduces bid/price sweeps as a selection-bias and sensitivity lesson. | **Hybrid bridge:** author/run sweeps in Python or `skrisk scenarios`; inspect/re-run declared scenarios in Workbench. Document expected table/plot and how to save sweep results into YAML scenarios. |
+| G4 | Model-level report metadata and report settings | Metadata editor covers title/description/authors/assumptions/citations; report settings (`organization`, `prepared_for`, `units`, `report_settings`, classification/contact/footer defaults) are not editable in Workbench. Report dialog exposes template/audience/branding/brand file. | Ch 13 personalizes reports and explains provenance metadata. | **Implement in P7-08 (core fields):** expose `organization`, `units` and `prepared_for` in metadata/report settings if feasible; **Hybrid bridge** for full `report_settings`/custom YAML and advanced branding. |
+| G5 | Custom Python operations/distributions/callables | Workbench can select registered operations from the catalog and edit mappings/rowwise flags, but cannot define a new Python callable/distribution in the browser. YAML referencing custom operations requires the callable to be registered in the process. | Ch 16 extension lab registers a custom rowwise operation/distribution. | **Hybrid bridge:** author/register in Python, document safe registration before launch/serialization, then open/reload the checkpoint YAML where possible. Never imply the UI can edit Python source. |
+| G6 | Global Sobol sensitivity | Dashboard shows local sensitivity/tornado; global Sobol is available via Python `Model.sobol_indices`/`sobol_indices` and `skrisk sensitivity --method sobol`. | Ch 9 contrasts local and global drivers and correlation caveats. | **Hybrid bridge:** run Sobol via CLI/Python, inspect exported table/CSV and record interpretation in tutorial/report; no Workbench Sobol panel required for 1.0 tutorial parity. |
+| G7 | Calibration/backtesting diagnostics | Python `compare_simulated_observed`/PIT/CRPS/KS/AD/calibration plots have no CLI subcommand or Workbench panel today. | Ch 7 fits data and backtests a held-out sample. | **Hybrid bridge:** run calibration script/notebook in Python, export a table/figure, and optionally include artifacts in a report; document that calibration is a Python analysis path, not a Workbench authoring control. |
+| G8 | Extended visualization API (box/violin/pie/bar/scatter/CCDF, themes/configs, chart specs) | Dashboard exposes selected distribution kinds, convergence/tornado/scenario ECharts and PNG/CSV downloads; chart-kind selection is limited. | Ch 12 surveys the full visualization API and themes. | **Hybrid bridge:** create extended plots via Python `PlotTheme`/`plot_*`/`save_figure` with explicit output paths and inspect resulting files; Workbench dashboard remains the interactive chart surface. |
+| G9 | Excel/Parquet data import/export and result-format parity | Fitting wizard accepts CSV/TSV/TXT/XLSX/XLSM uploads and dashboard downloads CSV/PNG; result exports expose CSV and optional Parquet via Python API; CLI `fit` reads CSV/TSV/JSON. | Ch 7/11/12 cover CSV/Excel/Parquet workflows and optional extras. | **Hybrid bridge:** use Python `load_excel`/`export_parquet` (requires optional extras) and CLI/data docs; Workbench verifies fitting uploads and dashboard CSV/PNG. |
+| G10 | Replay verification and package extraction/verification | Workbench can export a package and reopen saved runs, but `skrisk replay`, `verify_reproducibility_package` and `extract_reproducibility_package` are CLI/Python workflows. | Ch 14 verifies strict replay and package checksums. | **Hybrid bridge:** export from Workbench if desired, then run `skrisk replay`/Python verification and show expected output; no replay button planned for 1.0 tutorials. |
+| G11 | Advanced report options: executable academic mode, custom CSL, custom template directory, explicit sections | Report dialog supports packaged template/audience/branding/brand\_file/formats/Quarto path/overwrite/keep-source; `--execute`, `--csl`, custom section lists and `--template DIR` are CLI/Python. | Ch 13 demonstrates normal reporting in Workbench and optional academic executable mode. | **Hybrid bridge:** normal reports in Workbench; advanced academic/citation/executable options via CLI/Python with clear warnings and links to reporting docs. |
+| G12 | Run/export workers control | Run page has chunk size but no workers field; service/CLI supports workers for parallel chunk execution. | Ch 6 compares chunking/parallel reproducibility. | **Implement in P7-08 (small field):** add optional workers input to Run page wired to the service; keep `chunk_size` control and validate positive integers. |
+| G13 | Shared DAG export and graph-diff visualization in Workbench | Workbench has a read-only DAG preview, but no shared renderer/SVG export or step-diff highlighting. | Tutorial DAG snapshots/diffs and reports need consistent visual language and downloadable assets. | **Planned separately (P7-02/P7-04):** build shared DAG layout/renderers and integrate report/Workbench preview/export; tutorial chapters then consume the shared asset. |
+| G14 | Schema inspection and migration helpers | CLI `skrisk schema` and Python schema/migration APIs are not exposed as Workbench panels; YAML save/validation is available. | Ch 11/16 show schema JSON and legacy migration. | **Hybrid bridge:** use `skrisk schema`/Python API and document migration lab; no UI schema browser planned for 1.0. |
+| G15 | Full model input-data/external-file and lockfile configuration | Workbench loads YAML models and browser-uploaded YAML; external CSV data references, `lockfile_path`/`input_data_files` and reproducibility package advanced options are authored in YAML/CLI/Python. | Ch 7/14 cover data hashes/external inputs and package contents. | **Hybrid bridge:** author in YAML/Python, validate/open in Workbench; record hashes and expected package contents; optional extras documented. |
+
+## Parity implementation plan for tutorials
+
+**P7-08 implementation targets (small, high-value UI controls):**
+
+1. G1 model settings (`seed`, `nsim`, `sampling`);
+2. G2 basic declared-scenario editor;
+3. G4 core report metadata fields (`organization`, `units`, `prepared_for`);
+4. G12 optional workers field in Run controls.
+
+These changes require NiceGUI user/browser tests, validation error coverage and screenshot updates in the UI guide.
+
+**Documented hybrid bridges (tutorial must show exact commands/scripts):**
+
+- G3 parameter sweeps; G5 custom callables; G6 Sobol; G7 calibration; G8 extended visualization; G9 Excel/Parquet; G10 replay/package verification;
+- G11 advanced academic/citation report options; G14 schema/migration; G15 external input/lockfile/advanced package options.
+
+**Separately planned visualization infrastructure:**
+
+- G13 shared DAG renderer/export/diff, delivered by the DAG visualization issues (P7-02/P7-03/P7-04), not P7-08.
+
+## Tutorial authoring rules derived from this audit
+
+- Every chapter's **Workbench path** must say whether the step is direct authoring, direct inspection/run, or a hybrid handoff.
+- If a step is hybrid, show the exact YAML/Python fragment, where to save/load it, the Workbench page that consumes it, and how to verify the result.
+- Do not instruct users to click controls that do not exist; if P7-08 adds a control, update this audit and the capability matrix in the same change.
+- Keep the Workbench, CLI and Python paths equivalent at the checkpoint level: same model graph/result checksum where deterministic, and clear explanation when an advanced capability intentionally differs.
 
 # How-to guides
 
@@ -1337,6 +1912,8 @@ NiceGUI pytest fixtures (`nicegui.testing.user_plugin` with `tests/ui/main.py`) 
 uv sync --extra ui
 uv run pytest tests/ui
 ```
+
+The [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>), [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) and [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) map every current and planned Workbench control to tutorial steps/verification, and record which advanced workflows use a documented Python/YAML/CLI hybrid handoff.
 
 The UI job in CI installs `--extra ui` and runs these tests. UI-flow coverage simulates file open/save, template gallery project creation and runnable reference models, uploads, validation errors, export downloads, run blocking, slow-run progress/cancellation and responsive event-loop checks, dashboard table/chart/scenario rendering, CSV/PNG downloads and dashboard export, report export dialog success/missing-Quarto error flows, reopening saved runs before any live UI run, unsaved-changes confirmation, form-based node editing (add/rename/delete, distributions, operations, outputs), formula/cycle validation, undo/redo including keyboard shortcuts, graph node selection via the custom component event, building the full Miller model structure through forms, configuring and previewing all built-in distributions with invalid parameter/truncation feedback, CSV/XLSX fitting wizard uploads/ranking/node creation and off-loop execution, and correlation matrix validation, heatmap updates, save/edit/remove flows. Service-layer tests cover deterministic dashboard records matching the core analytics APIs, chart/CSV exports, saved-run round-trips with checksum restoration, progress snapshots, cancellation, template projects and report-rendering option/error handling.
 
@@ -3257,7 +3834,7 @@ The top-level package is organized into these functional groups:
 | Validation and exceptions | `ValidationIssue`, `ValidationReport`, `SkriskError`, `ModelValidationError`, `CycleError`, `InvalidParameterError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionError`, `ExpressionSyntaxError`, `UnsafeExpressionError`, `UnknownVariableError`, `SerializationError`, `ModelSchemaError`, `ReplayMismatchError`, `SimulationCancelled` |
 | Legacy compatibility | `RiskProject` (deprecated compatibility shim; see the [migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>)) |
 
-The reference documentation also documents the public modules that implement these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`, `skrisk.distributions`, `skrisk.sampling`, `skrisk.rng`, `skrisk.operations`, `skrisk.expressions`, `skrisk.correlations`, `skrisk.analytics`, `skrisk.sensitivity`, `skrisk.sobol`, `skrisk.calibration`, `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`, `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`, `skrisk.data`, `skrisk.export`, `skrisk.reporting`, `skrisk.benchmarks`, `skrisk.base`, `skrisk.services` (shared CLI/Python service functions, including `ApplicationService`, `open_model_file`, `resolve_safe_path` and `summarize_result`), optional `skrisk.ui` (NiceGUI presentation layer) and `skrisk.utils` (legacy helpers). Compatibility modules `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration re-exports) remain available as stable aliases. CLI usage is available through `python -m skrisk` / the `skrisk` console script (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay` commands); see the [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
+The reference documentation also documents the public modules that implement these exports: `skrisk.model`, `skrisk.results`, `skrisk.schema`, `skrisk.distributions`, `skrisk.sampling`, `skrisk.rng`, `skrisk.operations`, `skrisk.expressions`, `skrisk.correlations`, `skrisk.analytics`, `skrisk.sensitivity`, `skrisk.sobol`, `skrisk.calibration`, `skrisk.scenarios`, `skrisk.visualization`, `skrisk.validation`, `skrisk.exceptions`, `skrisk.engine`, `skrisk.reproducibility`, `skrisk.data`, `skrisk.export`, `skrisk.reporting`, `skrisk.benchmarks`, `skrisk.base`, `skrisk.services` (shared CLI/Python service functions, including `ApplicationService`, `open_model_file`, `resolve_safe_path` and `summarize_result`), optional `skrisk.ui` (NiceGUI presentation layer) and `skrisk.utils` (legacy helpers). Compatibility modules `skrisk.risk` (risk metric re-exports) and `skrisk.backtesting` (calibration re-exports) remain available as stable aliases. CLI usage is available through `python -m skrisk` / the `skrisk` console script (`ui`, `init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay` commands); see the [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
 
 ### Convenience helpers
 
@@ -18713,7 +19290,7 @@ uv run zensical build --strict
 
 | Section | Purpose | Location |
 | --- | --- | --- |
-| **Tutorials** | Guided lessons for new users: first model, distributions, correlations, sensitivity, scenarios and CLI. | `docs/tutorials/` |
+| **Tutorials** | Guided lessons for new users: progressive flagship course, focused topic tutorials and tutorial verification docs. | `docs/tutorials/` |
 | **How-to guides** | Goal-oriented recipes: fitting, reports, reproducibility and RiskProject migration, plus detailed subsystem guides. | `docs/how-to/`, `docs/guides/` |
 | **Theory and methods** | Formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence. | `docs/theory/` |
 | **API Reference** | Source-docstring reference rendered with `mkdocstrings`. | `docs/api.md` |
@@ -18722,6 +19299,12 @@ uv run zensical build --strict
 | **Español** | Explicit Spanish navigation; English remains the primary documentation language. | `docs/es/` |
 
 Do not add automatic translation plugins or unsupported MkDocs plugins. Keep Markdown portable and add new pages to `nav` in `zensical.toml` explicitly.
+
+## Educational tutorial contributions
+
+New tutorial chapters must follow the [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>): explain the problem and theory before code, build the model node by node, provide Python/YAML/Workbench paths, include DAG/screenshot conventions and finish with a tested checkpoint and chapter checklist. The [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) and [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) must stay current when public APIs, CLI commands, Workbench controls or tutorial coverage change.
+
+Tutorial docs tests check navigation, required outline sections, capability matrix coverage of every public API/CLI/UI feature and explicit hybrid dispositions. Full checkpoint execution, YAML parity, DAG snapshot and UI/E2E tutorial tests are added by the follow-up tutorial test-suite work.
 
 ## Search, offline use and `llms.txt`
 
@@ -18829,7 +19412,7 @@ The deployment workflow repeats the strict build before uploading `site/`. Broke
 
 ## Start here
 
-- [Tutorials](<https://qu4nt.github.io/scikit-risk/dev/tutorials/index.html>) — guided, runnable lessons for your first model, distributions, correlations, sensitivity, scenarios and the CLI.
+- [Tutorials](<https://qu4nt.github.io/scikit-risk/dev/tutorials/index.html>) — guided, runnable lessons, including the progressive [Riverbend Coffee course](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>), focused topic tutorials and the tutorial authoring/verification guides.
 - [How-to guides](<https://qu4nt.github.io/scikit-risk/dev/how-to/index.html>) — task recipes for fitting distributions, rendering reports, launching the local UI workbench, building reproducibility packages and migrating from `RiskProject`.
 - [Theory and methods](<https://qu4nt.github.io/scikit-risk/dev/theory/index.html>) — formulas, assumptions, limitations and references for Monte Carlo, RNG streams, copulas, VaR/CVaR, Sobol and convergence diagnostics.
 - [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) — complete Python API rendered from source docstrings with `mkdocstrings`.

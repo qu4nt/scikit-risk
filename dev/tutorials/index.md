@@ -1,6 +1,8 @@
 # Tutorials
 
-These tutorials are guided, runnable introductions to the main scikit-risk workflows. Start with **Your first model**, then follow the topic that matches your task. Every tutorial uses the v2 `Model` API and can be run from a normal Python session or a notebook.
+These tutorials are guided, runnable introductions to the main scikit-risk workflows. Start with the progressive **Riverbend Coffee** course to build one realistic model from a problem statement through reporting and reproducibility, or choose a focused topic tutorial when you already know what you need.
+
+Every tutorial uses the v2 `Model` API and can be run from Python, portable YAML/CLI or the optional local-first Workbench.
 
 ## Before you begin
 
@@ -17,7 +19,22 @@ uv sync --locked --extra plot
 uv run python examples/model_quickstart.py
 ```
 
-## Learning path
+## Progressive learning paths
+
+| Path | You will learn | Estimated time |
+| --- | --- | --- |
+| [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) | Build a complete decision model incrementally: problem statement, distributions, safe formulas, row-wise operations, correlations, calibration, risk, sensitivity, scenarios, YAML/CLI, visualization, reports, reproducibility, DAG diagrams and Workbench parity. | \~6–7 h full; \~3 h core path (chapters 0–8 + reporting) |
+| [Tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) | The voice, chapter template, code/checkpoint/DAG/screenshot/equation/callout conventions and checklist used by all tutorials. | Reference (10 min) |
+| [Capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) | Draft audit mapping every public Python API, CLI command and Workbench feature to theory, planned tutorial chapters, labels and verification status. | Reference |
+| [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) | What the Workbench can author today, which gaps will be implemented for tutorials and which workflows are documented hybrid bridges. | Reference |
+
+Planned companion capstones reuse the flagship structure for distinct domains:
+
+- **Miller contract bidding** — row-wise competition, scenarios/sweeps and consulting reports.
+- **Camera warranty and reliability** — lifetime distributions, conditional claims, calibration and academic manuscripts.
+- **Retirement planning** — historical scenario sampling, compounding and lower-tail risk.
+
+## Focused topic tutorials
 
 | Tutorial | You will learn | Estimated time |
 | --- | --- | --- |
@@ -34,6 +51,7 @@ uv run python examples/model_quickstart.py
 - **Theory and methods** explains the Monte Carlo, RNG, correlation, risk, sensitivity and convergence formulas with references.
 - **Examples gallery** links to the runnable reference models and a downloadable Quarto reference report.
 - **API Reference** documents every public class and function from source docstrings.
+- **Local UI workbench** explains the optional NiceGUI application, its screenshots, local-first security notes and how to run the same model graphically.
 
 > [!TIP]
 >

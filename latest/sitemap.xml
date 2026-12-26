@@ -160,7 +160,13 @@
         <loc>https://qu4nt.github.io/scikit-risk/dev/theory/var-cvar.html</loc>
       </url>
       <url>
+        <loc>https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html</loc>
+      </url>
+      <url>
         <loc>https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.html</loc>
+      </url>
+      <url>
+        <loc>https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html</loc>
       </url>
       <url>
         <loc>https://qu4nt.github.io/scikit-risk/dev/tutorials/correlations.html</loc>
@@ -179,5 +185,11 @@
       </url>
       <url>
         <loc>https://qu4nt.github.io/scikit-risk/dev/tutorials/sensitivity.html</loc>
+      </url>
+      <url>
+        <loc>https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html</loc>
+      </url>
+      <url>
+        <loc>https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html</loc>
       </url>
 </urlset>

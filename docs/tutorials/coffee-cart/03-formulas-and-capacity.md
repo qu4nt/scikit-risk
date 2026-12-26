@@ -541,6 +541,15 @@ run summaries or later report sections.
 | Model hash | `aab57bddd8cf3181860863528115b33b46128dcb982cec071991cf54a04a45ae` |
 | Result checksum | `73a913c648cb87e1f6fcbe8e9f011293f3907c36062fb3596c9d7d64da06e81f` |
 
+!!! note "Checksums and platforms"
+
+    Model hashes are canonical and portable. Result checksums in the tables
+    above were recorded on the Linux reference environment; the last bits of
+    vectorized floating-point results can differ across operating systems or
+    math libraries. On your own machine, compare the Python and YAML
+    checkpoints with each other and use the model hash for exact model identity.
+
+
 Verify from the repository root:
 
 ```bash

@@ -106,6 +106,7 @@ Riverbend Coffee is closed on Mondays.
 | Checkpoints | `examples/tutorials/coffee_cart/checkpoints/step-NN-slug.py` and `.yaml` |
 | Synthetic sales data | `examples/tutorials/coffee_cart/data/riverbend_sales.csv` |
 | Generated DAG views | `docs/assets/tutorials/coffee-cart/` |
+| Cross-platform checksums | Model hashes are portable; compare Python/YAML result checksums within the same platform |
 
 The synthetic sales data are **not real business records**. Their generation
 model, seed, columns and checksum are documented in

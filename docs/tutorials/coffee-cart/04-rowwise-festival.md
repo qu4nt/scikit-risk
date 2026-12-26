@@ -601,6 +601,15 @@ with normal vectorized formulas without sacrificing reproducibility.
 | Model hash | `5a8a9d84a02a76ebdeb4b8fc62d0b3c67fb1f1ac83d3a68eccf9a7d639fc9d63` |
 | Result checksum | `c0c2a5cee2d04d6163986f4a6bceceeb70b19899f6a37130be653f220cd2c85f` |
 
+!!! note "Checksums and platforms"
+
+    Model hashes are canonical and portable. Result checksums in the tables
+    above were recorded on the Linux reference environment; the last bits of
+    vectorized floating-point results can differ across operating systems or
+    math libraries. On your own machine, compare the Python and YAML
+    checkpoints with each other and use the model hash for exact model identity.
+
+
 Verify from the repository root:
 
 ```bash

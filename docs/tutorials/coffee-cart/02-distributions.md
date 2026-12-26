@@ -569,6 +569,15 @@ percentage points.
 | Model hash | `8103c8249ce33b4e0c5d3339626caa15188523f8831f4902a83b91742b74ca67` |
 | Result checksum | `6e6deb1f22739c76d79712e67b92e27fa25a41f04c0c95c91a318f44c0c0d7b8` |
 
+!!! note "Checksums and platforms"
+
+    Model hashes are canonical and portable. Result checksums in the tables
+    above were recorded on the Linux reference environment; the last bits of
+    vectorized floating-point results can differ across operating systems or
+    math libraries. On your own machine, compare the Python and YAML
+    checkpoints with each other and use the model hash for exact model identity.
+
+
 Verify from the repository root:
 
 ```bash

@@ -556,3 +556,81 @@ def test_ui_architecture_adr_and_workbench_docs():
     assert "tests/e2e" in ci_workflow
     assert "--extra e2e" in ci_workflow
     assert "e2e:" in ci_workflow
+
+
+def test_coffee_cart_chapters_0_to_4_assets_links_and_checkpoints():
+    config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
+    nav_sources = set(_nav_entries(config["project"]["nav"]))
+    chapter_dir = DOCS / "tutorials" / "coffee-cart"
+    chapters = (
+        "00-how-to-use.md",
+        "01-problem-and-baseline.md",
+        "02-distributions.md",
+        "03-formulas-and-capacity.md",
+        "04-rowwise-festival.md",
+    )
+    for filename in chapters:
+        source = f"tutorials/coffee-cart/{filename}"
+        assert source in nav_sources, source
+        assert (chapter_dir / filename).is_file(), source
+
+    required_headings = (
+        "## What you will build",
+        "## Learning goals",
+        "## Theory in context",
+        "## Change the model, node by node",
+        "## Build it in Python",
+        "## Build it from YAML and the CLI",
+        "## Build it in the Workbench",
+        "## Run it and interpret the result",
+        "## Checkpoint",
+        "## Common pitfalls",
+        "## Exercises and further reading",
+    )
+    image_pattern = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+    for index, filename in enumerate(chapters):
+        text = (chapter_dir / filename).read_text(encoding="utf-8")
+        for heading in required_headings:
+            assert heading in text, (filename, heading)
+        images = image_pattern.findall(text)
+        assert images, f"{filename} must include at least one image"
+        for alt, target in images:
+            assert alt.strip(), (filename, target)
+            if target.startswith(("http://", "https://", "data:")):
+                continue
+            path = (chapter_dir / target).resolve()
+            assert path.is_file(), (filename, target)
+        if index > 0:
+            assert "Model DAG:" in text
+            assert "Diff against previous model" in text or index == 1
+            assert f"workbench-model-step-0{index}.png" in text
+            assert f"dag-step-0{index}-" in text
+            assert "```text" in text
+
+    flagship = (chapter_dir / "index.md").read_text(encoding="utf-8")
+    for filename in chapters:
+        assert f"({filename})" in flagship, filename
+    assert "Chapters 0-4 are now available" in flagship
+
+    checkpoint_dir = (
+        REPO_ROOT / "examples" / "tutorials" / "coffee_cart" / "checkpoints"
+    )
+    data_dir = REPO_ROOT / "examples" / "tutorials" / "coffee_cart" / "data"
+    assert (checkpoint_dir / "step-00-setup.py").is_file()
+    for slug in (
+        "step-01-baseline",
+        "step-02-distributions",
+        "step-03-capacity",
+        "step-04-festival",
+    ):
+        assert (checkpoint_dir / f"{slug}.py").is_file(), slug
+        assert (checkpoint_dir / f"{slug}.yaml").is_file(), slug
+    for filename in (
+        "generate_riverbend_sales.py",
+        "riverbend_sales.csv",
+        "PROVENANCE.md",
+    ):
+        assert (data_dir / filename).is_file(), filename
+    assert (
+        REPO_ROOT / "examples" / "tutorials" / "coffee_cart" / "README.md"
+    ).is_file()

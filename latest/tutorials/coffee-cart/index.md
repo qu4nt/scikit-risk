@@ -131,7 +131,7 @@ Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github
 >   --output docs/assets/tutorials/coffee-cart/dag-step-02.svg
 > ```
 >
-> The default terminal view includes the legend, node parameters/formulas, rowwise/output/validation badges and edges. `--diff-from` prints the exact added, removed, changed and unchanged nodes/edges summary for that step; `--json` emits the same structured graph/diff metadata for automation.
+> The default terminal view includes the legend, node parameters/formulas, rowwise/output/validation badges and edges. `--diff-from` prints the exact added, removed, changed and unchanged nodes/edges summary for that step; `--json` emits the same structured graph/diff metadata for automation. Published reports carry the same diagram as a **Model structure** section with `model_dag.svg`/`model_dag.png` assets, and the Workbench preview offers **Download DAG SVG** / **Download DAG PNG** actions.
 
 ## Planned companion capstones
 

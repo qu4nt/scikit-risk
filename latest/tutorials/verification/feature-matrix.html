@@ -2951,8 +2951,8 @@
 <td><a href="../../guides/model-dag.html">Model DAG guide</a></td>
 <td>Planned Ch 0–16 DAG views; P7-05/P7-06/P7-07</td>
 <td><code>graph</code> (terminal/Mermaid/SVG/PNG export and <code>--diff-from</code> diff)</td>
-<td>Direct: shared Workbench <code>DagCanvas</code> payload/layout; SVG/PNG export planned P7-04</td>
-<td>Shared representation/renderers and CLI delivered by P7-02/P7-03; report embedding planned P7-04</td>
+<td>Direct: shared Workbench <code>DagCanvas</code> payload/layout and Download DAG SVG/PNG; reports/packages embed <code>model_dag</code> section/assets</td>
+<td>Shared representation/renderers/CLI/report/package/Workbench export delivered by P7-02/P7-03/P7-04</td>
 </tr>
 <tr>
 <td><strong>Reproducibility and replay</strong>: <code>ReplayVerification</code>, <code>ReplayMismatchError</code>, <code>replay_manifest</code>, <code>verify_replay</code>, <code>verify_result_against_manifest</code>, <code>build_run_manifest</code>, <code>write_run_manifest</code>, <code>load_run_manifest</code>, <code>manifest_json</code>, <code>environment_snapshot</code>, <code>model_provenance</code>, <code>result_checksum</code>, <code>result_checksum_details</code>, <code>node_checksums</code>, <code>sanitize_command</code>, <code>sanitize_manifest_data</code>, <code>scenario_result_checksum</code>, <code>ReproducibilityPackageArtifacts</code>, <code>export_reproducibility_package</code>, <code>build_reproducibility_package</code>, <code>verify_reproducibility_package</code>, <code>extract_reproducibility_package</code>, <code>REPRODUCIBILITY_PACKAGE_KIND</code>, <code>REPRODUCIBILITY_PACKAGE_VERSION</code>, <code>REPRODUCIBILITY_PACKAGE_FORMATS</code>, <code>MANIFEST_FORMAT_VERSION</code>, <code>MANIFEST_KIND</code>, <code>SCENARIO_MANIFEST_KIND</code>, <code>RESULT_CHECKSUM_FORMAT</code>, <code>RESULT_CHECKSUM_ALGORITHM</code>, <code>ENVIRONMENT_SNAPSHOT_FORMAT</code></td>
@@ -3015,8 +3015,8 @@
 <td><a href="../../guides/reporting.html">Reporting guide</a>, <a href="../../how-to/reports.html">Reports how-to</a></td>
 <td>Planned Ch 13</td>
 <td><code>report</code>, <code>export</code></td>
-<td>Direct: Export report dialog (formats/template/audience/branding/progress/links); hybrid advanced options</td>
-<td>Mixed: normal reports direct; executable/CSL/custom sections hybrid</td>
+<td>Direct: Export report dialog (formats/template/audience/branding/progress/links); shared Model structure DAG section with <code>model_dag.svg</code>/<code>.png</code> assets in HTML/PDF/DOCX and packages; hybrid advanced options</td>
+<td>Mixed: normal reports direct; executable/CSL/custom sections/advanced model-DAG config hybrid</td>
 </tr>
 <tr>
 <td><strong>Visualization</strong>: <code>PlotTheme</code>, <code>PlotConfig</code>, <code>VisualizationConfig</code>, <code>DEFAULT_PALETTE</code>, <code>DEFAULT_THEME</code>, <code>plot_histogram</code>, <code>plot_density</code>, <code>plot_cdf</code>, <code>plot_exceedance</code>, <code>plot_ccdf</code>, <code>plot_box</code>, <code>plot_violin</code>, <code>plot_pie</code>, <code>plot_bar</code>, <code>plot_scatter</code>, <code>plot_tornado</code>, <code>tornado_chart</code>, <code>plot_result</code>, <code>build_chart_spec</code>, <code>chart_spec</code>, <code>render_chart_spec</code>, <code>save_figure</code>, <code>close_figure</code></td>
@@ -3272,9 +3272,9 @@
 </tr>
 <tr>
 <td><strong>Model — DAG preview</strong></td>
-<td>Shared deterministic layered layout, node shapes/colors for input/distribution/formula/operation/output/missing, summary lines, rowwise/output/error/warning badges, precomputed edge paths/labels, selection into forms, edge list, node list, keyboard selection</td>
+<td>Shared deterministic layered layout, node shapes/colors for input/distribution/formula/operation/output/missing, summary lines, rowwise/output/error/warning badges, precomputed edge paths/labels, selection into forms, edge list, node list, keyboard selection, <strong>Download DAG SVG</strong>/<strong>Download DAG PNG</strong> actions</td>
 <td>Ch 1–16</td>
-<td>Direct inspect using shared <code>ModelDAG</code> payload (<code>P7-02</code>); CLI terminal/SVG/PNG/Mermaid export and diff delivered (<code>P7-03</code>); Workbench download/report embedding planned <code>P7-04</code></td>
+<td>Direct inspect and download using shared <code>ModelDAG</code> payload (<code>P7-02</code>/<code>P7-04</code>); CLI terminal/SVG/PNG/Mermaid export and diff delivered (<code>P7-03</code>); reports embed same DAG section/assets</td>
 </tr>
 <tr>
 <td><strong>Model — validation panel</strong></td>

@@ -3337,7 +3337,9 @@ re-running the simulation. It provides:</p>
 <code>ApplicationService.render_report</code>, <code>report_export_options</code> and
 <code>report_branding_preset</code>, which invoke the core
 <code>skrisk.reporting.render_report</code> renderer. The report bundle records the run
-manifest, checksum and model version, so exported reports remain traceable to
+manifest, checksum, model version and optional model-DAG descriptor/assets
+(including <code>model_dag.svg</code>/<code>model_dag.png</code> and the Model structure section), so
+exported reports remain traceable to
 the UI run. Quarto is an external binary and PDF additionally needs Typst (or
 LaTeX); when either is missing the dialog shows the actionable installation
 guidance from the reporting layer and writes no partial report. The same report
@@ -3392,11 +3394,13 @@ and metadata editor:</p>
   and auto-lays out the
   current nodes and dependency edges, highlights errors, warnings, missing
   references and cycles, and selects a node into the form on click or
-  Enter/Space. The P5-03 spike chose this read-only preview plus structured
-  forms over a full drag-editing graph canvas; the outcome is recorded in
-  <a href="../adr/0008-dag-canvas-spike.html">ADR 0008</a>. The custom component ships as a
-  local JS asset inside <code>skrisk/ui/</code> with no Node build chain or external
-  network dependency.</li>
+  Enter/Space. <strong>Download DAG SVG</strong> and <strong>Download DAG PNG</strong> buttons export the
+  same shared layout/shapes/badges as the CLI and report diagrams without
+  writing workspace files. The P5-03 spike chose this read-only preview plus
+  structured forms over a full drag-editing graph canvas; the outcome is
+  recorded in <a href="../adr/0008-dag-canvas-spike.html">ADR 0008</a>. The custom component
+  ships as a local JS asset inside <code>skrisk/ui/</code> with no Node build chain or
+  external network dependency.</li>
 <li><strong>Building Miller end-to-end</strong> — starting from the starter template, remove
   the starter nodes and add <code>base_bid</code>, <code>param_competitors</code> (mapping input),
   <code>my_bid</code>, <code>num_competitors</code> (binomial), <code>project_cost</code>/<code>bid_cost</code>

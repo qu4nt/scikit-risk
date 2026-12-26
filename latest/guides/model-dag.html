@@ -3082,10 +3082,20 @@ deterministically. Every renderer includes the model title and display
 metadata (<code>description</code>, authors, organization, units) where space permits,
 and the validation summary/issue list when enabled.</p>
 <p>The Workbench <code>DagCanvas</code> consumes the same node dimensions, shapes, badges
-and precomputed edge paths from <code>ModelDAG.to_dict()</code>. The <code>skrisk graph</code> CLI
-command renders this shared payload to the terminal or writes explicit
-Mermaid/SVG/PNG files, and report-bundle diagram embedding (P7-04) builds on
-the same layer.</p>
+and precomputed edge paths from <code>ModelDAG.to_dict()</code>, and the Model page offers
+<strong>Download DAG SVG</strong> / <strong>Download DAG PNG</strong> actions using the same renderer.
+The <code>skrisk graph</code> CLI command renders this shared payload to the terminal or
+writes explicit Mermaid/SVG/PNG files.</p>
+<p>Reports additionally stage <code>model_dag.svg</code> (vector) and <code>model_dag.png</code>
+(raster fallback), record a <code>model_dag</code> descriptor in <code>report.json</code> (title,
+caption, alt text, legend, node/edge counts, validation, asset paths and
+provenance) and render a <strong>Model structure</strong> section with a visual-language
+legend, node type summary, model structure table and provenance note. The same
+section and assets are included in consulting, technical and academic reports
+and reproducibility packages. Suppress or configure it with model report
+settings (<code>include_model_dag</code> / <code>model_dag</code>), brand-file <code>report</code> options,
+<code>include_model_dag=</code>/<code>model_dag=</code> arguments or the CLI
+<code>--model-dag/--no-model-dag</code> flags.</p>
 <h2 id="command-line-usage">Command-line usage<a class="headerlink" href="#command-line-usage" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Default friendly Unicode terminal DAG</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/models/miller.yaml
@@ -3110,6 +3120,9 @@ files return the standard exit code <code>1</code> with actionable issue diagnos
 JSON error payload). When <code>--format</code> is omitted and <code>--output</code> has a known
 suffix (<code>.svg</code>, <code>.png</code>, <code>.mmd</code>, <code>.mermaid</code>, <code>.txt</code>, <code>.ascii</code>), the format is
 inferred from the path.</p>
+<p>Reports can also be configured with <code>skrisk graph</code>-compatible visual language;
+see the <a href="reporting.html">reporting guide</a> for the report bundle descriptor,
+asset layout and suppression controls.</p>
 <p>For flagship tutorial checkpoints,
 <code>uv run python scripts/generate_tutorial_dags.py</code> auto-discovers
 <code>examples/tutorials/coffee_cart/checkpoints/*.yaml</code> and writes SVG, Mermaid,

@@ -456,7 +456,7 @@ Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github
 >   --output docs/assets/tutorials/coffee-cart/dag-step-02.svg
 > ```
 >
-> The default terminal view includes the legend, node parameters/formulas, rowwise/output/validation badges and edges. `--diff-from` prints the exact added, removed, changed and unchanged nodes/edges summary for that step; `--json` emits the same structured graph/diff metadata for automation.
+> The default terminal view includes the legend, node parameters/formulas, rowwise/output/validation badges and edges. `--diff-from` prints the exact added, removed, changed and unchanged nodes/edges summary for that step; `--json` emits the same structured graph/diff metadata for automation. Published reports carry the same diagram as a **Model structure** section with `model_dag.svg`/`model_dag.png` assets, and the Workbench preview offers **Download DAG SVG** / **Download DAG PNG** actions.
 
 ## Planned companion capstones
 
@@ -1091,7 +1091,7 @@ Source of truth: `skrisk.__all__` and the grouped public API table in the [publi
 | **Operations and expressions**: `OperationSpec`, `OPERATION_REGISTRY`, `available_operations`, `get_operation`, `operation_name`, `operation`, `register_operation`, `operation_to_dict`, `operation_from_dict`, `npv`, `irr`, `Expression`, `compile_expression`, `parse_expression`, `validate_expression`, `evaluate_expression`, `expression_from_dict` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) | Planned Ch 3–4, 16 | `validate`, `run`, `report` | Direct: formula/operation node editor, variable picker, rowwise toggle | Planned; custom registration is a hybrid extension lab |
 | **Correlations**: `CorrelationGroupSampler`, `validate_correlation_matrix`, `latent_correlation_from_spearman`, `spearman_correlation_matrix`, `correlation_diagnostics` | [Copulas and correlation](<https://qu4nt.github.io/scikit-risk/dev/theory/copulas-correlation.html>) | Planned Ch 5 | `run` | Direct: Correlation matrix editor and heatmap | Planned |
 | **Model files and hashing**: `load_model`, `loads_model`, `dump_model`, `dumps_model`, `model_from_dict`, `model_to_dict`, `validate_model_file`, `validate_model_dict`, `validate_model_data`, `model_schema`, `model_schema_json`, `MODEL_FORMAT_VERSION`, `FORMAT_VERSION`, `MODEL_HASH_ALGORITHM`, `SCHEMA_PATH`, `MIGRATIONS`, `MIGRATION_REGISTRY`, `register_migration`, `unregister_migration`, `migrate_model_data`, `canonical_model_dict`, `canonical_model_json`, `canonical_model_hash`, `model_hash` | [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) | Planned Ch 11, 16 | `init`, `validate`, `schema`, `replay` | Direct: open/save/duplicate/export YAML; hybrid schema/migration internals | Planned; migration helpers in Ch 16 lab |
-| **Model DAG representation**: `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `build_model_dag`, `diff_model_dags`, `render_model_dag` | [Model DAG guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) | Planned Ch 0–16 DAG views; P7-05/P7-06/P7-07 | `graph` (terminal/Mermaid/SVG/PNG export and `--diff-from` diff) | Direct: shared Workbench `DagCanvas` payload/layout; SVG/PNG export planned P7-04 | Shared representation/renderers and CLI delivered by P7-02/P7-03; report embedding planned P7-04 |
+| **Model DAG representation**: `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `build_model_dag`, `diff_model_dags`, `render_model_dag` | [Model DAG guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) | Planned Ch 0–16 DAG views; P7-05/P7-06/P7-07 | `graph` (terminal/Mermaid/SVG/PNG export and `--diff-from` diff) | Direct: shared Workbench `DagCanvas` payload/layout and Download DAG SVG/PNG; reports/packages embed `model_dag` section/assets | Shared representation/renderers/CLI/report/package/Workbench export delivered by P7-02/P7-03/P7-04 |
 | **Reproducibility and replay**: `ReplayVerification`, `ReplayMismatchError`, `replay_manifest`, `verify_replay`, `verify_result_against_manifest`, `build_run_manifest`, `write_run_manifest`, `load_run_manifest`, `manifest_json`, `environment_snapshot`, `model_provenance`, `result_checksum`, `result_checksum_details`, `node_checksums`, `sanitize_command`, `sanitize_manifest_data`, `scenario_result_checksum`, `ReproducibilityPackageArtifacts`, `export_reproducibility_package`, `build_reproducibility_package`, `verify_reproducibility_package`, `extract_reproducibility_package`, `REPRODUCIBILITY_PACKAGE_KIND`, `REPRODUCIBILITY_PACKAGE_VERSION`, `REPRODUCIBILITY_PACKAGE_FORMATS`, `MANIFEST_FORMAT_VERSION`, `MANIFEST_KIND`, `SCENARIO_MANIFEST_KIND`, `RESULT_CHECKSUM_FORMAT`, `RESULT_CHECKSUM_ALGORITHM`, `ENVIRONMENT_SNAPSHOT_FORMAT` | [RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>), [Reproducibility guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>) | Planned Ch 14 | `export`, `replay`, `run` | Direct: export package, saved-run reopen; hybrid verify/extract via CLI/Python | Planned with documented hybrid verification |
 | **Scenarios and sweeps**: `Scenario`, `ScenarioRun`, `ScenarioComparison`, `ScenarioStudy`, `ScenarioSweepResult`, `run_scenarios`, `compare_scenarios`, `run_scenario_sweep`, `scenario_sweep` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Scenarios guide](<https://qu4nt.github.io/scikit-risk/dev/guides/scenarios.html>) | Planned Ch 10 | `scenarios` | Hybrid: run declared scenarios and inspect comparison; authoring planned in P7-08; sweeps CLI/Python | Hybrid authoring + planned declared-scenario editor |
 | **Summary and risk analytics**: `SummaryResult`, `NodeSummary`, `ConvergenceDiagnostics`, `QuantileUncertainty`, `DEFAULT_PERCENTILES`, `summarize_result`, `RiskMetricsResult`, `NodeRiskMetrics`, `StoplightResult`, `StoplightBand`, `risk_metrics`, `stoplight_table`, `value_at_risk`, `conditional_value_at_risk`, `expected_shortfall`, `probability_of_profit`, `probability_of_target`, `empirical_cdf`, `empirical_percentile`, `exceedance_probability` | [VaR and CVaR](<https://qu4nt.github.io/scikit-risk/dev/theory/var-cvar.html>), [Convergence](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) | Planned Ch 8 | `run`, `report`, `sensitivity` | Direct: Results dashboard summary, convergence, risk/stoplight tables | Planned |
@@ -1099,7 +1099,7 @@ Source of truth: `skrisk.__all__` and the grouped public API table in the [publi
 | **Calibration and backtesting**: `ComparisonResult`, `CalibrationResult`, `BacktestResult`, `compare_simulated_observed`, `compare_simulation_to_observed`, `compare_to_observed`, `compare_samples`, `simulated_vs_observed`, `backtest`, `calibration_table`, `pit_table`, `pit_values`, `probability_integral_transform`, `empirical_crps`, `crps_score` | [Calibration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/calibration.html>) | Planned Ch 7 | None (Python API only today) | Hybrid: Python analysis plus report export; no calibration panel | Hybrid; no Workbench/CLI command planned for 1.0 tutorials |
 | **Fitting**: `FitResult`, `FitResults`, `fit_distribution`, `fit_distributions` | [Fitting guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>) | Planned Ch 7 | `fit` | Direct: Fitting wizard upload/rank/create distribution node | Planned |
 | **Data import and result export**: `LoadedData`, `DataLoadResult`, `load_data`, `load_csv`, `load_excel`, `hash_dataframe`, `hash_data`, `ExportArtifacts`, `export_results`, `export_csv`, `export_parquet`, `export_samples`, `export_summary`, `export_risk_metrics`, `write_samples`, `write_summary`, `write_risk_metrics`, `samples_dataframe`, `summary_dataframe`, `risk_metrics_dataframe`, `metadata_payload` | [Data import/export guide](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>) | Planned Ch 7, 11, 12 | `fit` (CSV/TSV/JSON), `run`, `report`, `export` | Direct: fitting uploads (CSV/XLSX), dashboard CSV/PNG; hybrid Excel/Parquet | Mixed: CSV/PNG direct in Workbench; Excel/Parquet hybrid Python |
-| **Reports and Quarto**: `ReportBundle`, `ReportArtifacts`, `REPORT_BUNDLE_KIND`, `REPORT_BUNDLE_VERSION`, `REPORT_BUNDLE_FILENAME`, `MIN_QUARTO_VERSION`, `SUPPORTED_REPORT_FORMATS`, `REPORT_SECTION_IDS`, `ACADEMIC_REPORT_SECTION_IDS`, `REPORT_AUDIENCE_PRESETS`, `REPORT_TEMPLATE_NAMES`, `build_report_bundle`, `write_report_bundle`, `load_report_bundle`, `render_report`, `render_report_bundle`, `copy_report_template`, `find_quarto`, `quarto_version` | [Reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>), [Reports how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>) | Planned Ch 13 | `report`, `export` | Direct: Export report dialog (formats/template/audience/branding/progress/links); hybrid advanced options | Mixed: normal reports direct; executable/CSL/custom sections hybrid |
+| **Reports and Quarto**: `ReportBundle`, `ReportArtifacts`, `REPORT_BUNDLE_KIND`, `REPORT_BUNDLE_VERSION`, `REPORT_BUNDLE_FILENAME`, `MIN_QUARTO_VERSION`, `SUPPORTED_REPORT_FORMATS`, `REPORT_SECTION_IDS`, `ACADEMIC_REPORT_SECTION_IDS`, `REPORT_AUDIENCE_PRESETS`, `REPORT_TEMPLATE_NAMES`, `build_report_bundle`, `write_report_bundle`, `load_report_bundle`, `render_report`, `render_report_bundle`, `copy_report_template`, `find_quarto`, `quarto_version` | [Reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>), [Reports how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>) | Planned Ch 13 | `report`, `export` | Direct: Export report dialog (formats/template/audience/branding/progress/links); shared Model structure DAG section with `model_dag.svg`/`.png` assets in HTML/PDF/DOCX and packages; hybrid advanced options | Mixed: normal reports direct; executable/CSL/custom sections/advanced model-DAG config hybrid |
 | **Visualization**: `PlotTheme`, `PlotConfig`, `VisualizationConfig`, `DEFAULT_PALETTE`, `DEFAULT_THEME`, `plot_histogram`, `plot_density`, `plot_cdf`, `plot_exceedance`, `plot_ccdf`, `plot_box`, `plot_violin`, `plot_pie`, `plot_bar`, `plot_scatter`, `plot_tornado`, `tornado_chart`, `plot_result`, `build_chart_spec`, `chart_spec`, `render_chart_spec`, `save_figure`, `close_figure` | [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) | Planned Ch 12 | `report` figures only (plot creation is Python API) | Direct: dashboard charts and PNG/CSV downloads; hybrid advanced plot types/themes | Mixed: dashboard direct; extended visualization hybrid Python |
 | **Benchmarks**: `benchmark_parallel_execution`, `benchmark_parallel_suite`, `build_benchmark_models`, `estimate_result_memory_bytes` | [Parallel execution guide](<https://qu4nt.github.io/scikit-risk/dev/guides/parallel-execution.html>) | Planned Ch 6 / Verification | None | N/A (QA/reference API) | Reference/verification only; covered by benchmark tests |
 | **Validation and exceptions**: `ValidationIssue`, `ValidationReport`, `SkriskError`, `ModelValidationError`, `CycleError`, `InvalidParameterError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionError`, `ExpressionSyntaxError`, `UnsafeExpressionError`, `UnknownVariableError`, `SerializationError`, `ModelSchemaError`, `ReplayMismatchError`, `SimulationCancelled` | [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) | Planned Ch 3, 11, 15 | All commands: validation errors, JSON errors and exit codes | Direct: validation panels, formula/correlation errors and notifications | Planned; error behavior verified throughout |
@@ -1155,7 +1155,7 @@ Source of truth: `skrisk/ui/` and the [UI workbench guide](<https://qu4nt.github
 | **Model — upload** | Import from upload (`.yaml`/`.yml`, max 10 MiB, in-memory validate, dirty draft, explicit save) | Ch 1, 15 | Direct upload YAML models only; data fitting upload separate |
 | **Model — metadata editor** | Title, description, authors, assumptions, citations; validate, save, discard, export YAML; save path/overwrite; duplicate path | Ch 1, 13, 15 | Direct; preserves unknown metadata/settings/scenarios; extended report metadata hybrid/implement in P7-08 |
 | **Model — structure editor** | Add/select/clear node; name/type/description; input values; distribution parameters/truncation/preview; formula/expression validation and variable picker; operation catalog/input mapping/rowwise; output mode; save/delete node; undo/redo; keyboard shortcuts | Ch 1–4, 16 | Direct authoring for registered node types; custom callable definitions hybrid |
-| **Model — DAG preview** | Shared deterministic layered layout, node shapes/colors for input/distribution/formula/operation/output/missing, summary lines, rowwise/output/error/warning badges, precomputed edge paths/labels, selection into forms, edge list, node list, keyboard selection | Ch 1–16 | Direct inspect using shared `ModelDAG` payload (`P7-02`); CLI terminal/SVG/PNG/Mermaid export and diff delivered (`P7-03`); Workbench download/report embedding planned `P7-04` |
+| **Model — DAG preview** | Shared deterministic layered layout, node shapes/colors for input/distribution/formula/operation/output/missing, summary lines, rowwise/output/error/warning badges, precomputed edge paths/labels, selection into forms, edge list, node list, keyboard selection, **Download DAG SVG**/**Download DAG PNG** actions | Ch 1–16 | Direct inspect and download using shared `ModelDAG` payload (`P7-02`/`P7-04`); CLI terminal/SVG/PNG/Mermaid export and diff delivered (`P7-03`); reports embed same DAG section/assets |
 | **Model — validation panel** | Valid/invalid status, issue count, severity/node/path/message, inline validation, dirty state, unsaved changes confirmation | Ch 3, 11, 15 | Direct; planned/direct |
 | **Model — fitting wizard** | Upload CSV/TSV/TXT/XLSX/XLSM, target column, candidates, MLE/moments, seed, AD Monte Carlo samples, run fit, ranked table, **Use fit** to create node | Ch 7 | Direct; Python `fit_distributions` equivalent |
 | **Model — correlation matrix editor** | Select distribution nodes, add/new group, symmetric upper-triangle cells, fixed diagonal, validation/PSD warnings, heatmap, save/remove groups, undoable | Ch 5 | Direct; Python `set_correlations` equivalent |
@@ -1242,7 +1242,7 @@ These features are already exposed in the current shell and are the backbone of 
 | G10 | Replay verification and package extraction/verification | Workbench can export a package and reopen saved runs, but `skrisk replay`, `verify_reproducibility_package` and `extract_reproducibility_package` are CLI/Python workflows. | Ch 14 verifies strict replay and package checksums. | **Hybrid bridge:** export from Workbench if desired, then run `skrisk replay`/Python verification and show expected output; no replay button planned for 1.0 tutorials. |
 | G11 | Advanced report options: executable academic mode, custom CSL, custom template directory, explicit sections | Report dialog supports packaged template/audience/branding/brand\_file/formats/Quarto path/overwrite/keep-source; `--execute`, `--csl`, custom section lists and `--template DIR` are CLI/Python. | Ch 13 demonstrates normal reporting in Workbench and optional academic executable mode. | **Hybrid bridge:** normal reports in Workbench; advanced academic/citation/executable options via CLI/Python with clear warnings and links to reporting docs. |
 | G12 | Run/export workers control | Run page has chunk size but no workers field; service/CLI supports workers for parallel chunk execution. | Ch 6 compares chunking/parallel reproducibility. | **Implement in P7-08 (small field):** add optional workers input to Run page wired to the service; keep `chunk_size` control and validate positive integers. |
-| G13 | Shared DAG export and graph-diff visualization in Workbench | Workbench has a read-only DAG preview, but no shared renderer/SVG export or step-diff highlighting. | Tutorial DAG snapshots/diffs and reports need consistent visual language and downloadable assets. | **Planned separately (P7-02/P7-03/P7-04):** `P7-02` provides the shared `ModelDAG` layout/renderers consumed by the Workbench preview; `P7-03` provides `skrisk graph` terminal/Mermaid/SVG/PNG export and `--diff-from` diffs; Workbench download/report embedding remain planned in `P7-04`, and tutorial chapters then consume the shared asset. |
+| G13 | Shared DAG export and graph-diff visualization in Workbench | Workbench has a read-only DAG preview, but no shared renderer/SVG export or step-diff highlighting. | Tutorial DAG snapshots/diffs and reports need consistent visual language and downloadable assets. | **Delivered (P7-02/P7-03/P7-04):** `P7-02` provides the shared `ModelDAG` layout/renderers; `P7-03` provides `skrisk graph` terminal/Mermaid/SVG/PNG export and `--diff-from` diffs; `P7-04` adds Model structure DAG sections/assets to reports and packages plus Workbench **Download DAG SVG/PNG** actions. Graph-diff highlighting remains CLI-focused and tutorial chapters consume the shared assets. |
 | G14 | Schema inspection and migration helpers | CLI `skrisk schema` and Python schema/migration APIs are not exposed as Workbench panels; YAML save/validation is available. | Ch 11/16 show schema JSON and legacy migration. | **Hybrid bridge:** use `skrisk schema`/Python API and document migration lab; no UI schema browser planned for 1.0. |
 | G15 | Full model input-data/external-file and lockfile configuration | Workbench loads YAML models and browser-uploaded YAML; external CSV data references, `lockfile_path`/`input_data_files` and reproducibility package advanced options are authored in YAML/CLI/Python. | Ch 7/14 cover data hashes/external inputs and package contents. | **Hybrid bridge:** author in YAML/Python, validate/open in Workbench; record hashes and expected package contents; optional extras documented. |
 
@@ -1573,6 +1573,7 @@ Useful options:
 | `--execute/--no-execute` | Opt-in executable academic mode through a Jupyter kernel in the project uv environment (default off; never runs during default rendering). |
 | `--bundle` | Render an existing `report.json` without re-running a simulation. |
 | `--sensitivity/--no-sensitivity`, `--figures/--no-figures` | Control optional tables/figures. |
+| `--model-dag/--no-model-dag` | Include or suppress the shared Model structure section and `model_dag.svg`/`.png` assets (defaults to report settings/branding). |
 | `--overwrite/--no-overwrite` | Protect existing output directories. |
 
 For an existing bundle:
@@ -1648,13 +1649,13 @@ render_report(
 )
 ```
 
-A brand file supports standard Quarto keys (`meta`, `color`, `typography`, `logo`) plus the scikit-risk `report` block (`logo`, `logo_alt`, `logo_width`, `contact`, `footer`, `classification`). The packaged default uses the scikit-risk logo, red/orange/navy palette and Source Sans Pro-style typography.
+A brand file supports standard Quarto keys (`meta`, `color`, `typography`, `logo`) plus the scikit-risk `report` block (`logo`, `logo_alt`, `logo_width`, `contact`, `footer`, `classification`, and `include_model_dag`/`model_dag` for DAG suppression/configuration). The packaged default uses the scikit-risk logo, red/orange/navy palette and Source Sans Pro-style typography.
 
 ## Report content
 
-The default consulting report includes cover/branding, executive summary, scope and methodology, assumptions and limitations, data provenance, distributions, correlations, convergence diagnostics, results summary, risk metrics/stoplight, sensitivity/tornado, scenario comparison, figures, provenance, appendices and references. The academic manuscript template includes a title/abstract block, introduction, methods, results, discussion, conclusions, computational reproducibility appendix and citeproc bibliography. Missing optional metrics degrade to explicit placeholders instead of failing the render.
+The default consulting report includes cover/branding, executive summary, scope and methodology, assumptions and limitations, data provenance, **Model structure** (shared model DAG figure, legend, model structure table, validation and provenance), distributions, correlations, convergence diagnostics, results summary, risk metrics/stoplight, sensitivity/tornado, scenario comparison, figures, provenance, appendices and references. The academic manuscript template includes a title/abstract block, introduction, methods, model structure, results, discussion, conclusions, computational reproducibility appendix and citeproc bibliography. Missing optional metrics degrade to explicit placeholders instead of failing the render.
 
-The output directory contains `report.<format>`, `report.json`, `manifest.json`, `references.bib`, `figures/` and optional `quarto-source/`. See the complete [reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>) for the versioned bundle contract, branding precedence and section list.
+The output directory contains `report.<format>`, `report.json`, `manifest.json`, `references.bib`, `model_dag.svg`, `model_dag.png`, `figures/` and optional `quarto-source/`. See the complete [reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>) for the versioned bundle contract, branding precedence and section list.
 
 ## Troubleshooting
 
@@ -1867,7 +1868,7 @@ From a completed run, click **Export report** on the Results dashboard (or use *
 
 ![Quarto report export dialog with template, branding, formats, progress and generated file links](<https://qu4nt.github.io/scikit-risk/dev/assets/ui/report-export-dialog.png>)
 
-Report rendering uses the shared service APIs `render_run_report` / `ApplicationService.render_report`, `report_export_options` and `report_branding_preset`, which invoke the core `skrisk.reporting.render_report` renderer. The report bundle records the run manifest, checksum and model version, so exported reports remain traceable to the UI run. Quarto is an external binary and PDF additionally needs Typst (or LaTeX); when either is missing the dialog shows the actionable installation guidance from the reporting layer and writes no partial report. The same report can be rendered from the CLI with `skrisk report`.
+Report rendering uses the shared service APIs `render_run_report` / `ApplicationService.render_report`, `report_export_options` and `report_branding_preset`, which invoke the core `skrisk.reporting.render_report` renderer. The report bundle records the run manifest, checksum, model version and optional model-DAG descriptor/assets (including `model_dag.svg`/`model_dag.png` and the Model structure section), so exported reports remain traceable to the UI run. Quarto is an external binary and PDF additionally needs Typst (or LaTeX); when either is missing the dialog shows the actionable installation guidance from the reporting layer and writes no partial report. The same report can be rendered from the CLI with `skrisk report`.
 
 ### Model workspace details
 
@@ -1886,7 +1887,7 @@ The Model page includes a form-based DAG editor alongside the YAML workspace and
 - **Formula editor** — expressions are parsed by the safe AST expression engine. A variable picker lists non-output nodes and inserts node names; an optional `variable=node` mapping supports aliased inputs. Inline validation shows syntax, unsafe-expression, unknown-variable, output-as-input and self-cycle errors before and after saving a node.
 - **Dependencies and cycles** — operation input fields select source nodes; formula variables resolve to nodes directly or through the mapping. Cycles, invalid edges, missing references and node-level validation issues update the validation panel and graph live after every structural edit. Removing a referenced node intentionally leaves dependent references invalid so the editor can show actionable fixes.
 - **Undo/redo** — structural edits record independent model snapshots (bounded history) with toolbar **Undo**/**Redo** controls and keyboard shortcuts **Ctrl+Z** (undo), **Ctrl+Shift+Z** or **Ctrl+Y** (redo). Buttons and graph nodes have accessible labels/focus styling; Tab moves through controls and Enter/Space activates focused buttons and graph nodes.
-- **DAG preview** — a read-only custom Vue/SVG component consumes the shared `ModelDAG` deterministic layered layout, shape/badge vocabulary and edge paths and auto-lays out the current nodes and dependency edges, highlights errors, warnings, missing references and cycles, and selects a node into the form on click or Enter/Space. The P5-03 spike chose this read-only preview plus structured forms over a full drag-editing graph canvas; the outcome is recorded in [ADR 0008](<https://qu4nt.github.io/scikit-risk/dev/adr/0008-dag-canvas-spike.html>). The custom component ships as a local JS asset inside `skrisk/ui/` with no Node build chain or external network dependency.
+- **DAG preview** — a read-only custom Vue/SVG component consumes the shared `ModelDAG` deterministic layered layout, shape/badge vocabulary and edge paths and auto-lays out the current nodes and dependency edges, highlights errors, warnings, missing references and cycles, and selects a node into the form on click or Enter/Space. **Download DAG SVG** and **Download DAG PNG** buttons export the same shared layout/shapes/badges as the CLI and report diagrams without writing workspace files. The P5-03 spike chose this read-only preview plus structured forms over a full drag-editing graph canvas; the outcome is recorded in [ADR 0008](<https://qu4nt.github.io/scikit-risk/dev/adr/0008-dag-canvas-spike.html>). The custom component ships as a local JS asset inside `skrisk/ui/` with no Node build chain or external network dependency.
 - **Building Miller end-to-end** — starting from the starter template, remove the starter nodes and add `base_bid`, `param_competitors` (mapping input), `my_bid`, `num_competitors` (binomial), `project_cost`/`bid_cost` (triangular), `competing_bids`/`win_contract` (registered operations with rowwise enabled and mapped inputs), and `profit` (output expression) entirely through forms, then save the resulting YAML.
 
 ### Distribution picker and live preview
@@ -2793,7 +2794,7 @@ uv run skrisk report examples/models/miller.yaml \
   --audience academic --format html --execute
 ```
 
-Options: `MODEL` or `--model PATH` (simulates once with `--seed`, `--nsim`, `--sampler`/`--sampling`, `--chunk-size`, `--workers`); `--bundle PATH` (render an existing `report.json` without simulation); required `--output/-o DIR` (alias `--output-dir`); `--format`/`--formats` accepting `html`, `pdf`, `docx`, comma-separated values or `all` (default `html`); `--pdf-engine typst|latex|xelatex|lualatex|tectonic|pdflatex` (default `typst`); `--template`/`--template-dir DIR`; `--report-template report|academic`; `--brand`/`--brand-file FILE`; `--csl FILE`; `--execute/--no-execute`; `--sensitivity/--no-sensitivity`; `--figures/--no-figures`; `--overwrite/--no-overwrite`; `--keep-source`; `--quarto PATH`; `--timeout SECONDS`; `--audience consulting|technical|academic`; `--sections SECTIONS` (comma-separated section IDs or `all`); `--outputs NODES` (comma-separated output nodes for model runs); `--stoplight-thresholds THRESHOLDS` (comma-separated numeric cut points); `--stoplight-tail upper|lower`; and `--json`.
+Options: `MODEL` or `--model PATH` (simulates once with `--seed`, `--nsim`, `--sampler`/`--sampling`, `--chunk-size`, `--workers`); `--bundle PATH` (render an existing `report.json` without simulation); required `--output/-o DIR` (alias `--output-dir`); `--format`/`--formats` accepting `html`, `pdf`, `docx`, comma-separated values or `all` (default `html`); `--pdf-engine typst|latex|xelatex|lualatex|tectonic|pdflatex` (default `typst`); `--template`/`--template-dir DIR`; `--report-template report|academic`; `--brand`/`--brand-file FILE`; `--csl FILE`; `--execute/--no-execute`; `--sensitivity/--no-sensitivity`; `--figures/--no-figures`; `--model-dag/--no-model-dag`; `--overwrite/--no-overwrite`; `--keep-source`; `--quarto PATH`; `--timeout SECONDS`; `--audience consulting|technical|academic`; `--sections SECTIONS` (comma-separated section IDs or `all`); `--outputs NODES` (comma-separated output nodes for model runs); `--stoplight-thresholds THRESHOLDS` (comma-separated numeric cut points); `--stoplight-tail upper|lower`; and `--json`.
 
 The default `consulting` audience includes the full consulting-grade section set (cover, executive summary, scope/methodology, assumptions, data provenance, distributions, correlations, convergence diagnostics, results summary, risk metrics/stoplight, sensitivity/tornado, scenarios, figures, provenance, appendices and references). `technical` omits the executive summary by default. `academic` selects the scholarly manuscript template (title and abstract, introduction, methods, results, discussion, conclusions, provenance appendices and citeproc bibliography) with cross-referenced tables/figures and CSL/`.bib` citation support. Custom sections can be selected with `--sections`; missing optional tables/metrics (stoplight thresholds, sensitivity, scenarios, figures, external input files) render explicit placeholders. Branding (logo, colors, typography, contact, footer, classification) can be changed via `--brand FILE` and/or a custom template directory via `--template DIR` without editing Python code.
 
@@ -2806,7 +2807,8 @@ Outputs written inside the explicit directory:
 | `report.html` | Self-contained HTML report with embedded CSS, bibliography and offline figure data URIs. |
 | `report.pdf` | PDF rendered through Quarto's Typst engine by default (or LaTeX when selected). |
 | `report.docx` | Word report with embedded figures and tables. |
-| `report.json` | Versioned report data contract (`manifest.json` copy is alongside). |
+| `report.json` | Versioned report data contract (`manifest.json` copy is alongside), including optional `model_dag` descriptor. |
+| `model_dag.svg`, `model_dag.png` | Print-friendly accessible model DAG vector asset and deterministic raster fallback (also under `figures/`). |
 | `manifest.json`, `references.bib`, `figures/` | Provenance manifest, bibliography and materialized figure files. |
 | `citation-style.csl` | Optional staged CSL style file when `--csl`/`csl=` is supplied. |
 | `quarto-source/` | Optional staged project source when `--keep-source` is used (including `model.yaml` in executable mode). |
@@ -2841,9 +2843,9 @@ uv run skrisk export examples/models/miller.yaml \
 # Existing archives require --overwrite to be replaced.
 ```
 
-Options: `MODEL` or `--model PATH`; required `--output/-o PATH` (archive path or existing directory receiving `<model-slug>-reproducibility.<ext>`); `--format`/`--formats` accepting report formats (`html`, `pdf`, `docx`, `all`) and/or an archive token (`zip`, `tar`, `tar.gz`); `--archive-format`/ `--bundle-format`; `--report-formats`; `--seed`, `--nsim`, `--sampler`/ `--sampling`, `--chunk-size`, `--workers`; `--report/--no-report`; `--sensitivity/--no-sensitivity`; `--figures/--no-figures`; `--samples/--no-samples`; `--input-files/--no-input-files`; `--max-input-file-bytes`; repeatable `--input-file PATH`; `--lockfile PATH`; `--template`/`--template-dir`; `--brand`/`--brand-file`; `--pdf-engine`; `--quarto`; `--timeout`; `--audience`; `--sections`; `--outputs`; `--stoplight-thresholds`; `--stoplight-tail`; `--overwrite/--no-overwrite` (default off); and `--json`.
+Options: `MODEL` or `--model PATH`; required `--output/-o PATH` (archive path or existing directory receiving `<model-slug>-reproducibility.<ext>`); `--format`/`--formats` accepting report formats (`html`, `pdf`, `docx`, `all`) and/or an archive token (`zip`, `tar`, `tar.gz`); `--archive-format`/ `--bundle-format`; `--report-formats`; `--seed`, `--nsim`, `--sampler`/ `--sampling`, `--chunk-size`, `--workers`; `--report/--no-report`; `--sensitivity/--no-sensitivity`; `--figures/--no-figures`; `--model-dag/--no-model-dag`; `--samples/--no-samples`; `--input-files/--no-input-files`; `--max-input-file-bytes`; repeatable `--input-file PATH`; `--lockfile PATH`; `--template`/`--template-dir`; `--brand`/`--brand-file`; `--pdf-engine`; `--quarto`; `--timeout`; `--audience`; `--sections`; `--outputs`; `--stoplight-thresholds`; `--stoplight-tail`; `--overwrite/--no-overwrite` (default off); and `--json`.
 
-The archive contains `README.md` with exact `uv`/`skrisk` replay, simulation, report and re-export commands plus expected outputs/checksums; `package-manifest.json`; `checksums.sha256`; `model/model.yaml`; `manifest/run-manifest.json`; `environment/environment.json`, `environment/requirements.txt`, `environment/uv-export.txt` and matching `uv.lock` copies; `data/input-data.json` and permitted `data/files/`; `results/{summary.csv,risk_metrics.csv,samples.csv,metadata.json,results.json}`; `report/report.{html,pdf,docx}`, `report/report.json`, `report/manifest.json`, `report/references.bib`, `report/figures/` and `report/quarto-source/`; and `CITATION.cff`, `CITATION.bib`, `citations.json`. All member paths are validated against traversal/absolute/duplicate/symlink attacks, secret-looking and oversized input copies are skipped with warnings (hash provenance retained), and archive timestamps/metadata are deterministic from the run manifest. `--json` output includes `status`, `model`, `archive`, `archive_path`, `archive_format`, `output_dir`, `files`, `checksums`, `package_manifest` and `warnings`.
+The archive contains `README.md` with exact `uv`/`skrisk` replay, simulation, report and re-export commands plus expected outputs/checksums; `package-manifest.json`; `checksums.sha256`; `model/model.yaml`; `manifest/run-manifest.json`; `environment/environment.json`, `environment/requirements.txt`, `environment/uv-export.txt` and matching `uv.lock` copies; `data/input-data.json` and permitted `data/files/`; `results/{summary.csv,risk_metrics.csv,samples.csv,metadata.json,results.json}`; `report/report.{html,pdf,docx}`, `report/report.json`, `report/manifest.json`, `report/references.bib`, `report/model_dag.svg`, `report/model_dag.png`, `report/figures/` and `report/quarto-source/`; and `CITATION.cff`, `CITATION.bib`, `citations.json`. All member paths are validated against traversal/absolute/duplicate/symlink attacks, secret-looking and oversized input copies are skipped with warnings (hash provenance retained), and archive timestamps/metadata are deterministic from the run manifest. `--json` output includes `status`, `model`, `archive`, `archive_path`, `archive_format`, `output_dir`, `files`, `checksums`, `package_manifest` and `warnings`.
 
 ### `skrisk schema`
 
@@ -3590,7 +3592,9 @@ Node kinds have both a distinct shape and color (never color alone):
 
 Validation state is shown with `error` and `warning` badges, red/amber node outlines and `invalid`/`cycle` edge styling. Mapped operation inputs carry edge labels; multiple mappings between the same source and target are merged deterministically. Every renderer includes the model title and display metadata (`description`, authors, organization, units) where space permits, and the validation summary/issue list when enabled.
 
-The Workbench `DagCanvas` consumes the same node dimensions, shapes, badges and precomputed edge paths from `ModelDAG.to_dict()`. The `skrisk graph` CLI command renders this shared payload to the terminal or writes explicit Mermaid/SVG/PNG files, and report-bundle diagram embedding (P7-04) builds on the same layer.
+The Workbench `DagCanvas` consumes the same node dimensions, shapes, badges and precomputed edge paths from `ModelDAG.to_dict()`, and the Model page offers **Download DAG SVG** / **Download DAG PNG** actions using the same renderer. The `skrisk graph` CLI command renders this shared payload to the terminal or writes explicit Mermaid/SVG/PNG files.
+
+Reports additionally stage `model_dag.svg` (vector) and `model_dag.png` (raster fallback), record a `model_dag` descriptor in `report.json` (title, caption, alt text, legend, node/edge counts, validation, asset paths and provenance) and render a **Model structure** section with a visual-language legend, node type summary, model structure table and provenance note. The same section and assets are included in consulting, technical and academic reports and reproducibility packages. Suppress or configure it with model report settings (`include_model_dag` / `model_dag`), brand-file `report` options, `include_model_dag=`/`model_dag=` arguments or the CLI `--model-dag/--no-model-dag` flags.
 
 ## Command-line usage
 
@@ -3612,6 +3616,8 @@ uv run skrisk graph checkpoints/step-02.yaml --diff-from checkpoints/step-01.yam
 ```
 
 The CLI streams text formats (`unicode`, `ascii`, `mermaid`, `svg`) to stdout when `--output` is omitted, never writes files implicitly, requires an explicit `--output` for binary PNG output, and supports `--title`, `--theme`, `--show-params/--no-params` and `--compact/--expand`. Invalid or missing model files return the standard exit code `1` with actionable issue diagnostics (or a JSON error payload). When `--format` is omitted and `--output` has a known suffix (`.svg`, `.png`, `.mmd`, `.mermaid`, `.txt`, `.ascii`), the format is inferred from the path.
+
+Reports can also be configured with `skrisk graph`-compatible visual language; see the [reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>) for the report bundle descriptor, asset layout and suppression controls.
 
 For flagship tutorial checkpoints, `uv run python scripts/generate_tutorial_dags.py` auto-discovers `examples/tutorials/coffee_cart/checkpoints/*.yaml` and writes SVG, Mermaid, terminal text and `-diff` assets deterministically; `--check` verifies committed assets are current.
 
@@ -4239,6 +4245,7 @@ uv run skrisk report models/pricing.yaml \
 | `tables.sensitivity` | Local sensitivity records from a supplied `SensitivityResult` or derived from result values. |
 | `tables.scenarios` | Precomputed scenario comparison summary records (empty when none supplied). |
 | `figures` | Deterministic figure descriptors: `id`, `kind`, `node`/`output`, `title`, `caption`, `alt_text`, relative `path` under `figures/`, `format` and `source`. |
+| `model_dag` | Optional model-DAG diagram descriptor (additive in bundle version 1; absent in older bundles): `id`, `enabled`, `title`, `caption`, `alt_text`, `legend`/`legend_text`, `node_count`, `edge_count`, `node_type_counts`, `outputs`, `nodes`, `edges`, `validation`, `provenance`, `source`, `theme`/rendering options, staged `svg_path`/`png_path`/`raster_fallback`, `assets`/`figure_assets`, `asset_paths` and model hash/format provenance. |
 | `bibliography` | `file` (`references.bib`), `format` (`bibtex`) and parsed/normalized `entries` with `id`, `type`, `title`, `authors`, `year` and raw BibTeX. Includes an optional `csl` mapping with the staged style file name and content when a CSL file is supplied from the model manifest/citations or with `csl=...`. |
 | `provenance` | Manifest file/version/SHA-256, model/hash metadata, environment snapshot, input-data hashes/files, command/argv, timestamps, result checksums and the full manifest mapping. |
 | `layout` | Audience preset (`consulting`, `technical` or `academic`), ordered `sections`, `available_sections`, selected `outputs` and preset name (or `null` for explicit selection). |
@@ -4257,8 +4264,11 @@ All numbers in `tables` come directly from `SimulationResult` analytics methods 
   manifest.json            # copied RunManifest JSON (SHA-256 in provenance)
   references.bib           # deterministic BibTeX bibliography
   citation-style.csl       # optional CSL style passed with csl=...
+  model_dag.svg            # print-friendly accessible model DAG (vector)
+  model_dag.png            # deterministic raster fallback
   figures/
     <figure-id>.png        # or .svg/.pdf when figure_format is changed
+    model_dag.svg/.png     # duplicate DAG assets under figures/
   report.html              # self-contained HTML with embedded resources/figures
   report.pdf               # Typst PDF by default (or LaTeX PDF when selected)
   report.docx              # Word document with embedded figures/tables
@@ -4277,7 +4287,7 @@ The packaged template ships inside the installed package under `skrisk/templates
 | `brand.yml` | scikit-risk baseline brand palette (red/orange/navy from the project logo), typography, logo and footer via Quarto brand support plus the `report:` scikit-risk branding section. |
 | `logo.png` | Default scikit-risk logo shown on the report cover and configurable through `brand_file`. |
 | `styles.css` | Baseline report CSS for cover/branding/footer/captions/tables. |
-| `report.qmd` | Report shell with metadata placeholders and a selectable section block between `%%SKRISK_SECTIONS_START%%` and `%%SKRISK_SECTIONS_END%%`. |
+| `report.qmd` | Report shell with metadata placeholders and a selectable section block between `%%SKRISK_SECTIONS_START%%` and `%%SKRISK_SECTIONS_END%%`, including `_sections/model_dag.qmd` in consulting/technical and academic templates. |
 | `references.bib` | Default bibliography file overwritten by the bundle bibliography during staging. |
 
 Python renders the contract into deterministic `_sections/*.qmd` includes for the reusable report sections:
@@ -4289,6 +4299,7 @@ Python renders the contract into deterministic `_sections/*.qmd` includes for th
 | `scope_methodology` | Scope/objective and methodology text (or generated summary) plus simulation configuration and risk settings. |
 | `assumptions` | Model assumptions and limitations (with clear placeholders when omitted). |
 | `data_provenance` | Deterministic input/distribution hashes and external input-file provenance from the run manifest. |
+| `model_dag` | Print-friendly shared model DAG figure with accessible caption/alt text, visual-language legend, node type counts, model structure/node inventory table, validation issues and diagram provenance. |
 | `distributions` | Deterministic inputs and stochastic distribution tables with parameters and truncation. |
 | `correlations` | Target correlation matrices and achieved-correlation diagnostics. |
 | `convergence` | Batch-means/bootstrap convergence diagnostics, ESS, CI half-widths, tolerances and warnings. |
@@ -4302,6 +4313,36 @@ Python renders the contract into deterministic `_sections/*.qmd` includes for th
 | `bibliography` | Generated References section. |
 
 The template's `report.qmd` marks this section block and Python replaces it with the selected sections in order. In the default mode Quarto is invoked with `--no-execute`, `--no-clean`, an explicit staging output directory and `execute.enabled: false`, so default report rendering never executes code or simulations. The explicit academic executable mode described below is the only exception and is always opt-in.
+
+## Model DAG section and diagram assets
+
+Normal consulting, technical and academic reports include a **Model structure** section built from the shared `skrisk.dag` payload and layout used by the CLI `skrisk graph` command and the Workbench preview. The report bundle records the optional `model_dag` descriptor and rendering stages:
+
+- `model_dag.svg` (root) and `model_dag.png` (raster fallback), plus duplicate copies under `figures/` and `quarto-source/` when source is kept;
+- an accessible Markdown figure (`#fig-model_dag`) with caption and `fig-alt`;
+- a visual-language legend, node type summary, model structure table with parameters/formulas/operations/inputs and a provenance note.
+
+The section appears in successful HTML, PDF and DOCX renders and is deterministic for a fixed bundle. The report.json schema is additive and remains `format_version: 1`; older bundles without `model_dag` continue to load and render.
+
+Suppress or configure the diagram through model report settings, branding or render options:
+
+```
+# Disable in model YAML: report.include_model_dag: false or report.model_dag: false
+# Branding file report block:
+# report:
+#   include_model_dag: false
+#   # or model_dag: {enabled: false, theme: light, caption: "...", alt_text: "..."}
+
+render_report(
+    model,
+    result,
+    "out/report",
+    include_model_dag=True,  # explicit enable/disable override
+    model_dag={"theme": "light", "show_params": True, "compact": False},
+)
+```
+
+`include_model_dag`/`model_dag` are also accepted by `build_report_bundle`, `render_report_bundle`, `run_report` and the reproducibility packager. The CLI `skrisk report`/`skrisk export` commands provide `--model-dag/--no-model-dag`. When disabled, no diagram assets are staged and the section is omitted. Configuration precedence is defaults, metadata, model report settings and branding, contract branding, then explicit bundle/render arguments; an external brand file passed to `render_report`/`render_report_bundle` with a `report` block (`include_model_dag` or `model_dag`) is applied at render time over the bundle descriptor.
 
 ## Academic manuscripts
 
@@ -4339,12 +4380,13 @@ The academic manuscript contains:
 - **Title block and abstract** from model/report metadata, including keywords and language (`abstract`, `keywords`, `language`, `authors`, `date`);
 - **Introduction** with objective/scope and citation keys;
 - **Methods** with model specification, assumptions/limitations, simulation design, model provenance (model hash, seed/nsim, result checksum, manifest SHA-256), convergence diagnostics and input data hashes;
+- **Model structure** with the shared model DAG figure, accessible caption/alt text, visual-language legend, node inventory and diagram provenance;
 - **Results** with summary statistics, VaR/CVaR, sensitivity, scenarios and figures, all using numbered cross-references (`@tbl-academic-*`, `@fig-*`) rather than duplicated labels;
 - **Discussion** and **Conclusions** interpreting the results and citing provenance/checksums;
 - **Appendices** with complete provenance, execution environment/package versions, model node inventory and a computational reproduction note; and
 - **Bibliography** rendered by Pandoc/Quarto citeproc from `references.bib` using citation keys in the text. Bibliography metadata is merged from model metadata, run-manifest metadata and explicit `bibliography=`/`csl=` inputs.
 
-Academic section IDs are `introduction`, `methods`, `results`, `discussion`, `conclusions`, `appendices` and `bibliography` (also exposed as `ACADEMIC_REPORT_SECTION_IDS`). Section selection accepts aliases such as `intro`, `methodology`, `finding`, `conclusion` and `references`; title and abstract metadata are in the template front matter rather than a selectable section. Citations render with Quarto/Pandoc citeproc in HTML, PDF (Typst or LaTeX) and DOCX; a supplied `.csl` file is staged as `citation-style.csl` and configured as the project `csl` style.
+Academic section IDs are `introduction`, `methods`, `model_dag`, `results`, `discussion`, `conclusions`, `appendices` and `bibliography` (also exposed as `ACADEMIC_REPORT_SECTION_IDS`). Section selection accepts aliases such as `intro`, `methodology`, `finding`, `conclusion`, `references`, `dag` and `model_structure`; title and abstract metadata are in the template front matter rather than a selectable section. Citations render with Quarto/Pandoc citeproc in HTML, PDF (Typst or LaTeX) and DOCX; a supplied `.csl` file is staged as `citation-style.csl` and configured as the project `csl` style.
 
 ### Executable academic mode (opt-in)
 
@@ -4677,7 +4719,7 @@ uv run skrisk export examples/models/miller.yaml \
   --seed 42 --nsim 2000 --format html,pdf
 ```
 
-Existing archives are protected by default; pass `--overwrite` explicitly to replace one. `--no-report` skips Quarto rendering, `--no-samples` excludes `results/samples.csv` for large runs, `--no-input-files` or `--max-input-file-bytes` control external input copies, and `--archive-format zip|tar|tar.gz` (or a `--format` token) selects the archive container.
+Existing archives are protected by default; pass `--overwrite` explicitly to replace one. `--no-report` skips Quarto rendering, `--no-model-dag` suppresses model DAG assets, `--no-samples` excludes `results/samples.csv` for large runs, `--no-input-files` or `--max-input-file-bytes` control external input copies, and `--archive-format zip|tar|tar.gz` (or a `--format` token) selects the archive container.
 
 The programmatic API takes an already computed result and never runs a simulation implicitly:
 
@@ -4724,7 +4766,8 @@ All archive paths are relative POSIX paths with no absolute paths, `..` traversa
 | `results/metadata.json`, `results/results.json` | Deterministic result metadata, checksums and JSON summary/risk records. |
 | `results` / `report/report.html`, `report/report.pdf`, `report/report.docx` | Rendered report files for each selected format. |
 | `report/report.json`, `report/manifest.json`, `report/references.bib`, `report/figures/` | Versioned report contract, matching manifest copy, bibliography and materialized figures. |
-| `report/quarto-source/` | Complete Quarto source project (branding, sections, bibliography, scripts/styles, figures and rendered source). |
+| `report/model_dag.svg`, `report/model_dag.png` | Deterministic print-friendly model DAG vector asset and raster fallback (also under `report/figures/` and `report/quarto-source/`). |
+| `report/quarto-source/` | Complete Quarto source project (branding, sections, bibliography, scripts/styles, figures, model DAG assets and rendered source). |
 | `CITATION.cff`, `CITATION.bib`, `citations.json` | Citation File Format metadata, BibTeX model/software citations and structured citation metadata with recommended citation and model/result hashes. |
 
 ### Replay from an extracted package
@@ -15425,7 +15468,7 @@ Convert NumPy and binary values to JSON-friendly Python objects.
 
 ## `_pkg_read_archive(path)`
 
-## `_pkg_render_readme(*, metadata, manifest, environment, input_payload, citations, archive_format, report_formats, include_report, report_rendered, report_quarto_version, warnings, slug, template_present)`
+## `_pkg_render_readme(*, metadata, manifest, environment, input_payload, citations, archive_format, report_formats, include_report, report_rendered, report_quarto_version, warnings, slug, template_present, model_dag=None)`
 
 ## `_pkg_report_commands(*, manifest, archive_format, report_formats, slug, include_report=True)`
 
@@ -15519,7 +15562,7 @@ Return a portable environment snapshot for reproducibility manifests.
 
 The snapshot contains the Python implementation/version, platform details, versions of core and installed optional packages, and the SHA-256 digest of the nearest `uv.lock` (or an explicitly supplied lockfile). It never reads or records environment variables, so secrets are not exported.
 
-## `export_reproducibility_package(model, result, output_path=None, *, output_dir=None, manifest=None, metadata=None, bibliography=None, input_data_files=None, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, include_report=True, report_formats=None, template_dir=None, brand_file=None, pdf_engine=None, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, include_sensitivity=True, include_figures=True, include_samples=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, lockfile_path=None, archive_format=None, format=None, formats=None, uv_executable='uv', overwrite=False)`
+## `export_reproducibility_package(model, result, output_path=None, *, output_dir=None, manifest=None, metadata=None, bibliography=None, input_data_files=None, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, include_report=True, report_formats=None, template_dir=None, brand_file=None, pdf_engine=None, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, include_sensitivity=True, include_figures=True, include_model_dag=None, model_dag=None, include_samples=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, lockfile_path=None, archive_format=None, format=None, formats=None, uv_executable='uv', overwrite=False)`
 
 Export a self-contained academic reproducibility package archive.
 
@@ -15555,10 +15598,12 @@ Parameters:
 | `stoplight_labels` | `str \| None` |  | `None` |
 | `include_sensitivity` | `str \| None` |  | `None` |
 | `include_figures` | `str \| None` |  | `None` |
-| `confidence_levels` | `Sequence[float] \| float` | Forwarded to report/result generation. | `(0.95,)` |
-| `risk_tail` | `Sequence[float] \| float` | Forwarded to report/result generation. | `(0.95,)` |
-| `labels` | `Sequence[float] \| float` | Forwarded to report/result generation. | `(0.95,)` |
-| `units` | `Sequence[float] \| float` | Forwarded to report/result generation. | `(0.95,)` |
+| `include_model_dag` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `model_dag` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `confidence_levels` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `risk_tail` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `labels` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `units` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
 | `include_samples` | `bool` | Include `results/samples.csv`; set False for very large runs. | `True` |
 | `lockfile_path` | `str or Path` | Explicit `uv.lock` to copy/use for `uv export --frozen`. | `None` |
 | `archive_format` | `('zip', 'tar', 'tar.gz')` | Archive format; inferred from `output_path` suffix or defaults to `zip`. | `"zip"` |
@@ -15696,7 +15741,7 @@ The reporting layer converts a :class:`~skrisk.model.Model`, an already computed
 
 Rendering copies the packaged Quarto project template into a temporary staging directory, materializes the bundle (JSON, manifest, figures and bibliography) there, invokes the external `quarto` CLI headlessly, and publishes artifacts to an explicit output directory. The current working directory is never modified implicitly. Quarto is an external binary, not a uv-managed Python package.
 
-## `ACADEMIC_REPORT_SECTION_IDS = ('introduction', 'methods', 'results', 'discussion', 'conclusions', 'appendices', 'bibliography')`
+## `ACADEMIC_REPORT_SECTION_IDS = ('introduction', 'methods', 'model_dag', 'results', 'discussion', 'conclusions', 'appendices', 'bibliography')`
 
 ## `MIN_QUARTO_VERSION = '1.6.0'`
 
@@ -15708,7 +15753,7 @@ Rendering copies the packaged Quarto project template into a temporary staging d
 
 ## `REPORT_BUNDLE_VERSION = 1`
 
-## `REPORT_SECTION_IDS = ('cover', 'executive_summary', 'scope_methodology', 'assumptions', 'data_provenance', 'distributions', 'correlations', 'convergence', 'summary', 'risk_metrics', 'sensitivity', 'scenarios', 'figures', 'provenance', 'appendices', 'bibliography')`
+## `REPORT_SECTION_IDS = ('cover', 'executive_summary', 'scope_methodology', 'assumptions', 'data_provenance', 'model_dag', 'distributions', 'correlations', 'convergence', 'summary', 'risk_metrics', 'sensitivity', 'scenarios', 'figures', 'provenance', 'appendices', 'bibliography')`
 
 ## `REPORT_TEMPLATE_NAMES = ('report', 'academic')`
 
@@ -15720,9 +15765,25 @@ Rendering copies the packaged Quarto project template into a temporary staging d
 
 ## `_DEFAULT_BRANDING = {'name': 'scikit-risk', 'logo': None, 'logo_alt': 'scikit-risk logo', 'logo_width': '18%', 'colors': {'primary': '#ef3332', 'secondary': '#fe9506', 'accent': '#05071e', 'muted': '#6c757d'}, 'typography': {}, 'contact': {}, 'footer': None, 'classification': None}`
 
+## `_DEFAULT_MODEL_DAG_CONFIG = {'enabled': True, 'theme': 'light', 'show_params': True, 'compact': False, 'include_validation': True, 'title': None, 'caption': None, 'alt_text': None}`
+
 ## `_JUPYTER_INSTALL_GUIDANCE = "Executable academic manuscript rendering requires a Jupyter kernel in the active project Python environment (ipykernel and the jupyter executable). Install the opt-in extra with 'uv sync --extra execute' (or 'uv add ipykernel') and run the render from 'uv run ...'."`
 
 ## `_MIN_QUARTO_VERSION_TUPLE = (1, 6, 0)`
+
+## `_MODEL_DAG_FIGURE_PNG_PATH = f'figures/{_MODEL_DAG_PNG_FILENAME}'`
+
+## `_MODEL_DAG_FIGURE_SVG_PATH = f'figures/{_MODEL_DAG_SVG_FILENAME}'`
+
+## `_MODEL_DAG_NODE_COLOR_NAMES = {'input': 'blue', 'distribution': 'purple', 'formula': 'teal', 'operation': 'indigo', 'output': 'orange', 'missing': 'red'}`
+
+## `_MODEL_DAG_PNG_FILENAME = 'model_dag.png'`
+
+## `_MODEL_DAG_PNG_PATH = _MODEL_DAG_PNG_FILENAME`
+
+## `_MODEL_DAG_SVG_FILENAME = 'model_dag.svg'`
+
+## `_MODEL_DAG_SVG_PATH = _MODEL_DAG_SVG_FILENAME`
 
 ## `_PACKAGED_TEMPLATE_REPORT_DEFAULTS = {'logo': 'logo.png', 'logo_alt': 'scikit-risk logo', 'logo_width': '18%', 'footer': 'Generated with scikit-risk.'}`
 
@@ -15740,11 +15801,11 @@ Rendering copies the packaged Quarto project template into a temporary staging d
 
 ## `_REQUIRED_CONTRACT_SECTIONS = ('kind', 'format_version', 'generated_by', 'metadata', 'model', 'run', 'tables', 'figures', 'bibliography', 'provenance')`
 
-## `_SECTION_ALIASES = {'cover': 'cover', 'title': 'cover', 'executive_summary': 'executive_summary', 'executive': 'executive_summary', 'summary_executive': 'executive_summary', 'scope_methodology': 'scope_methodology', 'scope': 'scope_methodology', 'methodology': 'scope_methodology', 'assumptions': 'assumptions', 'limitations': 'assumptions', 'data_provenance': 'data_provenance', 'data': 'data_provenance', 'provenance_data': 'data_provenance', 'distributions': 'distributions', 'model_specification': 'distributions', 'correlations': 'correlations', 'convergence': 'convergence', 'summary': 'summary', 'results': 'summary', 'results_summary': 'summary', 'risk_metrics': 'risk_metrics', 'risk': 'risk_metrics', 'stoplight': 'risk_metrics', 'sensitivity': 'sensitivity', 'tornado': 'sensitivity', 'scenarios': 'scenarios', 'figures': 'figures', 'plots': 'figures', 'provenance': 'provenance', 'reproducibility': 'provenance', 'appendices': 'appendices', 'appendix': 'appendices', 'bibliography': 'bibliography', 'references': 'bibliography', 'citations': 'bibliography'}`
+## `_SECTION_ALIASES = {'cover': 'cover', 'title': 'cover', 'executive_summary': 'executive_summary', 'executive': 'executive_summary', 'summary_executive': 'executive_summary', 'scope_methodology': 'scope_methodology', 'scope': 'scope_methodology', 'methodology': 'scope_methodology', 'assumptions': 'assumptions', 'limitations': 'assumptions', 'data_provenance': 'data_provenance', 'data': 'data_provenance', 'provenance_data': 'data_provenance', 'model_dag': 'model_dag', 'dag': 'model_dag', 'model_graph': 'model_dag', 'model_structure': 'model_dag', 'structure': 'model_dag', 'distributions': 'distributions', 'model_specification': 'distributions', 'correlations': 'correlations', 'convergence': 'convergence', 'summary': 'summary', 'results': 'summary', 'results_summary': 'summary', 'risk_metrics': 'risk_metrics', 'risk': 'risk_metrics', 'stoplight': 'risk_metrics', 'sensitivity': 'sensitivity', 'tornado': 'sensitivity', 'scenarios': 'scenarios', 'figures': 'figures', 'plots': 'figures', 'provenance': 'provenance', 'reproducibility': 'provenance', 'appendices': 'appendices', 'appendix': 'appendices', 'bibliography': 'bibliography', 'references': 'bibliography', 'citations': 'bibliography'}`
 
-## `_SECTION_FILES = {'cover': 'cover.qmd', 'executive_summary': 'executive_summary.qmd', 'scope_methodology': 'scope_methodology.qmd', 'assumptions': 'assumptions.qmd', 'data_provenance': 'data_provenance.qmd', 'distributions': 'distributions.qmd', 'correlations': 'correlations.qmd', 'convergence': 'convergence.qmd', 'summary': 'summary.qmd', 'risk_metrics': 'risk_metrics.qmd', 'sensitivity': 'sensitivity.qmd', 'scenarios': 'scenarios.qmd', 'figures': 'figures.qmd', 'provenance': 'provenance.qmd', 'appendices': 'appendices.qmd', 'bibliography': 'bibliography.qmd', 'introduction': 'introduction.qmd', 'methods': 'methods.qmd', 'results': 'results.qmd', 'discussion': 'discussion.qmd', 'conclusions': 'conclusions.qmd'}`
+## `_SECTION_FILES = {'cover': 'cover.qmd', 'executive_summary': 'executive_summary.qmd', 'scope_methodology': 'scope_methodology.qmd', 'assumptions': 'assumptions.qmd', 'data_provenance': 'data_provenance.qmd', 'model_dag': 'model_dag.qmd', 'distributions': 'distributions.qmd', 'correlations': 'correlations.qmd', 'convergence': 'convergence.qmd', 'summary': 'summary.qmd', 'risk_metrics': 'risk_metrics.qmd', 'sensitivity': 'sensitivity.qmd', 'scenarios': 'scenarios.qmd', 'figures': 'figures.qmd', 'provenance': 'provenance.qmd', 'appendices': 'appendices.qmd', 'bibliography': 'bibliography.qmd', 'introduction': 'introduction.qmd', 'methods': 'methods.qmd', 'results': 'results.qmd', 'discussion': 'discussion.qmd', 'conclusions': 'conclusions.qmd'}`
 
-## `_SECTION_FORMATTERS = {'cover': _format_section_cover, 'executive_summary': _format_section_executive_summary, 'scope_methodology': _format_section_scope_methodology, 'assumptions': _format_section_assumptions, 'data_provenance': _format_section_data_provenance, 'distributions': _format_section_distributions, 'correlations': _format_section_correlations, 'convergence': _format_section_convergence, 'summary': _format_section_summary, 'risk_metrics': _format_section_risk, 'sensitivity': _format_section_sensitivity, 'scenarios': _format_section_scenarios, 'figures': _format_section_figures, 'provenance': _format_section_provenance, 'appendices': _format_section_appendices, 'bibliography': _format_section_bibliography}`
+## `_SECTION_FORMATTERS = {'cover': _format_section_cover, 'executive_summary': _format_section_executive_summary, 'scope_methodology': _format_section_scope_methodology, 'assumptions': _format_section_assumptions, 'data_provenance': _format_section_data_provenance, 'model_dag': _format_section_model_dag, 'distributions': _format_section_distributions, 'correlations': _format_section_correlations, 'convergence': _format_section_convergence, 'summary': _format_section_summary, 'risk_metrics': _format_section_risk, 'sensitivity': _format_section_sensitivity, 'scenarios': _format_section_scenarios, 'figures': _format_section_figures, 'provenance': _format_section_provenance, 'appendices': _format_section_appendices, 'bibliography': _format_section_bibliography}`
 
 ## `_SUPPORTED_FORMATS = {'html': '.html', 'pdf': '.pdf', 'docx': '.docx'}`
 
@@ -15828,6 +15889,80 @@ Bases: `ModelValidationError`
 
 Raised when distribution parameters or operation arguments are invalid.
 
+## `ModelDAG`
+
+Shared deterministic model DAG payload used by renderers and the UI.
+
+Attributes:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `nodes, edges` | `tuple` | Ordered node and edge payloads in model declaration order. |
+| `width, height` | `float` | Diagram canvas size in layout units. |
+| `error_count, warning_count` | `int` | Validation issue counts. |
+| `has_cycle` | `bool` | Whether the dependency graph contains (or reports) a cycle. |
+| `title, subtitle, description` | `str` | Model display metadata. |
+| `metadata` | `dict` | Strict JSON-safe copy of model metadata. |
+| `units` | `dict` | Node-to-unit mapping from model metadata. |
+| `validation` | `dict` | Validation summary with error/warning issue payloads. |
+| `layout` | `dict` | Layout metadata (direction, spacing, layer count and algorithm). |
+| `legend` | `tuple of dict` | Shared visual vocabulary entries for node kinds, badges and edges. |
+| `diff` | `dict or None` | Structured diff summary (statuses, changed fields, counts and added/removed/changed/unchanged node/edge lists) when built with :func:`diff_model_dags`. |
+
+### `description = ''`
+
+### `diff = None`
+
+### `edges`
+
+### `error_count = 0`
+
+### `has_cycle = False`
+
+### `height`
+
+### `layout = field(default_factory=dict)`
+
+### `legend = ()`
+
+### `metadata = field(default_factory=dict)`
+
+### `node_map`
+
+Return a mapping from node name to node payload.
+
+### `nodes`
+
+### `output_names`
+
+Names of output nodes in declaration order.
+
+### `subtitle = ''`
+
+### `title = ''`
+
+### `units = field(default_factory=dict)`
+
+### `valid`
+
+Whether the payload contains no validation errors.
+
+### `validation = field(default_factory=dict)`
+
+### `warning_count = 0`
+
+### `width`
+
+### `__init__(nodes, edges, width, height, error_count=0, warning_count=0, has_cycle=False, title='', subtitle='', description='', metadata=dict(), units=dict(), validation=dict(), layout=dict(), legend=(), diff=None)`
+
+### `from_dict(data)`
+
+Reconstruct a :class:`ModelDAG` payload from :meth:`to_dict`.
+
+### `to_dict()`
+
+Return a strict JSON-safe dictionary representation.
+
 ## `ReportArtifacts`
 
 Paths and metadata for generated report artifacts.
@@ -15846,6 +15981,8 @@ Attributes:
 | `command` | `tuple of str` | First Quarto command executed for rendering, or empty for bundle-only writes. |
 | `commands` | `tuple of tuple of str` | All Quarto commands executed, one per rendered format. |
 | `quarto_version` | `str or None` | Detected Quarto CLI version used for rendering. |
+| `model_dag_svg, model_dag_png` | `Path or None` | Staged print-friendly model DAG vector/raster assets when enabled. |
+| `model_dag_assets` | `tuple of pathlib.Path` | All materialized model DAG asset copies (root and figures paths). |
 
 ### `bibliography_path`
 
@@ -15857,6 +15994,12 @@ Attributes:
 
 ### `manifest_path`
 
+### `model_dag_assets = ()`
+
+### `model_dag_png = None`
+
+### `model_dag_svg = None`
+
 ### `output_dir`
 
 ### `project_dir = None`
@@ -15867,7 +16010,7 @@ Attributes:
 
 ### `report_json`
 
-### `__init__(output_dir, report_json, manifest_path, bibliography_path, figures=(), rendered=dict(), project_dir=None, command=(), commands=(), quarto_version=None)`
+### `__init__(output_dir, report_json, manifest_path, bibliography_path, figures=(), rendered=dict(), project_dir=None, command=(), commands=(), quarto_version=None, model_dag_svg=None, model_dag_png=None, model_dag_assets=())`
 
 ### `to_dict()`
 
@@ -15919,6 +16062,10 @@ Selected audience, preset and ordered report sections.
 
 Normalized report metadata and assumptions.
 
+### `model_dag`
+
+Optional model-DAG diagram descriptor, when present.
+
 ### `provenance`
 
 Model, result, manifest and environment provenance.
@@ -15959,7 +16106,13 @@ Raised when saving or loading a model fails.
 
 ## `_academic_keywords(data)`
 
+## `_apply_branding_model_dag_config(data, branding)`
+
 ## `_apply_branding_options(target, options, *, skip_none=False)`
+
+## `_apply_model_dag_override(config, value, *, context)`
+
+## `_apply_model_dag_override_to_descriptor(descriptor, *, include_model_dag=None, model_dag=None)`
 
 ## `_apply_quarto_brand_colors(quarto_brand, colors)`
 
@@ -15972,6 +16125,8 @@ Raised when saving or loading a model fails.
 ## `_build_bibliography(metadata, bibliography)`
 
 ## `_build_figures(result, summary_records, sensitivity_runtime, *, include_figures, figure_format, outputs=None)`
+
+## `_build_model_dag_descriptor(model, metadata, config, *, model_provenance=None, manifest_data=None)`
 
 ## `_bundle_with_layout(bundle, *, audience, sections)`
 
@@ -16037,6 +16192,8 @@ Raised when saving or loading a model fails.
 
 ## `_format_section_figures(data)`
 
+## `_format_section_model_dag(data)`
+
 ## `_format_section_provenance(data)`
 
 ## `_format_section_risk(data)`
@@ -16061,11 +16218,23 @@ Raised when saving or loading a model fails.
 
 ## `_markdown_table(headers, rows, *, caption=None, label=None, source=None)`
 
-## `_materialize_bundle(bundle, target_root, *, result=None)`
+## `_materialize_bundle(bundle, target_root, *, result=None, model=None)`
 
 ## `_materialize_csl(bibliography, target_root)`
 
+## `_materialize_model_dag_assets(data, target_root, *, model, source_root)`
+
 ## `_md_cell(value)`
+
+## `_model_dag_artifact_paths(descriptor, output_root)`
+
+## `_model_dag_asset_descriptors(enabled)`
+
+## `_model_dag_asset_specs(descriptor)`
+
+## `_model_dag_bool(value, *, field)`
+
+## `_model_dag_legend(dag)`
 
 ## `_node_records(model, result)`
 
@@ -16129,6 +16298,8 @@ Raised when saving or loading a model fails.
 
 ## `_require_typst()`
 
+## `_resolve_model_dag_config(model, metadata, branding, *, include_model_dag=None, model_dag=None)`
+
 ## `_resolve_report_formats(format_value, formats_value)`
 
 ## `_resolve_report_outputs(result, outputs)`
@@ -16173,7 +16344,25 @@ Recursively enforce strict JSON values (no NaN/Infinity, str keys).
 
 ## `_write_sections(data, project_dir, *, executable=False)`
 
-## `build_report_bundle(model, result, *, manifest=None, metadata=None, assumptions=None, bibliography=None, csl=None, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
+## `build_model_dag(model, report=None, *, title=None)`
+
+Build the deterministic shared DAG payload for a model.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `model` | `Model` | Model whose nodes, dependency mappings, metadata and validation state should be represented. | *required* |
+| `report` | `ValidationReport` | Precomputed validation report. When omitted, the model is validated using :func:`skrisk.services.validate_model_object`. | `None` |
+| `title` | `str` | Diagram title override. Defaults to model metadata `title`, `name` or `"Model DAG"`. | `None` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `ModelDAG` | JSON-safe graph payload with deterministic layered left-to-right coordinates, edge route paths, summaries, units, legend entries and validation annotations. |
+
+## `build_report_bundle(model, result, *, manifest=None, metadata=None, assumptions=None, bibliography=None, csl=None, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, include_model_dag=None, model_dag=None, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None)`
 
 Build a versioned, JSON-safe report data bundle without running simulations.
 
@@ -16192,6 +16381,8 @@ Parameters:
 | `scenarios` | `ScenarioComparison or sequence` | Precomputed scenario comparison (for example from :func:`skrisk.scenarios.run_scenarios`). Scenario comparisons are never executed implicitly. | `None` |
 | `include_sensitivity` | `bool` | Derive local sensitivity tables from the result when `sensitivity` is not supplied. | `True` |
 | `include_figures` | `bool` | Include histogram/tornado figure descriptors for numeric outputs. | `True` |
+| `include_model_dag` | `bool` | Explicitly enable or suppress the model DAG diagram and section. Defaults to report settings/branding configuration or enabled. | `None` |
+| `model_dag` | `mapping or bool` | Model DAG configuration override (`enabled`, `theme`, `show_params`, `compact`, `include_validation`, `title`, `caption`, `alt_text`) or boolean suppression. | `None` |
 | `confidence_levels` | `float or sequence of float` | Confidence levels for VaR/CVaR risk metrics. | `(0.95,)` |
 | `risk_tail` | `('upper', 'lower')` | Tail used for risk metrics. | `"upper"` |
 | `labels` | `mapping` | Display labels and units forwarded to risk metrics and tables. | `None` |
@@ -16291,7 +16482,35 @@ Returns:
 | --- | --- |
 | `str` | Version reported by `quarto --version`. |
 
-## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
+## `render_model_dag(source, format='unicode', *, title=None, theme='light', show_params=True, compact=False, include_validation=True)`
+
+Render a model or DAG payload as text, Mermaid, SVG or PNG.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `source` | `(ModelDAG, Model or mapping)` | Shared DAG payload (for example from :func:`build_model_dag`), an in-memory model converted with :func:`build_model_dag`, or a serialized DAG mapping accepted by :meth:`ModelDAG.from_dict`. | *required* |
+| `format` | `('unicode', 'ascii', 'mermaid', 'svg', 'png')` | Renderer to use. `"text"`/`"terminal"` alias `"unicode"` and `"mmd"` aliases `"mermaid"`. PNG output is returned as bytes; all other formats return text. | `"unicode"` |
+| `title` | `str` | Diagram title override. When `source` is a model this is forwarded to :func:`build_model_dag`. | `None` |
+| `theme` | `('light', 'dark', 'brand')` | Palette used by Mermaid/SVG/PNG renderers. Terminal renderers are uncolored and deterministic. | `"light"` |
+| `show_params` | `bool` | Include compact distribution parameter, formula, operation mapping and input value summaries. Disable for a parameter-free overview. | `True` |
+| `compact` | `bool` | Use condensed labels/layout content suitable for quick inspection or dense diagrams. | `False` |
+| `include_validation` | `bool` | Include validation summary/issue details. When false the diagram still carries node error/warning badges but omits the textual validation summary and issue list. | `True` |
+
+Returns:
+
+| Type | Description |
+| --- | --- |
+| `str or bytes` | Deterministic rendered output: text for `unicode`, `ascii`, `mermaid` and `svg`; PNG bytes for `png`. |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `InvalidParameterError` | If the source, format, theme or options are invalid. |
+
+## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, include_model_dag=None, model_dag=None, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
 Build and render a Quarto report from a precomputed simulation result.
 
@@ -16323,19 +16542,21 @@ Parameters:
 | `scenarios` | `Mapping[str, Any] \| None` |  | `None` |
 | `include_sensitivity` | `bool` |  | `True` |
 | `include_figures` | `bool` |  | `True` |
-| `confidence_levels` | `bool` |  | `True` |
-| `risk_tail` | `bool` |  | `True` |
-| `labels` | `Mapping[str, str] \| None` |  | `None` |
-| `units` | `Mapping[str, str] \| None` |  | `None` |
-| `summary_options` | `Mapping[str, str] \| None` |  | `None` |
-| `figure_format` | `Mapping[str, str] \| None` |  | `None` |
-| `audience` | `Mapping[str, str] \| None` |  | `None` |
-| `sections` | `Mapping[str, str] \| None` |  | `None` |
-| `outputs` | `str \| Sequence[str] \| None` |  | `None` |
-| `branding` | `str \| Sequence[str] \| None` |  | `None` |
-| `stoplight_thresholds` | `str \| Sequence[str] \| None` |  | `None` |
-| `stoplight_tail` | `str \| Sequence[str] \| None` |  | `None` |
-| `stoplight_labels` | `Sequence[str] \| Mapping[str, str] \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `include_model_dag` | `bool` |  | `True` |
+| `model_dag` | `bool` |  | `True` |
+| `confidence_levels` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `risk_tail` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `labels` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `units` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `summary_options` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `figure_format` | `str` |  | `'png'` |
+| `audience` | `str` |  | `'png'` |
+| `sections` | `str` |  | `'png'` |
+| `outputs` | `str` |  | `'png'` |
+| `branding` | `str` |  | `'png'` |
+| `stoplight_thresholds` | `Sequence[float] \| float \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `stoplight_tail` | `Sequence[float] \| float \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `stoplight_labels` | `Sequence[float] \| float \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
 | `executable` | `bool` | Opt-in executable academic manuscript mode. Replays the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra. Default rendering always uses precomputed results with `--no-execute`. | `False` |
 | `progress` | `callable` | Optional callback receiving human-readable stage messages while building, rendering and publishing the report. | `None` |
 
@@ -16345,7 +16566,7 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to `report.json`, `manifest.json`, `references.bib`, figures, rendered reports per format and optional project source. |
 
-## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, audience=None, sections=None, executable=False, progress=None)`
+## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, include_model_dag=None, model_dag=None, audience=None, sections=None, executable=False, progress=None)`
 
 Render a precomputed report bundle with the external Quarto CLI.
 
@@ -16368,7 +16589,9 @@ Parameters:
 | `overwrite` | `bool` | If false, fail before rendering when `output_dir` is non-empty. | `True` |
 | `keep_source` | `bool` | Copy the staged Quarto project source (excluding caches) to `output_dir/quarto-source`. | `False` |
 | `result` | `SimulationResult` | Optional result for regenerating figures when rendering a loaded bundle without source figure files. | `None` |
-| `model` | `Model` | Optional portable model used by executable academic mode when rendering a loaded bundle without runtime model state. | `None` |
+| `model` | `Model` | Optional portable model used by executable academic mode or to regenerate model DAG assets when rendering a loaded bundle without runtime model state. | `None` |
+| `include_model_dag` | `bool` | Explicitly enable or suppress the model DAG diagram/section for this render. | `None` |
+| `model_dag` | `mapping or bool` | Model DAG configuration override for this render. | `None` |
 | `audience` | `('consulting', 'technical', 'academic')` | Override the bundle audience preset for this render. | `"consulting"` |
 | `sections` | `str or sequence of str` | Explicit ordered section selection overriding the bundle layout for this render. | `None` |
 | `executable` | `bool` | Opt-in executable academic manuscript mode. Runs the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra; default rendering always uses `--no-execute`. | `False` |
@@ -16380,7 +16603,7 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to the bundle, figures and rendered documents for every format, plus Quarto version and command metadata. |
 
-## `write_report_bundle(bundle, output_dir, *, result=None, overwrite=True)`
+## `write_report_bundle(bundle, output_dir, *, result=None, model=None, overwrite=True)`
 
 Write a report data bundle to an explicit output directory.
 
@@ -16393,6 +16616,7 @@ Parameters:
 | `bundle` | `ReportBundle or mapping` | Report bundle from :func:`build_report_bundle` or a loaded contract. | *required* |
 | `output_dir` | `str or Path` | Explicit output directory. | *required* |
 | `result` | `SimulationResult` | Result used to render figures when the bundle was loaded from JSON. Bundles created by :func:`build_report_bundle` already carry their runtime result reference. | `None` |
+| `model` | `Model` | Model used to regenerate the model DAG assets when the bundle was loaded from JSON and no source bundle directory is available. | `None` |
 | `overwrite` | `bool` | If false, fail before writing when the output directory is non-empty. | `True` |
 
 Returns:
@@ -16574,6 +16798,10 @@ List persisted simulation run directories in the service workspace.
 ### `model_dag(model, report=None)`
 
 Build the shared deterministic model DAG payload.
+
+### `model_dag_export(model, *, format='svg', theme='light', show_params=True, compact=False)`
+
+Render the current model DAG as downloadable SVG or PNG bytes.
 
 ### `model_graph(model, report=None)`
 
@@ -17904,6 +18132,8 @@ Attributes:
 | `command` | `tuple of str` | First Quarto command executed for rendering, or empty for bundle-only writes. |
 | `commands` | `tuple of tuple of str` | All Quarto commands executed, one per rendered format. |
 | `quarto_version` | `str or None` | Detected Quarto CLI version used for rendering. |
+| `model_dag_svg, model_dag_png` | `Path or None` | Staged print-friendly model DAG vector/raster assets when enabled. |
+| `model_dag_assets` | `tuple of pathlib.Path` | All materialized model DAG asset copies (root and figures paths). |
 
 ### `bibliography_path`
 
@@ -17915,6 +18145,12 @@ Attributes:
 
 ### `manifest_path`
 
+### `model_dag_assets = ()`
+
+### `model_dag_png = None`
+
+### `model_dag_svg = None`
+
 ### `output_dir`
 
 ### `project_dir = None`
@@ -17925,7 +18161,7 @@ Attributes:
 
 ### `report_json`
 
-### `__init__(output_dir, report_json, manifest_path, bibliography_path, figures=(), rendered=dict(), project_dir=None, command=(), commands=(), quarto_version=None)`
+### `__init__(output_dir, report_json, manifest_path, bibliography_path, figures=(), rendered=dict(), project_dir=None, command=(), commands=(), quarto_version=None, model_dag_svg=None, model_dag_png=None, model_dag_assets=())`
 
 ### `to_dict()`
 
@@ -19200,7 +19436,7 @@ Duplicate a model to a different explicit workspace path.
 
 Serialize the current model to YAML text for an explicit download.
 
-## `export_reproducibility_package(model, result, output_path=None, *, output_dir=None, manifest=None, metadata=None, bibliography=None, input_data_files=None, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, include_report=True, report_formats=None, template_dir=None, brand_file=None, pdf_engine=None, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, include_sensitivity=True, include_figures=True, include_samples=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, lockfile_path=None, archive_format=None, format=None, formats=None, uv_executable='uv', overwrite=False)`
+## `export_reproducibility_package(model, result, output_path=None, *, output_dir=None, manifest=None, metadata=None, bibliography=None, input_data_files=None, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, include_report=True, report_formats=None, template_dir=None, brand_file=None, pdf_engine=None, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, include_sensitivity=True, include_figures=True, include_model_dag=None, model_dag=None, include_samples=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, lockfile_path=None, archive_format=None, format=None, formats=None, uv_executable='uv', overwrite=False)`
 
 Export a self-contained academic reproducibility package archive.
 
@@ -19236,10 +19472,12 @@ Parameters:
 | `stoplight_labels` | `str \| None` |  | `None` |
 | `include_sensitivity` | `str \| None` |  | `None` |
 | `include_figures` | `str \| None` |  | `None` |
-| `confidence_levels` | `Sequence[float] \| float` | Forwarded to report/result generation. | `(0.95,)` |
-| `risk_tail` | `Sequence[float] \| float` | Forwarded to report/result generation. | `(0.95,)` |
-| `labels` | `Sequence[float] \| float` | Forwarded to report/result generation. | `(0.95,)` |
-| `units` | `Sequence[float] \| float` | Forwarded to report/result generation. | `(0.95,)` |
+| `include_model_dag` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `model_dag` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `confidence_levels` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `risk_tail` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `labels` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
+| `units` | `bool \| None` | Forwarded to report/result generation. `include_model_dag` and `model_dag` also control packaged model DAG asset generation. | `None` |
 | `include_samples` | `bool` | Include `results/samples.csv`; set False for very large runs. | `True` |
 | `lockfile_path` | `str or Path` | Explicit `uv.lock` to copy/use for `uv export --frozen`. | `None` |
 | `archive_format` | `('zip', 'tar', 'tar.gz')` | Archive format; inferred from `output_path` suffix or defaults to `zip`. | `"zip"` |
@@ -19577,7 +19815,7 @@ Returns:
 
 Serialize an in-memory model to deterministic YAML after validation.
 
-## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
+## `render_report(model, result, output_dir, *, manifest=None, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, metadata=None, assumptions=None, bibliography=None, csl=None, executable=False, sensitivity=None, scenarios=None, include_sensitivity=True, include_figures=True, include_model_dag=None, model_dag=None, confidence_levels=(0.95,), risk_tail='upper', labels=None, units=None, summary_options=None, figure_format='png', audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
 Build and render a Quarto report from a precomputed simulation result.
 
@@ -19609,19 +19847,21 @@ Parameters:
 | `scenarios` | `Mapping[str, Any] \| None` |  | `None` |
 | `include_sensitivity` | `bool` |  | `True` |
 | `include_figures` | `bool` |  | `True` |
-| `confidence_levels` | `bool` |  | `True` |
-| `risk_tail` | `bool` |  | `True` |
-| `labels` | `Mapping[str, str] \| None` |  | `None` |
-| `units` | `Mapping[str, str] \| None` |  | `None` |
-| `summary_options` | `Mapping[str, str] \| None` |  | `None` |
-| `figure_format` | `Mapping[str, str] \| None` |  | `None` |
-| `audience` | `Mapping[str, str] \| None` |  | `None` |
-| `sections` | `Mapping[str, str] \| None` |  | `None` |
-| `outputs` | `str \| Sequence[str] \| None` |  | `None` |
-| `branding` | `str \| Sequence[str] \| None` |  | `None` |
-| `stoplight_thresholds` | `str \| Sequence[str] \| None` |  | `None` |
-| `stoplight_tail` | `str \| Sequence[str] \| None` |  | `None` |
-| `stoplight_labels` | `Sequence[str] \| Mapping[str, str] \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `include_model_dag` | `bool` |  | `True` |
+| `model_dag` | `bool` |  | `True` |
+| `confidence_levels` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `risk_tail` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `labels` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `units` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `summary_options` | `Sequence[float] \| float` |  | `(0.95,)` |
+| `figure_format` | `str` |  | `'png'` |
+| `audience` | `str` |  | `'png'` |
+| `sections` | `str` |  | `'png'` |
+| `outputs` | `str` |  | `'png'` |
+| `branding` | `str` |  | `'png'` |
+| `stoplight_thresholds` | `Sequence[float] \| float \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `stoplight_tail` | `Sequence[float] \| float \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
+| `stoplight_labels` | `Sequence[float] \| float \| None` | Forwarded to :func:`build_report_bundle`. `audience` selects the consulting (default), technical or academic section preset; `sections` overrides it with an ordered selection; `outputs` restricts tables and figures to chosen nodes; `branding` supplies programmatic brand overrides; `csl` styles the bibliography; stoplight thresholds add Green/Yellow/Red probability bands. | `None` |
 | `executable` | `bool` | Opt-in executable academic manuscript mode. Replays the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra. Default rendering always uses precomputed results with `--no-execute`. | `False` |
 | `progress` | `callable` | Optional callback receiving human-readable stage messages while building, rendering and publishing the report. | `None` |
 
@@ -19631,7 +19871,7 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to `report.json`, `manifest.json`, `references.bib`, figures, rendered reports per format and optional project source. |
 
-## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, audience=None, sections=None, executable=False, progress=None)`
+## `render_report_bundle(bundle, output_dir, *, template_dir=None, template=None, brand_file=None, format=None, formats=None, pdf_engine=None, quarto=None, timeout=300.0, overwrite=True, keep_source=False, result=None, model=None, include_model_dag=None, model_dag=None, audience=None, sections=None, executable=False, progress=None)`
 
 Render a precomputed report bundle with the external Quarto CLI.
 
@@ -19654,7 +19894,9 @@ Parameters:
 | `overwrite` | `bool` | If false, fail before rendering when `output_dir` is non-empty. | `True` |
 | `keep_source` | `bool` | Copy the staged Quarto project source (excluding caches) to `output_dir/quarto-source`. | `False` |
 | `result` | `SimulationResult` | Optional result for regenerating figures when rendering a loaded bundle without source figure files. | `None` |
-| `model` | `Model` | Optional portable model used by executable academic mode when rendering a loaded bundle without runtime model state. | `None` |
+| `model` | `Model` | Optional portable model used by executable academic mode or to regenerate model DAG assets when rendering a loaded bundle without runtime model state. | `None` |
+| `include_model_dag` | `bool` | Explicitly enable or suppress the model DAG diagram/section for this render. | `None` |
+| `model_dag` | `mapping or bool` | Model DAG configuration override for this render. | `None` |
 | `audience` | `('consulting', 'technical', 'academic')` | Override the bundle audience preset for this render. | `"consulting"` |
 | `sections` | `str or sequence of str` | Explicit ordered section selection overriding the bundle layout for this render. | `None` |
 | `executable` | `bool` | Opt-in executable academic manuscript mode. Runs the portable model through a Jupyter kernel in the project uv environment, verifies the manifest and requires the optional `execute` extra; default rendering always uses `--no-execute`. | `False` |
@@ -19666,7 +19908,7 @@ Returns:
 | --- | --- |
 | `ReportArtifacts` | Paths to the bundle, figures and rendered documents for every format, plus Quarto version and command metadata. |
 
-## `render_run_report(result_or_artifacts, *, output_dir, workspace_root=None, model_path=None, formats=('html',), template=None, audience=None, brand_file=None, branding=None, branding_preset=None, outputs=None, include_sensitivity=True, include_figures=True, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, overwrite=True, keep_source=False, quarto=None, timeout=300.0, pdf_engine=None, progress=None)`
+## `render_run_report(result_or_artifacts, *, output_dir, workspace_root=None, model_path=None, formats=('html',), template=None, audience=None, brand_file=None, branding=None, branding_preset=None, outputs=None, include_sensitivity=True, include_figures=True, include_model_dag=None, model_dag=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, overwrite=True, keep_source=False, quarto=None, timeout=300.0, pdf_engine=None, progress=None)`
 
 Render a report from an existing UI/service run without re-simulating.
 
@@ -19711,7 +19953,7 @@ Returns:
 
 Return a canonical CSV string for one dashboard table.
 
-## `run_export(model_path, *, output_path=None, output_dir=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, brand_file=None, pdf_engine=None, include_sensitivity=True, include_figures=True, include_report=True, report_formats=None, archive_format=None, include_samples=True, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, input_data_files=None, lockfile_path=None, overwrite=False, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
+## `run_export(model_path, *, output_path=None, output_dir=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, brand_file=None, pdf_engine=None, include_sensitivity=True, include_figures=True, include_model_dag=None, model_dag=None, include_report=True, report_formats=None, archive_format=None, include_samples=True, include_input_files=True, max_input_file_bytes=50 * 1024 * 1024, input_data_files=None, lockfile_path=None, overwrite=False, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
 Run a model once and export an academic reproducibility package.
 
@@ -19823,7 +20065,7 @@ Raises:
 | `ModelValidationError` | If the model or sampler is invalid. |
 | `OSError` | If the output path cannot be written. |
 
-## `run_report(model_path=None, *, output_dir, bundle_path=None, formats=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, template=None, brand_file=None, csl=None, pdf_engine=None, executable=False, include_sensitivity=True, include_figures=True, keep_source=False, overwrite=True, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
+## `run_report(model_path=None, *, output_dir, bundle_path=None, formats=None, seed=None, nsim=None, sampler=None, chunk_size=None, workers=None, template_dir=None, template=None, brand_file=None, csl=None, pdf_engine=None, executable=False, include_sensitivity=True, include_figures=True, include_model_dag=None, model_dag=None, keep_source=False, overwrite=True, quarto=None, timeout=300.0, audience=None, sections=None, outputs=None, branding=None, stoplight_thresholds=None, stoplight_tail=None, stoplight_labels=None, progress=None)`
 
 Run a model (or load a bundle) and render a Quarto report.
 

@@ -1125,6 +1125,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#model-dag-section-and-diagram-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model DAG section and diagram assets
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#academic-manuscripts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2821,6 +2832,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#model-dag-section-and-diagram-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model DAG section and diagram assets
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#academic-manuscripts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3246,6 +3268,10 @@ kinds or format versions raise <code>SerializationError</code>.</p>
 <td>Deterministic figure descriptors: <code>id</code>, <code>kind</code>, <code>node</code>/<code>output</code>, <code>title</code>, <code>caption</code>, <code>alt_text</code>, relative <code>path</code> under <code>figures/</code>, <code>format</code> and <code>source</code>.</td>
 </tr>
 <tr>
+<td><code>model_dag</code></td>
+<td>Optional model-DAG diagram descriptor (additive in bundle version 1; absent in older bundles): <code>id</code>, <code>enabled</code>, <code>title</code>, <code>caption</code>, <code>alt_text</code>, <code>legend</code>/<code>legend_text</code>, <code>node_count</code>, <code>edge_count</code>, <code>node_type_counts</code>, <code>outputs</code>, <code>nodes</code>, <code>edges</code>, <code>validation</code>, <code>provenance</code>, <code>source</code>, <code>theme</code>/rendering options, staged <code>svg_path</code>/<code>png_path</code>/<code>raster_fallback</code>, <code>assets</code>/<code>figure_assets</code>, <code>asset_paths</code> and model hash/format provenance.</td>
+</tr>
+<tr>
 <td><code>bibliography</code></td>
 <td><code>file</code> (<code>references.bib</code>), <code>format</code> (<code>bibtex</code>) and parsed/normalized <code>entries</code> with <code>id</code>, <code>type</code>, <code>title</code>, <code>authors</code>, <code>year</code> and raw BibTeX. Includes an optional <code>csl</code> mapping with the staged style file name and content when a CSL file is supplied from the model manifest/citations or with <code>csl=...</code>.</td>
 </tr>
@@ -3279,12 +3305,15 @@ the rendered documents and optional Quarto source:</p>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  manifest.json            # copied RunManifest JSON (SHA-256 in provenance)
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  references.bib           # deterministic BibTeX bibliography
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  citation-style.csl       # optional CSL style passed with csl=...
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  figures/
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    &lt;figure-id&gt;.png        # or .svg/.pdf when figure_format is changed
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  report.html              # self-contained HTML with embedded resources/figures
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>  report.pdf               # Typst PDF by default (or LaTeX PDF when selected)
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>  report.docx              # Word document with embedded figures/tables
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>  quarto-source/           # optional: copied staged project (keep_source=True)
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  model_dag.svg            # print-friendly accessible model DAG (vector)
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>  model_dag.png            # deterministic raster fallback
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  figures/
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    &lt;figure-id&gt;.png        # or .svg/.pdf when figure_format is changed
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    model_dag.svg/.png     # duplicate DAG assets under figures/
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>  report.html              # self-contained HTML with embedded resources/figures
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>  report.pdf               # Typst PDF by default (or LaTeX PDF when selected)
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>  report.docx              # Word document with embedded figures/tables
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>  quarto-source/           # optional: copied staged project (keep_source=True)
 </code></pre></div>
 <p>Rendering is deterministic for a fixed bundle: the generated section files,
 tables, figures and bundle artifacts are stable, and <code>SOURCE_DATE_EPOCH</code> is
@@ -3319,7 +3348,7 @@ byte-identical between repeated renders of the same bundle.</p>
 </tr>
 <tr>
 <td><code>report.qmd</code></td>
-<td>Report shell with metadata placeholders and a selectable section block between <code>%%SKRISK_SECTIONS_START%%</code> and <code>%%SKRISK_SECTIONS_END%%</code>.</td>
+<td>Report shell with metadata placeholders and a selectable section block between <code>%%SKRISK_SECTIONS_START%%</code> and <code>%%SKRISK_SECTIONS_END%%</code>, including <code>_sections/model_dag.qmd</code> in consulting/technical and academic templates.</td>
 </tr>
 <tr>
 <td><code>references.bib</code></td>
@@ -3356,6 +3385,10 @@ the reusable report sections:</p>
 <tr>
 <td><code>data_provenance</code></td>
 <td>Deterministic input/distribution hashes and external input-file provenance from the run manifest.</td>
+</tr>
+<tr>
+<td><code>model_dag</code></td>
+<td>Print-friendly shared model DAG figure with accessible caption/alt text, visual-language legend, node type counts, model structure/node inventory table, validation issues and diagram provenance.</td>
 </tr>
 <tr>
 <td><code>distributions</code></td>
@@ -3409,6 +3442,47 @@ with the selected sections in order. In the default mode Quarto is invoked with
 <code>execute.enabled: false</code>, so default report rendering never executes code or
 simulations. The explicit academic executable mode described below is the only
 exception and is always opt-in.</p>
+<h2 id="model-dag-section-and-diagram-assets">Model DAG section and diagram assets<a class="headerlink" href="#model-dag-section-and-diagram-assets" title="Permanent link">&para;</a></h2>
+<p>Normal consulting, technical and academic reports include a <strong>Model structure</strong>
+section built from the shared <code>skrisk.dag</code> payload and layout used by the CLI
+<code>skrisk graph</code> command and the Workbench preview. The report bundle records the
+optional <code>model_dag</code> descriptor and rendering stages:</p>
+<ul>
+<li><code>model_dag.svg</code> (root) and <code>model_dag.png</code> (raster fallback), plus duplicate
+  copies under <code>figures/</code> and <code>quarto-source/</code> when source is kept;</li>
+<li>an accessible Markdown figure (<code>#fig-model_dag</code>) with caption and <code>fig-alt</code>;</li>
+<li>a visual-language legend, node type summary, model structure table with
+  parameters/formulas/operations/inputs and a provenance note.</li>
+</ul>
+<p>The section appears in successful HTML, PDF and DOCX renders and is deterministic
+for a fixed bundle. The report.json schema is additive and remains
+<code>format_version: 1</code>; older bundles without <code>model_dag</code> continue to load and
+render.</p>
+<p>Suppress or configure the diagram through model report settings, branding or
+render options:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Disable in model YAML: report.include_model_dag: false or report.model_dag: false</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># Branding file report block:</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># report:</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1">#   include_model_dag: false</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1">#   # or model_dag: {enabled: false, theme: light, caption: "...", alt_text: "..."}</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">render_report</span><span class="p">(</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="n">model</span><span class="p">,</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="s2">"out/report"</span><span class="p">,</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">include_model_dag</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># explicit enable/disable override</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="n">model_dag</span><span class="o">=</span><span class="p">{</span><span class="s2">"theme"</span><span class="p">:</span> <span class="s2">"light"</span><span class="p">,</span> <span class="s2">"show_params"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"compact"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="p">)</span>
+</code></pre></div>
+<p><code>include_model_dag</code>/<code>model_dag</code> are also accepted by <code>build_report_bundle</code>,
+<code>render_report_bundle</code>, <code>run_report</code> and the reproducibility packager. The CLI
+<code>skrisk report</code>/<code>skrisk export</code> commands provide <code>--model-dag/--no-model-dag</code>.
+When disabled, no diagram assets are staged and the section is omitted.
+Configuration precedence is defaults, metadata, model report settings and
+branding, contract branding, then explicit bundle/render arguments; an external
+brand file passed to <code>render_report</code>/<code>render_report_bundle</code> with a <code>report</code>
+block (<code>include_model_dag</code> or <code>model_dag</code>) is applied at render time over the
+bundle descriptor.</p>
 <h2 id="academic-manuscripts">Academic manuscripts<a class="headerlink" href="#academic-manuscripts" title="Permanent link">&para;</a></h2>
 <p>The packaged academic template lives under
 <code>skrisk/templates/quarto/academic/</code> and is selected with
@@ -3417,30 +3491,30 @@ exception and is always opt-in.</p>
 <code>copy_report_template(destination, template="academic")</code>. It renders a
 scholarly manuscript from the same versioned report bundle and supports HTML,
 PDF and DOCX:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span><span class="p">,</span> <span class="n">render_report</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="s2">"examples/models/miller.yaml"</span><span class="p">)</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">nsim</span><span class="o">=</span><span class="mi">2_000</span><span class="p">)</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">render_report</span><span class="p">(</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="n">model</span><span class="p">,</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="n">result</span><span class="p">,</span>
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="s2">"results/miller-manuscript"</span><span class="p">,</span>
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">audience</span><span class="o">=</span><span class="s2">"academic"</span><span class="p">,</span>
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">template</span><span class="o">=</span><span class="s2">"academic"</span><span class="p">,</span>
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="n">formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"html"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">,</span> <span class="s2">"docx"</span><span class="p">),</span>
-<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>    <span class="n">bibliography</span><span class="o">=</span><span class="s2">"references.bib"</span><span class="p">,</span>  <span class="c1"># optional .bib file</span>
-<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>    <span class="n">csl</span><span class="o">=</span><span class="s2">"styles/numeric.csl"</span><span class="p">,</span>  <span class="c1"># optional CSL style file</span>
-<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>    <span class="n">keep_source</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span><span class="p">,</span> <span class="n">render_report</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="s2">"examples/models/miller.yaml"</span><span class="p">)</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">nsim</span><span class="o">=</span><span class="mi">2_000</span><span class="p">)</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">render_report</span><span class="p">(</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="n">model</span><span class="p">,</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="s2">"results/miller-manuscript"</span><span class="p">,</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>    <span class="n">audience</span><span class="o">=</span><span class="s2">"academic"</span><span class="p">,</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    <span class="n">template</span><span class="o">=</span><span class="s2">"academic"</span><span class="p">,</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    <span class="n">formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"html"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">,</span> <span class="s2">"docx"</span><span class="p">),</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="n">bibliography</span><span class="o">=</span><span class="s2">"references.bib"</span><span class="p">,</span>  <span class="c1"># optional .bib file</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>    <span class="n">csl</span><span class="o">=</span><span class="s2">"styles/numeric.csl"</span><span class="p">,</span>  <span class="c1"># optional CSL style file</span>
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>    <span class="n">keep_source</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="p">)</span>
 </code></pre></div>
 <p>The sample manuscript generated from the Miller reference model is committed
 at <a href="https://github.com/qu4nt/scikit-risk/tree/main/examples/manuscripts/miller"><code>examples/manuscripts/miller/</code></a>
 with downloadable HTML/PDF/DOCX copies in the
 <a href="../examples.html#academic-manuscript-example">example gallery</a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/manuscripts/generate_miller_manuscript.py<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span>--output-dir<span class="w"> </span>examples/manuscripts/miller<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span>--formats<span class="w"> </span>html,pdf,docx
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/manuscripts/generate_miller_manuscript.py<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span>--output-dir<span class="w"> </span>examples/manuscripts/miller<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span>--formats<span class="w"> </span>html,pdf,docx
 </code></pre></div>
 <p>The academic manuscript contains:</p>
 <ul>
@@ -3450,6 +3524,8 @@ with downloadable HTML/PDF/DOCX copies in the
 <li><strong>Methods</strong> with model specification, assumptions/limitations, simulation
   design, model provenance (model hash, seed/nsim, result checksum, manifest
   SHA-256), convergence diagnostics and input data hashes;</li>
+<li><strong>Model structure</strong> with the shared model DAG figure, accessible caption/alt
+  text, visual-language legend, node inventory and diagram provenance;</li>
 <li><strong>Results</strong> with summary statistics, VaR/CVaR, sensitivity, scenarios and
   figures, all using numbered cross-references (<code>@tbl-academic-*</code>,
   <code>@fig-*</code>) rather than duplicated labels;</li>
@@ -3461,12 +3537,12 @@ with downloadable HTML/PDF/DOCX copies in the
   using citation keys in the text. Bibliography metadata is merged from model
   metadata, run-manifest metadata and explicit <code>bibliography=</code>/<code>csl=</code> inputs.</li>
 </ul>
-<p>Academic section IDs are <code>introduction</code>, <code>methods</code>, <code>results</code>, <code>discussion</code>,
-<code>conclusions</code>, <code>appendices</code> and <code>bibliography</code> (also exposed as
+<p>Academic section IDs are <code>introduction</code>, <code>methods</code>, <code>model_dag</code>, <code>results</code>,
+<code>discussion</code>, <code>conclusions</code>, <code>appendices</code> and <code>bibliography</code> (also exposed as
 <code>ACADEMIC_REPORT_SECTION_IDS</code>). Section selection accepts aliases such as
-<code>intro</code>, <code>methodology</code>, <code>finding</code>, <code>conclusion</code> and <code>references</code>; title and
-abstract metadata are in the template front matter rather than a selectable
-section. Citations render with Quarto/Pandoc citeproc in HTML, PDF (Typst or
+<code>intro</code>, <code>methodology</code>, <code>finding</code>, <code>conclusion</code>, <code>references</code>, <code>dag</code> and
+<code>model_structure</code>; title and abstract metadata are in the template front
+matter rather than a selectable section. Citations render with Quarto/Pandoc citeproc in HTML, PDF (Typst or
 LaTeX) and DOCX; a supplied <code>.csl</code> file is staged as <code>citation-style.csl</code> and
 configured as the project <code>csl</code> style.</p>
 <h3 id="executable-academic-mode-opt-in">Executable academic mode (opt-in)<a class="headerlink" href="#executable-academic-mode-opt-in" title="Permanent link">&para;</a></h3>
@@ -3474,22 +3550,22 @@ configured as the project <code>csl</code> style.</p>
 <code>execute.enabled: false</code>; <strong>no model code or Jupyter kernel runs during default
 report rendering</strong>. Executable mode is an explicit opt-in for the academic
 manuscript:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Install the opt-in Jupyter/nbclient dependencies in the project env once</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>execute
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># Re-run the model in the project uv environment through a Jupyter kernel</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span>--output<span class="w"> </span>out/miller-manuscript-executable<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span>--audience<span class="w"> </span>academic<span class="w"> </span>--format<span class="w"> </span>html,pdf<span class="w"> </span>--execute
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Install the opt-in Jupyter/nbclient dependencies in the project env once</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>execute
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Re-run the model in the project uv environment through a Jupyter kernel</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>report<span class="w"> </span>examples/models/miller.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">  </span>--output<span class="w"> </span>out/miller-manuscript-executable<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">  </span>--audience<span class="w"> </span>academic<span class="w"> </span>--format<span class="w"> </span>html,pdf<span class="w"> </span>--execute
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">render_report</span><span class="p">(</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="n">model</span><span class="p">,</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="n">result</span><span class="p">,</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="s2">"out/miller-manuscript-executable"</span><span class="p">,</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="n">audience</span><span class="o">=</span><span class="s2">"academic"</span><span class="p">,</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    <span class="n">executable</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># opt-in; default is False</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    <span class="n">formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"html"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">),</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">render_report</span><span class="p">(</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="n">model</span><span class="p">,</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="s2">"out/miller-manuscript-executable"</span><span class="p">,</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">audience</span><span class="o">=</span><span class="s2">"academic"</span><span class="p">,</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">executable</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># opt-in; default is False</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="n">formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"html"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">),</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="p">)</span>
 </code></pre></div>
 <p>In executable mode the renderer:</p>
 <ol>
@@ -3555,14 +3631,14 @@ default and leads with scope/method, assumptions, provenance and technical
 tables. <code>audience="academic"</code> selects the scholarly manuscript preset and
 template (see above). Pass <code>sections=...</code> (API) or <code>--sections</code> (CLI) to
 override the preset with an ordered comma-separated list or <code>all</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">render_report</span><span class="p">(</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="n">model</span><span class="p">,</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="n">result</span><span class="p">,</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="s2">"results/selected"</span><span class="p">,</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">sections</span><span class="o">=</span><span class="s2">"cover,executive_summary,summary,risk_metrics"</span><span class="p">,</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">outputs</span><span class="o">=</span><span class="p">[</span><span class="s2">"profit"</span><span class="p">],</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="n">stoplight_thresholds</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">500.0</span><span class="p">),</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">render_report</span><span class="p">(</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>    <span class="n">model</span><span class="p">,</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>    <span class="s2">"results/selected"</span><span class="p">,</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="n">sections</span><span class="o">=</span><span class="s2">"cover,executive_summary,summary,risk_metrics"</span><span class="p">,</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="n">outputs</span><span class="o">=</span><span class="p">[</span><span class="s2">"profit"</span><span class="p">],</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="n">stoplight_thresholds</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">500.0</span><span class="p">),</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="p">)</span>
 </code></pre></div>
 <p>Section names accept <code>-</code>/<code>_</code> aliases and convenient aliases such as
 <code>methodology</code>, <code>results</code>, <code>risk</code>, <code>stoplight</code>, <code>tornado</code>, <code>appendix</code> and
@@ -3575,20 +3651,20 @@ comparison, no generated figures or no external input-data files.</p>
 <p>Copy the packaged template to an explicit custom template lookup directory and
 pass it as <code>template_dir</code>; optionally pass a brand YAML file or mapping as
 <code>brand_file</code> (CLI <code>--brand</code>). No Python edits are required to change branding:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">copy_report_template</span><span class="p">,</span> <span class="n">render_report</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">template</span> <span class="o">=</span> <span class="n">copy_report_template</span><span class="p">(</span><span class="s2">"report-brand/template"</span><span class="p">)</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="c1"># Edit template/_quarto.yml, template/brand.yml, template/logo.png,</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="c1"># template/styles.css or template/report.qmd as needed.</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">render_report</span><span class="p">(</span>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="n">model</span><span class="p">,</span>
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>    <span class="n">result</span><span class="p">,</span>
-<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>    <span class="s2">"results/branded-report"</span><span class="p">,</span>
-<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>    <span class="n">template_dir</span><span class="o">=</span><span class="n">template</span><span class="p">,</span>
-<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>    <span class="n">brand_file</span><span class="o">=</span><span class="s2">"report-brand/brand.yml"</span><span class="p">,</span>
-<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>    <span class="n">formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"html"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">,</span> <span class="s2">"docx"</span><span class="p">),</span>
-<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>    <span class="n">keep_source</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">copy_report_template</span><span class="p">,</span> <span class="n">render_report</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">template</span> <span class="o">=</span> <span class="n">copy_report_template</span><span class="p">(</span><span class="s2">"report-brand/template"</span><span class="p">)</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="c1"># Edit template/_quarto.yml, template/brand.yml, template/logo.png,</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="c1"># template/styles.css or template/report.qmd as needed.</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">render_report</span><span class="p">(</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="n">model</span><span class="p">,</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>    <span class="s2">"results/branded-report"</span><span class="p">,</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>    <span class="n">template_dir</span><span class="o">=</span><span class="n">template</span><span class="p">,</span>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>    <span class="n">brand_file</span><span class="o">=</span><span class="s2">"report-brand/brand.yml"</span><span class="p">,</span>
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>    <span class="n">formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"html"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">,</span> <span class="s2">"docx"</span><span class="p">),</span>
+<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>    <span class="n">keep_source</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="p">)</span>
 </code></pre></div>
 <p>A <code>brand.yml</code> can use standard Quarto brand keys (<code>meta</code>, <code>color</code>,
 <code>typography</code>, <code>logo</code>) plus the optional scikit-risk <code>report</code> section for
@@ -3596,29 +3672,29 @@ cover/contact/footer/classification information. Paths for <code>logo</code> are
 relative to the brand file directory and copied into the staged project
 (<code>branding/...</code>); colors and typography are passed to Quarto's brand engine so
 they apply to HTML/PDF/DOCX without code changes:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nt">meta</span><span class="p">:</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Advisory</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nt">color</span><span class="p">:</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">  </span><span class="nt">palette</span><span class="p">:</span>
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">    </span><span class="nt">primary</span><span class="p">:</span><span class="w"> </span><span class="s">"#13579b"</span>
-<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">    </span><span class="nt">secondary</span><span class="p">:</span><span class="w"> </span><span class="s">"#fe9506"</span>
-<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="w">  </span><span class="nt">primary</span><span class="p">:</span><span class="w"> </span><span class="s">"#13579b"</span>
-<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="w">  </span><span class="nt">secondary</span><span class="p">:</span><span class="w"> </span><span class="s">"#fe9506"</span>
-<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="nt">typography</span><span class="p">:</span>
-<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="w">  </span><span class="nt">base</span><span class="p">:</span>
-<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a><span class="w">    </span><span class="nt">family</span><span class="p">:</span><span class="w"> </span><span class="s">"Source</span><span class="nv"> </span><span class="s">Sans</span><span class="nv"> </span><span class="s">Pro"</span>
-<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="w">    </span><span class="nt">size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">11pt</span>
-<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a><span class="nt">report</span><span class="p">:</span>
-<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="w">  </span><span class="nt">logo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">company-logo.png</span>
-<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a><span class="w">  </span><span class="nt">logo_alt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Advisory logo</span>
-<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a><span class="w">  </span><span class="nt">logo_width</span><span class="p">:</span><span class="w"> </span><span class="s">"22%"</span>
-<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a><span class="w">  </span><span class="nt">classification</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Confidential</span>
-<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a><span class="w">  </span><span class="nt">contact</span><span class="p">:</span>
-<a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a><span class="w">    </span><span class="nt">organization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Advisory</span>
-<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a><span class="w">    </span><span class="nt">email</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reports@example.com</span>
-<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a><span class="w">    </span><span class="nt">phone</span><span class="p">:</span><span class="w"> </span><span class="s">"+1</span><span class="nv"> </span><span class="s">555</span><span class="nv"> </span><span class="s">0100"</span>
-<a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a><span class="w">    </span><span class="nt">website</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://example.com</span>
-<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a><span class="w">  </span><span class="nt">footer</span><span class="p">:</span><span class="w"> </span><span class="s">"Confidential</span><span class="nv"> </span><span class="s">—</span><span class="nv"> </span><span class="s">Example</span><span class="nv"> </span><span class="s">Advisory"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nt">meta</span><span class="p">:</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Advisory</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nt">color</span><span class="p">:</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="nt">palette</span><span class="p">:</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="nt">primary</span><span class="p">:</span><span class="w"> </span><span class="s">"#13579b"</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">    </span><span class="nt">secondary</span><span class="p">:</span><span class="w"> </span><span class="s">"#fe9506"</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="w">  </span><span class="nt">primary</span><span class="p">:</span><span class="w"> </span><span class="s">"#13579b"</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="w">  </span><span class="nt">secondary</span><span class="p">:</span><span class="w"> </span><span class="s">"#fe9506"</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="nt">typography</span><span class="p">:</span>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="w">  </span><span class="nt">base</span><span class="p">:</span>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="w">    </span><span class="nt">family</span><span class="p">:</span><span class="w"> </span><span class="s">"Source</span><span class="nv"> </span><span class="s">Sans</span><span class="nv"> </span><span class="s">Pro"</span>
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="w">    </span><span class="nt">size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">11pt</span>
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a><span class="nt">report</span><span class="p">:</span>
+<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a><span class="w">  </span><span class="nt">logo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">company-logo.png</span>
+<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a><span class="w">  </span><span class="nt">logo_alt</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Advisory logo</span>
+<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a><span class="w">  </span><span class="nt">logo_width</span><span class="p">:</span><span class="w"> </span><span class="s">"22%"</span>
+<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a><span class="w">  </span><span class="nt">classification</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Confidential</span>
+<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a><span class="w">  </span><span class="nt">contact</span><span class="p">:</span>
+<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a><span class="w">    </span><span class="nt">organization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Advisory</span>
+<a id="__codelineno-15-20" name="__codelineno-15-20" href="#__codelineno-15-20"></a><span class="w">    </span><span class="nt">email</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reports@example.com</span>
+<a id="__codelineno-15-21" name="__codelineno-15-21" href="#__codelineno-15-21"></a><span class="w">    </span><span class="nt">phone</span><span class="p">:</span><span class="w"> </span><span class="s">"+1</span><span class="nv"> </span><span class="s">555</span><span class="nv"> </span><span class="s">0100"</span>
+<a id="__codelineno-15-22" name="__codelineno-15-22" href="#__codelineno-15-22"></a><span class="w">    </span><span class="nt">website</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://example.com</span>
+<a id="__codelineno-15-23" name="__codelineno-15-23" href="#__codelineno-15-23"></a><span class="w">  </span><span class="nt">footer</span><span class="p">:</span><span class="w"> </span><span class="s">"Confidential</span><span class="nv"> </span><span class="s">—</span><span class="nv"> </span><span class="s">Example</span><span class="nv"> </span><span class="s">Advisory"</span>
 </code></pre></div>
 <p>The <code>report</code> section, top-level <code>contact</code>/<code>footer</code>/<code>logo_alt</code>/<code>logo_width</code>/
 <code>classification</code> keys, and a nested <code>brand:</code>/<code>report:</code> wrapper are all

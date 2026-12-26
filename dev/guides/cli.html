@@ -3442,7 +3442,8 @@ HTML, PDF and DOCX:</p>
 <code>typst</code>); <code>--template</code>/<code>--template-dir DIR</code>; <code>--report-template report|academic</code>;
 <code>--brand</code>/<code>--brand-file FILE</code>; <code>--csl FILE</code>;
 <code>--execute/--no-execute</code>; <code>--sensitivity/--no-sensitivity</code>;
-<code>--figures/--no-figures</code>; <code>--overwrite/--no-overwrite</code>; <code>--keep-source</code>;
+<code>--figures/--no-figures</code>; <code>--model-dag/--no-model-dag</code>; <code>--overwrite/--no-overwrite</code>;
+<code>--keep-source</code>;
 <code>--quarto PATH</code>; <code>--timeout SECONDS</code>;
 <code>--audience consulting|technical|academic</code>;
 <code>--sections SECTIONS</code> (comma-separated section IDs or <code>all</code>);
@@ -3495,7 +3496,11 @@ limitations.</p>
 </tr>
 <tr>
 <td><code>report.json</code></td>
-<td>Versioned report data contract (<code>manifest.json</code> copy is alongside).</td>
+<td>Versioned report data contract (<code>manifest.json</code> copy is alongside), including optional <code>model_dag</code> descriptor.</td>
+</tr>
+<tr>
+<td><code>model_dag.svg</code>, <code>model_dag.png</code></td>
+<td>Print-friendly accessible model DAG vector asset and deterministic raster fallback (also under <code>figures/</code>).</td>
 </tr>
 <tr>
 <td><code>manifest.json</code>, <code>references.bib</code>, <code>figures/</code></td>
@@ -3566,7 +3571,7 @@ or existing directory receiving <code>&lt;model-slug&gt;-reproducibility.&lt;ext
 <code>all</code>) and/or an archive token (<code>zip</code>, <code>tar</code>, <code>tar.gz</code>); <code>--archive-format</code>/
 <code>--bundle-format</code>; <code>--report-formats</code>; <code>--seed</code>, <code>--nsim</code>, <code>--sampler</code>/
 <code>--sampling</code>, <code>--chunk-size</code>, <code>--workers</code>; <code>--report/--no-report</code>;
-<code>--sensitivity/--no-sensitivity</code>; <code>--figures/--no-figures</code>;
+<code>--sensitivity/--no-sensitivity</code>; <code>--figures/--no-figures</code>; <code>--model-dag/--no-model-dag</code>;
 <code>--samples/--no-samples</code>; <code>--input-files/--no-input-files</code>;
 <code>--max-input-file-bytes</code>; repeatable <code>--input-file PATH</code>; <code>--lockfile PATH</code>;
 <code>--template</code>/<code>--template-dir</code>; <code>--brand</code>/<code>--brand-file</code>; <code>--pdf-engine</code>;
@@ -3581,8 +3586,9 @@ simulation, report and re-export commands plus expected outputs/checksums;
 <code>uv.lock</code> copies; <code>data/input-data.json</code> and permitted <code>data/files/</code>;
 <code>results/{summary.csv,risk_metrics.csv,samples.csv,metadata.json,results.json}</code>;
 <code>report/report.{html,pdf,docx}</code>, <code>report/report.json</code>,
-<code>report/manifest.json</code>, <code>report/references.bib</code>, <code>report/figures/</code> and
-<code>report/quarto-source/</code>; and <code>CITATION.cff</code>, <code>CITATION.bib</code>, <code>citations.json</code>.
+<code>report/manifest.json</code>, <code>report/references.bib</code>, <code>report/model_dag.svg</code>,
+<code>report/model_dag.png</code>, <code>report/figures/</code> and <code>report/quarto-source/</code>; and
+<code>CITATION.cff</code>, <code>CITATION.bib</code>, <code>citations.json</code>.
 All member paths are validated against traversal/absolute/duplicate/symlink
 attacks, secret-looking and oversized input copies are skipped with warnings
 (hash provenance retained), and archive timestamps/metadata are deterministic

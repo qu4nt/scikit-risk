@@ -3362,8 +3362,9 @@ manifest, environment, data, results, report source and citation metadata:</p>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">2000</span><span class="w"> </span>--format<span class="w"> </span>html,pdf
 </code></pre></div>
 <p>Existing archives are protected by default; pass <code>--overwrite</code> explicitly to
-replace one. <code>--no-report</code> skips Quarto rendering, <code>--no-samples</code> excludes
-<code>results/samples.csv</code> for large runs, <code>--no-input-files</code> or
+replace one. <code>--no-report</code> skips Quarto rendering, <code>--no-model-dag</code> suppresses
+model DAG assets, <code>--no-samples</code> excludes <code>results/samples.csv</code> for large runs,
+<code>--no-input-files</code> or
 <code>--max-input-file-bytes</code> control external input copies, and
 <code>--archive-format zip|tar|tar.gz</code> (or a <code>--format</code> token) selects the archive
 container.</p>
@@ -3463,8 +3464,12 @@ rejected.</p>
 <td>Versioned report contract, matching manifest copy, bibliography and materialized figures.</td>
 </tr>
 <tr>
+<td><code>report/model_dag.svg</code>, <code>report/model_dag.png</code></td>
+<td>Deterministic print-friendly model DAG vector asset and raster fallback (also under <code>report/figures/</code> and <code>report/quarto-source/</code>).</td>
+</tr>
+<tr>
 <td><code>report/quarto-source/</code></td>
-<td>Complete Quarto source project (branding, sections, bibliography, scripts/styles, figures and rendered source).</td>
+<td>Complete Quarto source project (branding, sections, bibliography, scripts/styles, figures, model DAG assets and rendered source).</td>
 </tr>
 <tr>
 <td><code>CITATION.cff</code>, <code>CITATION.bib</code>, <code>citations.json</code></td>

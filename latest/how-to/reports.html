@@ -2975,6 +2975,10 @@ CSS, figures and resources; DOCX/PDF embed figures and tables.</p>
 <td>Control optional tables/figures.</td>
 </tr>
 <tr>
+<td><code>--model-dag/--no-model-dag</code></td>
+<td>Include or suppress the shared Model structure section and <code>model_dag.svg</code>/<code>.png</code> assets (defaults to report settings/branding).</td>
+</tr>
+<tr>
 <td><code>--overwrite/--no-overwrite</code></td>
 <td>Protect existing output directories.</td>
 </tr>
@@ -3053,20 +3057,23 @@ editing Python code:</p>
 </code></pre></div>
 <p>A brand file supports standard Quarto keys (<code>meta</code>, <code>color</code>, <code>typography</code>,
 <code>logo</code>) plus the scikit-risk <code>report</code> block (<code>logo</code>, <code>logo_alt</code>, <code>logo_width</code>,
-<code>contact</code>, <code>footer</code>, <code>classification</code>). The packaged default uses the
-scikit-risk logo, red/orange/navy palette and Source Sans Pro-style typography.</p>
+<code>contact</code>, <code>footer</code>, <code>classification</code>, and <code>include_model_dag</code>/<code>model_dag</code> for
+DAG suppression/configuration). The packaged default uses the scikit-risk logo,
+red/orange/navy palette and Source Sans Pro-style typography.</p>
 <h2 id="report-content">Report content<a class="headerlink" href="#report-content" title="Permanent link">&para;</a></h2>
 <p>The default consulting report includes cover/branding, executive summary,
-scope and methodology, assumptions and limitations, data provenance,
-distributions, correlations, convergence diagnostics, results summary, risk
-metrics/stoplight, sensitivity/tornado, scenario comparison, figures,
-provenance, appendices and references. The academic manuscript template
-includes a title/abstract block, introduction, methods, results, discussion,
-conclusions, computational reproducibility appendix and citeproc bibliography.
-Missing optional metrics degrade to explicit placeholders instead of failing
-the render.</p>
+scope and methodology, assumptions and limitations, data provenance, <strong>Model
+structure</strong> (shared model DAG figure, legend, model structure table,
+validation and provenance), distributions, correlations, convergence
+diagnostics, results summary, risk metrics/stoplight, sensitivity/tornado,
+scenario comparison, figures, provenance, appendices and references. The
+academic manuscript template includes a title/abstract block, introduction,
+methods, model structure, results, discussion, conclusions, computational
+reproducibility appendix and citeproc bibliography. Missing optional metrics
+degrade to explicit placeholders instead of failing the render.</p>
 <p>The output directory contains <code>report.&lt;format&gt;</code>, <code>report.json</code>, <code>manifest.json</code>,
-<code>references.bib</code>, <code>figures/</code> and optional <code>quarto-source/</code>. See the complete
+<code>references.bib</code>, <code>model_dag.svg</code>, <code>model_dag.png</code>, <code>figures/</code> and optional
+<code>quarto-source/</code>. See the complete
 <a href="../guides/reporting.html">reporting guide</a> for the versioned bundle contract,
 branding precedence and section list.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>

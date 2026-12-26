@@ -145,21 +145,23 @@ _APP_CSS = """
 .skrisk-dag-empty { padding: .75rem; color: #64748b; font-size: .85rem; }
 .skrisk-dag-node { cursor: pointer; outline: none; }
 .skrisk-dag-node-box { fill: #ffffff; stroke: #94a3b8; stroke-width: 2; }
+.skrisk-dag-node.node-input .skrisk-dag-node-box { fill: #eff6ff; stroke: #2563eb; }
+.skrisk-dag-node.node-distribution .skrisk-dag-node-box { fill: #f5f3ff; stroke: #7c3aed; }
+.skrisk-dag-node.node-formula .skrisk-dag-node-box { fill: #f0fdfa; stroke: #0d9488; }
+.skrisk-dag-node.node-operation .skrisk-dag-node-box { fill: #eef2ff; stroke: #4f46e5; }
+.skrisk-dag-node.node-output .skrisk-dag-node-box { fill: #fff7ed; stroke: #ea580c; }
+.skrisk-dag-node.node-missing .skrisk-dag-node-box { fill: #fef2f2; stroke: #dc2626; stroke-dasharray: 5 4; }
 .skrisk-dag-node:hover .skrisk-dag-node-box { stroke: #0f172a; }
 .skrisk-dag-node:focus .skrisk-dag-node-box { stroke: #2563eb; stroke-width: 3.5; }
 .skrisk-dag-node.is-selected .skrisk-dag-node-box { stroke: #0f172a; stroke-width: 4; }
 .skrisk-dag-node.has-error .skrisk-dag-node-box { stroke: #dc2626; stroke-width: 3.5; }
 .skrisk-dag-node.has-warning .skrisk-dag-node-box { stroke: #d97706; stroke-width: 3; }
 .skrisk-dag-node.is-missing .skrisk-dag-node-box { stroke-dasharray: 5 4; }
-.skrisk-dag-node-accent { fill: #64748b; }
-.skrisk-dag-node.node-input .skrisk-dag-node-accent { fill: #2563eb; }
-.skrisk-dag-node.node-distribution .skrisk-dag-node-accent { fill: #7c3aed; }
-.skrisk-dag-node.node-formula .skrisk-dag-node-accent { fill: #0d9488; }
-.skrisk-dag-node.node-operation .skrisk-dag-node-accent { fill: #4f46e5; }
-.skrisk-dag-node.node-output .skrisk-dag-node-accent { fill: #ea580c; }
-.skrisk-dag-node.node-missing .skrisk-dag-node-accent { fill: #dc2626; }
 .skrisk-dag-node-name { font-size: 13px; font-weight: 700; fill: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.skrisk-dag-node-type { font-size: 10px; fill: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+.skrisk-dag-node-type { font-size: 9px; fill: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+.skrisk-dag-node-summary { font-size: 9px; fill: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.skrisk-dag-node-badges { font-size: 8px; font-weight: 700; fill: #475569; }
+.skrisk-dag-chip.node-missing { border-color: #dc2626; color: #b91c1c; }
 .skrisk-dag-node-badge.error { fill: #dc2626; }
 .skrisk-dag-node-badge.warning { fill: #d97706; }
 .skrisk-dag-badge-text { fill: #ffffff; font-size: 10px; font-weight: 700; }

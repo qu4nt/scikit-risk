@@ -7,6 +7,7 @@ export default {
         <span class="skrisk-dag-chip node-formula">Formula</span>
         <span class="skrisk-dag-chip node-operation">Operation</span>
         <span class="skrisk-dag-chip node-output">Output</span>
+        <span class="skrisk-dag-chip node-missing">Missing</span>
         <span class="skrisk-dag-hint">Read-only auto-layout · click or focus + Enter/Space to edit</span>
       </div>
       <div class="skrisk-dag-scroll">
@@ -56,14 +57,27 @@ export default {
               @keydown.enter.prevent="select(node)"
               @keydown.space.prevent="select(node)"
             >
-              <rect width="176" height="56" rx="12" ry="12" class="skrisk-dag-node-box" />
-              <rect width="8" height="56" rx="4" ry="4" class="skrisk-dag-node-accent" />
-              <text x="20" y="23" class="skrisk-dag-node-name">{{ truncate(node.name, 21) }}</text>
-              <text x="20" y="42" class="skrisk-dag-node-type">{{ nodeLabel(node) }}</text>
-              <circle v-if="node.has_error" cx="162" cy="16" r="7" class="skrisk-dag-node-badge error" />
-              <text v-if="node.has_error" x="162" y="20" text-anchor="middle" class="skrisk-dag-badge-text">!</text>
-              <circle v-else-if="node.has_warning" cx="162" cy="16" r="7" class="skrisk-dag-node-badge warning" />
-              <text v-if="node.has_warning && !node.has_error" x="162" y="20" text-anchor="middle" class="skrisk-dag-badge-text">!</text>
+              <title>{{ node.name }}</title>
+              <path class="skrisk-dag-node-box" :d="nodeShapePath(node)" />
+              <text x="22" y="26" class="skrisk-dag-node-name">{{ truncate(node.name, 30) }}</text>
+              <text x="22" y="45" class="skrisk-dag-node-type">{{ truncate(nodeTypeLine(node), 42) }}</text>
+              <text
+                v-for="(line, index) in nodeSummaryLines(node)"
+                :key="index"
+                x="22"
+                :y="64 + index * 15"
+                class="skrisk-dag-node-summary"
+              >{{ truncate(line, 40) }}</text>
+              <text
+                v-if="badgeLabels(node).length"
+                x="22"
+                :y="nodeHeight(node) - 11"
+                class="skrisk-dag-node-badges"
+              >{{ badgeLabels(node).join(' · ') }}</text>
+              <circle v-if="node.has_error" :cx="nodeWidth(node) - 16" cy="16" r="7" class="skrisk-dag-node-badge error" />
+              <text v-if="node.has_error" :x="nodeWidth(node) - 16" y="20" text-anchor="middle" class="skrisk-dag-badge-text">!</text>
+              <circle v-else-if="node.has_warning" :cx="nodeWidth(node) - 16" cy="16" r="7" class="skrisk-dag-node-badge warning" />
+              <text v-if="node.has_warning && !node.has_error" :x="nodeWidth(node) - 16" y="20" text-anchor="middle" class="skrisk-dag-badge-text">!</text>
             </g>
           </g>
         </svg>
@@ -92,6 +106,8 @@ export default {
         ...node,
         x: Number.isFinite(Number(node.x)) ? Number(node.x) : 0,
         y: Number.isFinite(Number(node.y)) ? Number(node.y) : 0,
+        width: Number.isFinite(Number(node.width)) && Number(node.width) > 0 ? Number(node.width) : 288,
+        height: Number.isFinite(Number(node.height)) && Number(node.height) > 0 ? Number(node.height) : 120,
         _canvasWidth: width,
         _canvasHeight: height,
       }));
@@ -124,6 +140,12 @@ export default {
       const text = String(value || "");
       return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
     },
+    nodeWidth(node) {
+      return Number(node.width) > 0 ? Number(node.width) : 288;
+    },
+    nodeHeight(node) {
+      return Number(node.height) > 0 ? Number(node.height) : 120;
+    },
     nodeLabel(node) {
       const labels = {
         input: "Input",
@@ -134,6 +156,72 @@ export default {
         missing: "Missing reference",
       };
       return labels[node.node_type] || String(node.node_type || "Node");
+    },
+    nodeTypeLine(node) {
+      let line = this.nodeLabel(node).toUpperCase();
+      if (node.unit) {
+        line += ` · ${node.unit}`;
+      }
+      return line;
+    },
+    nodeSummaryLines(node) {
+      if (!node.summary) {
+        return node.description ? [String(node.description)] : [];
+      }
+      const text = String(node.summary);
+      if (text.length <= 40) {
+        return [text];
+      }
+      const lines = [];
+      let start = 0;
+      while (start < text.length && lines.length < 2) {
+        lines.push(text.slice(start, start + 40));
+        start += 40;
+      }
+      if (start < text.length && lines.length === 2) {
+        lines[1] = `${lines[1].slice(0, 39)}…`;
+      }
+      return lines;
+    },
+    badgeLabels(node) {
+      const badges = [];
+      if (node.rowwise) {
+        badges.push("rowwise");
+      }
+      if (node.is_output || node.node_type === "output") {
+        badges.push("output");
+      }
+      if (node.has_error) {
+        badges.push("error");
+      }
+      if (node.has_warning) {
+        badges.push("warning");
+      }
+      return badges;
+    },
+    roundedRectPath(width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      return `M ${r} 0 H ${width - r} Q ${width} 0 ${width} ${r} V ${height - r} Q ${width} ${height} ${width - r} ${height} H ${r} Q 0 ${height} 0 ${height - r} V ${r} Q 0 0 ${r} 0 Z`;
+    },
+    nodeShapePath(node) {
+      const w = this.nodeWidth(node);
+      const h = this.nodeHeight(node);
+      if (node.node_type === "distribution") {
+        return `M 24 0 L ${w - 24} 0 L ${w} ${h / 2} L ${w - 24} ${h} L 24 ${h} L 0 ${h / 2} Z`;
+      }
+      if (node.node_type === "formula") {
+        return `M 16 0 L ${w} 0 L ${w - 16} ${h} L 0 ${h} Z`;
+      }
+      if (node.node_type === "output") {
+        return this.roundedRectPath(w, h, h / 2);
+      }
+      if (node.node_type === "operation") {
+        return this.roundedRectPath(w, h, 14);
+      }
+      if (node.node_type === "missing") {
+        return this.roundedRectPath(w, h, 10);
+      }
+      return this.roundedRectPath(w, h, 4);
     },
     nodeClass(node) {
       return {
@@ -166,7 +254,10 @@ export default {
     nodeAria(node) {
       const selected = this.selectedNode === node.id ? ", selected" : "";
       const error = node.has_error ? ", has validation errors" : "";
-      return `${node.name}, ${this.nodeLabel(node)}${selected}${error}`;
+      const warning = node.has_warning && !node.has_error ? ", has validation warnings" : "";
+      const badges = this.badgeLabels(node);
+      const badgeText = badges.length ? `, ${badges.join(", ")}` : "";
+      return `${node.name}, ${this.nodeLabel(node)}${badgeText}${selected}${error}${warning}`;
     },
     select(node) {
       this.$emit("selectNode", { name: node.id });
@@ -178,37 +269,48 @@ export default {
       return this.nodeById[edge.target] || null;
     },
     edgePath(edge) {
+      if (edge && typeof edge.path === "string" && edge.path.length > 0) {
+        return edge.path;
+      }
       const source = this.sourcePoint(edge);
       const target = this.targetPoint(edge);
       if (!source || !target) {
         return "M 0 0 L 0 0";
       }
-      const boxWidth = 176;
-      const boxHeight = 56;
+      const sourceWidth = this.nodeWidth(source);
+      const sourceHeight = this.nodeHeight(source);
+      const targetWidth = this.nodeWidth(target);
+      const targetHeight = this.nodeHeight(target);
       if (source.id === target.id) {
-        const cx = source.x + boxWidth / 2;
+        const cx = source.x + sourceWidth / 2;
         const top = source.y;
         return `M ${cx - 20} ${top} C ${cx - 20} ${top - 54}, ${cx + 70} ${top - 54}, ${cx + 60} ${top - 4}`;
       }
-      const sx = source.x + boxWidth;
-      const sy = source.y + boxHeight / 2;
+      const sx = source.x + sourceWidth;
+      const sy = source.y + sourceHeight / 2;
       const tx = target.x;
-      const ty = target.y + boxHeight / 2;
+      const ty = target.y + targetHeight / 2;
       const span = Math.max(48, Math.abs(tx - sx) * 0.45);
       return `M ${sx} ${sy} C ${sx + span} ${sy}, ${tx - span} ${ty}, ${tx} ${ty}`;
     },
     edgeLabelX(edge) {
+      if (edge && Number.isFinite(Number(edge.label_x)) && Number(edge.label_x) !== 0) {
+        return Number(edge.label_x);
+      }
       const source = this.sourcePoint(edge);
       const target = this.targetPoint(edge);
       if (!source || !target) {
         return 0;
       }
       if (source.id === target.id) {
-        return source.x + 88;
+        return source.x + this.nodeWidth(source) / 2;
       }
-      return (source.x + 176 + target.x) / 2;
+      return (source.x + this.nodeWidth(source) + target.x) / 2;
     },
     edgeLabelY(edge) {
+      if (edge && Number.isFinite(Number(edge.label_y)) && Number(edge.label_y) !== 0) {
+        return Number(edge.label_y);
+      }
       const source = this.sourcePoint(edge);
       const target = this.targetPoint(edge);
       if (!source || !target) {
@@ -217,7 +319,7 @@ export default {
       if (source.id === target.id) {
         return source.y - 30;
       }
-      return (source.y + 28 + target.y + 28) / 2 - 8;
+      return (source.y + this.nodeHeight(source) / 2 + target.y + this.nodeHeight(target) / 2) / 2 - 8;
     },
   },
 };

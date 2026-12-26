@@ -1,0 +1,128 @@
+format_version: 1
+metadata:
+  name: riverbend-coffee
+  title: 'Riverbend Coffee: second cart and festival contract'
+  description: Flagship Riverbend Coffee tutorial model; chapter 3 adds cart capacity, served and lost sales, spoilage and
+    event indicators.
+  authors:
+  - Riverbend Coffee tutorial
+  organization: scikit-risk tutorials
+  assumptions:
+  - The cart operates 26 selling days per month (closed Mondays).
+  - Weather-neutral daily demand is Normal(60, 10) truncated to [25, 95].
+  - Rainy days follow Binomial(26, 0.22); each reduces effective demand to 75%.
+  - The cart can serve at most 62 cups on each open day.
+  - Variable cost per cup is Triangular(1.35, 1.65, 2.05).
+  - Spoilage rate is Beta(2, 18) truncated to [0.02, 0.16].
+  - Purchases cover served cups grossed up for spoilage.
+  - Monthly fixed cost is 3,600 USD and menu price is 5.25 USD per cup.
+  citations:
+  - Riverbend Coffee synthetic teaching dataset and tutorial (2026).
+  - James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). An Introduction to Statistical Learning (2nd ed.). Springer.
+  units:
+    daily_demand_base: cups/day
+    rainy_days: days/month
+    variable_cost_per_cup: USD/cup
+    spoilage_rate: fraction
+    daily_capacity_cups: cups/day
+    effective_selling_days: days/month
+    potential_cups: cups/month
+    monthly_capacity_cups: cups/month
+    served_cups: cups/month
+    lost_sales_cups: cups/month
+    purchased_cups: cups/month
+    spoilage_cups: cups/month
+    monthly_revenue: USD
+    monthly_variable_cost: USD
+    monthly_fixed_cost: USD
+    cart_operating_profit: USD
+    monthly_profit: USD
+seed: 42
+nsim: 2000
+sampling: monte_carlo
+inputs:
+  open_days:
+    value: 26
+    description: Selling days in a month (closed Mondays)
+  price_per_cup:
+    value: 5.25
+    description: Menu price per cup (USD)
+  monthly_fixed_cost:
+    value: 3600.0
+    description: Monthly fixed cost (USD)
+  rain_demand_factor:
+    value: 0.75
+    description: Demand multiplier on a rainy open day
+  daily_capacity_cups:
+    value: 62
+    description: Maximum cups the one-cart setup can serve per day
+distributions:
+  daily_demand_base:
+    type: normal
+    parameters:
+      mu: 60.0
+      sigma: 10.0
+    truncation:
+      lower: 25.0
+      upper: 95.0
+    description: Weather-neutral daily demand, truncated to plausible range
+  rainy_days:
+    type: binomial
+    parameters:
+      n: 26
+      p: 0.22
+    description: Number of rainy open days in the month
+  variable_cost_per_cup:
+    type: triangular
+    parameters:
+      left: 1.35
+      mode: 1.65
+      right: 2.05
+    description: Contracted supplier cost per cup (USD)
+  spoilage_rate:
+    type: beta
+    parameters:
+      alpha: 2.0
+      beta: 18.0
+    truncation:
+      lower: 0.02
+      upper: 0.16
+    description: Share of purchased cups spoiled before sale
+formulas:
+  effective_selling_days:
+    expression: open_days - (1 - rain_demand_factor) * rainy_days
+    description: Rain-adjusted equivalent selling days
+  potential_cups:
+    expression: daily_demand_base * effective_selling_days
+    description: Monthly demand before capacity limits (cups)
+  monthly_capacity_cups:
+    expression: daily_capacity_cups * open_days
+    description: Monthly serving capacity (cups)
+  served_cups:
+    expression: min(potential_cups, monthly_capacity_cups)
+    description: Cups actually served after capacity limits
+  purchased_cups:
+    expression: served_cups / (1 - spoilage_rate)
+    description: Cups purchased to deliver served cups after spoilage
+  monthly_revenue:
+    expression: served_cups * price_per_cup
+    description: Monthly beverage revenue (USD)
+  monthly_variable_cost:
+    expression: purchased_cups * variable_cost_per_cup
+    description: Monthly ingredient and cup cost (USD)
+  cart_operating_profit:
+    expression: monthly_revenue - monthly_variable_cost - monthly_fixed_cost
+    description: Monthly operating profit before festival contract (USD)
+outputs:
+  lost_sales_cups:
+    expression: max(potential_cups - monthly_capacity_cups, 0)
+    description: Demand that cannot be served because capacity is full
+  spoilage_cups:
+    expression: purchased_cups - served_cups
+    description: Cups spoiled before sale
+  is_profitable:
+    expression: cart_operating_profit > 0
+    description: Indicator that monthly cart profit is positive
+  monthly_profit:
+    expression: cart_operating_profit
+    description: Monthly operating profit (USD)

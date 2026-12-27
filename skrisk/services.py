@@ -89,6 +89,7 @@ from .reproducibility import (
     write_run_manifest,
 )
 from .results import SimulationResult
+from .rng import validate_seed
 from .sampling import list_sampling_methods, normalize_sampler
 from .scenarios import Scenario, ScenarioComparison, run_scenarios
 from .schema import (
@@ -123,6 +124,7 @@ __all__ = [
     "ModelGraphEdge",
     "ModelGraphNode",
     "ModelNodeView",
+    "ModelScenarioView",
     "ModelTemplate",
     "ModelWorkspaceEntry",
     "ResultSummary",
@@ -158,12 +160,14 @@ __all__ = [
     "inspect_fit_upload",
     "list_model_correlations",
     "list_model_nodes",
+    "list_model_scenarios",
     "list_model_templates",
     "list_workspace_models",
     "list_workspace_runs",
     "metadata_editor_fields",
     "model_node_dependents",
     "model_node_view",
+    "model_settings_fields",
     "open_model_file",
     "open_run_artifacts",
     "operation_catalog",
@@ -171,6 +175,7 @@ __all__ = [
     "preview_distribution",
     "remove_model_correlation_group",
     "remove_model_node",
+    "remove_model_scenario",
     "rename_model_node",
     "render_model_dag",
     "render_model_graph_file",
@@ -183,7 +188,9 @@ __all__ = [
     "resolve_safe_path",
     "save_model_document",
     "set_model_correlation_group",
+    "set_model_scenario",
     "update_model_metadata",
+    "update_model_settings",
     "validate_correlation_matrix_editor",
     "validate_formula_expression",
     "validate_model_correlation",
@@ -1385,6 +1392,44 @@ def _metadata_string_list(value: Any) -> list[str]:
     return [text] if text else []
 
 
+def _metadata_units(value: Mapping[str, Any] | str) -> dict[str, str]:
+    if isinstance(value, str):
+        units: dict[str, str] = {}
+        for raw_line in value.splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if "=" not in line:
+                raise InvalidParameterError(
+                    f"Units line {line!r} must use 'node=unit'."
+                )
+            node, unit = line.split("=", 1)
+            node = node.strip()
+            unit = unit.strip()
+            if not node or not unit:
+                raise InvalidParameterError(
+                    "Units lines require non-empty node names and units."
+                )
+            if node in units:
+                raise InvalidParameterError(f"Duplicate unit for node {node!r}.")
+            units[node] = unit
+        return units
+    if isinstance(value, Mapping):
+        units = {}
+        for key, item in value.items():
+            if not isinstance(key, str) or not key.strip():
+                raise InvalidParameterError(
+                    "metadata unit keys must be non-empty node names."
+                )
+            if not isinstance(item, str) or not item.strip():
+                raise InvalidParameterError(
+                    f"metadata unit for {key!r} must be a non-empty string."
+                )
+            units[key.strip()] = item.strip()
+        return units
+    raise InvalidParameterError("units must be a mapping or node=unit text lines.")
+
+
 def metadata_editor_fields(metadata: Mapping[str, Any]) -> dict[str, str]:
     """Return editor-friendly text values for editable model metadata.
 
@@ -1396,16 +1441,24 @@ def metadata_editor_fields(metadata: Mapping[str, Any]) -> dict[str, str]:
     Returns
     -------
     dict of str to str
-        Values for ``title``, ``description``, ``authors``, ``assumptions``
-        and ``citations``. List fields are newline-separated.
+        Values for ``title``, ``description``, ``authors``, ``assumptions``,
+        ``citations``, ``organization``, ``prepared_for`` and ``units``. List
+        fields are newline-separated and units use ``node=unit`` lines.
     """
     authors_value = metadata.get("authors", metadata.get("author"))
+    raw_units = metadata.get("units")
+    units = raw_units if isinstance(raw_units, Mapping) else {}
     return {
         "title": str(metadata.get("title") or ""),
         "description": str(metadata.get("description") or ""),
         "authors": "\n".join(_metadata_string_list(authors_value)),
         "assumptions": "\n".join(_metadata_string_list(metadata.get("assumptions"))),
         "citations": "\n".join(_metadata_string_list(metadata.get("citations"))),
+        "organization": str(metadata.get("organization") or ""),
+        "prepared_for": str(metadata.get("prepared_for") or ""),
+        "units": "\n".join(
+            f"{name}={unit}" for name, unit in units.items() if str(unit).strip()
+        ),
     }
 
 
@@ -1417,12 +1470,16 @@ def update_model_metadata(
     authors: str | Sequence[str] | None = None,
     assumptions: str | Sequence[str] | None = None,
     citations: str | Sequence[str] | None = None,
+    organization: str | None = None,
+    prepared_for: str | None = None,
+    units: Mapping[str, Any] | str | None = None,
 ) -> Model:
     """Return a cloned model with edited metadata while preserving all else.
 
     Only the supplied fields are updated (``None`` preserves the existing
     field). Text fields set to an empty string are removed; list fields set to
-    an empty string/sequence remove the corresponding metadata key. Other
+    an empty string/sequence remove the corresponding metadata key. ``units``
+    accepts a mapping or newline-separated ``node=unit`` text lines. Other
     metadata keys, nodes, correlations, scenarios and report settings are
     preserved without loss.
 
@@ -1430,11 +1487,13 @@ def update_model_metadata(
     ----------
     model : Model
         Model to clone and edit.
-    title, description : str, optional
+    title, description, organization, prepared_for : str, optional
         Replacement text metadata values.
     authors, assumptions, citations : str or sequence of str, optional
         Replacement list metadata. Strings are split into non-empty lines;
         sequences are normalized into lists of non-empty strings.
+    units : mapping or str, optional
+        Replacement node unit mapping, or ``node=unit`` lines.
 
     Returns
     -------
@@ -1476,7 +1535,89 @@ def update_model_metadata(
             metadata["citations"] = items
         else:
             metadata.pop("citations", None)
+    for key, raw_value in (
+        ("organization", organization),
+        ("prepared_for", prepared_for),
+    ):
+        if raw_value is not None:
+            value = str(raw_value).strip()
+            if value:
+                metadata[key] = value
+            else:
+                metadata.pop(key, None)
+    if units is not None:
+        parsed_units = _metadata_units(units)
+        if parsed_units:
+            metadata["units"] = parsed_units
+        else:
+            metadata.pop("units", None)
     cloned.metadata = metadata
+    return cloned
+
+
+def model_settings_fields(model: Model) -> dict[str, str]:
+    """Return editor-friendly default execution settings for a model."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("model_settings_fields expects a Model instance.")
+    return {
+        "seed": format_model_node_value(model.seed),
+        "nsim": str(int(model.nsim)),
+        "sampling": str(model.sampler.method),
+    }
+
+
+def update_model_settings(
+    model: Model,
+    *,
+    seed: Any = None,
+    nsim: Any = None,
+    sampling: Any = None,
+) -> Model:
+    """Return a cloned model with updated default execution settings.
+
+    ``None`` preserves each setting. The seed must be a portable integer or
+    string, ``nsim`` a positive integer and ``sampling`` a canonical sampler
+    name or configuration accepted by :func:`normalize_sampler`.
+    """
+    if not isinstance(model, Model):
+        raise InvalidParameterError("update_model_settings expects a Model instance.")
+    cloned = model.clone()
+    if seed is not None:
+        if isinstance(seed, (bool, np.bool_)) or not isinstance(
+            seed, (numbers.Integral, str)
+        ):
+            raise InvalidParameterError(
+                "Default seed must be an integer or string to stay portable."
+            )
+        candidate = int(seed) if isinstance(seed, numbers.Integral) else seed
+        if isinstance(candidate, str) and not candidate.strip():
+            raise InvalidParameterError(
+                "Default seed must be a non-empty string or integer."
+            )
+        try:
+            validate_seed(candidate)
+        except InvalidParameterError as exc:
+            raise InvalidParameterError(f"Invalid default seed: {exc}") from exc
+        cloned.seed = candidate
+    if nsim is not None:
+        if (
+            isinstance(nsim, (bool, np.bool_))
+            or not isinstance(nsim, numbers.Integral)
+            or int(nsim) <= 0
+        ):
+            raise InvalidParameterError(
+                "Default simulations (nsim) must be a positive integer."
+            )
+        cloned.nsim = int(nsim)
+    if sampling is not None:
+        try:
+            normalized = normalize_sampler(sampling)
+        except InvalidParameterError as exc:
+            raise InvalidParameterError(
+                f"Invalid default sampling configuration: {exc}"
+            ) from exc
+        cloned.sampler = normalized
+        cloned.sampling = normalized.method
     return cloned
 
 
@@ -3006,6 +3147,32 @@ class ModelCorrelationGroup:
 
 
 @dataclass(frozen=True)
+class ModelScenarioView:
+    """Editable view of one declared scenario stored on a model."""
+
+    index: int
+    name: str
+    description: str = ""
+    weight: float = 1.0
+    inputs: dict[str, Any] = dataclasses.field(default_factory=dict)
+    distributions: dict[str, Any] = dataclasses.field(default_factory=dict)
+    settings: dict[str, Any] = dataclasses.field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return _strict_json_value(
+            {
+                "index": self.index,
+                "name": self.name,
+                "description": self.description,
+                "weight": self.weight,
+                "inputs": dict(self.inputs),
+                "distributions": dict(self.distributions),
+                "settings": dict(self.settings),
+            }
+        )
+
+
+@dataclass(frozen=True)
 class CorrelationValidation:
     """Validation result for a correlation group being edited."""
 
@@ -3503,6 +3670,133 @@ def remove_model_correlation_group(model: Model, group_index: int) -> Model:
         raise InvalidParameterError(f"Unknown correlation group index {group_index!r}.")
     cloned = model.clone()
     del cloned._correlations[int(group_index)]
+    return cloned
+
+
+def _scenario_object(name: str, value: Any) -> Scenario:
+    if isinstance(value, Scenario):
+        return value
+    if isinstance(value, Mapping):
+        return Scenario.from_dict(value, name=name)
+    raise InvalidParameterError(f"Scenario {name!r} must be a Scenario or mapping.")
+
+
+def list_model_scenarios(model: Model) -> tuple[ModelScenarioView, ...]:
+    """Return editable views of all declared scenarios on a model."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("list_model_scenarios expects a Model instance.")
+    views: list[ModelScenarioView] = []
+    for index, (name, value) in enumerate(
+        (getattr(model, "declared_scenarios", {}) or {}).items()
+    ):
+        scenario = _scenario_object(str(name), value)
+        serialized = scenario.to_dict()
+        views.append(
+            ModelScenarioView(
+                index=index,
+                name=str(name),
+                description=str(serialized.get("description") or ""),
+                weight=float(serialized.get("weight", 1.0)),
+                inputs=copy.deepcopy(dict(serialized.get("inputs") or {})),
+                distributions=copy.deepcopy(
+                    dict(serialized.get("distributions") or {})
+                ),
+                settings=copy.deepcopy(dict(serialized.get("settings") or {})),
+            )
+        )
+    return tuple(views)
+
+
+def set_model_scenario(
+    model: Model,
+    *,
+    name: str,
+    description: str = "",
+    weight: Any = 1.0,
+    inputs: Mapping[str, Any] | None = None,
+    distributions: Mapping[str, Any] | None = None,
+    settings: Mapping[str, Any] | None = None,
+    original_name: str | None = None,
+) -> Model:
+    """Return a cloned model with a validated scenario added or updated.
+
+    Scenario overrides use the portable model scenario format: input values,
+    distribution parameter mappings (or full distribution mappings), and
+    settings (``seed``, ``nsim`` or ``sampling``). Validation serializes the
+    candidate model so unknown nodes, bad parameters, invalid weights/settings
+    and duplicate names produce actionable errors before anything is saved.
+    """
+    if not isinstance(model, Model):
+        raise InvalidParameterError("set_model_scenario expects a Model instance.")
+    if not isinstance(name, str) or not name.strip():
+        raise InvalidParameterError("Scenario name must be a non-empty string.")
+    scenario_name = name.strip()
+    existing = dict(getattr(model, "declared_scenarios", {}) or {})
+    old_name = original_name.strip() if isinstance(original_name, str) else None
+    if original_name is not None:
+        if not old_name or old_name not in existing:
+            raise InvalidParameterError(
+                f"Unknown scenario {original_name!r}; load an existing scenario "
+                "before saving changes."
+            )
+    if scenario_name in existing and scenario_name != old_name:
+        raise InvalidParameterError(f"Scenario {scenario_name!r} already exists.")
+    for field_name, value in (
+        ("inputs", inputs),
+        ("distributions", distributions),
+        ("settings", settings),
+    ):
+        if value is not None and not isinstance(value, Mapping):
+            raise InvalidParameterError(f"Scenario {field_name} must be a mapping.")
+    try:
+        scenario = Scenario.from_dict(
+            {
+                "name": scenario_name,
+                "description": description,
+                "weight": weight,
+                "inputs": dict(inputs or {}),
+                "distributions": dict(distributions or {}),
+                "settings": dict(settings or {}),
+            }
+        )
+    except (InvalidParameterError, ModelValidationError, TypeError, ValueError) as exc:
+        raise InvalidParameterError(
+            f"Scenario {scenario_name!r} is invalid: {exc}"
+        ) from exc
+    if old_name is not None and old_name in existing:
+        previous = existing[old_name]
+        if isinstance(previous, Scenario) and previous.metadata:
+            scenario = dataclasses.replace(
+                scenario,
+                metadata=copy.deepcopy(dict(previous.metadata)),
+            )
+    updated_scenarios = dict(existing)
+    if old_name is not None and old_name != scenario_name:
+        updated_scenarios.pop(old_name, None)
+    updated_scenarios[scenario_name] = scenario
+    cloned = model.clone()
+    cloned.declared_scenarios = updated_scenarios
+    report = validate_model_object(cloned)
+    if not report.is_valid:
+        details = "; ".join(str(issue) for issue in report.errors)
+        raise InvalidParameterError(
+            f"Scenario {scenario_name!r} is invalid against this model: {details}"
+        )
+    return cloned
+
+
+def remove_model_scenario(model: Model, name: str) -> Model:
+    """Return a cloned model with one declared scenario removed."""
+    if not isinstance(model, Model):
+        raise InvalidParameterError("remove_model_scenario expects a Model instance.")
+    existing = dict(getattr(model, "declared_scenarios", {}) or {})
+    key = str(name).strip() if isinstance(name, str) else ""
+    if key not in existing:
+        raise InvalidParameterError(f"Unknown scenario {name!r}.")
+    cloned = model.clone()
+    updated = dict(existing)
+    updated.pop(key, None)
+    cloned.declared_scenarios = updated
     return cloned
 
 
@@ -7105,6 +7399,9 @@ class ApplicationService:
         authors: str | Sequence[str] | None = None,
         assumptions: str | Sequence[str] | None = None,
         citations: str | Sequence[str] | None = None,
+        organization: str | None = None,
+        prepared_for: str | None = None,
+        units: Mapping[str, Any] | str | None = None,
     ) -> Model:
         """Return a cloned model with edited metadata fields."""
         return update_model_metadata(
@@ -7114,7 +7411,58 @@ class ApplicationService:
             authors=authors,
             assumptions=assumptions,
             citations=citations,
+            organization=organization,
+            prepared_for=prepared_for,
+            units=units,
         )
+
+    def update_model_settings(
+        self,
+        model: Model,
+        *,
+        seed: Any = None,
+        nsim: Any = None,
+        sampling: Any = None,
+    ) -> Model:
+        """Return a cloned model with edited default run settings."""
+        return update_model_settings(
+            model,
+            seed=seed,
+            nsim=nsim,
+            sampling=sampling,
+        )
+
+    def list_model_scenarios(self, model: Model) -> tuple[ModelScenarioView, ...]:
+        """Return editable declared-scenario views for a model."""
+        return list_model_scenarios(model)
+
+    def set_model_scenario(
+        self,
+        model: Model,
+        *,
+        name: str,
+        description: str = "",
+        weight: Any = 1.0,
+        inputs: Mapping[str, Any] | None = None,
+        distributions: Mapping[str, Any] | None = None,
+        settings: Mapping[str, Any] | None = None,
+        original_name: str | None = None,
+    ) -> Model:
+        """Return a cloned model with a validated scenario added or updated."""
+        return set_model_scenario(
+            model,
+            name=name,
+            description=description,
+            weight=weight,
+            inputs=inputs,
+            distributions=distributions,
+            settings=settings,
+            original_name=original_name,
+        )
+
+    def remove_model_scenario(self, model: Model, name: str) -> Model:
+        """Return a cloned model with one declared scenario removed."""
+        return remove_model_scenario(model, name)
 
     def import_model_upload(
         self,

@@ -416,11 +416,9 @@ def test_workbench_parity_audit_classifies_gaps():
         "G15",
     ):
         assert f"| {required_hybrid} |" in audit, required_hybrid
-    for required_implement in ("G1", "G2", "G4", "G12"):
-        row = next(
-            line for line in audit.splitlines() if f"| {required_implement} |" in line
-        )
-        assert "**Implement in P7-08" in row, row
+    for delivered in ("G1", "G2", "G4", "G12"):
+        row = next(line for line in audit.splitlines() if f"| {delivered} |" in line)
+        assert "**Delivered in P7-08" in row, row
 
 
 def test_ui_architecture_adr_and_workbench_docs():
@@ -480,6 +478,12 @@ def test_ui_architecture_adr_and_workbench_docs():
         "validation panel",
         "Invalid YAML",
         "Model structure editor",
+        "Model settings",
+        "Scenario editor",
+        "organization",
+        "prepared-for",
+        "Default sampler",
+        "Save scenario",
         "variable picker",
         "Undo/redo",
         "DAG preview",
@@ -501,9 +505,11 @@ def test_ui_architecture_adr_and_workbench_docs():
         "Exceedance",
         "Tornado",
         "Scenario comparison",
+        "Workers",
         "Template gallery",
         "Open project",
         "Camera Warranty Cost Model",
+        "Riverbend Coffee: second cart and festival contract",
         "Branding and logo",
         "#ef3332",
         "aspect ratio",
@@ -528,6 +534,8 @@ def test_ui_architecture_adr_and_workbench_docs():
         "assets/ui/run-progress.png",
         "assets/ui/results-dashboard.png",
         "assets/ui/report-export-dialog.png",
+        "assets/ui/model-settings.png",
+        "assets/ui/scenario-editor.png",
     ):
         assert expected in workbench or expected in contributing, expected
     for asset in (
@@ -535,6 +543,8 @@ def test_ui_architecture_adr_and_workbench_docs():
         "run-progress.png",
         "results-dashboard.png",
         "report-export-dialog.png",
+        "model-settings.png",
+        "scenario-editor.png",
     ):
         assert (DOCS / "assets" / "ui" / asset).is_file(), asset
     dag_adr = (DOCS / "adr" / "0008-dag-canvas-spike.md").read_text(encoding="utf-8")

@@ -1091,6 +1091,7 @@ def test_coffee_cart_dag_assets_are_current_and_screenshots_exist():
         "workbench-risk-step-08.png",
         "workbench-sensitivity-step-09.png",
         "workbench-scenarios-step-10.png",
+        "workbench-scenario-editor-step-10.png",
         "workbench-template-gallery-step-11.png",
         "workbench-final-model-step-11.png",
         "workbench-dashboard-step-12.png",

@@ -54,9 +54,9 @@ By the end of this chapter you will be able to:
   automatic probabilities;
 - build and graph a one-parameter sweep and recognize selection bias,
   non-monotone trade-offs and finite-grid limitations;
-- reproduce declared scenario comparisons from portable YAML and the CLI,
-  inspect them in the Workbench, and mark scenario authoring/sweeps as hybrid;
-  and
+- author declared scenarios in the Workbench scenario editor or portable
+  YAML, run comparisons from the CLI/Workbench, and mark only advanced
+  parameter sweeps as hybrid; and
 - make a defensible recommendation that considers expected profit, downside
   risk, target probability, strategy feasibility and model limitations.
 
@@ -275,10 +275,10 @@ quote will regress toward the average on new data or seeds. Mitigations:
   defaults otherwise. Its baseline point `festival_quote=4200` mean
   (`2,078.50`) differs from the 4,096-run base mean (`2,060.41`) because the
   sampling budget/design changes, not because the quote changed.
-- Workbench currently runs declared scenario comparisons but has no scenario
-  authoring editor or parameter-sweep panel (parity audit items `G2`/`G3`);
-  scenario authoring and sweeps are hybrid YAML/Python workflows, while the
-  dashboard directly runs/inspects declared scenarios.
+- Workbench **Scenario editor** authors basic declared scenarios (name,
+  description, non-negative weight and input/distribution/settings override
+  mappings) and the Results dashboard runs/inspects comparisons; parameter
+  sweeps remain a Python/CLI workflow (parity audit item `G3`).
 
 ## Change the model, node by node
 
@@ -568,6 +568,32 @@ comparison. That boundary matches parity audit item `G3`.
 
 ## Build it in the Workbench
 
+### Author declared scenarios in the Model workspace
+
+1. Open the chapter 10 checkpoint model on the **Model** page (for a safe
+   workspace copy, save it under `projects/step-10-with-scenario.yaml` before
+   editing the committed checkpoint file).
+2. Scroll to the **Scenario editor**. The **Declared scenarios** list shows the
+   existing scenarios with their weights and override counts; click **Edit** on
+   a scenario to load its name, description, weight and JSON/YAML override
+   mappings into the form.
+3. Click **New scenario**, fill **Scenario name** (for example
+   `festival_quote_3900`), **Scenario description** (`Low festival quote`),
+   **Scenario weight** (`1.0`), and **Input overrides (JSON/YAML mapping)**
+   `{"festival_quote": 3900}`. Leave **Distribution overrides** and **Settings
+   overrides** empty unless needed; they accept mappings keyed by distribution
+   node names and `seed`/`nsim`/`sampling` keys respectively. Click **Save
+   scenario**.
+4. Validation errors appear inline under the form (and in a notification) for
+   empty names, duplicate scenarios, unknown nodes, invalid distribution
+   parameters, negative weights or malformed mappings; valid saves mark
+   **Unsaved changes** and participate in **Undo**/**Redo**. Click **Save
+   model** to write the `scenarios` section to YAML.
+5. To compare, run the saved model on **Run** or use an existing run whose
+   linked model hash matches your saved model, then open the **Results**
+   dashboard's **Scenario comparison** card. The comparison runs the saved
+   declarations; parameter sweeps remain a Python/CLI workflow (`G3`).
+
 ### Run and inspect declared scenarios in the Results dashboard
 
 1. Open the chapter 10 checkpoint model on the **Model** page or use an
@@ -591,9 +617,17 @@ comparison. That boundary matches parity audit item `G3`.
    Use the table pagination if needed; all five scenarios and all model outputs
    are included.
 
+![Workbench Model page scenario editor showing declared scenarios and override mapping fields](../../assets/tutorials/coffee-cart/workbench-scenario-editor-step-10.png)
+
+*Figure 10.3 — The chapter 10 Workbench **Scenario editor** showing the five
+declared scenarios with `second_cart` loaded for editing. Existing declared
+scenarios appear in the list and the form edits name, description, non-negative
+weight and optional input, distribution and settings override mappings; invalid
+scenarios show inline errors and are not saved.*
+
 ![Workbench Results dashboard scenario comparison table and mean-output chart for the chapter 10 declared scenarios](../../assets/tutorials/coffee-cart/workbench-scenarios-step-10.png)
 
-*Figure 10.3 — The Workbench Results dashboard after running the chapter 10
+*Figure 10.4 — The Workbench Results dashboard after running the chapter 10
 declared scenarios from the saved run. The table shows scenario-by-output mean,
 std, median and percentiles; the bar chart compares mean outputs across the five
 scenarios. The base and `second_cart` rows are visible in the table region
@@ -601,17 +635,19 @@ above the mean-output chart `Scenario comparison — mean output`.*
 
 !!! info "Workbench path and hybrid boundary"
 
-    The Results dashboard directly runs and displays **declared** scenarios for
-    a model linked to the current run, with summary tables and a mean-output
-    bar chart. The current Workbench (v0.7.0) has **no scenario authoring
-    editor** in the Model workspace (parity audit `G2`) and **no parameter
-    sweep panel** (`G3`). Author or edit the `scenarios:` YAML section (or
-    Python `Scenario` objects) first, then open/reload the model and run the
-    comparison in the Workbench. For weighted mixtures, dominance tables,
-    lower-tail risk/target/stoplight tables, CDF plots and quote sweeps, use the
-    Python checkpoint/API or CLI `skrisk scenarios`; export the tables/charts
-    and include them in the report. Do not look for UI buttons that do not
-    exist in this version; the parity audit records these hybrid bridges
+    The Model workspace **Scenario editor** directly creates, edits, renames
+    and deletes basic declared scenarios with descriptions, non-negative
+    weights and input/distribution/settings override mappings (parity audit
+    `G2`, delivered in P7-08). The Results dashboard directly runs and displays
+    declared scenarios for a model linked to the current run, with summary
+    tables and a mean-output bar chart. **Parameter sweeps** remain a
+    documented Python/CLI hybrid (`G3`): there is no sweep panel in the
+    Workbench. Authored YAML/Python scenarios can also be opened and run in the
+    Workbench. For weighted mixtures, dominance tables, lower-tail
+    risk/target/stoplight tables, CDF plots and quote sweeps, use the Python
+    checkpoint/API or CLI `skrisk scenarios`; export the tables/charts and
+    include them in the report. Do not look for a sweep button that does not
+    exist in this version; the parity audit records that hybrid bridge
     explicitly.
 
 ### Inspect the scenario manifest and individual runs
@@ -771,8 +807,9 @@ Interpretation:
   portfolio or probability claim.
 - Treat the quote sweep's 3,800 optimum as finite-grid/sample evidence; verify
   it on fresh seeds or larger `nsim` and note the baseline `nsim` mismatch.
-- Check hybrid boundaries: Workbench runs declared scenarios; authoring,
-  sweeps, weighted/risk/dominance tables and CDF charts use YAML/Python/CLI.
+- Check hybrid boundaries: the Workbench authors basic declared scenarios and
+  runs comparisons; parameter sweeps plus weighted/risk/dominance tables and
+  CDF charts use YAML/Python/CLI.
 
 !!! warning "Pitfall: choosing a scenario or quote from the same sample"
 
@@ -797,6 +834,7 @@ Interpretation:
 **Charts / Workbench**:
 [scenario CDF](../../assets/tutorials/coffee-cart/chart-step-10-scenario-cdf.png) ·
 [sweep CDF](../../assets/tutorials/coffee-cart/chart-step-10-sweep-cdf.png) ·
+[Workbench scenario editor screenshot](../../assets/tutorials/coffee-cart/workbench-scenario-editor-step-10.png) ·
 [Workbench scenario comparison screenshot](../../assets/tutorials/coffee-cart/workbench-scenarios-step-10.png)
 
 | Check | Expected value |
@@ -872,11 +910,12 @@ Common misinterpretations and recovery:
   empirical CDF of one simulated sample; CDF crossings near the threshold or
   sample noise can make a borderline dominance result fragile. Report CDFs,
   gaps and sample size alongside.
-- **Expecting Workbench scenario authoring or sweeps.** The Workbench can run
-  declared scenarios and display summary tables/charts, but does not edit
-  `scenarios` or run sweeps (`G2`/`G3` hybrid). Author in YAML/Python and use
-  the Workbench for inspection, or use CLI/Python for weighted/risk/dominance/
-  sweep tables and plots.
+- **Expecting Workbench parameter sweeps or advanced scenario analytics.**
+  The Workbench **Scenario editor** authors basic declared scenarios and the
+  Results dashboard runs/displays comparisons, but parameter sweeps remain
+  Python/CLI (`G3` hybrid). Use CLI/Python for sweeps, weighted mixtures,
+  dominance tables, lower-tail risk/target/stoplight tables and CDF plots, or
+  express sweep points as declared scenarios in the editor/YAML.
 
 ## Exercises and further reading
 

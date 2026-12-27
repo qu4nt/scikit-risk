@@ -46,6 +46,7 @@ def _build_complex_model():
             "title": "Portable Model Demo",
             "authors": ["Analyst A", "Analyst B"],
             "organization": "Example Org",
+            "prepared_for": "Review committee",
             "description": "Round-trip coverage model",
             "assumptions": ["Inputs are fixed", "Shocks are correlated"],
             "citations": ["Example citation"],
@@ -145,6 +146,7 @@ def test_generated_schema_is_valid_and_matches_checked_in_file():
         "scenarios",
         "report",
     } <= set(schema["properties"])
+    assert "prepared_for" in schema["$defs"]["metadata"]["properties"]
     assert SCHEMA_PATH.is_file()
     assert SCHEMA_PATH.read_text(encoding="utf-8") == model_schema_json()
     parsed = json.loads(model_schema_json())
@@ -213,6 +215,7 @@ def test_yaml_round_trip_preserves_full_model_semantics():
     data = model_to_dict(model)
     assert data["format_version"] == MODEL_FORMAT_VERSION
     assert data["metadata"]["citations"] == ["Example citation"]
+    assert data["metadata"]["prepared_for"] == "Review committee"
     assert data["distributions"]["cost"]["truncation"] == {
         "lower": 8.25,
         "upper": 11.5,

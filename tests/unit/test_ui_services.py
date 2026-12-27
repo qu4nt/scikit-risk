@@ -38,11 +38,13 @@ from skrisk.services import (
     inspect_fit_upload,
     list_model_correlations,
     list_model_nodes,
+    list_model_scenarios,
     list_model_templates,
     list_workspace_models,
     list_workspace_runs,
     metadata_editor_fields,
     model_node_view,
+    model_settings_fields,
     open_model_file,
     open_run_artifacts,
     operation_catalog,
@@ -61,6 +63,7 @@ from skrisk.services import (
     set_model_correlation_group,
     summarize_result,
     update_model_metadata,
+    update_model_settings,
     validate_correlation_matrix_editor,
     validate_formula_expression,
     validate_model_correlation,
@@ -436,6 +439,173 @@ def test_dashboard_chart_accepts_ui_brand_theme(tmp_path):
     ).read_bytes() == branded_chart.png_bytes
 
 
+def test_model_editor_settings_report_metadata_and_scenarios_round_trip(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    service = ApplicationService(workspace)
+    _write_model(workspace / "model.yaml")
+    model = load_model(workspace / "model.yaml")
+
+    assert model_settings_fields(model) == {
+        "seed": "42",
+        "nsim": "40",
+        "sampling": "monte_carlo",
+    }
+    updated = service.update_model_settings(
+        model,
+        seed=17,
+        nsim=321,
+        sampling="latin_hypercube",
+    )
+    assert updated.seed == 17
+    assert updated.nsim == 321
+    assert updated.sampling == "latin_hypercube"
+    assert updated.node_names == model.node_names
+    assert updated.metadata == model.metadata
+    assert model_settings_fields(updated) == {
+        "seed": "17",
+        "nsim": "321",
+        "sampling": "latin_hypercube",
+    }
+    string_seed = update_model_settings(updated, seed="audit-seed")
+    assert string_seed.seed == "audit-seed"
+    assert model_settings_fields(string_seed)["seed"] == '"audit-seed"'
+    for kwargs, match in (
+        ({"nsim": 0}, "positive integer"),
+        ({"nsim": True}, "positive integer"),
+        ({"seed": True}, "integer or string"),
+        ({"seed": ""}, "Default seed"),
+        ({"sampling": "missing"}, "Unknown sampling method"),
+    ):
+        with pytest.raises(InvalidParameterError, match=match):
+            service.update_model_settings(updated, **kwargs)
+
+    edited = service.update_model_metadata(
+        updated,
+        organization="Riverbend Partner Group",
+        prepared_for="Lending committee",
+        units="profit=USD\nrevenue=USD",
+    )
+    assert edited.metadata["organization"] == "Riverbend Partner Group"
+    assert edited.metadata["prepared_for"] == "Lending committee"
+    assert edited.metadata["units"] == {"profit": "USD", "revenue": "USD"}
+    assert metadata_editor_fields(edited.metadata) == {
+        "title": "UI Service Test Model",
+        "description": "Small model used by UI service tests.",
+        "authors": "",
+        "assumptions": "Demand is normal.",
+        "citations": "",
+        "organization": "Riverbend Partner Group",
+        "prepared_for": "Lending committee",
+        "units": "profit=USD\nrevenue=USD",
+    }
+    with pytest.raises(InvalidParameterError, match="node=unit"):
+        update_model_metadata(edited, units="profit only")
+    with pytest.raises(InvalidParameterError, match="Duplicate unit"):
+        update_model_metadata(edited, units="profit=USD\nprofit=EUR")
+    with pytest.raises(InvalidParameterError, match="non-empty string"):
+        update_model_metadata(edited, units={"profit": ""})
+    cleared = update_model_metadata(
+        edited,
+        organization="",
+        prepared_for="",
+        units="",
+    )
+    assert "organization" not in cleared.metadata
+    assert "prepared_for" not in cleared.metadata
+    assert "units" not in cleared.metadata
+
+    assert list_model_scenarios(edited) == ()
+    with_scenario = service.set_model_scenario(
+        edited,
+        name="high_price",
+        description="Higher unit price",
+        weight=2.5,
+        inputs={"price": 12.5},
+        distributions={"demand": {"mu": 110.0}},
+        settings={"seed": 9, "nsim": 80, "sampling": "lhs"},
+    )
+    views = list_model_scenarios(with_scenario)
+    assert len(views) == 1
+    view = views[0]
+    assert view.name == "high_price"
+    assert view.description == "Higher unit price"
+    assert view.weight == 2.5
+    assert view.inputs == {"price": 12.5}
+    assert view.distributions == {"demand": {"mu": 110.0}}
+    assert view.settings == {"seed": 9, "nsim": 80, "sampling": "lhs"}
+    payload = view.to_dict()
+    assert payload["index"] == 0
+    json.dumps(payload, allow_nan=False)
+
+    renamed = service.set_model_scenario(
+        with_scenario,
+        original_name="high_price",
+        name="premium_price",
+        description="Renamed scenario",
+        weight=1.0,
+        inputs={"price": 13.0},
+    )
+    assert list(with_scenario.declared_scenarios) == ["high_price"]
+    assert list(renamed.declared_scenarios) == ["premium_price"]
+    renamed_view = list_model_scenarios(renamed)[0]
+    assert renamed_view.description == "Renamed scenario"
+    assert renamed_view.weight == 1.0
+    assert renamed_view.inputs == {"price": 13.0}
+    assert renamed_view.distributions == {}
+    assert renamed_view.settings == {}
+
+    saved = service.save_model(renamed, "saved/settings-scenarios.yaml")
+    reloaded = load_model(saved.path)
+    assert reloaded.seed == 17
+    assert reloaded.nsim == 321
+    assert reloaded.sampling == "latin_hypercube"
+    assert reloaded.metadata["organization"] == "Riverbend Partner Group"
+    assert reloaded.metadata["prepared_for"] == "Lending committee"
+    assert reloaded.metadata["units"] == {"profit": "USD", "revenue": "USD"}
+    assert list_model_scenarios(reloaded)[0].name == "premium_price"
+    assert str(reloaded.declared_scenarios["premium_price"].weight) == "1.0"
+
+    from skrisk.reporting import build_report_bundle
+
+    result = reloaded.run(seed=17, nsim=321)
+    bundle = build_report_bundle(reloaded, result, outputs=["profit"])
+    assert bundle.data["metadata"]["organization"] == "Riverbend Partner Group"
+    assert bundle.data["metadata"]["prepared_for"] == "Lending committee"
+    assert bundle.data["metadata"]["raw"]["units"] == {
+        "profit": "USD",
+        "revenue": "USD",
+    }
+
+    for kwargs, match in (
+        ({"name": ""}, "non-empty"),
+        ({"name": "high_price", "inputs": {"missing": 1.0}}, "unknown input"),
+        (
+            {"name": "bad_dist", "distributions": {"profit": {"mu": 1}}},
+            "not a distribution",
+        ),
+        ({"name": "bad_setting", "settings": {"unknown": 1}}, "unknown model setting"),
+        ({"name": "bad_weight", "weight": -1}, "non-negative"),
+        (
+            {"name": "bad_mapping", "inputs": ["price"]},
+            "inputs must be a mapping",
+        ),
+        (
+            {"name": "duplicate", "original_name": "missing"},
+            "Unknown scenario",
+        ),
+    ):
+        with pytest.raises(InvalidParameterError, match=match):
+            service.set_model_scenario(renamed, **kwargs)
+    with pytest.raises(InvalidParameterError, match="already exists"):
+        service.set_model_scenario(renamed, name="premium_price")
+    removed = service.remove_model_scenario(renamed, "premium_price")
+    assert removed.declared_scenarios == {}
+    assert list_model_scenarios(removed) == ()
+    with pytest.raises(InvalidParameterError, match="Unknown scenario"):
+        service.remove_model_scenario(renamed, "missing")
+
+
 def test_workspace_templates_create_list_edit_save_duplicate_and_export(tmp_path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -492,6 +662,9 @@ def test_workspace_templates_create_list_edit_save_duplicate_and_export(tmp_path
         "authors": "Alice Example\nBob Example",
         "assumptions": "First assumption\nSecond assumption",
         "citations": "Citation One\nCitation Two",
+        "organization": "Example Org",
+        "prepared_for": "",
+        "units": "",
     }
     assert validate_model_object(edited).is_valid
 

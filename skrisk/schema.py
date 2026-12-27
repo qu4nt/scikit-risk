@@ -318,6 +318,7 @@ def _schema_v1() -> dict[str, Any]:
                     "author": {"type": "string"},
                     "authors": {"$ref": "#/$defs/text_or_list"},
                     "organization": {"type": "string"},
+                    "prepared_for": {"type": "string"},
                     "description": {"type": "string"},
                     "version": {"type": "string"},
                     "license": {"type": "string"},

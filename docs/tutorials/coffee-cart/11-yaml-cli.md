@@ -594,15 +594,17 @@ CLI paths.*
 !!! info "Workbench path and hybrid boundaries"
 
     The Workbench directly opens, edits, validates, saves and runs the final
-    portable YAML and exposes it in the template gallery. Several paired
-    capabilities remain intentionally hybrid in this version: model-level
-    `seed`/`nsim`/`sampling` defaults are loaded but not editable in the Model
-    workspace (parity item `G1`); schema inspection and migration helpers are
-    CLI/Python-only (`G14`); Excel/Parquet data paths are Python/CLI (`G9`);
-    and external input-file/lockfile settings are YAML/CLI (`G15`). Use the
-    **Run** page overrides and the CLI/Python commands above when you need to
-    change those values; never hand-edit the saved YAML's metadata/report
-    sections expecting the Workbench to regenerate Python constants.
+    portable YAML and exposes it in the template gallery. The Model workspace
+    **Model settings** edits default `seed`, `nsim` and `sampling` (`G1`), the
+    metadata editor edits `organization`, `prepared_for` and `units` (`G4`),
+    and the **Scenario editor** creates/edits/deletes declared scenarios (`G2`);
+    the Run page includes **Workers** (`G12`). Remaining capabilities are
+    intentionally hybrid: schema inspection and migration helpers are
+    CLI/Python-only (`G14`); Excel/Parquet data paths are Python/CLI (`G9`); and
+    external input-file/lockfile settings are YAML/CLI (`G15`). Use the CLI or
+    Python commands above for those workflows; never hand-edit the saved YAML's
+    metadata/report sections expecting the Workbench to regenerate Python
+    constants.
 
 ## Run it and interpret the result
 

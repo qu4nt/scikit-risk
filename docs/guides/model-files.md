@@ -79,7 +79,7 @@ report:
 | Section | Contents |
 | --- | --- |
 | `format_version` | Required integer schema version; currently `1`. |
-| `metadata` | Optional validated provenance metadata: `name`, `title`, `author`, `authors`, `organization`, `description`, `version`, `license`, `assumptions`, `citations`, `provenance`, `created`, `updated`, `created_at`, `updated_at`, `tags`, `keywords`, `units`, and `x-*` extension entries. |
+| `metadata` | Optional validated provenance metadata: `name`, `title`, `author`, `authors`, `organization`, `prepared_for`, `description`, `version`, `license`, `assumptions`, `citations`, `provenance`, `created`, `updated`, `created_at`, `updated_at`, `tags`, `keywords`, `units`, and `x-*` extension entries. |
 | `seed`, `nsim`, `sampling`, `workers` | Optional simulation defaults; omitted values use `42`, `1000`, `monte_carlo` and `1`. `sampling` accepts a method string or a mapping with `method`, `scramble`, `stratified` and `randomized` fields. |
 | `inputs` | Mapping of input node names to `{value, description?}`. Values must be portable YAML/JSON data. |
 | `distributions` | Mapping of distribution node names to `{type, parameters?, truncation?, description?}`. `type` must resolve to a registered distribution; `truncation` may contain finite `lower`/`upper` bounds. |
@@ -144,9 +144,10 @@ operations.bad_op: Unknown operation 'not_registered'; available operations: ...
 ### Provenance metadata
 
 The validated `metadata` mapping carries document provenance without
-executable state: `author`/`authors`, `organization`, `description`, `version`,
-`license`, `assumptions`, `citations`, `provenance` (string or mapping),
-`created`/`updated`, `created_at`/`updated_at`, `tags`, `keywords` and `units`.
+executable state: `author`/`authors`, `organization`, `prepared_for`,
+`description`, `version`, `license`, `assumptions`, `citations`, `provenance`
+(string or mapping), `created`/`updated`, `created_at`/`updated_at`, `tags`,
+`keywords` and `units`.
 Unknown metadata keys are rejected unless they use the `x-` extension prefix.
 Metadata survives dict, YAML and file round-trips unchanged and is included in
 the canonical model hash.

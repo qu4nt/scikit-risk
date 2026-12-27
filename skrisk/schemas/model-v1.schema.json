@@ -211,6 +211,9 @@
         "organization": {
           "type": "string"
         },
+        "prepared_for": {
+          "type": "string"
+        },
         "provenance": {
           "oneOf": [
             {

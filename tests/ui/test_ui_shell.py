@@ -73,6 +73,7 @@ async def test_run_results_and_export_pages_render_in_shell(user: User):
         "Simulations",
         "Sampler",
         "Chunk size",
+        "Workers",
         "Outputs (optional)",
         "Cancel simulation",
         "Run simulation",

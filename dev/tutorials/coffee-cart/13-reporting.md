@@ -347,7 +347,7 @@ If Quarto or Typst is missing, exit code is `1` with install guidance; no partia
 
 ## Build it in the Workbench
 
-Normal report export is direct in the Workbench. Open the saved final run (`runs/final`) on **Results**, scroll to **Dashboard controls**, and click **Export report** (or open the **Export** page and click the **Export report** card):
+Normal report export is direct in the Workbench. For a new report run, edit the model's **Organization**, **Prepared for** and **Units** fields in the Model workspace metadata editor, click **Save model**, then run or open the saved run; those values flow into the report bundle metadata and cover. Open the saved final run (`runs/final`) on **Results**, scroll to **Dashboard controls**, and click **Export report** (or open the **Export** page and click the **Export report** card):
 
 1. The **Export Quarto report** dialog shows the source model, seed `42`, `nsim=4096` and sampler from the opened run.
 2. Set **Report output directory** to `reports/ui-report`.
@@ -363,7 +363,7 @@ Normal report export is direct in the Workbench. Open the saved final run (`runs
 >
 > **Workbench path and hybrid boundaries**
 >
-> The Workbench directly renders normal consulting/technical/academic reports in HTML/PDF/DOCX from the current run or saved run, with branding preset/brand YAML, template, audience, keep-source and Quarto path controls. Advanced options remain hybrid CLI/Python: arbitrary model report metadata/settings fields beyond the metadata editor (`G4`), executable academic mode, custom CSL files, explicit section lists, custom template directories and programmatic `scenarios`/bundle overrides (`G11`). For the exact committed report in this tutorial, use the Python generator/CLI (which pass precomputed scenarios and a custom brand file); use the Workbench dialog for interactive re-rendering of a saved run, then verify the generated links and contract values.
+> The Workbench directly renders normal consulting/technical/academic reports in HTML/PDF/DOCX from the current run or saved run, with branding preset/brand YAML, template, audience, keep-source and Quarto path controls. The Model page metadata editor edits core report metadata **Organization**, **Prepared for** and **Units (one node=unit per line)** (`G4`); save the model before running it so the new run's report picks up the updated metadata and branding defaults. Advanced options remain hybrid CLI/Python: full `report_settings` fields beyond those core metadata fields (classification/contact/footer defaults and custom brand YAML), executable academic mode, custom CSL files, explicit section lists, custom template directories and programmatic `scenarios`/bundle overrides (`G11`). For the exact committed report in this tutorial, use the Python generator/CLI (which pass precomputed scenarios and a custom brand file); use the Workbench dialog for interactive re-rendering of a saved run, then verify the generated links and contract values.
 
 The Export page also exposes a **Report export** card using the same dialog; it requires an opened run/saved run so the latest result is available.
 

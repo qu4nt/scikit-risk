@@ -4174,10 +4174,13 @@ partial output directory is published. If you request <code>--execute</code> wit
 consulting template, the CLI returns an error explaining that executable mode
 requires the academic manuscript template.</p>
 <h2 id="build-it-in-the-workbench">Build it in the Workbench<a class="headerlink" href="#build-it-in-the-workbench" title="Permanent link">&para;</a></h2>
-<p>Normal report export is direct in the Workbench. Open the saved final run
-(<code>runs/final</code>) on <strong>Results</strong>, scroll to <strong>Dashboard controls</strong>, and click
-<strong>Export report</strong> (or open the <strong>Export</strong> page and click the <strong>Export report</strong>
-card):</p>
+<p>Normal report export is direct in the Workbench. For a new report run, edit
+the model's <strong>Organization</strong>, <strong>Prepared for</strong> and <strong>Units</strong> fields in the
+Model workspace metadata editor, click <strong>Save model</strong>, then run or open the
+saved run; those values flow into the report bundle metadata and cover. Open
+the saved final run (<code>runs/final</code>) on <strong>Results</strong>, scroll to <strong>Dashboard
+controls</strong>, and click <strong>Export report</strong> (or open the <strong>Export</strong> page and click
+the <strong>Export report</strong> card):</p>
 <ol>
 <li>The <strong>Export Quarto report</strong> dialog shows the source model, seed <code>42</code>,
    <code>nsim=4096</code> and sampler from the opened run.</li>
@@ -4203,14 +4206,18 @@ file, HTML/PDF/DOCX formats, Quarto path, overwrite and keep-source controls.</e
 <p>The Workbench directly renders normal consulting/technical/academic
 reports in HTML/PDF/DOCX from the current run or saved run, with branding
 preset/brand YAML, template, audience, keep-source and Quarto path
-controls. Advanced options remain hybrid CLI/Python: arbitrary model
-report metadata/settings fields beyond the metadata editor (<code>G4</code>),
-executable academic mode, custom CSL files, explicit section lists,
-custom template directories and programmatic <code>scenarios</code>/bundle
-overrides (<code>G11</code>). For the exact committed report in this tutorial, use
-the Python generator/CLI (which pass precomputed scenarios and a custom
-brand file); use the Workbench dialog for interactive re-rendering of a
-saved run, then verify the generated links and contract values.</p>
+controls. The Model page metadata editor edits core report metadata
+<strong>Organization</strong>, <strong>Prepared for</strong> and <strong>Units (one node=unit per line)</strong>
+(<code>G4</code>); save the model before running it so the new run's report picks up
+the updated metadata and branding defaults. Advanced options remain hybrid
+CLI/Python: full <code>report_settings</code> fields beyond those core metadata fields
+(classification/contact/footer defaults and custom brand YAML), executable
+academic mode, custom CSL files, explicit section lists, custom template
+directories and programmatic <code>scenarios</code>/bundle overrides (<code>G11</code>). For the
+exact committed report in this tutorial, use the Python generator/CLI
+(which pass precomputed scenarios and a custom brand file); use the
+Workbench dialog for interactive re-rendering of a saved run, then verify
+the generated links and contract values.</p>
 </div>
 <p>The Export page also exposes a <strong>Report export</strong> card using the same dialog;
 it requires an opened run/saved run so the latest result is available.</p>

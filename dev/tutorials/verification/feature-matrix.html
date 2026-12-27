@@ -3397,10 +3397,10 @@
 <tr>
 <td><strong>Sampling and RNG</strong>: <code>Sampler</code>, <code>SAMPLING_METHODS</code>, <code>get_sampler</code>, <code>create_sampler</code>, <code>normalize_sampler</code>, <code>normalize_sampling_method</code>, <code>list_sampling_methods</code>, <code>inverse_cdf_transform</code>, <code>RNG_SCHEME_VERSION</code>, <code>RowRNGStream</code>, <code>correlation_rng</code>, <code>correlation_seed_words</code>, <code>node_rng</code>, <code>node_seed_hex</code>, <code>node_seed_sequence</code>, <code>node_seed_words</code>, <code>observation_rng</code>, <code>sampling_rng</code>, <code>sampling_seed_words</code>, <code>seed_fingerprint</code></td>
 <td><a href="../../theory/rng-streams.html">RNG streams</a>, <a href="../../theory/convergence.html">Convergence</a></td>
-<td>Planned Ch 6; Lab</td>
+<td>Ch 6; Lab</td>
 <td><code>run --seed/--sampler/--chunk-size/--workers</code>, <code>replay</code></td>
-<td>Direct: Run sampler/chunk controls; hybrid seed/replay introspection</td>
-<td>Planned + hybrid for low-level RNG helpers</td>
+<td>Direct: Model settings defaults, Run sampler/chunk/workers controls; hybrid low-level seed/replay introspection</td>
+<td>Direct defaults/workers; hybrid for low-level RNG helpers</td>
 </tr>
 <tr>
 <td><strong>Operations and expressions</strong>: <code>OperationSpec</code>, <code>OPERATION_REGISTRY</code>, <code>available_operations</code>, <code>get_operation</code>, <code>operation_name</code>, <code>operation</code>, <code>register_operation</code>, <code>operation_to_dict</code>, <code>operation_from_dict</code>, <code>npv</code>, <code>irr</code>, <code>Expression</code>, <code>compile_expression</code>, <code>parse_expression</code>, <code>validate_expression</code>, <code>evaluate_expression</code>, <code>expression_from_dict</code></td>
@@ -3421,10 +3421,10 @@
 <tr>
 <td><strong>Model files and hashing</strong>: <code>load_model</code>, <code>loads_model</code>, <code>dump_model</code>, <code>dumps_model</code>, <code>model_from_dict</code>, <code>model_to_dict</code>, <code>validate_model_file</code>, <code>validate_model_dict</code>, <code>validate_model_data</code>, <code>model_schema</code>, <code>model_schema_json</code>, <code>MODEL_FORMAT_VERSION</code>, <code>FORMAT_VERSION</code>, <code>MODEL_HASH_ALGORITHM</code>, <code>SCHEMA_PATH</code>, <code>MIGRATIONS</code>, <code>MIGRATION_REGISTRY</code>, <code>register_migration</code>, <code>unregister_migration</code>, <code>migrate_model_data</code>, <code>canonical_model_dict</code>, <code>canonical_model_json</code>, <code>canonical_model_hash</code>, <code>model_hash</code></td>
 <td><a href="../../guides/model-files.html">Model files guide</a></td>
-<td>Planned Ch 11, 16</td>
+<td>Ch 11, 16</td>
 <td><code>init</code>, <code>validate</code>, <code>schema</code>, <code>replay</code></td>
-<td>Direct: open/save/duplicate/export YAML; hybrid schema/migration internals</td>
-<td>Planned; migration helpers in Ch 16 lab</td>
+<td>Direct: open/save/duplicate/export YAML, model settings, report metadata and declared scenarios; hybrid schema/migration internals</td>
+<td>Direct authoring; migration helpers in Ch 16 lab</td>
 </tr>
 <tr>
 <td><strong>Model DAG representation</strong>: <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>build_model_dag</code>, <code>diff_model_dags</code>, <code>render_model_dag</code></td>
@@ -3445,10 +3445,10 @@
 <tr>
 <td><strong>Scenarios and sweeps</strong>: <code>Scenario</code>, <code>ScenarioRun</code>, <code>ScenarioComparison</code>, <code>ScenarioStudy</code>, <code>ScenarioSweepResult</code>, <code>run_scenarios</code>, <code>compare_scenarios</code>, <code>run_scenario_sweep</code>, <code>scenario_sweep</code></td>
 <td><a href="../../theory/monte-carlo.html">Monte Carlo</a>, <a href="../../guides/scenarios.html">Scenarios guide</a></td>
-<td>Planned Ch 10</td>
+<td>Ch 10</td>
 <td><code>scenarios</code></td>
-<td>Hybrid: run declared scenarios and inspect comparison; authoring planned in P7-08; sweeps CLI/Python</td>
-<td>Hybrid authoring + planned declared-scenario editor</td>
+<td>Direct: declared scenario editor and comparison; hybrid: parameter sweeps via Python/CLI</td>
+<td>Direct declared-scenario authoring/run; sweeps hybrid (<code>G3</code>)</td>
 </tr>
 <tr>
 <td><strong>Summary and risk analytics</strong>: <code>SummaryResult</code>, <code>NodeSummary</code>, <code>ConvergenceDiagnostics</code>, <code>QuantileUncertainty</code>, <code>DEFAULT_PERCENTILES</code>, <code>summarize_result</code>, <code>RiskMetricsResult</code>, <code>NodeRiskMetrics</code>, <code>StoplightResult</code>, <code>StoplightBand</code>, <code>risk_metrics</code>, <code>stoplight_table</code>, <code>value_at_risk</code>, <code>conditional_value_at_risk</code>, <code>expected_shortfall</code>, <code>probability_of_profit</code>, <code>probability_of_target</code>, <code>empirical_cdf</code>, <code>empirical_percentile</code>, <code>exceedance_probability</code></td>
@@ -3493,10 +3493,10 @@
 <tr>
 <td><strong>Reports and Quarto</strong>: <code>ReportBundle</code>, <code>ReportArtifacts</code>, <code>REPORT_BUNDLE_KIND</code>, <code>REPORT_BUNDLE_VERSION</code>, <code>REPORT_BUNDLE_FILENAME</code>, <code>MIN_QUARTO_VERSION</code>, <code>SUPPORTED_REPORT_FORMATS</code>, <code>REPORT_SECTION_IDS</code>, <code>ACADEMIC_REPORT_SECTION_IDS</code>, <code>REPORT_AUDIENCE_PRESETS</code>, <code>REPORT_TEMPLATE_NAMES</code>, <code>build_report_bundle</code>, <code>write_report_bundle</code>, <code>load_report_bundle</code>, <code>render_report</code>, <code>render_report_bundle</code>, <code>copy_report_template</code>, <code>find_quarto</code>, <code>quarto_version</code></td>
 <td><a href="../../guides/reporting.html">Reporting guide</a>, <a href="../../how-to/reports.html">Reports how-to</a></td>
-<td>Planned Ch 13</td>
+<td>Ch 13</td>
 <td><code>report</code>, <code>export</code></td>
-<td>Direct: Export report dialog (formats/template/audience/branding/progress/links); shared Model structure DAG section with <code>model_dag.svg</code>/<code>.png</code> assets in HTML/PDF/DOCX and packages; hybrid advanced options</td>
-<td>Mixed: normal reports direct; executable/CSL/custom sections/advanced model-DAG config hybrid</td>
+<td>Direct: metadata report fields, Export report dialog (formats/template/audience/branding/progress/links), shared Model structure DAG section/assets in HTML/PDF/DOCX and packages; hybrid advanced options</td>
+<td>Mixed: normal reports/direct metadata fields; executable/CSL/custom sections/advanced model-DAG config hybrid (<code>G11</code>)</td>
 </tr>
 <tr>
 <td><strong>Visualization</strong>: <code>PlotTheme</code>, <code>PlotConfig</code>, <code>VisualizationConfig</code>, <code>DEFAULT_PALETTE</code>, <code>DEFAULT_THEME</code>, <code>plot_histogram</code>, <code>plot_density</code>, <code>plot_cdf</code>, <code>plot_exceedance</code>, <code>plot_ccdf</code>, <code>plot_box</code>, <code>plot_violin</code>, <code>plot_pie</code>, <code>plot_bar</code>, <code>plot_scatter</code>, <code>plot_tornado</code>, <code>tornado_chart</code>, <code>plot_result</code>, <code>build_chart_spec</code>, <code>chart_spec</code>, <code>render_chart_spec</code>, <code>save_figure</code>, <code>close_figure</code></td>
@@ -3545,10 +3545,10 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Model workspace, editing, fitting inputs and validation</strong>: <code>DEFAULT_MODEL_FILENAME</code>, <code>ApplicationService</code>, <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>ModelDocument</code>, <code>GraphArtifacts</code>, <code>diff_model_dags</code>, <code>render_model_graph_file</code>, <code>ModelWorkspaceEntry</code>, <code>ModelGraph</code>, <code>ModelGraphEdge</code>, <code>ModelGraphNode</code>, <code>ModelNodeView</code>, <code>ModelEditHistory</code>, <code>ModelTemplate</code>, <code>ModelCorrelationGroup</code>, <code>FormulaValidation</code>, <code>CorrelationValidation</code>, <code>add_model_node</code>, <code>build_model_dag</code>, <code>build_model_graph</code>, <code>create_model_document</code>, <code>create_template_project</code>, <code>distribution_catalog</code>, <code>duplicate_model_document</code>, <code>export_model_yaml</code>, <code>format_model_node_value</code>, <code>import_model_document</code>, <code>initialize_model_file</code>, <code>list_model_correlations</code>, <code>list_model_nodes</code>, <code>list_model_templates</code>, <code>list_workspace_models</code>, <code>metadata_editor_fields</code>, <code>model_node_dependents</code>, <code>model_node_view</code>, <code>open_model_file</code>, <code>operation_catalog</code>, <code>parse_model_node_value</code>, <code>remove_model_correlation_group</code>, <code>remove_model_node</code>, <code>rename_model_node</code>, <code>render_model_dag</code>, <code>render_model_yaml</code>, <code>replace_model_node</code>, <code>resolve_safe_path</code>, <code>save_model_document</code>, <code>set_model_correlation_group</code>, <code>update_model_metadata</code>, <code>validate_correlation_matrix_editor</code>, <code>validate_formula_expression</code>, <code>validate_model_correlation</code>, <code>validate_model_object</code>, <code>validate_model_yaml</code>, <code>validate_model_path</code></td>
-<td>Ch 1–5, 11, 15</td>
+<td><strong>Model workspace, editing, fitting inputs and validation</strong>: <code>DEFAULT_MODEL_FILENAME</code>, <code>ApplicationService</code>, <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>ModelDocument</code>, <code>GraphArtifacts</code>, <code>diff_model_dags</code>, <code>render_model_graph_file</code>, <code>ModelWorkspaceEntry</code>, <code>ModelGraph</code>, <code>ModelGraphEdge</code>, <code>ModelGraphNode</code>, <code>ModelNodeView</code>, <code>ModelScenarioView</code>, <code>ModelEditHistory</code>, <code>ModelTemplate</code>, <code>ModelCorrelationGroup</code>, <code>FormulaValidation</code>, <code>CorrelationValidation</code>, <code>add_model_node</code>, <code>build_model_dag</code>, <code>build_model_graph</code>, <code>create_model_document</code>, <code>create_template_project</code>, <code>distribution_catalog</code>, <code>duplicate_model_document</code>, <code>export_model_yaml</code>, <code>format_model_node_value</code>, <code>import_model_document</code>, <code>initialize_model_file</code>, <code>list_model_correlations</code>, <code>list_model_nodes</code>, <code>list_model_scenarios</code>, <code>list_model_templates</code>, <code>list_workspace_models</code>, <code>metadata_editor_fields</code>, <code>model_node_dependents</code>, <code>model_node_view</code>, <code>model_settings_fields</code>, <code>open_model_file</code>, <code>operation_catalog</code>, <code>parse_model_node_value</code>, <code>remove_model_correlation_group</code>, <code>remove_model_node</code>, <code>remove_model_scenario</code>, <code>rename_model_node</code>, <code>render_model_dag</code>, <code>render_model_yaml</code>, <code>replace_model_node</code>, <code>resolve_safe_path</code>, <code>save_model_document</code>, <code>set_model_correlation_group</code>, <code>set_model_scenario</code>, <code>update_model_metadata</code>, <code>update_model_settings</code>, <code>validate_correlation_matrix_editor</code>, <code>validate_formula_expression</code>, <code>validate_model_correlation</code>, <code>validate_model_object</code>, <code>validate_model_yaml</code>, <code>validate_model_path</code></td>
+<td>Ch 1–5, 10, 11, 13, 15</td>
 <td><code>init</code>, <code>validate</code>, <code>schema</code>, <code>ui</code></td>
-<td>Direct: Model workspace, node editor, DAG preview, metadata/save/duplicate, fitting/correlation editors</td>
+<td>Direct: Model workspace, node editor, DAG preview, metadata/save/duplicate, model settings, report metadata, scenario editor, fitting/correlation editors</td>
 </tr>
 <tr>
 <td><strong>Run, summary, dashboard and saved-run services</strong>: <code>RunArtifacts</code>, <code>RunProgressSnapshot</code>, <code>RunProgressTracker</code>, <code>RunWorkspaceEntry</code>, <code>ResultSummary</code>, <code>ResultChart</code>, <code>ResultDashboard</code>, <code>DashboardExportArtifacts</code>, <code>run_model_file</code>, <code>summarize_result</code>, <code>build_result_chart</code>, <code>build_result_dashboard</code>, <code>export_result_dashboard</code>, <code>result_dashboard_csv</code>, <code>open_run_artifacts</code>, <code>list_workspace_runs</code></td>
@@ -3560,7 +3560,7 @@
 <td><strong>Fit, distribution preview, sensitivity and scenario services</strong>: <code>FitArtifacts</code>, <code>FitUploadInspection</code>, <code>DistributionPreview</code>, <code>ScenarioArtifacts</code>, <code>SensitivityArtifacts</code>, <code>create_distribution_node_from_fit</code>, <code>fit_candidate_distributions</code>, <code>fit_default_candidates</code>, <code>fit_uploaded_data</code>, <code>inspect_fit_upload</code>, <code>preview_distribution</code>, <code>run_fit</code>, <code>run_scenario_comparison</code>, <code>run_sensitivity_analysis</code></td>
 <td>Ch 2, 5, 7, 9, 10</td>
 <td><code>fit</code>, <code>scenarios</code>, <code>sensitivity</code></td>
-<td>Direct: distribution preview, fitting wizard, correlation/sensitivity panels, scenario comparison; Sobol/scenario authoring hybrid</td>
+<td>Direct: distribution preview, fitting wizard, correlation/sensitivity panels, declared-scenario editor/comparison; Sobol and sweeps hybrid</td>
 </tr>
 <tr>
 <td><strong>Report export and reproducibility package services</strong>: <code>REPORT_EXPORT_FORMATS</code>, <code>report_branding_preset</code>, <code>report_export_options</code>, <code>render_run_report</code>, <code>run_export</code>, <code>run_report</code></td>
@@ -3641,8 +3641,8 @@
 <td><code>run</code></td>
 <td><code>--output/-o</code>, <code>--seed</code>, <code>--nsim</code>, <code>--sampler</code>, <code>--manifest</code>, <code>--chunk-size</code>, <code>--workers</code>, <code>--progress/--no-progress</code>, <code>--json</code></td>
 <td>Ch 1, 6, 8, 11, 15</td>
-<td>Python <code>Model.run</code>/<code>run_model_file</code>; Workbench Run page progress/cancel (workers hybrid in current UI)</td>
-<td>Planned CLI; Workbench direct except workers</td>
+<td>Python <code>Model.run</code>/<code>run_model_file</code>; Workbench Run page progress/cancel, workers and model-default prefill</td>
+<td>Direct CLI and Workbench (including workers)</td>
 </tr>
 <tr>
 <td><code>report</code></td>
@@ -3676,8 +3676,8 @@
 <td><code>scenarios</code> (<code>compare</code> alias)</td>
 <td><code>--model</code>, <code>--scenarios</code>, <code>--seed</code>, <code>--nsim</code>, <code>--sampler</code>, <code>--chunk-size</code>, <code>--workers</code>, <code>--output</code>, <code>--manifest</code>, <code>--csv</code>, <code>--json</code></td>
 <td>Ch 10</td>
-<td>Python <code>run_scenarios</code>/<code>compare_scenarios</code>; Workbench declared-scenario comparison</td>
-<td>Hybrid until P7-08 scenario editor; CLI/Python sweep support</td>
+<td>Python <code>run_scenarios</code>/<code>compare_scenarios</code>; Workbench declared-scenario editor and comparison</td>
+<td>Direct declared-scenario authoring/comparison; CLI/Python sweep support hybrid (<code>G3</code>)</td>
 </tr>
 <tr>
 <td><code>schema</code></td>
@@ -3739,16 +3739,22 @@
 <td>Direct upload YAML models only; data fitting upload separate</td>
 </tr>
 <tr>
-<td><strong>Model — metadata editor</strong></td>
-<td>Title, description, authors, assumptions, citations; validate, save, discard, export YAML; save path/overwrite; duplicate path</td>
-<td>Ch 1, 13, 15</td>
-<td>Direct; preserves unknown metadata/settings/scenarios; extended report metadata hybrid/implement in P7-08</td>
+<td><strong>Model — metadata editor and settings</strong></td>
+<td>Title, description, authors, assumptions, citations, organization, prepared-for, units; default seed/nsim/sampler; validate, save, discard, export YAML; save path/overwrite; duplicate path</td>
+<td>Ch 1, 6, 11, 13, 15</td>
+<td>Direct; validates settings and preserves unknown metadata/settings/scenarios</td>
 </tr>
 <tr>
 <td><strong>Model — structure editor</strong></td>
 <td>Add/select/clear node; name/type/description; input values; distribution parameters/truncation/preview; formula/expression validation and variable picker; operation catalog/input mapping/rowwise; output mode; save/delete node; undo/redo; keyboard shortcuts</td>
 <td>Ch 1–4, 16</td>
 <td>Direct authoring for registered node types; custom callable definitions hybrid</td>
+</tr>
+<tr>
+<td><strong>Model — scenario editor</strong></td>
+<td>List select/edit, new/delete scenario; name, description, non-negative weight; JSON/YAML input, distribution and settings override mappings; validation errors; undo/redo</td>
+<td>Ch 10, 15</td>
+<td>Direct declared scenarios; advanced sweeps hybrid (<code>G3</code>)</td>
 </tr>
 <tr>
 <td><strong>Model — DAG preview</strong></td>
@@ -3776,9 +3782,9 @@
 </tr>
 <tr>
 <td><strong>Run — controls</strong></td>
-<td>Model path, output directory, seed, simulations, sampler, chunk size, optional outputs, validation gate, <strong>Run simulation</strong>, <strong>Cancel simulation</strong></td>
+<td>Model path, output directory, seed, simulations, sampler, chunk size, workers, optional outputs, validation gate, <strong>Run simulation</strong>, <strong>Cancel simulation</strong>; prefilled from opened model defaults</td>
 <td>Ch 1, 6, 15</td>
-<td>Direct except workers control (implement/hybrid)</td>
+<td>Direct including workers and model-default prefill</td>
 </tr>
 <tr>
 <td><strong>Run — progress/results</strong></td>
@@ -3806,9 +3812,9 @@
 </tr>
 <tr>
 <td><strong>Results — scenario comparison</strong></td>
-<td>Scenario model path, <strong>Run scenario comparison</strong>, status, summary table/chart; scenarios must be declared in YAML</td>
+<td>Scenario model path, <strong>Run scenario comparison</strong>, status, summary table/chart; declared scenarios authored in Model workspace or YAML/Python</td>
 <td>Ch 10</td>
-<td>Hybrid/planned P7-08 editor; currently run-only</td>
+<td>Direct authoring in Model workspace + direct comparison in Results; sweeps hybrid (<code>G3</code>)</td>
 </tr>
 <tr>
 <td><strong>Report export dialog</strong></td>
@@ -3836,9 +3842,9 @@
 </tr>
 <tr>
 <td><strong>CLI/Workbench parity surface</strong></td>
-<td>Model settings defaults, declared scenarios, workers control, report metadata fields, custom callables, Sobol/calibration panels, advanced reports/exports/replay</td>
+<td>Model settings defaults, declared scenarios, workers control, core report metadata fields delivered direct; custom callables, Sobol/calibration panels, sweeps, advanced reports/exports/replay stay documented hybrid</td>
 <td>Ch 10, 13–16</td>
-<td>See <a href="workbench-parity-audit.html">Workbench parity audit</a> — explicitly classified as Implement (P7-08) or Hybrid</td>
+<td>See <a href="workbench-parity-audit.html">Workbench parity audit</a> — P7-08 controls delivered; remaining gaps classified as Hybrid</td>
 </tr>
 </tbody>
 </table>

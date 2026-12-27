@@ -4393,15 +4393,17 @@ CLI paths.</em></p>
 <div class="admonition info">
 <p class="admonition-title">Workbench path and hybrid boundaries</p>
 <p>The Workbench directly opens, edits, validates, saves and runs the final
-portable YAML and exposes it in the template gallery. Several paired
-capabilities remain intentionally hybrid in this version: model-level
-<code>seed</code>/<code>nsim</code>/<code>sampling</code> defaults are loaded but not editable in the Model
-workspace (parity item <code>G1</code>); schema inspection and migration helpers are
-CLI/Python-only (<code>G14</code>); Excel/Parquet data paths are Python/CLI (<code>G9</code>);
-and external input-file/lockfile settings are YAML/CLI (<code>G15</code>). Use the
-<strong>Run</strong> page overrides and the CLI/Python commands above when you need to
-change those values; never hand-edit the saved YAML's metadata/report
-sections expecting the Workbench to regenerate Python constants.</p>
+portable YAML and exposes it in the template gallery. The Model workspace
+<strong>Model settings</strong> edits default <code>seed</code>, <code>nsim</code> and <code>sampling</code> (<code>G1</code>), the
+metadata editor edits <code>organization</code>, <code>prepared_for</code> and <code>units</code> (<code>G4</code>),
+and the <strong>Scenario editor</strong> creates/edits/deletes declared scenarios (<code>G2</code>);
+the Run page includes <strong>Workers</strong> (<code>G12</code>). Remaining capabilities are
+intentionally hybrid: schema inspection and migration helpers are
+CLI/Python-only (<code>G14</code>); Excel/Parquet data paths are Python/CLI (<code>G9</code>); and
+external input-file/lockfile settings are YAML/CLI (<code>G15</code>). Use the CLI or
+Python commands above for those workflows; never hand-edit the saved YAML's
+metadata/report sections expecting the Workbench to regenerate Python
+constants.</p>
 </div>
 <h2 id="run-it-and-interpret-the-result">Run it and interpret the result<a class="headerlink" href="#run-it-and-interpret-the-result" title="Permanent link">&para;</a></h2>
 <p>The final model gives the same simulated distribution as chapters 7-10:</p>

@@ -3998,12 +3998,16 @@ checkpoint run. The <code>total_profit</code> summary is converged with ESS near
 below 0.05.</em></p>
 <div class="admonition info">
 <p class="admonition-title">Workbench path</p>
-<p>The Workbench exposes seed, simulation count, sampler, chunk size and
-cancellation directly. Parallel <code>workers</code> and custom progress callbacks are
-Python/CLI execution features in this version; use the checkpoint script or
-CLI <code>--workers</code> and note the parity audit item G12 for Workbench workers.
-The dashboard convergence view is a visual companion to
-<code>result.summary()</code>; it does not replace the diagnostic table when you need
+<p>The Workbench exposes seed, simulation count, sampler, chunk size, parallel
+<strong>Workers</strong> and cancellation directly on the Run page, and the Model
+workspace <strong>Model settings</strong> section edits the model's default seed, <code>nsim</code>
+and sampler that prefill the Run page. Entering <code>Workers = 2</code> with a chunk
+size smaller than <code>nsim</code> runs parallel chunks and records the workers in the
+manifest while preserving the same result checksum as a single-process run;
+non-positive values produce a validation error before a run starts. Custom
+progress callbacks remain a Python execution feature (written explanation in
+the checkpoint script). The dashboard convergence view is a visual companion
+to <code>result.summary()</code>; it does not replace the diagnostic table when you need
 exact ESS/CI values.</p>
 </div>
 <p>Because a fast local run may finish before you can click <strong>Cancel</strong>, the

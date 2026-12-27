@@ -10760,7 +10760,7 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_TEMPLATE_GALLERY_DEFAULTS = {'miller': {'category': 'Textbook example', 'tags': ('bidding', 'rowwise', 'scenarios')}, 'camera_warranty': {'category': 'Reference model', 'tags': ('warranty', 'gamma', 'lognormal')}, 'correlated_scenarios': {'category': 'Reference model', 'tags': ('correlations', 'scenarios', 'truncation')}, 'riverbend_coffee': {'category': 'Flagship tutorial', 'tags': ('tutorial', 'coffee', 'correlations', 'calibration', 'scenarios')}}`
 
-## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'GraphArtifacts', 'ModelCorrelationGroup', 'ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_dag', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'diff_model_dags', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_dag', 'render_model_graph_file', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
+## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'GraphArtifacts', 'ModelCorrelationGroup', 'ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelScenarioView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_dag', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'diff_model_dags', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_scenarios', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'model_settings_fields', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'remove_model_scenario', 'rename_model_node', 'render_model_dag', 'render_model_graph_file', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'set_model_scenario', 'update_model_metadata', 'update_model_settings', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 
 ## `ApplicationService`
 
@@ -10856,6 +10856,10 @@ Return correlation groups stored on an in-memory model.
 
 Return editable node views for an in-memory model.
 
+### `list_model_scenarios(model)`
+
+Return editable declared-scenario views for a model.
+
 ### `list_model_templates()`
 
 Return available starter and reference model templates.
@@ -10912,6 +10916,10 @@ Return a cloned model with one correlation group removed.
 
 Return a cloned draft model with a node removed.
 
+### `remove_model_scenario(model, name)`
+
+Return a cloned model with one declared scenario removed.
+
 ### `rename_model_node(model, old_name, new_name)`
 
 Return a cloned draft model with a node renamed.
@@ -10962,13 +10970,21 @@ Explicitly save a model to a workspace path.
 
 Return a cloned model with a validated correlation group saved.
 
+### `set_model_scenario(model, *, name, description='', weight=1.0, inputs=None, distributions=None, settings=None, original_name=None)`
+
+Return a cloned model with a validated scenario added or updated.
+
 ### `summarize(result, *, nodes=None, confidence_levels=(0.95,), risk_tail='upper', include_sensitivity=True, sensitivity=None, labels=None, units=None)`
 
 Summarize a completed result using shared analytics services.
 
-### `update_model_metadata(model, *, title=None, description=None, authors=None, assumptions=None, citations=None)`
+### `update_model_metadata(model, *, title=None, description=None, authors=None, assumptions=None, citations=None, organization=None, prepared_for=None, units=None)`
 
 Return a cloned model with edited metadata fields.
+
+### `update_model_settings(model, *, seed=None, nsim=None, sampling=None)`
+
+Return a cloned model with edited default run settings.
 
 ### `validate_correlation_matrix(nodes, matrix)`
 
@@ -12057,6 +12073,28 @@ Editable view of one model node for forms and graph rendering.
 ### `to_dict()`
 
 Return a JSON-safe summary for UI payloads and tests.
+
+## `ModelScenarioView`
+
+Editable view of one declared scenario stored on a model.
+
+### `description = ''`
+
+### `distributions = dataclasses.field(default_factory=dict)`
+
+### `index`
+
+### `inputs = dataclasses.field(default_factory=dict)`
+
+### `name`
+
+### `settings = dataclasses.field(default_factory=dict)`
+
+### `weight = 1.0`
+
+### `__init__(index, name, description='', weight=1.0, inputs=dict(), distributions=dict(), settings=dict())`
+
+### `to_dict()`
 
 ## `ModelSchemaError`
 
@@ -13317,6 +13355,8 @@ Returns `None` when there are no errors. A single error category maps to a speci
 
 ## `_metadata_string_list(value)`
 
+## `_metadata_units(value)`
+
 ## `_model_summary(model, source)`
 
 ## `_node_dependencies(spec)`
@@ -13386,6 +13426,8 @@ Describe enough type information to reconstruct saved node values.
 ## `_sample_frame(result)`
 
 ## `_sanitize_upload_filename(filename)`
+
+## `_scenario_object(name, value)`
 
 ## `_select_fit_frame_values(frame, column)`
 
@@ -13655,6 +13697,10 @@ Return all correlation groups defined on an in-memory model.
 
 Return editable views of every node in declaration order.
 
+## `list_model_scenarios(model)`
+
+Return editable views of all declared scenarios on a model.
+
 ## `list_model_templates()`
 
 Return built-in starter and available reference model templates.
@@ -13751,7 +13797,7 @@ Returns:
 
 | Type | Description |
 | --- | --- |
-| `dict of str to str` | Values for `title`, `description`, `authors`, `assumptions` and `citations`. List fields are newline-separated. |
+| `dict of str to str` | Values for `title`, `description`, `authors`, `assumptions`, `citations`, `organization`, `prepared_for` and `units`. List fields are newline-separated and units use `node=unit` lines. |
 
 ## `model_node_dependents(model, name)`
 
@@ -13760,6 +13806,10 @@ Return node names that currently reference `name`.
 ## `model_node_view(model, name)`
 
 Return an editable view of one model node.
+
+## `model_settings_fields(model)`
+
+Return editor-friendly default execution settings for a model.
 
 ## `model_to_dict(model)`
 
@@ -13825,6 +13875,10 @@ Return a cloned model with one correlation group removed.
 Return a cloned model with one node removed.
 
 Dependent references are intentionally left in place so validation can highlight invalid edges until the user updates the dependent nodes.
+
+## `remove_model_scenario(model, name)`
+
+Return a cloned model with one declared scenario removed.
 
 ## `rename_model_node(model, old_name, new_name)`
 
@@ -14289,6 +14343,12 @@ Parameters:
 
 Return a cloned model with a validated correlation group added/replaced.
 
+## `set_model_scenario(model, *, name, description='', weight=1.0, inputs=None, distributions=None, settings=None, original_name=None)`
+
+Return a cloned model with a validated scenario added or updated.
+
+Scenario overrides use the portable model scenario format: input values, distribution parameter mappings (or full distribution mappings), and settings (`seed`, `nsim` or `sampling`). Validation serializes the candidate model so unknown nodes, bad parameters, invalid weights/settings and duplicate names produce actionable errors before anything is saved.
+
 ## `sobol_indices(model, output=None, *, factors=None, nsim=_DEFAULT_NSIM, seed=None, sampling='sobol', scramble=True, n_bootstrap=_DEFAULT_N_BOOTSTRAP, confidence_level=_DEFAULT_CONFIDENCE_LEVEL, convergence_points=None, labels=None, units=None)`
 
 Estimate first-order and total-effect Sobol indices for a model output.
@@ -14351,11 +14411,11 @@ Build tornado-chart-ready low/high quantile swing data.
 
 For each factor, observations at or below the `low_quantile` and at or above the `high_quantile` are selected; `output_low`/`output_high` are conditional mean outputs on those groups and `swing = output_high - output_low`. Rows are sorted by `abs(swing)` descending with factor name as deterministic tie-breaker. No plotting is performed here.
 
-## `update_model_metadata(model, *, title=None, description=None, authors=None, assumptions=None, citations=None)`
+## `update_model_metadata(model, *, title=None, description=None, authors=None, assumptions=None, citations=None, organization=None, prepared_for=None, units=None)`
 
 Return a cloned model with edited metadata while preserving all else.
 
-Only the supplied fields are updated (`None` preserves the existing field). Text fields set to an empty string are removed; list fields set to an empty string/sequence remove the corresponding metadata key. Other metadata keys, nodes, correlations, scenarios and report settings are preserved without loss.
+Only the supplied fields are updated (`None` preserves the existing field). Text fields set to an empty string are removed; list fields set to an empty string/sequence remove the corresponding metadata key. `units` accepts a mapping or newline-separated `node=unit` text lines. Other metadata keys, nodes, correlations, scenarios and report settings are preserved without loss.
 
 Parameters:
 
@@ -14364,15 +14424,24 @@ Parameters:
 | `model` | `Model` | Model to clone and edit. | *required* |
 | `title` | `str` | Replacement text metadata values. | `None` |
 | `description` | `str` | Replacement text metadata values. | `None` |
+| `organization` | `str` | Replacement text metadata values. | `None` |
+| `prepared_for` | `str` | Replacement text metadata values. | `None` |
 | `authors` | `str or sequence of str` | Replacement list metadata. Strings are split into non-empty lines; sequences are normalized into lists of non-empty strings. | `None` |
 | `assumptions` | `str or sequence of str` | Replacement list metadata. Strings are split into non-empty lines; sequences are normalized into lists of non-empty strings. | `None` |
 | `citations` | `str or sequence of str` | Replacement list metadata. Strings are split into non-empty lines; sequences are normalized into lists of non-empty strings. | `None` |
+| `units` | `mapping or str` | Replacement node unit mapping, or `node=unit` lines. | `None` |
 
 Returns:
 
 | Type | Description |
 | --- | --- |
 | `Model` | Edited clone; the original model is unchanged. |
+
+## `update_model_settings(model, *, seed=None, nsim=None, sampling=None)`
+
+Return a cloned model with updated default execution settings.
+
+`None` preserves each setting. The seed must be a portable integer or string, `nsim` a positive integer and `sampling` a canonical sampler name or configuration accepted by :func:`normalize_sampler`.
 
 ## `validate_correlation_matrix(matrix, *, tolerance=1e-08)`
 
@@ -14429,6 +14498,22 @@ Returns:
 ## `validate_model_yaml(data)`
 
 Validate YAML model text/bytes without writing any file.
+
+## `validate_seed(seed)`
+
+Validate that `seed` is a supported deterministic seed type.
+
+Parameters:
+
+| Name | Type | Description | Default |
+| --- | --- | --- | --- |
+| `seed` | `(int, str, bytes or SeedSequence)` | Seed value to validate. | *required* |
+
+Raises:
+
+| Type | Description |
+| --- | --- |
+| `InvalidParameterError` | If the seed type is unsupported. |
 
 ## `write_run_manifest(source, path, *, indent=2)`
 

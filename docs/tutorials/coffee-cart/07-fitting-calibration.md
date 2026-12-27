@@ -405,8 +405,8 @@ best = fit_results.best
 print(best.distribution, best.parameters, best.aic, best.bic)
 
 assert best.distribution == "normal"
-mu = float(best.parameters["mu"])          # 58.389156731192166
-sigma = float(best.parameters["sigma"])    # 9.753544706881303
+mu = float(best.parameters["mu"])  # 58.389156731192166
+sigma = float(best.parameters["sigma"])  # 9.753544706881303
 fitted = Normal(mu=mu, sigma=sigma, lower=25.0, upper=95.0)
 ```
 

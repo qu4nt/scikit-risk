@@ -311,8 +311,7 @@ result = model.run()  # Latin Hypercube, nsim=4096, seed=42
 
 local = result.sensitivity("total_profit")
 local_frame = local.to_dataframe()
-print(local_frame[["factor", "spearman", "pearson", "src",
-                   "contribution_to_variance"]])
+print(local_frame[["factor", "spearman", "pearson", "src", "contribution_to_variance"]])
 print(local.ranking("abs_spearman"))
 
 tornado = result.tornado_data("total_profit", quantiles=(0.10, 0.90))

@@ -158,9 +158,7 @@ Start from the chapter 7 fitted model and run it with the default Latin Hypercub
 ```
 from skrisk import load_model
 
-model = load_model(
-    "examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml"
-)
+model = load_model("examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml")
 result = model.run()
 
 risk = result.risk_metrics(

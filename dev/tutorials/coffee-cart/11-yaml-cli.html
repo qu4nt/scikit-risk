@@ -1,0 +1,4739 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Monte Carlo probabilistic modeling and risk analysis in Python.">
+      
+      
+        <meta name="author" content="qu4nt">
+      
+      
+        <link rel="canonical" href="https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/11-yaml-cli.html">
+      
+      
+      
+        <link rel="describedby" href="../../llms.txt">
+        
+          <link rel="alternate" type="text/markdown" href="./11-yaml-cli.md">
+        
+      
+      
+        <link rel="prev" href="./10-scenarios-sweeps.html">
+      
+      
+        <link rel="next" href="./12-visualization.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>11. YAML, CLI and data formats - scikit-risk</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+        <script src="https://unpkg.com/iframe-worker/shim" type="text/javascript"></script>
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../index.html" title="scikit-risk" class="md-header__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            scikit-risk
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              11. YAML, CLI and data formats
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../index.html" title="scikit-risk" class="md-nav__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    scikit-risk
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flagship: Riverbend Coffee
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Flagship: Riverbend Coffee
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./00-how-to-use.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0. How to use this tutorial
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./01-problem-and-baseline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Problem and deterministic baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./02-distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. First uncertainty: distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./03-formulas-and-capacity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Safe formulas and capacity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./04-rowwise-festival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./05-correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./06-sampling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Sampling, convergence and performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./07-fitting-calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Data, fitting and calibration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./08-risk-stoplight.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Risk and stoplight analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./09-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./10-scenarios-sweeps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. YAML, CLI and data formats
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="11-yaml-cli.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. YAML, CLI and data formats
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-as-data-and-the-versioned-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model-as-data and the versioned contract
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#safe-loading-and-canonical-hashing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Safe loading and canonical hashing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cli-automation-json-and-exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CLI automation, JSON and exit codes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data-formats-and-input-provenance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Data formats and input provenance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 10
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reference-model-definition-and-canonical-yaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reference model definition and canonical YAML
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load-validate-and-round-trip-without-losing-the-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Load, validate and round-trip without losing the contract
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load-csv-and-exercise-optional-excelparquet-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Load CSV and exercise optional Excel/Parquet paths
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it from YAML and the CLI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#validation-schema-and-json-automation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validation, schema and JSON automation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-and-inspect-cli-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run and inspect CLI artifacts
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#open-the-final-reference-model-from-the-template-gallery" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open the final reference model from the template gallery
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-and-run-the-final-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verify and run the final model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./12-visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Visualization and result exports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./13-reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Reports, branding and academic mode
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./14-reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Reproducibility and package verification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoring-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorial verification
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorial verification
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/feature-matrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Capability matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/workbench-parity-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI and output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How-to guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/fitting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fit distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build reproducibility packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate from RiskProject
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RiskProject migration walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report bundle and Quarto details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/data-import-export.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data import and result export
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/correlated-inputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sensitivity-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sampling-and-global-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sampling and global Sobol (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/risk-metrics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Risk metrics (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/summary-statistics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Summary and convergence (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Calibration and backtesting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rowwise-operations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parallel-execution.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel and chunked execution
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/public-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Public API and versioning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Theory and methods
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Theory and methods
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/monte-carlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo simulation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/rng-streams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deterministic RNG streams
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/copulas-correlation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlations and copulas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/var-cvar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VaR and CVaR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/sobol.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Global Sobol sensitivity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/convergence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Convergence diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  References
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gallery and downloads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retirement-planning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Investing for Retirement (textbook §16.6)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/selling-condos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Selling Condos at Blackstone Development (textbook §16.9)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/march-madness.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  March Madness (textbook §16.11)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adr/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0001-core-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0001 Core architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0002-deterministic-rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0002 Deterministic RNG
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0003-model-format-and-expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0003 Model format and expressions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0004-api-and-deprecation-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0004 API and deprecation policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0005-docs-and-reporting-toolchain.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0005 Docs and reporting toolchain
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0006-development-tooling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../es/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Español
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Español
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/ejemplos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ejemplos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/instalacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instalación
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo contribuir
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/funcionamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo funciona
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/montecarlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/qu4nt/scikit-risk" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-as-data-and-the-versioned-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model-as-data and the versioned contract
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#safe-loading-and-canonical-hashing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Safe loading and canonical hashing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cli-automation-json-and-exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CLI automation, JSON and exit codes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data-formats-and-input-provenance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Data formats and input provenance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change the model, node by node">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#diff-from-chapter-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diff from chapter 10
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reference-model-definition-and-canonical-yaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reference model definition and canonical YAML
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load-validate-and-round-trip-without-losing-the-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Load, validate and round-trip without losing the contract
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#load-csv-and-exercise-optional-excelparquet-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Load CSV and exercise optional Excel/Parquet paths
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it from YAML and the CLI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#validation-schema-and-json-automation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validation, schema and JSON automation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-and-inspect-cli-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run and inspect CLI artifacts
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#open-the-final-reference-model-from-the-template-gallery" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open the final reference model from the template gallery
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-and-run-the-final-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verify and run the final model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../index.html" class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Tutorials
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="./index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Flagship: Riverbend Coffee
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="chapter-11-yaml-cli-and-data-formats">Chapter 11: YAML, CLI and data formats<a class="headerlink" href="#chapter-11-yaml-cli-and-data-formats" title="Permanent link">&para;</a></h1>
+<p>The Riverbend Coffee model has grown from arithmetic to a calibrated,
+correlated decision model. Before anyone can hand it to a colleague, run it
+from a script or open it in another tool, the model needs a portable contract:
+a versioned YAML file, a JSON Schema, predictable CLI commands and explicit
+data-format boundaries. This chapter turns the tutorial's Python and YAML
+checkpoints into a <strong>consolidated final reference model</strong> and teaches the
+whole model-as-data workflow.</p>
+<h2 id="what-you-will-build">What you will build<a class="headerlink" href="#what-you-will-build" title="Permanent link">&para;</a></h2>
+<p>You will:</p>
+<ul>
+<li>consolidate chapters 1-10 into one final reference model:</li>
+<li>Python definition:
+    <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reference_model.py"><code>reference_model.py</code></a>;</li>
+<li>gallery YAML:
+    <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml"><code>examples/models/riverbend_coffee.yaml</code></a>;</li>
+<li>chapter checkpoint copy:
+    <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml"><code>step-11-yaml-cli.yaml</code></a>;</li>
+<li>add final report-ready metadata, citations and report settings without
+  changing the 31-node, 35-edge graph or the simulation result;</li>
+<li>verify YAML/JSON-Schema validation, safe loading, canonical model hashing,
+  dump/load and dict round-trips;</li>
+<li>run the relevant CLI commands and inspect their JSON output and exit codes
+  (<code>0</code> success, <code>1</code> validation/run/I/O error, <code>2</code> usage error); and</li>
+<li>verify CSV input/output and optional Excel/Parquet data paths, including
+  explicit skip messages when optional extras are not installed.</li>
+</ul>
+<p>The consolidated model hash is
+<code>1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7</code>.
+Because the model metadata, citations and report settings are part of the
+canonical portable representation, the hash differs from chapter 10 even
+though every node, parameter and simulation draw is unchanged. The
+simulation result checksum remains
+<code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code>.</p>
+<p>Treat <code>reference_model.py</code>, <code>examples/models/riverbend_coffee.yaml</code> and the
+step checkpoints as complete <strong>reference copies for comparison only</strong>: build
+the model yourself through chapters 1-10, then compare your work rather than
+pasting the final file without understanding it.</p>
+<h2 id="learning-goals">Learning goals<a class="headerlink" href="#learning-goals" title="Permanent link">&para;</a></h2>
+<p>By the end of this chapter you will be able to:</p>
+<ul>
+<li>explain the difference between a <strong>model file</strong> (portable, declarative
+  model-as-data), a <strong>run result</strong> (samples and summaries) and a <strong>run
+  manifest</strong> (provenance and checksums);</li>
+<li>describe the versioned YAML/JSON schema sections and why unknown fields
+  are rejected;</li>
+<li>explain canonical model hashing, safe YAML loading and the hash difference
+  between changing a model node and changing metadata/report settings;</li>
+<li>use the public Python schema/load/dump/validate APIs and their CLI
+  equivalents;</li>
+<li>read CLI JSON payloads and distinguish success, model error and usage exit
+  codes; and</li>
+<li>choose CSV, Excel or Parquet paths appropriately and recover from missing
+  optional dependencies.</li>
+</ul>
+<h2 id="theory-in-context">Theory in context<a class="headerlink" href="#theory-in-context" title="Permanent link">&para;</a></h2>
+<h3 id="model-as-data-and-the-versioned-contract">Model-as-data and the versioned contract<a class="headerlink" href="#model-as-data-and-the-versioned-contract" title="Permanent link">&para;</a></h3>
+<p>A portable scikit-risk model is a YAML mapping with required integer
+<code>format_version</code> (currently <code>1</code>). The schema separates simulation semantics
+from presentation and provenance:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Purpose</th>
+<th>Riverbend example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format_version</code></td>
+<td>Public schema version</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Title, authors, description, version, license, assumptions, citations, tags, keywords, units, provenance</td>
+<td>Riverbend title, 20 assumptions, 12 citations, units</td>
+</tr>
+<tr>
+<td><code>seed</code>, <code>nsim</code>, <code>sampling</code></td>
+<td>Reproducible execution defaults</td>
+<td><code>42</code>, <code>4096</code>, <code>latin_hypercube</code></td>
+</tr>
+<tr>
+<td><code>inputs</code></td>
+<td>Deterministic inputs and values</td>
+<td><code>open_days=26</code>, <code>price_per_cup=5.25</code></td>
+</tr>
+<tr>
+<td><code>distributions</code></td>
+<td>Distribution specs, parameters and truncation</td>
+<td>fitted Normal demand; truncated Beta spoilage</td>
+</tr>
+<tr>
+<td><code>formulas</code></td>
+<td>Safe vectorized expressions</td>
+<td><code>effective_selling_days</code>, <code>potential_cups</code>, <code>total_profit</code></td>
+</tr>
+<tr>
+<td><code>operations</code></td>
+<td>Registered operations, input mappings and rowwise flags</td>
+<td><code>competing_bids</code>, <code>beats_competing_bids</code></td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>Terminal output nodes</td>
+<td><code>lost_sales_cups</code>, <code>spoilage_cups</code>, <code>is_profitable</code>, <code>monthly_profit</code>, <code>total_profit</code></td>
+</tr>
+<tr>
+<td><code>correlations</code></td>
+<td>Target Spearman groups</td>
+<td>demand / rainy days / spoilage</td>
+</tr>
+<tr>
+<td><code>scenarios</code></td>
+<td>Declared alternatives and weights</td>
+<td><code>base</code>, <code>second_cart</code>, low/premium quotes, <code>rainy_season</code></td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td>Report preferences, branding and DAG options</td>
+<td>consulting sections, HTML/PDF/DOCX, Riverbend branding, DAG enabled</td>
+</tr>
+</tbody>
+</table>
+<p>The schema is intentionally strict. Unknown top-level keys, unknown node
+fields, invalid distribution parameters, bad formula references and unsafe
+YAML tags are rejected before any simulation starts. The JSON Schema is
+generated from the same public model contract and checked in CI at
+<code>skrisk/schemas/model-v1.schema.json</code>.</p>
+<p><strong>Assumptions and limitations of model-as-data.</strong> YAML can express every
+built-in distribution, registered operation and portable formula. It does
+<strong>not</strong> serialize arbitrary Python callables or unregistered custom
+functions. A model with custom callables can still run in Python with a
+runtime fingerprint, but it is not fully portable YAML; chapters 16 covers
+registration and migration boundaries. Also, metadata is not a sandbox: never
+put secrets (API tokens, passwords, private keys) in metadata, seeds or
+filenames because manifests and reproducibility packages preserve them.</p>
+<h3 id="safe-loading-and-canonical-hashing">Safe loading and canonical hashing<a class="headerlink" href="#safe-loading-and-canonical-hashing" title="Permanent link">&para;</a></h3>
+<p>Portable YAML loads with a restricted safe loader:</p>
+<ul>
+<li>unsafe Python constructors such as <code>!!python/object/apply</code> are rejected;</li>
+<li>only plain YAML/JSON data types are allowed, timestamps remain strings;</li>
+<li>mapping keys must be strings, unique at every level, and recursive aliases
+  are rejected; and</li>
+<li>registered distribution and operation names are resolved without importing
+  or executing code from the file.</li>
+</ul>
+<p>The <strong>canonical model hash</strong> is SHA-256 over compact, key-sorted canonical
+JSON of the entire versioned model (metadata, settings, nodes, correlations,
+scenarios and report settings). It is stable across YAML key order, blank
+lines, comments, block/flow style and equivalent numeric forms (<code>10</code> vs
+<code>10.0</code>). It changes when metadata, report settings, a node parameter,
+scenario or correlation changes. That is why the consolidated final model
+hash differs from chapter 10 even though the simulation values are identical.</p>
+<p>The run <strong>result checksum</strong> is a different deterministic contract: it hashes
+the simulated node arrays and scalars in a defined little-endian/type-tagged
+format. Changing chunk size or workers does not change the result checksum;
+changing the model, seed, sampler or <code>nsim</code> does. Never treat the model hash
+as a result checksum or vice versa.</p>
+<p>See the <a href="../../guides/model-files.html">portable model files guide</a> and the
+<a href="../../api.html">model schema reference</a> for the complete field contract.</p>
+<h3 id="cli-automation-json-and-exit-codes">CLI automation, JSON and exit codes<a class="headerlink" href="#cli-automation-json-and-exit-codes" title="Permanent link">&para;</a></h3>
+<p>The <code>skrisk</code> CLI delegates to the shared service layer and uses consistent
+automation rules:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Exit code</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"><code>0</code></td>
+<td>Success</td>
+<td>valid <code>validate</code>, completed <code>run</code>, successful <code>graph</code></td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>1</code></td>
+<td>Validation, simulation, replay or filesystem error</td>
+<td>invalid model YAML, missing file, Quarto failure</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>2</code></td>
+<td>Command-line usage error</td>
+<td>missing required <code>--output</code> for <code>run</code></td>
+</tr>
+</tbody>
+</table>
+<p>In <code>--json</code> mode, stdout is strict JSON (no Rich banners or progress) so shell
+scripts and CI can parse it directly; human-readable errors go to stderr in
+human mode or as structured error payloads in JSON mode. Commands that write
+files require an explicit output path/directory and never silently write into
+the current working directory.</p>
+<p>The relevant workflow commands are:</p>
+<ul>
+<li><code>skrisk init</code> — scaffold a starter portable YAML model;</li>
+<li><code>skrisk validate</code> — schema/model/path validation;</li>
+<li><code>skrisk schema</code> — print or write the JSON Schema;</li>
+<li><code>skrisk graph</code> — terminal/Mermaid/SVG/PNG DAG rendering and diffs;</li>
+<li><code>skrisk run</code> — simulate and write <code>manifest.json</code>, <code>results.json</code>,
+  <code>summary.csv</code> and <code>samples.csv</code> (plus the compatibility <code>all_samples.csv</code>
+  copy in this release);</li>
+<li><code>skrisk list-distributions</code> — registry catalog;</li>
+<li><code>skrisk fit</code>, <code>skrisk sensitivity</code>, <code>skrisk scenarios</code> — analytics services
+  from chapters 7-10;</li>
+<li><code>skrisk report</code>, <code>skrisk export</code>, <code>skrisk replay</code> — reporting and
+  reproducibility, covered in chapters 13-14; and</li>
+<li><code>skrisk ui</code> — optional NiceGUI Workbench (<code>uv sync --extra ui</code>).</li>
+</ul>
+<h3 id="data-formats-and-input-provenance">Data formats and input provenance<a class="headerlink" href="#data-formats-and-input-provenance" title="Permanent link">&para;</a></h3>
+<p>CSV loading uses pandas (core dependency). Excel/XLSX requires the optional
+<code>excel</code> extra (<code>openpyxl</code>) and Parquet requires <code>parquet</code> (<code>pyarrow</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--extra<span class="w"> </span>excel<span class="w">     </span><span class="c1"># XLSX/XLSM loading</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--extra<span class="w"> </span>parquet<span class="w">   </span><span class="c1"># Parquet export/read</span>
+</code></pre></div>
+<p>Missing extras raise actionable <code>ImportError</code> messages naming the extra and
+the <code>uv add</code>/<code>uv sync</code> command instead of failing with an opaque import
+traceback. The source sales fixture has 626 rows and raw SHA-256
+<code>8f7b935592842c621306e76976abebb6b223ff21ca2df49922dc72f18ffcc94c</code>; loading it
+with <code>load_csv</code> also records a canonical data hash and per-column hashes.
+<code>load_excel</code> adds worksheet selection, missing-value policies and the same
+provenance metadata. Result exports (<code>export_results</code>/<code>export_csv</code>/
+<code>export_parquet</code>) write tidy <code>samples</code>, <code>summary</code>, optional <code>risk_metrics</code>
+and deterministic <code>metadata.json</code> files with preserved dtypes where the
+format supports them.</p>
+<h2 id="change-the-model-node-by-node">Change the model, node by node<a class="headerlink" href="#change-the-model-node-by-node" title="Permanent link">&para;</a></h2>
+<p>The consolidated final model adds <strong>no nodes and no edges</strong>. It keeps the
+31-node, 35-edge structure, fitted demand parameters, correlation group,
+sampling defaults and declared scenarios from chapter 10. What changes is
+metadata and report configuration:</p>
+<ul>
+<li>enriched metadata: authors, organization, version <code>1.0.0</code>, BSD-3-Clause
+  license, created/updated dates, tags/keywords, provenance statement and 12
+  citations (including textbook, methodology, risk/Sobol and software
+  references);</li>
+<li><code>report</code> settings: <code>template: report</code>, <code>formats: [html, pdf, docx]</code>,
+  all 17 consulting sections, plots/manifest/DAG enabled, brand DAG theme and
+  Riverbend branding (coffee brown <code>#6f4e37</code>, caramel <code>#c58b4e</code>, forest
+  <code>#2f4f3a</code>, footer and classification);</li>
+<li>final model Python/gallery/checkpoint copies generated from the same
+  <code>reference_model.py</code> definition.</li>
+</ul>
+<p>The full DAG therefore looks exactly like chapter 10:</p>
+<p><img alt="Riverbend Coffee final consolidated 31-node DAG for chapter 11 YAML and CLI workflow" src="../../assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg" /></p>
+<p><em>Figure 11.1 — The consolidated final model keeps 31 nodes and 35 edges from
+chapter 10. It adds report-ready metadata and settings outside the graph,
+which change the canonical model hash but not simulation values.</em></p>
+<h3 id="diff-from-chapter-10">Diff from chapter 10<a class="headerlink" href="#diff-from-chapter-10" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml<span class="w"> </span>--compact
+</code></pre></div>
+<p><img alt="Diff-highlighted DAG from chapter 10 to final chapter 11 model showing zero changed nodes and edges" src="../../assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.svg" /></p>
+<p><em>Figure 11.2 — The diff reports 31 unchanged nodes and 35 unchanged edges.
+Metadata and report settings are part of the portable model hash and YAML
+contract, but they are not DAG nodes or edges.</em></p>
+<p>Terminal header and diff summary:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Model DAG: Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>31 nodes · 35 edges · valid (0 errors · 0 warnings)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>Diff against previous model: Riverbend Coffee: second cart and festival contract -&gt; Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>  Added nodes (0): (none)
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>  Removed nodes (0): (none)
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>  Changed nodes (0): (none)
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>  Unchanged nodes (31): ...
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>  Added edges (0): (none)
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>  Removed edges (0): (none)
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>  Changed edges (0): (none)
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>  Unchanged edges (35): ...
+</code></pre></div>
+<p>The complete diff is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.txt"><code>dag-step-11-yaml-cli-diff.txt</code></a>
+and the full graph is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.txt"><code>dag-step-11-yaml-cli.txt</code></a>.</p>
+<h2 id="build-it-in-python">Build it in Python<a class="headerlink" href="#build-it-in-python" title="Permanent link">&para;</a></h2>
+<h3 id="reference-model-definition-and-canonical-yaml">Reference model definition and canonical YAML<a class="headerlink" href="#reference-model-definition-and-canonical-yaml" title="Permanent link">&para;</a></h3>
+<p>The final Python definition lives in
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reference_model.py"><code>examples/tutorials/coffee_cart/reference_model.py</code></a>.
+It exposes <code>build_model()</code>, <code>write_reference_yaml()</code> and
+<code>check_reference_yaml()</code>. Regenerate or verify both YAML copies with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/reference_model.py<span class="w"> </span>--write
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/reference_model.py<span class="w"> </span>--check
+</code></pre></div>
+<p>Expected check output:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Result checksum: ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Final reference YAML copies verified
+</code></pre></div>
+<p>The script can also print model identity without writing files:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/reference_model.py
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Nodes: 31
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>Result checksum: ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>Expected total profit: 2,060.41
+</code></pre></div>
+<h3 id="load-validate-and-round-trip-without-losing-the-contract">Load, validate and round-trip without losing the contract<a class="headerlink" href="#load-validate-and-round-trip-without-losing-the-contract" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">dump_model</span><span class="p">,</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">dumps_model</span><span class="p">,</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">load_model</span><span class="p">,</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">loads_model</span><span class="p">,</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">model_from_dict</span><span class="p">,</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="n">model_schema</span><span class="p">,</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="n">model_schema_json</span><span class="p">,</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="n">model_to_dict</span><span class="p">,</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="n">validate_model_dict</span><span class="p">,</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="n">validate_model_file</span><span class="p">,</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="p">)</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">path</span> <span class="o">=</span> <span class="s2">"examples/models/riverbend_coffee.yaml"</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="n">report</span> <span class="o">=</span> <span class="n">validate_model_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="k">assert</span> <span class="n">report</span><span class="o">.</span><span class="n">is_valid</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">report</span><span class="o">.</span><span class="n">warnings</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="k">assert</span> <span class="n">validate_model_dict</span><span class="p">(</span><span class="n">model_to_dict</span><span class="p">(</span><span class="n">model</span><span class="p">))</span><span class="o">.</span><span class="n">is_valid</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="c1"># Canonical YAML/dict round-trips preserve the model hash.</span>
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="n">text</span> <span class="o">=</span> <span class="n">dumps_model</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="k">assert</span> <span class="n">loads_model</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">model_hash</span> <span class="o">==</span> <span class="n">model</span><span class="o">.</span><span class="n">model_hash</span>
+<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="k">assert</span> <span class="n">model_from_dict</span><span class="p">(</span><span class="n">model_to_dict</span><span class="p">(</span><span class="n">model</span><span class="p">))</span><span class="o">.</span><span class="n">model_hash</span> <span class="o">==</span> <span class="n">model</span><span class="o">.</span><span class="n">model_hash</span>
+<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>
+<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a><span class="c1"># JSON Schema is available as a mapping or strict JSON text.</span>
+<a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a><span class="n">schema</span> <span class="o">=</span> <span class="n">model_schema</span><span class="p">()</span>
+<a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a><span class="k">assert</span> <span class="n">schema</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">][</span><span class="s2">"metadata"</span><span class="p">]</span>
+<a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a><span class="k">assert</span> <span class="n">model_schema_json</span><span class="p">()</span>
+</code></pre></div>
+<p><code>dump_model(model, explicit_path)</code> writes canonical YAML only to the path you
+give it. The chapter checkpoint proves that
+<code>examples/models/riverbend_coffee.yaml</code> and the checkpoint copy are
+byte-identical to <code>dumps_model(model)</code>; edit the Python builder or YAML
+intentionally and regenerate both rather than letting copies drift.</p>
+<h3 id="load-csv-and-exercise-optional-excelparquet-paths">Load CSV and exercise optional Excel/Parquet paths<a class="headerlink" href="#load-csv-and-exercise-optional-excelparquet-paths" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">export_results</span><span class="p">,</span> <span class="n">load_csv</span><span class="p">,</span> <span class="n">load_excel</span><span class="p">,</span> <span class="n">load_data</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">loaded</span> <span class="o">=</span> <span class="n">load_csv</span><span class="p">(</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="s2">"examples/tutorials/coffee_cart/data/riverbend_sales.csv"</span><span class="p">,</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="n">required_columns</span><span class="o">=</span><span class="p">(</span><span class="s2">"date"</span><span class="p">,</span> <span class="s2">"cups_sold"</span><span class="p">,</span> <span class="s2">"weather"</span><span class="p">,</span> <span class="s2">"is_weekend"</span><span class="p">),</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="p">)</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">loaded</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="n">loaded</span><span class="o">.</span><span class="n">file_hash</span><span class="p">)</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">loaded</span><span class="o">.</span><span class="n">column_hash</span><span class="p">(</span><span class="s2">"cups_sold"</span><span class="p">))</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">nsim</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">sampling</span><span class="o">=</span><span class="s2">"latin_hypercube"</span><span class="p">)</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="n">artifacts</span> <span class="o">=</span> <span class="n">export_results</span><span class="p">(</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="n">result</span><span class="p">,</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>    <span class="s2">"out/riverbend-exports"</span><span class="p">,</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>    <span class="n">formats</span><span class="o">=</span><span class="p">(</span><span class="s2">"csv"</span><span class="p">,</span> <span class="s2">"parquet"</span><span class="p">),</span>  <span class="c1"># parquet needs pyarrow</span>
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>    <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">],</span>
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>    <span class="n">include_risk_metrics</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="n">confidence_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
+<a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="p">)</span>
+<a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="nb">print</span><span class="p">(</span><span class="n">artifacts</span><span class="o">.</span><span class="n">files</span><span class="p">)</span>
+</code></pre></div>
+<p>If <code>openpyxl</code> or <code>pyarrow</code> is not installed, the corresponding path raises an
+actionable <code>ImportError</code> naming the extra. The checkpoint script checks
+availability first: it runs the Excel and Parquet round-trips when available
+and prints an explicit <code>skipped (install ...)</code> line otherwise, so base
+installs remain runnable. See the
+<a href="../../guides/data-import-export.html">data import and export guide</a> for
+column mappings, missing-value policies, XLSX sheets and manifest input
+provenance.</p>
+<p>Run the complete checkpoint:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py
+</code></pre></div>
+<p>Expected output on a machine with the optional <code>excel</code> and <code>parquet</code> extras
+installed:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Nodes: 31
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>Model YAML roundtrip: True
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>Schema title: scikit-risk model format version 1
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>CLI validate: exit=0 status=ok
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>CLI invalid model: exit=1 status=invalid code=schema_validation
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>CLI usage error: exit=2
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>CLI run: exit=0 nsim=256 checksum=3e7f0a1fa4910516fd0d9812b4c9f6a6d414ffa9bdc5a2eb693b9f7693a650a1
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>CLI graph: nodes=31 edges=35
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>CSV load: 626 rows file_hash=8f7b935592842c621306e76976abebb6b223ff21ca2df49922dc72f18ffcc94c
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>CSV export: metadata.json, risk_metrics.csv, samples.csv, summary.csv
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>XLSX load: 626 rows
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>Parquet export: 4 files
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>Expected total profit: 2,060.41
+</code></pre></div>
+<p>Without the optional extras, the last two capability lines instead say
+<code>XLSX load: skipped (install 'uv sync --extra excel' or 'uv add
+"scikit-risk[excel]"')</code> and similarly for Parquet. The complete script is
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py"><code>step-11-yaml-cli.py</code></a>.</p>
+<h2 id="build-it-from-yaml-and-the-cli">Build it from YAML and the CLI<a class="headerlink" href="#build-it-from-yaml-and-the-cli" title="Permanent link">&para;</a></h2>
+<p>The final YAML's top-level shape is:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">format_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nt">metadata</span><span class="p">:</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">riverbend-coffee</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s">'Riverbend</span><span class="nv"> </span><span class="s">Coffee:</span><span class="nv"> </span><span class="s">second</span><span class="nv"> </span><span class="s">cart</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">festival</span><span class="nv"> </span><span class="s">contract'</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0.0</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">  </span><span class="nt">license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BSD-3-Clause</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">  </span><span class="nt">assumptions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">...</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">  </span><span class="nt">citations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">...</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="nt">seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">42</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="nt">nsim</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4096</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="nt">sampling</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">latin_hypercube</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="nt">inputs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="nt">distributions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="nt">formulas</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a><span class="nt">operations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="nt">outputs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="nt">correlations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">...</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="nt">scenarios</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">...</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a><span class="nt">report</span><span class="p">:</span>
+<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a><span class="w">  </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">report</span>
+<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a><span class="w">  </span><span class="nt">formats</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">html</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pdf</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">docx</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a><span class="w">  </span><span class="nt">include_plots</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a><span class="w">  </span><span class="nt">include_manifest</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a><span class="w">  </span><span class="nt">include_model_dag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a><span class="w">  </span><span class="nt">model_dag</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> theme</span><span class="p">:</span><span class="w"> </span><span class="nv">brand</span><span class="p p-Indicator">,</span><span class="nt"> show_params</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a><span class="w">  </span><span class="nt">branding</span><span class="p">:</span>
+<a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Riverbend Coffee</span>
+<a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a><span class="w">    </span><span class="nt">logo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">logo.png</span>
+<a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a><span class="w">    </span><span class="nt">logo_width</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20%</span>
+<a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a><span class="w">    </span><span class="nt">colors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">primary</span><span class="p">:</span><span class="w"> </span><span class="s">'#6f4e37'</span><span class="p p-Indicator">,</span><span class="nt"> secondary</span><span class="p">:</span><span class="w"> </span><span class="s">'#c58b4e'</span><span class="p p-Indicator">,</span><span class="nt"> accent</span><span class="p">:</span><span class="w"> </span><span class="s">'#2f4f3a'</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p><code>report</code> settings are carried in the model contract and used for branding/DAG
+defaults; chapter 13 passes render formats, sections and stoplight options
+explicitly to the renderer so a CLI invocation is always unambiguous.</p>
+<h3 id="validation-schema-and-json-automation">Validation, schema and JSON automation<a class="headerlink" href="#validation-schema-and-json-automation" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span>--json
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">"error_count"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">"errors"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="nt">"issues"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">  </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"examples/models/riverbend_coffee.yaml"</span><span class="p">,</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">  </span><span class="nt">"valid"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">  </span><span class="nt">"warning_count"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="p">}</span>
+</code></pre></div>
+<p>An invalid model returns exit code <code>1</code> with structured issues:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'format_version: 1\nunknown_key: true\n'</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/invalid.yaml
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>/tmp/invalid.yaml<span class="w"> </span>--json<span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"exit=</span><span class="nv">$?</span><span class="s2">"</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">"error_count"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">"errors"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">      </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"schema_validation"</span><span class="p">,</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">      </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$: Additional properties are not allowed ('unknown_key' was unexpected)"</span><span class="p">,</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="w">      </span><span class="nt">"node"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="w">      </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$"</span><span class="p">,</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="w">      </span><span class="nt">"severity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error"</span>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="w">  </span><span class="p">],</span>
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="w">  </span><span class="nt">"issues"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a><span class="w">      </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"schema_validation"</span><span class="p">,</span>
+<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a><span class="w">      </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$: Additional properties are not allowed ('unknown_key' was unexpected)"</span><span class="p">,</span>
+<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a><span class="w">      </span><span class="nt">"node"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a><span class="w">      </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$"</span><span class="p">,</span>
+<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a><span class="w">      </span><span class="nt">"severity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error"</span>
+<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-15-20" name="__codelineno-15-20" href="#__codelineno-15-20"></a><span class="w">  </span><span class="p">],</span>
+<a id="__codelineno-15-21" name="__codelineno-15-21" href="#__codelineno-15-21"></a><span class="w">  </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/tmp/invalid.yaml"</span><span class="p">,</span>
+<a id="__codelineno-15-22" name="__codelineno-15-22" href="#__codelineno-15-22"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"invalid"</span><span class="p">,</span>
+<a id="__codelineno-15-23" name="__codelineno-15-23" href="#__codelineno-15-23"></a><span class="w">  </span><span class="nt">"valid"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<a id="__codelineno-15-24" name="__codelineno-15-24" href="#__codelineno-15-24"></a><span class="w">  </span><span class="nt">"warning_count"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-15-25" name="__codelineno-15-25" href="#__codelineno-15-25"></a><span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<a id="__codelineno-15-26" name="__codelineno-15-26" href="#__codelineno-15-26"></a><span class="p">}</span>
+</code></pre></div>
+<p>The command exits <code>1</code>. A usage error such as omitting the mandatory output
+directory from <code>run</code> exits <code>2</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/models/riverbend_coffee.yaml
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>Error: An explicit --output/--output-dir directory is required.
+</code></pre></div>
+<p>Print or export the JSON Schema:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>json.tool<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>schema<span class="w"> </span>--output<span class="w"> </span>/tmp/riverbend-model-v1.schema.json
+</code></pre></div>
+<p>Scaffold a starter model with <code>skrisk init /tmp/scratch.yaml</code>; inspect the
+distribution registry with <code>skrisk list-distributions --json</code>; render the DAG
+with <code>skrisk graph examples/models/riverbend_coffee.yaml --format mermaid</code> or
+<code>--json</code>.</p>
+<h3 id="run-and-inspect-cli-artifacts">Run and inspect CLI artifacts<a class="headerlink" href="#run-and-inspect-cli-artifacts" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-cli-run<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">256</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">  </span>--sampler<span class="w"> </span>latin_hypercube<span class="w"> </span>--json
+</code></pre></div>
+<p>Summary of the returned payload:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="p">{</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="w">  </span><span class="nt">"model_hash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"</span><span class="p">,</span>
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="w">  </span><span class="nt">"result_checksum"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3e7f0a1fa4910516fd0d9812b4c9f6a6d414ffa9bdc5a2eb693b9f7693a650a1"</span><span class="p">,</span>
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="w">  </span><span class="nt">"seed"</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="w">  </span><span class="nt">"nsim"</span><span class="p">:</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span>
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="w">  </span><span class="nt">"sampling_method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"latin_hypercube"</span><span class="p">,</span>
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="w">  </span><span class="nt">"outputs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"lost_sales_cups"</span><span class="p">,</span><span class="w"> </span><span class="s2">"spoilage_cups"</span><span class="p">,</span><span class="w"> </span><span class="s2">"is_profitable"</span><span class="p">,</span><span class="w"> </span><span class="s2">"monthly_profit"</span><span class="p">,</span><span class="w"> </span><span class="s2">"total_profit"</span><span class="p">],</span>
+<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="w">  </span><span class="nt">"manifest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/tmp/riverbend-cli-run/manifest.json"</span><span class="p">,</span>
+<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="w">  </span><span class="nt">"results"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/tmp/riverbend-cli-run/results.json"</span><span class="p">,</span>
+<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="w">  </span><span class="nt">"summary"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/tmp/riverbend-cli-run/summary.csv"</span><span class="p">,</span>
+<a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="w">  </span><span class="nt">"samples"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/tmp/riverbend-cli-run/samples.csv"</span>
+<a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a><span class="p">}</span>
+</code></pre></div>
+<p>The output directory also contains <code>all_samples.csv</code> in this release. The CLI
+run checksum matches <code>model.run(seed=42, nsim=256,
+sampling="latin_hypercube").result_checksum</code> exactly. The other analytics
+commands from earlier chapters remain available on the final model:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span>--json
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>fit<span class="w"> </span>examples/tutorials/coffee_cart/data/riverbend_demand_train_2024.csv<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">  </span>--column<span class="w"> </span>normalized_cups<span class="w"> </span>--candidates<span class="w"> </span>normal,weibull,gamma<span class="w"> </span>--json
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>sensitivity<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="w">  </span>--node<span class="w"> </span>total_profit<span class="w"> </span>--method<span class="w"> </span><span class="nb">local</span><span class="w"> </span>--json
+<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>scenarios<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">4096</span><span class="w"> </span>--json
+<a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>/tmp/riverbend-cli-run/manifest.json<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="w">  </span>--model<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span>--json
+</code></pre></div>
+<p>Pass <code>--model</code> whenever the output directory is outside the repository (or
+otherwise cannot resolve the manifest's relative model path); a manifest
+exported as a reproducibility package resolves its included <code>../model/model.yaml</code>
+automatically.</p>
+<p>The <code>replay</code> command is covered in detail in chapter 14; the key automation
+discipline is the same across all commands: explicit output paths, strict
+JSON on stdout with <code>--json</code>, readable errors and stable exit codes.</p>
+<h2 id="build-it-in-the-workbench">Build it in the Workbench<a class="headerlink" href="#build-it-in-the-workbench" title="Permanent link">&para;</a></h2>
+<h3 id="open-the-final-reference-model-from-the-template-gallery">Open the final reference model from the template gallery<a class="headerlink" href="#open-the-final-reference-model-from-the-template-gallery" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Start the Workbench with <code>uv sync --extra ui</code> and <code>uv run skrisk ui</code>.</li>
+<li>On the <strong>Model</strong> page, scroll to <strong>Reference templates</strong>. The gallery is
+   populated from <code>examples/models/</code>; the Riverbend Coffee card appears last
+   with category <strong>Flagship tutorial</strong>, key <code>riverbend_coffee</code>, tags
+   <code>tutorial</code>, <code>coffee</code>, <code>correlations</code>, <code>calibration</code>, <code>scenarios</code>, <code>31
+   nodes</code>, <code>5 output(s)</code> and <code>nsim 4096</code>.</li>
+<li>You can click <strong>Open project</strong> to save a workspace copy under
+   <code>projects/riverbend_coffee.yaml</code>, or <strong>Use template</strong> to load an unsaved
+   draft. For exact comparison, use <strong>Open model</strong> with
+   <code>examples/models/riverbend_coffee.yaml</code>.</li>
+</ol>
+<p><img alt="Workbench template gallery showing the Riverbend Coffee flagship tutorial card with 31 nodes and five outputs" src="../../assets/tutorials/coffee-cart/workbench-template-gallery-step-11.png" /></p>
+<p><em>Figure 11.3 — The template gallery auto-discovers
+<code>examples/models/riverbend_coffee.yaml</code>. The Riverbend Coffee card shows the
+final consolidated model's category, tags, 31 nodes, five outputs and
+<code>nsim=4096</code>.</em></p>
+<h3 id="verify-and-run-the-final-model">Verify and run the final model<a class="headerlink" href="#verify-and-run-the-final-model" title="Permanent link">&para;</a></h3>
+<ol>
+<li>In <strong>Model path</strong>, enter <code>examples/models/riverbend_coffee.yaml</code> and click
+   <strong>Open model</strong>. The status changes to <strong>Valid model</strong>, and the <strong>DAG
+   preview</strong> shows <code>31 nodes · 35 edges · 0 error(s) · 0 warning(s)</code>.</li>
+<li>The metadata and report settings are preserved in the editor; <strong>Save
+   model</strong> writes a workspace copy, <strong>Export YAML</strong> downloads canonical YAML.</li>
+<li>On the <strong>Run</strong> page, use the same model path, output directory
+   <code>runs/final</code>, seed <code>42</code>, simulations <code>4096</code>, sampler <code>Latin Hypercube</code>,
+   chunk size <code>256</code> and click <strong>Run simulation</strong>. The saved run's <strong>Model
+   hash</strong> and <strong>Result checksum</strong> match the Python/CLI values.</li>
+</ol>
+<p><img alt="Workbench Model page with final Riverbend Coffee model loaded showing valid 31-node DAG preview and Download DAG actions" src="../../assets/tutorials/coffee-cart/workbench-final-model-step-11.png" /></p>
+<p><em>Figure 11.4 — The final consolidated YAML opens in the Workbench with a
+valid 31-node, 35-edge DAG preview and the same model hash as the Python and
+CLI paths.</em></p>
+<div class="admonition info">
+<p class="admonition-title">Workbench path and hybrid boundaries</p>
+<p>The Workbench directly opens, edits, validates, saves and runs the final
+portable YAML and exposes it in the template gallery. Several paired
+capabilities remain intentionally hybrid in this version: model-level
+<code>seed</code>/<code>nsim</code>/<code>sampling</code> defaults are loaded but not editable in the Model
+workspace (parity item <code>G1</code>); schema inspection and migration helpers are
+CLI/Python-only (<code>G14</code>); Excel/Parquet data paths are Python/CLI (<code>G9</code>);
+and external input-file/lockfile settings are YAML/CLI (<code>G15</code>). Use the
+<strong>Run</strong> page overrides and the CLI/Python commands above when you need to
+change those values; never hand-edit the saved YAML's metadata/report
+sections expecting the Workbench to regenerate Python constants.</p>
+</div>
+<h2 id="run-it-and-interpret-the-result">Run it and interpret the result<a class="headerlink" href="#run-it-and-interpret-the-result" title="Permanent link">&para;</a></h2>
+<p>The final model gives the same simulated distribution as chapters 7-10:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align: right;">Value</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nodes / edges</td>
+<td style="text-align: right;">31 / 35</td>
+<td>Same graph; metadata/report settings are outside the graph</td>
+</tr>
+<tr>
+<td>Model hash</td>
+<td style="text-align: right;"><code>1aa852e4...ba7</code></td>
+<td>Canonical portable identity; changed by metadata/report settings</td>
+</tr>
+<tr>
+<td>Result checksum (seed 42, LHS, <code>nsim=4096</code>)</td>
+<td style="text-align: right;"><code>ea12d60f...27fb</code></td>
+<td>Deterministic simulation identity; unchanged from chapter 10</td>
+</tr>
+<tr>
+<td>Expected total profit</td>
+<td style="text-align: right;">2,060.41 USD</td>
+<td>Same simulated distribution</td>
+</tr>
+<tr>
+<td>P(total profit &gt; 0)</td>
+<td style="text-align: right;">93.3%</td>
+<td>Same risk result</td>
+</tr>
+<tr>
+<td>CSV export files</td>
+<td style="text-align: right;"><code>samples.csv</code>, <code>summary.csv</code>, <code>risk_metrics.csv</code>, <code>metadata.json</code></td>
+<td>Tidy tabular handover</td>
+</tr>
+<tr>
+<td>XLSX / Parquet capability</td>
+<td style="text-align: right;">Optional extras, checked with explicit skip lines</td>
+<td>Core install remains runnable</td>
+</tr>
+</tbody>
+</table>
+<h3 id="interpretation-checklist">Interpretation checklist<a class="headerlink" href="#interpretation-checklist" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Confirm <code>validate</code> reports <code>valid: true</code>, 0 errors, 0 warnings and that the
+  model hash matches both the Python reference and gallery/checkpoint YAML.</li>
+<li>Check JSON CLI runs return exit <code>0</code>, invalid model returns exit <code>1</code> with
+  structured issues, and missing required flags return exit <code>2</code>.</li>
+<li>Keep model hash and result checksum roles distinct; changing metadata or
+  report settings changes the model hash but not the simulation result.</li>
+<li>Inspect <code>--json</code> payload keys and files explicitly; do not parse Rich tables
+  in automation.</li>
+<li>Confirm optional extras are either exercised or reported as skipped with
+  the exact install command.</li>
+<li>Treat YAML as untrusted input: validate/safe-load before running and never
+  store secrets in metadata, seeds or filenames.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Pitfall: editing generated copies or treating hashes as interchangeable</p>
+<p>The gallery YAML, checkpoint YAML and Python builder are one definition in
+three representations. Hand-editing only one copy creates drift that
+<code>reference_model.py --check</code> and tests will catch. Also remember that a
+model hash is not a result checksum: two different portable YAML files with
+the same simulation arithmetic still have different model hashes if their
+metadata or report settings differ, while their result checksum can be
+identical. Compare the right identity for the question you are answering.</p>
+</div>
+<h2 id="checkpoint">Checkpoint<a class="headerlink" href="#checkpoint" title="Permanent link">&para;</a></h2>
+<p><strong>Python checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py"><code>step-11-yaml-cli.py</code></a><br />
+<strong>Portable YAML checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml"><code>step-11-yaml-cli.yaml</code></a><br />
+<strong>Final reference definition and gallery copy</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reference_model.py"><code>reference_model.py</code></a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml"><code>examples/models/riverbend_coffee.yaml</code></a><br />
+<strong>DAG assets</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg">full SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.svg">diff SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.txt">terminal diff</a><br />
+<strong>Workbench</strong>:
+<a href="../../assets/tutorials/coffee-cart/workbench-template-gallery-step-11.png">template gallery</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-final-model-step-11.png">final model DAG preview</a></p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Validation</td>
+<td>valid, 0 errors, 0 warnings</td>
+</tr>
+<tr>
+<td>Nodes / edges</td>
+<td>31 / 35</td>
+</tr>
+<tr>
+<td>Gallery / checkpoint YAML</td>
+<td>byte-identical to Python <code>dumps_model</code></td>
+</tr>
+<tr>
+<td>Final model hash</td>
+<td><code>1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7</code></td>
+</tr>
+<tr>
+<td>Result checksum (<code>seed=42</code>, LHS, <code>nsim=4096</code>)</td>
+<td><code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code></td>
+</tr>
+<tr>
+<td>CLI validate / invalid / usage</td>
+<td>exit <code>0</code> / <code>1</code> / <code>2</code></td>
+</tr>
+<tr>
+<td>CLI run (<code>nsim=256</code>) checksum</td>
+<td><code>3e7f0a1fa4910516fd0d9812b4c9f6a6d414ffa9bdc5a2eb693b9f7693a650a1</code></td>
+</tr>
+<tr>
+<td>Source CSV rows / file hash</td>
+<td>626 / <code>8f7b9355...cc94c</code></td>
+</tr>
+<tr>
+<td>CSV export files</td>
+<td><code>metadata.json</code>, <code>risk_metrics.csv</code>, <code>samples.csv</code>, <code>summary.csv</code></td>
+</tr>
+<tr>
+<td>Optional extras</td>
+<td>XLSX 626 rows and Parquet 4 files when extras installed; explicit skip otherwise</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Checksums and platforms</p>
+<p>Model hashes are canonical and portable. Result checksums are recorded on
+the Linux reference environment; vectorized floating-point results can
+differ in last bits across operating systems or math libraries. Compare
+Python and YAML checkpoints and repeated runs on your own platform, and
+use the model hash for exact model identity.</p>
+</div>
+<p>Verify from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/reference_model.py<span class="w"> </span>--check
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span>--json
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>graph<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="w">  </span>--diff-from<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml<span class="w"> </span>--compact
+<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/generate_tutorial_dags.py<span class="w"> </span>--check
+</code></pre></div>
+<h2 id="common-pitfalls">Common pitfalls<a class="headerlink" href="#common-pitfalls" title="Permanent link">&para;</a></h2>
+<p>Common misinterpretations and recovery:</p>
+<ul>
+<li><strong>Using the wrong output directory.</strong> <code>skrisk run</code>, <code>report</code>, <code>export</code> and
+  <code>fit</code> require explicit outputs; omitting them is a usage error (exit <code>2</code>).
+  Point them at <code>/tmp/...</code> or a workspace directory and keep the working tree
+  clean.</li>
+<li><strong>Parsing Rich tables in automation.</strong> Add <code>--json</code> and parse stdout as
+  strict JSON; progress and banners are suppressed. Error payloads still use
+  exit code <code>1</code>.</li>
+<li><strong>Editing YAML outside the schema.</strong> Unknown keys, typo'd node fields and
+  unsupported <code>format_version</code> values are rejected with path-level issues.
+  Fix the schema issue; do not disable validation.</li>
+<li><strong>Unsafe YAML.</strong> <code>!!python/object/...</code> and duplicate keys are rejected by
+  design. Do not try to make models executable; use registered operations and
+  distributions instead.</li>
+<li><strong>Confusing metadata hash changes with simulation changes.</strong> Adding a
+  citation changes the canonical model hash; it should not change the result
+  checksum. Check both explicitly.</li>
+<li><strong>Forgetting optional extras.</strong> XLSX/Parquet errors name the missing extra;
+  install with <code>uv sync --extra excel</code> / <code>uv sync --extra parquet</code> or use the
+  CSV path. In CI/base environments the checkpoint prints explicit skip lines
+  rather than failing.</li>
+<li><strong>Comparing cross-platform result checksums as if they were portable.</strong>
+  Floating-point last bits can vary; compare same-platform Python vs YAML and
+  repeated runs, and use model hashes for portable identity.</li>
+<li><strong>Copying final model YAML into another project with stale metadata.</strong>
+  Regenerate from <code>reference_model.py</code> or use <code>reference_model.py --check</code> to
+  detect drift.</li>
+</ul>
+<h2 id="exercises-and-further-reading">Exercises and further reading<a class="headerlink" href="#exercises-and-further-reading" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Add a scenario in a copy.</strong> Copy <code>examples/models/riverbend_coffee.yaml</code>
+   to <code>/tmp/riverbend-edit.yaml</code>, add a <code>festival_low_quote_rainy</code> scenario
+   combining a 3,800 USD quote with <code>rainy_days.p=0.32</code>, validate and run via
+   CLI. Compare its model hash/result checksum with the committed model.</li>
+<li><strong>Exercise JSON automation.</strong> Run <code>skrisk validate --json</code>, <code>skrisk run
+   --json</code> and <code>skrisk graph --json</code> in a shell pipeline; parse <code>status</code>,
+   <code>model_hash</code>, <code>result_checksum</code> and <code>node_count</code>. What happens when the
+   model file is missing? Confirm exit code <code>1</code>.</li>
+<li><strong>Use an Excel workbook.</strong> With <code>uv sync --extra excel</code>, write a small
+   workbook from <code>riverbend_sales.csv</code>, load it with <code>load_excel</code> selecting a
+   worksheet, and fit a demand candidate with <code>skrisk fit</code> from the XLSX path.
+   What error do you get before installing the extra?</li>
+<li><strong>Inspect schema internals.</strong> Print <code>model_schema()["$defs"]["report"]</code>.
+   Which fields can a model carry, and which render options still need to be
+   passed to <code>render_report</code>? Explain the boundary.</li>
+<li><strong>Check the Workbench template copy.</strong> Open the Riverbend card via <strong>Open
+   project</strong>, save it under <code>projects/</code>, and verify its model hash matches
+   <code>examples/models/riverbend_coffee.yaml</code> even though the path changed.</li>
+</ol>
+<p>Further reading:</p>
+<ul>
+<li><a href="../../guides/model-files.html">Portable model files and JSON Schema</a></li>
+<li><a href="../../guides/cli.html">Command-line interface guide</a></li>
+<li><a href="../../guides/data-import-export.html">Data import and result export</a></li>
+<li><a href="../../how-to/fitting.html">Fitting how-to</a></li>
+<li><a href="../../api.html">API reference</a></li>
+<li><a href="12-visualization.html">Next chapter: Visualization and result exports</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./10-scenarios-sweeps.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 10. Scenarios, weights and sweeps">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                10. Scenarios, weights and sweeps
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="./12-visualization.html" class="md-footer__link md-footer__link--next" aria-label="Next: 12. Visualization and result exports">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                12. Visualization and result exports
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2026 qu4nt
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

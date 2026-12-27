@@ -147,6 +147,7 @@ Portable models are versioned YAML files described by `skrisk/schemas/model-v1.s
 
 - [Miller bidding model](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/miller.yaml>) — row-wise bids, declared scenarios and report settings.
 - [Correlated demand and cost model](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/correlated_scenarios.yaml>) — truncated distributions, correlation matrix, scenarios and report settings.
+- [Riverbend Coffee flagship model](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml>) — consolidated 31-node tutorial model with fitted demand, correlations, scenarios, citations and branded report settings. See the [Riverbend Coffee tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>), committed [consulting report](<https://github.com/qu4nt/scikit-risk/tree/main/examples/tutorials/coffee_cart/reports>) and [reproducibility package](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip>).
 
 ```
 uv run skrisk validate examples/models/miller.yaml

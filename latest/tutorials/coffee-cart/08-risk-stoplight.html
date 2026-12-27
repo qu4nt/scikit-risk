@@ -403,6 +403,14 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1040,6 +1048,114 @@
     
   
   10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./11-yaml-cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. YAML, CLI and data formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./12-visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Visualization and result exports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./13-reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Reports, branding and academic mode
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./14-reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Reproducibility and package verification
 
     
   </span>
@@ -3584,6 +3700,14 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3868,22 +3992,20 @@ hiding the decision convention inside the model graph.</p>
 Hypercube settings (<code>nsim=4096</code>, seed <code>42</code>). Then compute lower-tail risk:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="s2">"examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml"</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">)</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">risk</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">risk_metrics</span><span class="p">(</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"monthly_profit"</span><span class="p">,</span> <span class="s2">"total_profit"</span><span class="p">],</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">confidence_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="p">)</span>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="n">total_risk</span> <span class="o">=</span> <span class="n">risk</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">]</span>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">total_risk</span><span class="o">.</span><span class="n">var_at</span><span class="p">(</span><span class="mf">0.90</span><span class="p">),</span> <span class="n">total_risk</span><span class="o">.</span><span class="n">cvar_at</span><span class="p">(</span><span class="mf">0.90</span><span class="p">))</span>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="nb">print</span><span class="p">(</span><span class="n">total_risk</span><span class="o">.</span><span class="n">var_at</span><span class="p">(</span><span class="mf">0.95</span><span class="p">),</span> <span class="n">total_risk</span><span class="o">.</span><span class="n">cvar_at</span><span class="p">(</span><span class="mf">0.95</span><span class="p">))</span>
-<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">probability_of_profit</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">))</span>
-<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">probability_of_target</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">,</span> <span class="mf">2_000.0</span><span class="p">))</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="s2">"examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml"</span><span class="p">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">risk</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">risk_metrics</span><span class="p">(</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"monthly_profit"</span><span class="p">,</span> <span class="s2">"total_profit"</span><span class="p">],</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">confidence_levels</span><span class="o">=</span><span class="p">(</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">tail</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">)</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">total_risk</span> <span class="o">=</span> <span class="n">risk</span><span class="p">[</span><span class="s2">"total_profit"</span><span class="p">]</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">total_risk</span><span class="o">.</span><span class="n">var_at</span><span class="p">(</span><span class="mf">0.90</span><span class="p">),</span> <span class="n">total_risk</span><span class="o">.</span><span class="n">cvar_at</span><span class="p">(</span><span class="mf">0.90</span><span class="p">))</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="nb">print</span><span class="p">(</span><span class="n">total_risk</span><span class="o">.</span><span class="n">var_at</span><span class="p">(</span><span class="mf">0.95</span><span class="p">),</span> <span class="n">total_risk</span><span class="o">.</span><span class="n">cvar_at</span><span class="p">(</span><span class="mf">0.95</span><span class="p">))</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">probability_of_profit</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">))</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">probability_of_target</span><span class="p">(</span><span class="s2">"total_profit"</span><span class="p">,</span> <span class="mf">2_000.0</span><span class="p">))</span>
 </code></pre></div>
 <p><code>risk_metrics</code> returns a <code>RiskMetricsResult</code> mapping node names to
 <code>NodeRiskMetrics</code>; each node exposes <code>mean</code>, <code>std</code>, <code>var_at(level)</code>,

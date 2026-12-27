@@ -399,6 +399,14 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -734,6 +742,114 @@
     
   
   10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/coffee-cart/11-yaml-cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. YAML, CLI and data formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/coffee-cart/12-visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Visualization and result exports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/coffee-cart/13-reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Reports, branding and academic mode
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/coffee-cart/14-reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Reproducibility and package verification
 
     
   </span>
@@ -3584,7 +3700,7 @@ pair and receive a deep copy of the raw document:</p>
 version. Missing or failed migrations raise <code>ModelSchemaError</code> with a
 <code>format_version</code> path.</p>
 <h2 id="reference-model-files">Reference model files<a class="headerlink" href="#reference-model-files" title="Permanent link">&para;</a></h2>
-<p>Two complete reference files live in
+<p>Three complete reference files live in
 <a href="https://github.com/qu4nt/scikit-risk/tree/main/examples/models"><code>examples/models/</code></a>:</p>
 <ul>
 <li><a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/models/miller.yaml"><code>miller.yaml</code></a> —
@@ -3593,6 +3709,11 @@ version. Missing or failed migrations raise <code>ModelSchemaError</code> with a
 <li><a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/models/correlated_scenarios.yaml"><code>correlated_scenarios.yaml</code></a> —
   truncated demand/cost distributions, a target rank-correlation matrix,
   formula and operation outputs, scenarios and report settings.</li>
+<li><a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml"><code>riverbend_coffee.yaml</code></a> —
+  consolidated final Riverbend Coffee flagship tutorial model with fitted
+  demand, correlations, rowwise festival operations, declared strategy
+  scenarios, citations and branded report settings; generated from
+  <code>examples/tutorials/coffee_cart/reference_model.py</code>.</li>
 </ul>
 <p>The built-in operation registry includes <code>competing_bids</code> and
 <code>beats_competing_bids</code> support for the row-wise Miller reference file. Custom

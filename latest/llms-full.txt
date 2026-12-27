@@ -2722,10 +2722,10 @@ result = model.run()
 
 groups = result.correlation_diagnostics["groups"]
 group = groups[0]
-print(group["method"])          # gaussian_copula+iman_conover
-print(group["target"])          # target Spearman matrix
-print(group["achieved"])        # achieved sample rank matrix
-print(group["max_abs_error"])   # finite-sample diagnostic
+print(group["method"])  # gaussian_copula+iman_conover
+print(group["target"])  # target Spearman matrix
+print(group["achieved"])  # achieved sample rank matrix
+print(group["max_abs_error"])  # finite-sample diagnostic
 ```
 
 You can also compute rank correlations directly from any simulated arrays with the public helper:
@@ -3114,9 +3114,11 @@ from skrisk.exceptions import SimulationCancelled
 
 events = []
 
+
 def stop_after_first(event):
     events.append(event)
     return False
+
 
 try:
     model.run(nsim=512, chunk_size=128, progress=stop_after_first)
@@ -3580,8 +3582,8 @@ best = fit_results.best
 print(best.distribution, best.parameters, best.aic, best.bic)
 
 assert best.distribution == "normal"
-mu = float(best.parameters["mu"])          # 58.389156731192166
-sigma = float(best.parameters["sigma"])    # 9.753544706881303
+mu = float(best.parameters["mu"])  # 58.389156731192166
+sigma = float(best.parameters["sigma"])  # 9.753544706881303
 fitted = Normal(mu=mu, sigma=sigma, lower=25.0, upper=95.0)
 ```
 
@@ -4020,9 +4022,7 @@ Start from the chapter 7 fitted model and run it with the default Latin Hypercub
 ```
 from skrisk import load_model
 
-model = load_model(
-    "examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml"
-)
+model = load_model("examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml")
 result = model.run()
 
 risk = result.risk_metrics(
@@ -4450,8 +4450,7 @@ result = model.run()  # Latin Hypercube, nsim=4096, seed=42
 
 local = result.sensitivity("total_profit")
 local_frame = local.to_dataframe()
-print(local_frame[["factor", "spearman", "pearson", "src",
-                   "contribution_to_variance"]])
+print(local_frame[["factor", "spearman", "pearson", "src", "contribution_to_variance"]])
 print(local.ranking("abs_spearman"))
 
 tornado = result.tornado_data("total_profit", quantiles=(0.10, 0.90))
@@ -5256,6 +5255,1918 @@ Further reading:
 - [Tutorial verification capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>)
 - [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>)
 
+# Chapter 11: YAML, CLI and data formats
+
+The Riverbend Coffee model has grown from arithmetic to a calibrated, correlated decision model. Before anyone can hand it to a colleague, run it from a script or open it in another tool, the model needs a portable contract: a versioned YAML file, a JSON Schema, predictable CLI commands and explicit data-format boundaries. This chapter turns the tutorial's Python and YAML checkpoints into a **consolidated final reference model** and teaches the whole model-as-data workflow.
+
+## What you will build
+
+You will:
+
+- consolidate chapters 1-10 into one final reference model:
+- Python definition: [`reference_model.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reference_model.py>);
+- gallery YAML: [`examples/models/riverbend_coffee.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml>);
+- chapter checkpoint copy: [`step-11-yaml-cli.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml>);
+- add final report-ready metadata, citations and report settings without changing the 31-node, 35-edge graph or the simulation result;
+- verify YAML/JSON-Schema validation, safe loading, canonical model hashing, dump/load and dict round-trips;
+- run the relevant CLI commands and inspect their JSON output and exit codes (`0` success, `1` validation/run/I/O error, `2` usage error); and
+- verify CSV input/output and optional Excel/Parquet data paths, including explicit skip messages when optional extras are not installed.
+
+The consolidated model hash is `1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7`. Because the model metadata, citations and report settings are part of the canonical portable representation, the hash differs from chapter 10 even though every node, parameter and simulation draw is unchanged. The simulation result checksum remains `ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb`.
+
+Treat `reference_model.py`, `examples/models/riverbend_coffee.yaml` and the step checkpoints as complete **reference copies for comparison only**: build the model yourself through chapters 1-10, then compare your work rather than pasting the final file without understanding it.
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- explain the difference between a **model file** (portable, declarative model-as-data), a **run result** (samples and summaries) and a **run manifest** (provenance and checksums);
+- describe the versioned YAML/JSON schema sections and why unknown fields are rejected;
+- explain canonical model hashing, safe YAML loading and the hash difference between changing a model node and changing metadata/report settings;
+- use the public Python schema/load/dump/validate APIs and their CLI equivalents;
+- read CLI JSON payloads and distinguish success, model error and usage exit codes; and
+- choose CSV, Excel or Parquet paths appropriately and recover from missing optional dependencies.
+
+## Theory in context
+
+### Model-as-data and the versioned contract
+
+A portable scikit-risk model is a YAML mapping with required integer `format_version` (currently `1`). The schema separates simulation semantics from presentation and provenance:
+
+| Section | Purpose | Riverbend example |
+| --- | --- | --- |
+| `format_version` | Public schema version | `1` |
+| `metadata` | Title, authors, description, version, license, assumptions, citations, tags, keywords, units, provenance | Riverbend title, 20 assumptions, 12 citations, units |
+| `seed`, `nsim`, `sampling` | Reproducible execution defaults | `42`, `4096`, `latin_hypercube` |
+| `inputs` | Deterministic inputs and values | `open_days=26`, `price_per_cup=5.25` |
+| `distributions` | Distribution specs, parameters and truncation | fitted Normal demand; truncated Beta spoilage |
+| `formulas` | Safe vectorized expressions | `effective_selling_days`, `potential_cups`, `total_profit` |
+| `operations` | Registered operations, input mappings and rowwise flags | `competing_bids`, `beats_competing_bids` |
+| `outputs` | Terminal output nodes | `lost_sales_cups`, `spoilage_cups`, `is_profitable`, `monthly_profit`, `total_profit` |
+| `correlations` | Target Spearman groups | demand / rainy days / spoilage |
+| `scenarios` | Declared alternatives and weights | `base`, `second_cart`, low/premium quotes, `rainy_season` |
+| `report` | Report preferences, branding and DAG options | consulting sections, HTML/PDF/DOCX, Riverbend branding, DAG enabled |
+
+The schema is intentionally strict. Unknown top-level keys, unknown node fields, invalid distribution parameters, bad formula references and unsafe YAML tags are rejected before any simulation starts. The JSON Schema is generated from the same public model contract and checked in CI at `skrisk/schemas/model-v1.schema.json`.
+
+**Assumptions and limitations of model-as-data.** YAML can express every built-in distribution, registered operation and portable formula. It does **not** serialize arbitrary Python callables or unregistered custom functions. A model with custom callables can still run in Python with a runtime fingerprint, but it is not fully portable YAML; chapters 16 covers registration and migration boundaries. Also, metadata is not a sandbox: never put secrets (API tokens, passwords, private keys) in metadata, seeds or filenames because manifests and reproducibility packages preserve them.
+
+### Safe loading and canonical hashing
+
+Portable YAML loads with a restricted safe loader:
+
+- unsafe Python constructors such as `!!python/object/apply` are rejected;
+- only plain YAML/JSON data types are allowed, timestamps remain strings;
+- mapping keys must be strings, unique at every level, and recursive aliases are rejected; and
+- registered distribution and operation names are resolved without importing or executing code from the file.
+
+The **canonical model hash** is SHA-256 over compact, key-sorted canonical JSON of the entire versioned model (metadata, settings, nodes, correlations, scenarios and report settings). It is stable across YAML key order, blank lines, comments, block/flow style and equivalent numeric forms (`10` vs `10.0`). It changes when metadata, report settings, a node parameter, scenario or correlation changes. That is why the consolidated final model hash differs from chapter 10 even though the simulation values are identical.
+
+The run **result checksum** is a different deterministic contract: it hashes the simulated node arrays and scalars in a defined little-endian/type-tagged format. Changing chunk size or workers does not change the result checksum; changing the model, seed, sampler or `nsim` does. Never treat the model hash as a result checksum or vice versa.
+
+See the [portable model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) and the [model schema reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) for the complete field contract.
+
+### CLI automation, JSON and exit codes
+
+The `skrisk` CLI delegates to the shared service layer and uses consistent automation rules:
+
+| Exit code | Meaning | Example |
+| ---: | --- | --- |
+| `0` | Success | valid `validate`, completed `run`, successful `graph` |
+| `1` | Validation, simulation, replay or filesystem error | invalid model YAML, missing file, Quarto failure |
+| `2` | Command-line usage error | missing required `--output` for `run` |
+
+In `--json` mode, stdout is strict JSON (no Rich banners or progress) so shell scripts and CI can parse it directly; human-readable errors go to stderr in human mode or as structured error payloads in JSON mode. Commands that write files require an explicit output path/directory and never silently write into the current working directory.
+
+The relevant workflow commands are:
+
+- `skrisk init` — scaffold a starter portable YAML model;
+- `skrisk validate` — schema/model/path validation;
+- `skrisk schema` — print or write the JSON Schema;
+- `skrisk graph` — terminal/Mermaid/SVG/PNG DAG rendering and diffs;
+- `skrisk run` — simulate and write `manifest.json`, `results.json`, `summary.csv` and `samples.csv` (plus the compatibility `all_samples.csv` copy in this release);
+- `skrisk list-distributions` — registry catalog;
+- `skrisk fit`, `skrisk sensitivity`, `skrisk scenarios` — analytics services from chapters 7-10;
+- `skrisk report`, `skrisk export`, `skrisk replay` — reporting and reproducibility, covered in chapters 13-14; and
+- `skrisk ui` — optional NiceGUI Workbench (`uv sync --extra ui`).
+
+### Data formats and input provenance
+
+CSV loading uses pandas (core dependency). Excel/XLSX requires the optional `excel` extra (`openpyxl`) and Parquet requires `parquet` (`pyarrow`):
+
+```
+uv sync --locked --extra excel     # XLSX/XLSM loading
+uv sync --locked --extra parquet   # Parquet export/read
+```
+
+Missing extras raise actionable `ImportError` messages naming the extra and the `uv add`/`uv sync` command instead of failing with an opaque import traceback. The source sales fixture has 626 rows and raw SHA-256 `8f7b935592842c621306e76976abebb6b223ff21ca2df49922dc72f18ffcc94c`; loading it with `load_csv` also records a canonical data hash and per-column hashes. `load_excel` adds worksheet selection, missing-value policies and the same provenance metadata. Result exports (`export_results`/`export_csv`/ `export_parquet`) write tidy `samples`, `summary`, optional `risk_metrics` and deterministic `metadata.json` files with preserved dtypes where the format supports them.
+
+## Change the model, node by node
+
+The consolidated final model adds **no nodes and no edges**. It keeps the 31-node, 35-edge structure, fitted demand parameters, correlation group, sampling defaults and declared scenarios from chapter 10. What changes is metadata and report configuration:
+
+- enriched metadata: authors, organization, version `1.0.0`, BSD-3-Clause license, created/updated dates, tags/keywords, provenance statement and 12 citations (including textbook, methodology, risk/Sobol and software references);
+- `report` settings: `template: report`, `formats: [html, pdf, docx]`, all 17 consulting sections, plots/manifest/DAG enabled, brand DAG theme and Riverbend branding (coffee brown `#6f4e37`, caramel `#c58b4e`, forest `#2f4f3a`, footer and classification);
+- final model Python/gallery/checkpoint copies generated from the same `reference_model.py` definition.
+
+The full DAG therefore looks exactly like chapter 10:
+
+![Riverbend Coffee final consolidated 31-node DAG for chapter 11 YAML and CLI workflow](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg>)
+
+*Figure 11.1 — The consolidated final model keeps 31 nodes and 35 edges from chapter 10. It adds report-ready metadata and settings outside the graph, which change the canonical model hash but not simulation values.*
+
+### Diff from chapter 10
+
+```
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml --compact
+```
+
+![Diff-highlighted DAG from chapter 10 to final chapter 11 model showing zero changed nodes and edges](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.svg>)
+
+*Figure 11.2 — The diff reports 31 unchanged nodes and 35 unchanged edges. Metadata and report settings are part of the portable model hash and YAML contract, but they are not DAG nodes or edges.*
+
+Terminal header and diff summary:
+
+```
+Model DAG: Riverbend Coffee: second cart and festival contract
+31 nodes · 35 edges · valid (0 errors · 0 warnings)
+Legend: ▭ Input · ⬡ Distribution · ▱ Formula · ▢ Operation · ◉ Output · ⊠ Missing
+Badges: [rowwise] [output] [error] [warning] · Edges: ──▶ valid, ╌╌▶ invalid/cycle
+
+Diff against previous model: Riverbend Coffee: second cart and festival contract -> Riverbend Coffee: second cart and festival contract
+  Added nodes (0): (none)
+  Removed nodes (0): (none)
+  Changed nodes (0): (none)
+  Unchanged nodes (31): ...
+  Added edges (0): (none)
+  Removed edges (0): (none)
+  Changed edges (0): (none)
+  Unchanged edges (35): ...
+```
+
+The complete diff is [`dag-step-11-yaml-cli-diff.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.txt>) and the full graph is [`dag-step-11-yaml-cli.txt`](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.txt>).
+
+## Build it in Python
+
+### Reference model definition and canonical YAML
+
+The final Python definition lives in [`examples/tutorials/coffee_cart/reference_model.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reference_model.py>). It exposes `build_model()`, `write_reference_yaml()` and `check_reference_yaml()`. Regenerate or verify both YAML copies with:
+
+```
+uv run python examples/tutorials/coffee_cart/reference_model.py --write
+uv run python examples/tutorials/coffee_cart/reference_model.py --check
+```
+
+Expected check output:
+
+```
+Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+Result checksum: ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb
+Final reference YAML copies verified
+```
+
+The script can also print model identity without writing files:
+
+```
+uv run python examples/tutorials/coffee_cart/reference_model.py
+```
+
+```
+Nodes: 31
+Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+Result checksum: ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb
+Expected total profit: 2,060.41
+```
+
+### Load, validate and round-trip without losing the contract
+
+```
+from skrisk import (
+    dump_model,
+    dumps_model,
+    load_model,
+    loads_model,
+    model_from_dict,
+    model_schema,
+    model_schema_json,
+    model_to_dict,
+    validate_model_dict,
+    validate_model_file,
+)
+
+path = "examples/models/riverbend_coffee.yaml"
+model = load_model(path)
+report = validate_model_file(path)
+assert report.is_valid and not report.warnings
+assert validate_model_dict(model_to_dict(model)).is_valid
+
+# Canonical YAML/dict round-trips preserve the model hash.
+text = dumps_model(model)
+assert loads_model(text).model_hash == model.model_hash
+assert model_from_dict(model_to_dict(model)).model_hash == model.model_hash
+
+# JSON Schema is available as a mapping or strict JSON text.
+schema = model_schema()
+assert schema["properties"]["metadata"]
+assert model_schema_json()
+```
+
+`dump_model(model, explicit_path)` writes canonical YAML only to the path you give it. The chapter checkpoint proves that `examples/models/riverbend_coffee.yaml` and the checkpoint copy are byte-identical to `dumps_model(model)`; edit the Python builder or YAML intentionally and regenerate both rather than letting copies drift.
+
+### Load CSV and exercise optional Excel/Parquet paths
+
+```
+from skrisk import export_results, load_csv, load_excel, load_data
+
+loaded = load_csv(
+    "examples/tutorials/coffee_cart/data/riverbend_sales.csv",
+    required_columns=("date", "cups_sold", "weather", "is_weekend"),
+)
+print(loaded.rows, loaded.file_hash)
+print(loaded.column_hash("cups_sold"))
+
+result = model.run(seed=42, nsim=256, sampling="latin_hypercube")
+artifacts = export_results(
+    result,
+    "out/riverbend-exports",
+    formats=("csv", "parquet"),  # parquet needs pyarrow
+    nodes=["total_profit"],
+    include_risk_metrics=True,
+    confidence_levels=(0.90, 0.95),
+    tail="lower",
+)
+print(artifacts.files)
+```
+
+If `openpyxl` or `pyarrow` is not installed, the corresponding path raises an actionable `ImportError` naming the extra. The checkpoint script checks availability first: it runs the Excel and Parquet round-trips when available and prints an explicit `skipped (install ...)` line otherwise, so base installs remain runnable. See the [data import and export guide](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>) for column mappings, missing-value policies, XLSX sheets and manifest input provenance.
+
+Run the complete checkpoint:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py
+```
+
+Expected output on a machine with the optional `excel` and `parquet` extras installed:
+
+```
+Nodes: 31
+Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+Model YAML roundtrip: True
+Schema title: scikit-risk model format version 1
+CLI validate: exit=0 status=ok
+CLI invalid model: exit=1 status=invalid code=schema_validation
+CLI usage error: exit=2
+CLI run: exit=0 nsim=256 checksum=3e7f0a1fa4910516fd0d9812b4c9f6a6d414ffa9bdc5a2eb693b9f7693a650a1
+CLI graph: nodes=31 edges=35
+CSV load: 626 rows file_hash=8f7b935592842c621306e76976abebb6b223ff21ca2df49922dc72f18ffcc94c
+CSV export: metadata.json, risk_metrics.csv, samples.csv, summary.csv
+XLSX load: 626 rows
+Parquet export: 4 files
+Expected total profit: 2,060.41
+```
+
+Without the optional extras, the last two capability lines instead say `XLSX load: skipped (install 'uv sync --extra excel' or 'uv add "scikit-risk[excel]"')` and similarly for Parquet. The complete script is [`step-11-yaml-cli.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py>).
+
+## Build it from YAML and the CLI
+
+The final YAML's top-level shape is:
+
+```
+format_version: 1
+metadata:
+  name: riverbend-coffee
+  title: 'Riverbend Coffee: second cart and festival contract'
+  version: 1.0.0
+  license: BSD-3-Clause
+  assumptions: [...]
+  citations: [...]
+seed: 42
+nsim: 4096
+sampling: latin_hypercube
+inputs: {...}
+distributions: {...}
+formulas: {...}
+operations: {...}
+outputs: {...}
+correlations: [...]
+scenarios: {...}
+report:
+  template: report
+  formats: [html, pdf, docx]
+  include_plots: true
+  include_manifest: true
+  include_model_dag: true
+  model_dag: {enabled: true, theme: brand, show_params: true}
+  branding:
+    name: Riverbend Coffee
+    logo: logo.png
+    logo_width: 20%
+    colors: {primary: '#6f4e37', secondary: '#c58b4e', accent: '#2f4f3a'}
+```
+
+`report` settings are carried in the model contract and used for branding/DAG defaults; chapter 13 passes render formats, sections and stoplight options explicitly to the renderer so a CLI invocation is always unambiguous.
+
+### Validation, schema and JSON automation
+
+```
+uv run skrisk validate examples/models/riverbend_coffee.yaml --json
+```
+
+```
+{
+  "error_count": 0,
+  "errors": [],
+  "issues": [],
+  "path": "examples/models/riverbend_coffee.yaml",
+  "status": "ok",
+  "valid": true,
+  "warning_count": 0,
+  "warnings": []
+}
+```
+
+An invalid model returns exit code `1` with structured issues:
+
+```
+printf 'format_version: 1\nunknown_key: true\n' > /tmp/invalid.yaml
+uv run skrisk validate /tmp/invalid.yaml --json; echo "exit=$?"
+```
+
+```
+{
+  "error_count": 1,
+  "errors": [
+    {
+      "code": "schema_validation",
+      "message": "$: Additional properties are not allowed ('unknown_key' was unexpected)",
+      "node": null,
+      "path": "$",
+      "severity": "error"
+    }
+  ],
+  "issues": [
+    {
+      "code": "schema_validation",
+      "message": "$: Additional properties are not allowed ('unknown_key' was unexpected)",
+      "node": null,
+      "path": "$",
+      "severity": "error"
+    }
+  ],
+  "path": "/tmp/invalid.yaml",
+  "status": "invalid",
+  "valid": false,
+  "warning_count": 0,
+  "warnings": []
+}
+```
+
+The command exits `1`. A usage error such as omitting the mandatory output directory from `run` exits `2`:
+
+```
+uv run skrisk run examples/models/riverbend_coffee.yaml
+```
+
+```
+Error: An explicit --output/--output-dir directory is required.
+```
+
+Print or export the JSON Schema:
+
+```
+uv run skrisk schema --json | python -m json.tool > /dev/null
+uv run skrisk schema --output /tmp/riverbend-model-v1.schema.json
+```
+
+Scaffold a starter model with `skrisk init /tmp/scratch.yaml`; inspect the distribution registry with `skrisk list-distributions --json`; render the DAG with `skrisk graph examples/models/riverbend_coffee.yaml --format mermaid` or `--json`.
+
+### Run and inspect CLI artifacts
+
+```
+uv run skrisk run examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-cli-run --seed 42 --nsim 256 \
+  --sampler latin_hypercube --json
+```
+
+Summary of the returned payload:
+
+```
+{
+  "status": "ok",
+  "model_hash": "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+  "result_checksum": "3e7f0a1fa4910516fd0d9812b4c9f6a6d414ffa9bdc5a2eb693b9f7693a650a1",
+  "seed": 42,
+  "nsim": 256,
+  "sampling_method": "latin_hypercube",
+  "outputs": ["lost_sales_cups", "spoilage_cups", "is_profitable", "monthly_profit", "total_profit"],
+  "manifest": "/tmp/riverbend-cli-run/manifest.json",
+  "results": "/tmp/riverbend-cli-run/results.json",
+  "summary": "/tmp/riverbend-cli-run/summary.csv",
+  "samples": "/tmp/riverbend-cli-run/samples.csv"
+}
+```
+
+The output directory also contains `all_samples.csv` in this release. The CLI run checksum matches `model.run(seed=42, nsim=256, sampling="latin_hypercube").result_checksum` exactly. The other analytics commands from earlier chapters remain available on the final model:
+
+```
+uv run skrisk graph examples/models/riverbend_coffee.yaml --json
+uv run skrisk fit examples/tutorials/coffee_cart/data/riverbend_demand_train_2024.csv \
+  --column normalized_cups --candidates normal,weibull,gamma --json
+uv run skrisk sensitivity examples/models/riverbend_coffee.yaml \
+  --node total_profit --method local --json
+uv run skrisk scenarios examples/models/riverbend_coffee.yaml \
+  --seed 42 --nsim 4096 --json
+uv run skrisk replay /tmp/riverbend-cli-run/manifest.json \
+  --model examples/models/riverbend_coffee.yaml --json
+```
+
+Pass `--model` whenever the output directory is outside the repository (or otherwise cannot resolve the manifest's relative model path); a manifest exported as a reproducibility package resolves its included `../model/model.yaml` automatically.
+
+The `replay` command is covered in detail in chapter 14; the key automation discipline is the same across all commands: explicit output paths, strict JSON on stdout with `--json`, readable errors and stable exit codes.
+
+## Build it in the Workbench
+
+### Open the final reference model from the template gallery
+
+1. Start the Workbench with `uv sync --extra ui` and `uv run skrisk ui`.
+2. On the **Model** page, scroll to **Reference templates**. The gallery is populated from `examples/models/`; the Riverbend Coffee card appears last with category **Flagship tutorial**, key `riverbend_coffee`, tags `tutorial`, `coffee`, `correlations`, `calibration`, `scenarios`, `31    nodes`, `5 output(s)` and `nsim 4096`.
+3. You can click **Open project** to save a workspace copy under `projects/riverbend_coffee.yaml`, or **Use template** to load an unsaved draft. For exact comparison, use **Open model** with `examples/models/riverbend_coffee.yaml`.
+
+![Workbench template gallery showing the Riverbend Coffee flagship tutorial card with 31 nodes and five outputs](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-template-gallery-step-11.png>)
+
+*Figure 11.3 — The template gallery auto-discovers `examples/models/riverbend_coffee.yaml`. The Riverbend Coffee card shows the final consolidated model's category, tags, 31 nodes, five outputs and `nsim=4096`.*
+
+### Verify and run the final model
+
+1. In **Model path**, enter `examples/models/riverbend_coffee.yaml` and click **Open model**. The status changes to **Valid model**, and the **DAG preview** shows `31 nodes · 35 edges · 0 error(s) · 0 warning(s)`.
+2. The metadata and report settings are preserved in the editor; **Save model** writes a workspace copy, **Export YAML** downloads canonical YAML.
+3. On the **Run** page, use the same model path, output directory `runs/final`, seed `42`, simulations `4096`, sampler `Latin Hypercube`, chunk size `256` and click **Run simulation**. The saved run's **Model hash** and **Result checksum** match the Python/CLI values.
+
+![Workbench Model page with final Riverbend Coffee model loaded showing valid 31-node DAG preview and Download DAG actions](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-final-model-step-11.png>)
+
+*Figure 11.4 — The final consolidated YAML opens in the Workbench with a valid 31-node, 35-edge DAG preview and the same model hash as the Python and CLI paths.*
+
+> [!NOTE]
+>
+> **Workbench path and hybrid boundaries**
+>
+> The Workbench directly opens, edits, validates, saves and runs the final portable YAML and exposes it in the template gallery. Several paired capabilities remain intentionally hybrid in this version: model-level `seed`/`nsim`/`sampling` defaults are loaded but not editable in the Model workspace (parity item `G1`); schema inspection and migration helpers are CLI/Python-only (`G14`); Excel/Parquet data paths are Python/CLI (`G9`); and external input-file/lockfile settings are YAML/CLI (`G15`). Use the **Run** page overrides and the CLI/Python commands above when you need to change those values; never hand-edit the saved YAML's metadata/report sections expecting the Workbench to regenerate Python constants.
+
+## Run it and interpret the result
+
+The final model gives the same simulated distribution as chapters 7-10:
+
+| Metric | Value | Why it matters |
+| --- | ---: | --- |
+| Nodes / edges | 31 / 35 | Same graph; metadata/report settings are outside the graph |
+| Model hash | `1aa852e4...ba7` | Canonical portable identity; changed by metadata/report settings |
+| Result checksum (seed 42, LHS, `nsim=4096`) | `ea12d60f...27fb` | Deterministic simulation identity; unchanged from chapter 10 |
+| Expected total profit | 2,060.41 USD | Same simulated distribution |
+| P(total profit \> 0) | 93.3% | Same risk result |
+| CSV export files | `samples.csv`, `summary.csv`, `risk_metrics.csv`, `metadata.json` | Tidy tabular handover |
+| XLSX / Parquet capability | Optional extras, checked with explicit skip lines | Core install remains runnable |
+
+### Interpretation checklist
+
+- Confirm `validate` reports `valid: true`, 0 errors, 0 warnings and that the model hash matches both the Python reference and gallery/checkpoint YAML.
+- Check JSON CLI runs return exit `0`, invalid model returns exit `1` with structured issues, and missing required flags return exit `2`.
+- Keep model hash and result checksum roles distinct; changing metadata or report settings changes the model hash but not the simulation result.
+- Inspect `--json` payload keys and files explicitly; do not parse Rich tables in automation.
+- Confirm optional extras are either exercised or reported as skipped with the exact install command.
+- Treat YAML as untrusted input: validate/safe-load before running and never store secrets in metadata, seeds or filenames.
+
+> [!WARNING]
+>
+> **Pitfall: editing generated copies or treating hashes as interchangeable**
+>
+> The gallery YAML, checkpoint YAML and Python builder are one definition in three representations. Hand-editing only one copy creates drift that `reference_model.py --check` and tests will catch. Also remember that a model hash is not a result checksum: two different portable YAML files with the same simulation arithmetic still have different model hashes if their metadata or report settings differ, while their result checksum can be identical. Compare the right identity for the question you are answering.
+
+## Checkpoint
+
+**Python checkpoint**: [`step-11-yaml-cli.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py>)  
+**Portable YAML checkpoint**: [`step-11-yaml-cli.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml>)  
+**Final reference definition and gallery copy**: [`reference_model.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reference_model.py>) · [`examples/models/riverbend_coffee.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml>)  
+**DAG assets**: [full SVG](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg>) · [diff SVG](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.svg>) · [terminal diff](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.txt>)  
+**Workbench**: [template gallery](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-template-gallery-step-11.png>) · [final model DAG preview](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-final-model-step-11.png>)
+
+| Check | Expected value |
+| --- | --- |
+| Validation | valid, 0 errors, 0 warnings |
+| Nodes / edges | 31 / 35 |
+| Gallery / checkpoint YAML | byte-identical to Python `dumps_model` |
+| Final model hash | `1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7` |
+| Result checksum (`seed=42`, LHS, `nsim=4096`) | `ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb` |
+| CLI validate / invalid / usage | exit `0` / `1` / `2` |
+| CLI run (`nsim=256`) checksum | `3e7f0a1fa4910516fd0d9812b4c9f6a6d414ffa9bdc5a2eb693b9f7693a650a1` |
+| Source CSV rows / file hash | 626 / `8f7b9355...cc94c` |
+| CSV export files | `metadata.json`, `risk_metrics.csv`, `samples.csv`, `summary.csv` |
+| Optional extras | XLSX 626 rows and Parquet 4 files when extras installed; explicit skip otherwise |
+
+> [!NOTE]
+>
+> **Checksums and platforms**
+>
+> Model hashes are canonical and portable. Result checksums are recorded on the Linux reference environment; vectorized floating-point results can differ in last bits across operating systems or math libraries. Compare Python and YAML checkpoints and repeated runs on your own platform, and use the model hash for exact model identity.
+
+Verify from the repository root:
+
+```
+uv run python examples/tutorials/coffee_cart/reference_model.py --check
+uv run python examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py
+uv run skrisk validate examples/models/riverbend_coffee.yaml --json
+uv run skrisk graph examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml \
+  --diff-from examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.yaml --compact
+uv run python scripts/generate_tutorial_dags.py --check
+```
+
+## Common pitfalls
+
+Common misinterpretations and recovery:
+
+- **Using the wrong output directory.** `skrisk run`, `report`, `export` and `fit` require explicit outputs; omitting them is a usage error (exit `2`). Point them at `/tmp/...` or a workspace directory and keep the working tree clean.
+- **Parsing Rich tables in automation.** Add `--json` and parse stdout as strict JSON; progress and banners are suppressed. Error payloads still use exit code `1`.
+- **Editing YAML outside the schema.** Unknown keys, typo'd node fields and unsupported `format_version` values are rejected with path-level issues. Fix the schema issue; do not disable validation.
+- **Unsafe YAML.** `!!python/object/...` and duplicate keys are rejected by design. Do not try to make models executable; use registered operations and distributions instead.
+- **Confusing metadata hash changes with simulation changes.** Adding a citation changes the canonical model hash; it should not change the result checksum. Check both explicitly.
+- **Forgetting optional extras.** XLSX/Parquet errors name the missing extra; install with `uv sync --extra excel` / `uv sync --extra parquet` or use the CSV path. In CI/base environments the checkpoint prints explicit skip lines rather than failing.
+- **Comparing cross-platform result checksums as if they were portable.** Floating-point last bits can vary; compare same-platform Python vs YAML and repeated runs, and use model hashes for portable identity.
+- **Copying final model YAML into another project with stale metadata.** Regenerate from `reference_model.py` or use `reference_model.py --check` to detect drift.
+
+## Exercises and further reading
+
+1. **Add a scenario in a copy.** Copy `examples/models/riverbend_coffee.yaml` to `/tmp/riverbend-edit.yaml`, add a `festival_low_quote_rainy` scenario combining a 3,800 USD quote with `rainy_days.p=0.32`, validate and run via CLI. Compare its model hash/result checksum with the committed model.
+2. **Exercise JSON automation.** Run `skrisk validate --json`, `skrisk run    --json` and `skrisk graph --json` in a shell pipeline; parse `status`, `model_hash`, `result_checksum` and `node_count`. What happens when the model file is missing? Confirm exit code `1`.
+3. **Use an Excel workbook.** With `uv sync --extra excel`, write a small workbook from `riverbend_sales.csv`, load it with `load_excel` selecting a worksheet, and fit a demand candidate with `skrisk fit` from the XLSX path. What error do you get before installing the extra?
+4. **Inspect schema internals.** Print `model_schema()["$defs"]["report"]`. Which fields can a model carry, and which render options still need to be passed to `render_report`? Explain the boundary.
+5. **Check the Workbench template copy.** Open the Riverbend card via **Open project**, save it under `projects/`, and verify its model hash matches `examples/models/riverbend_coffee.yaml` even though the path changed.
+
+Further reading:
+
+- [Portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>)
+- [Command-line interface guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>)
+- [Data import and result export](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>)
+- [Fitting how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>)
+- [API reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>)
+- [Next chapter: Visualization and result exports](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/12-visualization.html>)
+
+# Chapter 12: Visualization and result exports
+
+A simulated distribution is easy to misread in a single summary table. A mean can hide a heavy downside, a quantile cannot show whether two strategies cross or whether the probability of meeting a target changes smoothly, and a tornado chart can make a weak driver look important if it is drawn without labels and scales. Visualization is part of the modeling argument, not decoration.
+
+This chapter uses the final Riverbend Coffee model from chapter 11 to build **headless, deterministic charts** with themes, per-node configuration and JSON chart specifications, then exports the underlying data as CSV, optional Parquet and dashboard artifacts.
+
+## What you will build
+
+Using the consolidated 31-node model (no graph changes), you will:
+
+- build a Riverbend `PlotTheme` (`#6f4e37` coffee brown, `#c58b4e` caramel, `#2f4f3a` forest green) and `PlotConfig`/`VisualizationConfig`;
+- render ten chart kinds from the `SimulationResult`:
+- histogram and density of `total_profit`;
+- CDF and exceedance (CCDF) with a 2,000 USD threshold;
+- box and violin comparisons of `monthly_profit` and `total_profit`;
+- pie and bar charts for `is_profitable` and competitor count;
+- scatter of `daily_demand_base` vs `total_profit`;
+- tornado chart of `total_profit` factor swings;
+- save explicit PNG files, build and render a JSON `chart_spec`, and verify that no files or global Matplotlib state are changed implicitly;
+- export tidy CSV tables and optional Parquet files plus a deterministic dashboard export bundle; and
+- inspect the same result interactively in the Workbench dashboard, marking extended plots/themes and Parquet/dashboard-export parity as hybrid.
+
+The model hash remains `1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7`; the default simulation result checksum remains `ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb`.
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- select a chart type that answers a specific decision question rather than defaulting to a histogram;
+- explain how headless Matplotlib figure objects, themes and explicit `save_path` calls keep plotting deterministic and side-effect free;
+- build JSON-friendly chart specifications and render them later;
+- export result samples, summaries and risk metrics to CSV/Parquet with well-defined dtypes and metadata; and
+- use the Workbench dashboard for interactive charts and CSV/PNG downloads while documenting hybrid boundaries for extended chart types, themes and Parquet.
+
+## Theory in context
+
+### Choose the chart for the question
+
+Every chart emphasizes a different projection of the same simulated sample:
+
+| Question | Better chart | Why |
+| --- | --- | --- |
+| What is a typical outcome and how wide is the spread? | Histogram or density | Shows center, skew, modes and spread, but bin width changes appearance. |
+| What is the probability of exceeding a threshold? | Exceedance (CCDF) or CDF | Directly shows \\(P(X\>t)\\) or \\(F(x)\\); the eye reads the threshold probability without rescaling. |
+| Where is the downside? | Low quantiles/mean/median markers on histogram, CDF, or risk table | Shows where the worst 5% or 10% sits. |
+| Which input drives the output? | Tornado chart plus local/global tables | Compares conditional swings across factors; it is not a causal effect. |
+| Is a relationship monotone or nonlinear? | Scatter plot | Reveals bands, thresholds, saturation and outliers that correlation coefficients hide. |
+| How do two groups compare? | Box or violin plot | Shows medians, spread and tails; violin adds shape but needs enough observations. |
+| How are categories distributed? | Bar chart | Easy comparison of counts/proportions; pie is best only for a few parts of a whole. |
+
+For Riverbend Coffee, the most decision-relevant charts are the profit histogram, CDF/exceedance curves around the 2,000 USD target and the tornado chart of the six stochastic factors. The scatter of `daily_demand_base` vs `total_profit` also reveals a feature that summaries hide: the sample splits into two broad bands because the festival contract either contributes a win (positive contribution) or mostly incurs the sunk preparation cost.
+
+### Headless Matplotlib, themes and deterministic output
+
+The scikit-risk visualization API uses Matplotlib's object-oriented `Agg` backend:
+
+- every chart method returns a `matplotlib.figure.Figure`;
+- no files are written unless you pass an explicit `save_path`;
+- saving to a path without a suffix writes PNG to exactly that path, without implicit sidecar files;
+- `PlotTheme`, `PlotConfig` and `VisualizationConfig` style the figure/axes directly without mutating global `matplotlib.rcParams`; and
+- figures can be closed with `close=True` or `close_figure` to release resources in batch scripts and tests.
+
+Themes control palette, backgrounds, text/spine/grid colors, font sizes, line width and legend frame. Per-node configuration can set a title, labels, figure size, DPI, bins, markers and quantile markers. A `VisualizationConfig` resolves default → node-specific overrides for a node, and serializes to a deterministic mapping via `to_dict()`/`from_dict()`.
+
+Headless behavior makes charts testable and reproducible: figure bytes depend on the sample, chart kind, options, theme and Matplotlib/FreeType versions. Cross-platform chart PNG bytes may differ because of font rasterization even when the data are identical, so tests assert structure, file signatures and metadata rather than cross-platform PNG checksums.
+
+### Chart specifications
+
+`result.chart_spec(node, kind=..., ...)` builds a JSON-friendly mapping that records:
+
+- kind and node (or input/output nodes for scatter);
+- resolved config and theme;
+- chart options (bins, quantiles, threshold, etc.);
+- tornado rows when applicable; and
+- optional `save_path`.
+
+A spec can be persisted or sent to a UI and later rendered with `result.render_chart_spec(spec, save_path=...)`. This separates **what to draw** from **when/where to draw it**, which is how the Workbench and report layers share chart inputs while keeping file writes explicit. Do not put absolute machine paths in committed chart specs; let the renderer receive an explicit `save_path` at render time.
+
+### CSV, Parquet and dashboard exports
+
+Result exports are handled by `export_results` (and convenience wrappers):
+
+- **CSV** is human-readable and universal; pandas dtypes are inferred on read, and ragged/object arrays are serialized as JSON strings.
+- **Parquet** preserves numeric/boolean dtypes and nested metadata where practical and is suitable for large tabular handovers; it requires the optional `parquet` extra (`pyarrow`).
+- **`metadata.json`** records result metadata, node metadata, seed/nsim, sampler/run config, correlation diagnostics and checksums deterministically (without timestamps by default unless a manifest is included).
+- Optional `risk_metrics.*` tables add VaR/CVaR at requested confidence levels and tail direction.
+- The Workbench dashboard export writes summary/risk/stoplight/sensitivity/ tornado CSVs plus a PNG chart through the shared service layer and enforces workspace path confinement.
+
+**Assumptions and limitations.** Charts are summaries of one fixed sample and model; they do not add statistical uncertainty bands unless you draw them or repeat runs across seeds. Histogram bin choice, axis limits, log scales, truncated axes and overly small samples can distort impressions. Pie charts are poor for comparing many categories, violin plots need enough points per group, and scalar correlation/scatter views cannot establish causation. Parquet export requires `pyarrow`; missing extras fail with actionable install guidance rather than silently falling back. The Workbench dashboard exposes histogram/density/CDF/exceedance charts and ECharts convergence/tornado/ scenario views, but not every extended Matplotlib chart type, custom theme or Parquet export (parity items `G8`/`G9`).
+
+See the [visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) and [data import/export guide](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>) for the full API reference.
+
+## Change the model, node by node
+
+No nodes, edges, parameters, correlations, scenarios or settings change in chapter 12. The model remains the consolidated final model from chapter 11. The DAG is unchanged:
+
+Model DAG: Riverbend Coffee: second cart and festival contract 31 nodes · 35 edges · valid (0 errors · 0 warnings)
+
+Diff against previous model: unchanged from chapter 11 (0 added, 0 removed, 0 changed nodes or edges). The full graph is [`dag-step-11-yaml-cli.svg`](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg>) ([terminal view](<https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.txt>)). Visualization is a read-only projection of simulation results, so it must not require changing the model contract.
+
+## Build it in Python
+
+### Theme, configuration and headless charts
+
+```
+from skrisk import (
+    PlotConfig,
+    PlotTheme,
+    VisualizationConfig,
+    load_model,
+)
+
+model = load_model("examples/models/riverbend_coffee.yaml")
+result = model.run(seed=42, nsim=4_096)
+
+theme = PlotTheme(
+    name="riverbend",
+    palette=("#6f4e37", "#c58b4e", "#2f4f3a", "#b45309", "#8b5e3c"),
+    grid=True,
+    grid_alpha=0.22,
+    axes_facecolor="#fffdf9",
+    text_color="#1f2937",
+    title_size=13,
+)
+config = VisualizationConfig(
+    theme=theme,
+    default=PlotConfig(figsize=(8.8, 4.4), dpi=150, grid=True),
+).with_node(
+    "total_profit",
+    title="Total monthly profit",
+    xlabel="Total monthly profit (USD)",
+)
+
+result.histogram(
+    "total_profit",
+    bins=40,
+    show_mean=True,
+    show_median=True,
+    quantiles=(0.05, 0.50, 0.95),
+    config=config,
+    title="Total monthly profit distribution (nsim=4096)",
+    save_path="out/riverbend-histogram.png",
+    save_kwargs={"bbox_inches": "tight", "pad_inches": 0.12},
+    close=True,
+)
+
+result.plot_exceedance(
+    "total_profit",
+    threshold=2_000.0,
+    config=config,
+    title="Exceedance probability for total monthly profit",
+    save_path="out/riverbend-exceedance.png",
+    close=True,
+)
+```
+
+The checkpoint renders all ten supported chart kinds to a temporary directory and asserts the PNG signature, file size, closed figures and unchanged `matplotlib.rcParams`. The other chart calls follow the same pattern; for example:
+
+```
+result.density("total_profit", config=config)
+result.plot_cdf("total_profit", show_mean=True, show_median=True, config=config)
+result.box(["monthly_profit", "total_profit"], config=config)
+result.violin(["monthly_profit", "total_profit"], config=config)
+result.pie("is_profitable", config=config)
+result.bar("festival_num_competitors", config=config)
+result.scatter(
+    "daily_demand_base",
+    "total_profit",
+    config=PlotConfig(
+        title="Total monthly profit vs daily demand",
+        xlabel="Daily base demand (cups/day)",
+        ylabel="Total monthly profit (USD)",
+        figsize=(8.8, 4.6),
+    ),
+    theme=theme,
+)
+result.tornado_chart("total_profit", config=config)
+```
+
+### Chart specification round-trip
+
+```
+spec = result.chart_spec(
+    "total_profit",
+    kind="histogram",
+    bins=40,
+    show_mean=True,
+    show_median=True,
+    quantiles=(0.05, 0.50, 0.95),
+    config=config,
+)
+json_text = __import__("json").dumps(spec, sort_keys=True, allow_nan=False)
+figure = result.render_chart_spec(spec, save_path="out/from-spec.png", close=True)
+```
+
+The spec records the resolved node, kind, theme/config and options; rendering writes only to the explicit path. Keep specs free of machine-specific paths; for deterministic committed artifacts, create the spec without `save_path` and pass the output path at render time.
+
+### CSV, Parquet and dashboard exports
+
+```
+from skrisk import export_results
+from skrisk.services import export_result_dashboard
+
+artifacts = export_results(
+    result,
+    "out/riverbend-csv",
+    formats=("csv",),  # add "parquet" when pyarrow is installed
+    nodes=["total_profit"],
+    include_samples=True,
+    include_summary=True,
+    include_risk_metrics=True,
+    include_metadata=True,
+    include_manifest=False,
+    confidence_levels=(0.90, 0.95),
+    tail="lower",
+)
+print(artifacts.files)
+
+dashboard = export_result_dashboard(
+    result,
+    "out/riverbend-dashboard",
+    outputs=["total_profit"],
+    selected_output="total_profit",
+    chart_kind="cdf",
+    threshold=2_000.0,
+    confidence_levels=(0.90, 0.95),
+    risk_tail="lower",
+    stoplight_thresholds=(0.0, 2_000.0),
+    theme=theme,
+)
+print(dashboard.files)
+```
+
+`export_results` writes `samples.csv`, `summary.csv`, optional `risk_metrics.csv` and deterministic `metadata.json`. `export_result_dashboard` writes dashboard-ready CSVs plus `dashboard-cdf-total_profit.png` (or the selected chart kind) through the shared service layer. The Parquet branch in the checkpoint runs when `pyarrow` is present and otherwise prints the exact install guidance.
+
+Run the complete checkpoint:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-12-visualization.py
+```
+
+Expected output on a machine with the optional `parquet` extra installed:
+
+```
+Nodes: 31
+Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+Chart kinds: histogram, density, cdf, exceedance, box, violin, pie, bar, scatter, tornado
+Chart files: 10 rendered + 1 chart spec
+Chart spec node: total_profit
+CSV export: metadata.json, risk_metrics.csv, samples.csv, summary.csv
+Parquet export: 4 files
+Dashboard export: dashboard-cdf-total_profit.png, dashboard-risk-metrics.csv, dashboard-sensitivity.csv, dashboard-stoplight.csv, dashboard-summary.csv, dashboard-tornado.csv
+Expected total profit: 2,060.41
+```
+
+Without `pyarrow`, the Parquet line becomes `Parquet export: skipped (install 'uv sync --extra parquet' or 'uv add "scikit-risk[parquet]"')`. The complete script is [`step-12-visualization.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-12-visualization.py>).
+
+## Build it from YAML and the CLI
+
+The model YAML is unchanged from chapter 11; chapter 12 adds no YAML fields. The CLI produces the underlying data artifacts, while charts themselves are rendered through the Python visualization API (there is no `skrisk plot` subcommand in this version):
+
+```
+uv run skrisk validate examples/models/riverbend_coffee.yaml
+uv run skrisk run examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-step-12 --seed 42 --nsim 4096 \
+  --sampler latin_hypercube --json
+```
+
+The run directory contains `summary.csv`, `samples.csv`, `all_samples.csv`, `results.json` and `manifest.json`; use `export_results` in Python for Parquet, risk metrics and deterministic metadata tables, or use the Workbench dashboard export for CSV/PNG artifacts. A minimal Python CLI-independent export command is:
+
+```
+uv run python - <<'PY'
+from skrisk import export_results, load_model
+model = load_model("examples/models/riverbend_coffee.yaml")
+result = model.run(seed=42, nsim=4096)
+export_results(
+    result,
+    "/tmp/riverbend-export",
+    formats=("csv",),
+    nodes=["total_profit"],
+    include_risk_metrics=True,
+    confidence_levels=(0.90, 0.95),
+    tail="lower",
+)
+PY
+```
+
+The committed visualization artifacts from this chapter are listed in `examples/tutorials/coffee_cart/reference-metadata.json` and include the five docs charts plus:
+
+- `examples/tutorials/coffee_cart/artifacts/visualization/chart-specs.json`;
+- `artifacts/visualization/csv/{samples.csv,summary.csv,risk_metrics.csv,metadata.json}`; and
+- `artifacts/visualization/dashboard/dashboard-*.csv` and `dashboard-cdf-total_profit.png`.
+
+The generator `uv run python scripts/generate_tutorial_artifacts.py --check` verifies these checksums and the committed report/reproducibility artifacts covered in chapters 13-14.
+
+## Build it in the Workbench
+
+The Workbench **Results** dashboard uses the same shared analytics and visualization service layer for interactive output:
+
+1. Open the saved final run `runs/final` on the **Results** page (or open `examples/models/riverbend_coffee.yaml` and run it on the **Run** page).
+2. In **Dashboard controls**, select **Output** = `total_profit`.
+3. Choose **Distribution chart** = `Exceedance (CCDF)`, enter **Exceedance threshold (optional)** = `2000`, and optionally enter **Stoplight thresholds** = `0, 2000`.
+4. Scroll to **Distribution charts**. The caption says `exceedance chart for    total_profit (threshold 2000)`, and the chart annotates `P(X > 2000) = 0.5325` at the threshold.
+5. Use **Download chart PNG** or **Download summary CSV** for individual artifacts, or set **Dashboard export directory** (`runs/final/dashboard-export`) and click **Export dashboard CSV/PNG** to write the full dashboard bundle inside the workspace.
+
+![Workbench Results dashboard distribution chart for total\_profit showing exceedance probability at threshold 2000 USD](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-dashboard-step-12.png>)
+
+*Figure 12.1 — The chapter 12 Workbench dashboard after selecting `total_profit`, `Exceedance (CCDF)` and threshold `2000`. The chart matches the Python exceedance chart and the saved run's result checksum; dashboard tables and export buttons are controlled above the chart region.*
+
+> [!NOTE]
+>
+> **Workbench path and hybrid boundaries**
+>
+> The Workbench directly provides histogram/density/CDF/exceedance charts, ECharts convergence/tornado/scenario views, summary/risk/stoplight/ sensitivity tables and CSV/PNG downloads or dashboard exports. Extended Matplotlib chart types (box, violin, pie, bar, scatter), custom `PlotTheme`/`VisualizationConfig` palettes, chart-spec JSON authoring and Parquet export/read are Python/CLI hybrid paths (parity audit items `G8` and `G9`). The Workbench dashboard does not accept arbitrary Python chart configuration; export the data or render extended charts in Python and attach the resulting PNG/CSV to your report.
+
+## Run it and interpret the result
+
+The committed Riverbend charts from the final model make the distribution readable in several ways:
+
+![Histogram of total monthly profit with mean, median and 5th/95th percentiles](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-histogram.png>)
+
+*Figure 12.2 — Total monthly profit histogram (`nsim=4096`, LHS, seed 42). The dashed mean is 2,060 USD, the dotted median is 2,192 USD and the dash-dot markers show P05 (-156.9) and P95 (3,887.1). The bimodal-looking structure reflects festival win/loss bands.*
+
+![Empirical CDF of total monthly profit with mean and median markers](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-cdf.png>)
+
+*Figure 12.3 — Empirical CDF of `total_profit`. The CDF crosses 0.5 near 2,192 USD (median) and makes the left tail directly visible.*
+
+![Exceedance probability curve for total monthly profit with threshold 2000 USD](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-exceedance.png>)
+
+*Figure 12.4 — Exceedance probability \\(P(X\>t)\\) for `total_profit`, annotated at threshold 2,000 USD where `P(X > 2000) = 0.5325`. This is the same 53.2% target probability reported in chapters 8-10.*
+
+![Tornado chart of total monthly profit 10th-90th percentile factor swings](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-tornado.png>)
+
+*Figure 12.5 — Tornado chart of `total_profit` factor swings. Daily demand dominates with a +2,004 USD swing; rainy days, competitor count, variable cost, delivery cost and spoilage follow. Bar colour encodes sign and labels carry the factor names and swings.*
+
+![Scatter plot of daily base demand versus total monthly profit showing two festival outcome bands and capacity flattening](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-scatter.png>)
+
+*Figure 12.6 — Scatter of `daily_demand_base` vs `total_profit`. Positive association is clear, with two broad bands from festival win/loss outcomes and visible flattening at high demand where capacity limits bind.*
+
+### Reading the result
+
+| Artifact | Expected value | Interpretation |
+| --- | --- | --- |
+| Chart kinds | 10 rendered + 1 JSON spec | All headless chart families exercised |
+| Histogram markers | mean 2,060, median 2,192, P05 -157, P95 3,887 | Center, skew and tails agree with summary tables |
+| Exceedance at 2,000 | `0.5325` (53.2%) | Directly matches target probability |
+| Tornado top swing | `daily_demand_base` +2,004 USD | Demand dominates conditional profit swings |
+| Scatter shape | two bands + flattening | Festival win/loss and capacity nonlinearities visible |
+| CSV export files | `samples.csv`, `summary.csv`, `risk_metrics.csv`, `metadata.json` | Tidy tabular handover with risk metrics |
+| Parquet export | 4 files when `pyarrow` installed, else explicit skip | Optional dtype-preserving format |
+| Dashboard export files | 5 CSVs + 1 PNG | Same service path as Workbench dashboard export |
+| Theme/global state | `matplotlib.rcParams` unchanged, no implicit files | Safe for scripts, reports and tests |
+
+### Interpretation checklist
+
+- Choose the chart for the decision question: CDF/exceedance for threshold probabilities, histogram/density for shape, tornado for drivers and scatter for nonlinear relationships.
+- Check axes, bins, thresholds and sample size before reading shape; compare histogram markers and CDF/TARGET annotations against the summary table.
+- Verify theme/config/state assumptions: no global `rcParams` mutation and no implicit file writes; save only to explicit output paths.
+- Inspect exported CSV/Parquet columns and metadata rather than inspecting only the chart image; export metadata should carry the result checksum.
+- Check optional extras explicitly: failing Parquet when `pyarrow` is absent is expected and has a documented install fix.
+- Note the Workbench chart is the same result/analytics but a different presentation layer; extended chart types and themes remain Python hybrid.
+
+> [!WARNING]
+>
+> **Pitfall: pretty charts do not fix a bad sample or bad model**
+>
+> A polished histogram, CDF or tornado chart is still a summary of one finite simulation sample and the model's assumptions. Check convergence and tail counts (chapter 6), calibration (chapter 7) and correlation/Sobol caveats (chapters 5 and 9) before drawing conclusions from a chart. Also remember that axis limits, bin widths and log scales can change the visual story; label units and thresholds explicitly.
+
+## Checkpoint
+
+**Python checkpoint**: [`step-12-visualization.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-12-visualization.py>)  
+**Portable model YAML**: [`step-11-yaml-cli.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml>) (reused because chapter 12 changes no model structure or settings)  
+**Committed charts**: [histogram](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-histogram.png>) · [CDF](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-cdf.png>) · [exceedance](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-exceedance.png>) · [tornado](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-tornado.png>) · [scatter](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/chart-step-12-scatter.png>)  
+**Committed tabular/dashboard artifacts**: [chart specs](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/artifacts/visualization/chart-specs.json>) · [CSV exports](<https://github.com/qu4nt/scikit-risk/tree/main/examples/tutorials/coffee_cart/artifacts/visualization/csv>) · [dashboard exports](<https://github.com/qu4nt/scikit-risk/tree/main/examples/tutorials/coffee_cart/artifacts/visualization/dashboard>)  
+**Workbench**: [dashboard chart screenshot](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-dashboard-step-12.png>)
+
+| Check | Expected value |
+| --- | --- |
+| Model hash (unchanged) | `1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7` |
+| Result checksum (unchanged) | `ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb` |
+| Chart kinds | histogram, density, cdf, exceedance, box, violin, pie, bar, scatter, tornado |
+| Chart files | 10 PNGs + 1 spec render |
+| Exceedance at 2,000 USD | `0.5325` |
+| CSV export files | `samples.csv`, `summary.csv`, `risk_metrics.csv`, `metadata.json` |
+| Dashboard export files | 5 CSVs + `dashboard-cdf-total_profit.png` |
+| Optional Parquet | 4 files with `pyarrow`; explicit skip message otherwise |
+| Committed metadata check | `uv run python scripts/generate_tutorial_artifacts.py --check` |
+
+> [!NOTE]
+>
+> **Checksums and platforms**
+>
+> Model hashes and report/package contract metadata are canonical and portable. Result checksums and chart-file hashes are recorded in the reference environment; compare Python/YAML results and repeated runs on your own platform, and expect font rasterization/package differences if you regenerate PNGs locally. Committed file SHA-256 checks verify the checked-in artifacts did not drift.
+
+Verify from the repository root:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-12-visualization.py
+uv run python scripts/generate_tutorial_artifacts.py --check
+```
+
+## Common pitfalls
+
+Common misinterpretations and recovery:
+
+- **Expecting implicit files.** Charts write nothing unless `save_path` is passed; `save_path` must be a file path, not an existing directory. Pass an explicit path in `out/`, `/tmp/` or a workspace directory.
+- **Mutating global plotting state.** Use `PlotTheme`/`PlotConfig` rather than changing `matplotlib.rcParams`; restore state and close figures in batch scripts to avoid memory leaks.
+- **Reading one visual as the whole story.** A histogram bin change or a truncated axis can exaggerate differences; pair distributions with CDF/ exceedance curves and numeric summaries, and check sample counts.
+- **Pie/bar/violin misuse.** Pie charts are poor with many categories; violin plots need enough observations; for boolean `is_profitable`, a bar/pie is descriptive but cannot replace the loss magnitude shown by VaR/CVaR.
+- **Nondeterministic chart metadata.** Avoid embedding timestamps or machine paths in chart specs/artifacts; use fixed sample/model and explicit output metadata.
+- **Parquet import errors.** Install `uv sync --extra parquet` or use CSV; exported object/ragged columns are JSON strings by design.
+- **Forgetting dashboard workspace confinement.** Dashboard export paths are workspace-relative and reject traversal; export outside the workspace only with an explicit trusted path in Python/CLI where supported.
+- **Assuming every Workbench chart is available.** Box/violin/pie/bar/scatter, custom themes/configs, chart specs and Parquet are Python/CLI hybrid paths (`G8`/`G9`); the Workbench dashboard covers the core interactive charts and CSV/PNG export.
+
+## Exercises and further reading
+
+1. **Compare CDF and exceedance.** Render both charts for `monthly_profit` and `total_profit`. At which thresholds do the curves differ most, and why is an exceedance curve easier for a non-technical reader asking about the 2,000 USD target?
+2. **Design a theme.** Change the palette to a grayscale print theme and render the histogram and tornado chart. Confirm `matplotlib.rcParams` remains unchanged before and after.
+3. **Explore the scatter bands.** Color or facet the scatter by `festival_win` using Python/Matplotlib after exporting the samples; explain the two bands you see in Figure 12.6.
+4. **Export Parquet.** Install the `parquet` extra, export `samples`/ `summary`/`risk_metrics` to Parquet, read them back with pandas, and verify dtypes match CSV output plus metadata column preservation.
+5. **Export the dashboard bundle.** Click **Export dashboard CSV/PNG** for the saved final run and compare its CSV/PNG filenames and values with the committed `artifacts/visualization/dashboard/` bundle.
+6. **Pick a chart for a stakeholder.** Write a short memo to Maya: choose one chart for the board, one for the operations manager and one for the analyst, and defend each choice with the decision question it answers.
+
+Further reading:
+
+- [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>)
+- [Data import and result export guide](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>)
+- [Risk metrics guide](<https://qu4nt.github.io/scikit-risk/dev/guides/risk-metrics.html>)
+- [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>)
+- [Next chapter: Reports, branding and academic mode](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/13-reporting.html>)
+
+# Chapter 13: Reports, branding and academic mode
+
+A simulation result in a notebook or `results.json` is useful to an analyst, but Maya's lender, partners and reviewers need a document they can read and audit. The document must show what was modeled, which assumptions were made, which results matter, how much risk remains and where every number came from. It also needs consistent branding, citations and reproducible provenance.
+
+This chapter turns the finalized Riverbend Coffee result into a **versioned report bundle** and renders self-contained **HTML**, **PDF** and **DOCX** reports with the external Quarto CLI. It also covers audience presets, branding/logo configuration, citations/bibliography, optional executable academic mode, Workbench report export and the error/recovery paths for missing tools.
+
+## What you will build
+
+Using the consolidated final model (no graph changes), you will:
+
+- build a deterministic `skrisk.report-bundle` version 1 contract from the precomputed result, including:
+- 17 consulting sections from cover to bibliography;
+- summary, risk, stoplight, sensitivity, scenario tables and figures;
+- the optional **Model structure** section and shared model DAG assets (`model_dag.svg`/`model_dag.png`);
+- Riverbend branding and a custom brand YAML file; and
+- a 12-entry bibliography from `references.bib`;
+- render the committed consulting report artifacts under `examples/tutorials/coffee_cart/reports/` in HTML, PDF and DOCX with `quarto-source/` kept for audit;
+- re-render the committed bundle to a new output directory without re-running the model;
+- inspect the branded report cover preview and report structure; and
+- understand and run the academic manuscript path, including the opt-in executable mode boundary (`--execute`), plus Web/CLI error recovery for missing Quarto/Typst.
+
+The model hash remains `1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7`; the default result checksum remains `ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb`.
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- explain the report bundle contract and why default rendering never re-runs simulations or executes code;
+- select consulting, technical or academic audience presets and custom sections;
+- configure branding through a brand YAML file (colors, typography, footer, classification, contact and logo width/aspect ratio);
+- render HTML, PDF and DOCX through Quarto and understand its external tool requirements (Quarto, Typst or LaTeX);
+- include a model DAG section with accessible caption/alt text and provenance;
+- add citations, bibliography entries and optional CSL styling; and
+- distinguish normal Workbench report export from hybrid advanced options and opt-in executable academic mode.
+
+## Theory in context
+
+### The report bundle contract
+
+scikit-risk separates **computed evidence** from **rendered presentation**. `build_report_bundle(model, result, ...)` produces a versioned `skrisk.report-bundle` format version 1 containing:
+
+| Field group | Contents |
+| --- | --- |
+| `metadata` | Title, subtitle, authors, organization, version, description, assumptions, limitations, citations, keywords, raw merged metadata |
+| `model` | Schema/format version, canonical model hash, hash kind, model metadata, report settings, node/output lists |
+| `run` | Seed, seed fingerprint, `nsim`, sampling method/config, RNG scheme version, outputs and deterministic result checksum |
+| `tables` | Exact input/distribution/node/correlation tables, summary, convergence, risk metrics, stoplight, sensitivity and precomputed scenario records |
+| `figures` | Deterministic figure descriptors (id, kind, node, title, caption, alt text, relative path) |
+| `model_dag` | Optional DAG descriptor: enabled flag, title, caption/alt text, legend, node/edge counts, node type counts, validation, provenance, staged SVG/PNG paths |
+| `bibliography` | Normalized BibTeX entries and optional staged CSL style |
+| `provenance` | Manifest copy/hash, environment snapshot, input hashes, command, timestamps and result checksums |
+| `layout` | Audience preset, ordered sections, selected outputs |
+| `branding` | Effective name, logo path/alt/width, colors, typography, contact, footer, classification |
+| `analysis` | Risk/stoplight/sensitivity/scenario configuration for traceability |
+
+The contract serializes to deterministic strict JSON (`report.json`, sorted keys, no `NaN`/`Infinity`). Every number in `tables` comes from `SimulationResult` analytics methods or supplied precomputed records; default `render_report` passes a precomputed result and runs Quarto with `--no-execute` and `execute.enabled: false`. That means no model code or simulation runs during default reporting.
+
+**What the contract does not guarantee.** A precise report is not proof that the model is correct: calibration, assumptions, correlations and scenario definitions still matter. The contract also does not embed arbitrary Python objects or raw secrets; it embeds sanitized/serialized metadata and manifests. If you pass stale scenario records or tune on a holdout, the report will faithfully render the wrong analysis. Validate the analysis before branding it.
+
+### Audiences, sections and precomputed scenarios
+
+`audience` selects a section preset:
+
+- **consulting** (default): cover, executive summary, scope/methodology, assumptions, data provenance, model structure, distributions, correlations, convergence, summary, risk metrics/stoplight, sensitivity, scenarios, figures, provenance, appendices and bibliography;
+- **technical**: same full technical tour without the executive summary; and
+- **academic**: scholarly template sections (`introduction`, `methods`, `results`, `discussion`, `conclusions`, `model_dag`, `appendices`, `bibliography`) with a title/abstract block, numbered cross-references and citeproc bibliography.
+
+`sections=`/`--sections` overrides a preset with an ordered list or `all`. Missing optional data degrades to explicit placeholders rather than failing: for example, no stoplight thresholds renders a placeholder instead of colors. Scenario comparison tables are **never computed implicitly** by the renderer; pass a precomputed `ScenarioComparison` from chapter 10 to `build_report_bundle`/`render_report`. The committed Riverbend consulting report therefore includes the five scenario records because the generator passes them; a simple CLI `skrisk report final.yaml` renders a placeholder in the scenarios section unless rendering a bundle that already contains the records.
+
+### External tools: Quarto, Typst and LaTeX
+
+Quarto is an external binary, not a Python dependency. Reporting requires **Quarto \>= 1.6.0** on `PATH` or via `--quarto`:
+
+- **HTML** is self-contained (embedded CSS, resources and figures) and needs only Quarto;
+- **DOCX** embeds figures/tables and needs only Quarto;
+- **PDF** defaults to Quarto's **Typst** engine, which requires the external `typst` CLI on `PATH`; or select `--pdf-engine latex` / `xelatex` / `lualatex` / `tectonic` with a TeX installation.
+
+Missing tools fail with actionable guidance rather than silently falling back. For example, without Typst:
+
+```
+FileNotFoundError: PDF rendering with Quarto's Typst engine requires the
+external 'typst' CLI, which is not installed by uv or pip. Install Typst from
+https://github.com/typst/typst/releases and ensure 'typst' is on PATH, or pass
+pdf_engine='latex' with a LaTeX installation.
+```
+
+Missing Quarto/Missing template/format/CSL/brand errors similarly return exit code `1` in CLI (or structured JSON error payloads with `--json`). See the [reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>) for install instructions and engine comparison.
+
+### Branding, logo aspect ratio and citations
+
+Branding can come from model metadata/report settings, a brand YAML file (`--brand`), the Workbench dialog preset/brand file, or programmatic `branding=` overrides. The packaged templates use CSS rules such as:
+
+```
+.report-cover img {
+  height: auto;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+```
+
+which preserve the logo's intrinsic aspect ratio at any `logo_width` (for example `20%`) instead of stretching or cropping it. Branding covers cover logo/alt text, colors, typography, prepared-by/organization/contact details, footer and classification. The Riverbend brand file uses colors `#6f4e37` (coffee brown), `#c58b4e` (caramel) and `#2f4f3a` (forest green), Source Sans Pro typography and a 20% logo width.
+
+Citations come from model metadata, run-manifest metadata or an explicit `.bib` file/structured entries. The rendered bibliography is backed by `references.bib` in the report output; academic mode can additionally accept a `.csl` style file, staged as `citation-style.csl`, for citeproc formatting. The committed Riverbend `references.bib` contains 12 entries covering the synthetic dataset, textbook/statistics references, risk/copula/Sobol references and the scikit-risk software.
+
+### Academic manuscripts and opt-in executable mode
+
+`--audience academic`/`--report-template academic` uses the scholarly template: title/abstract, Introduction, Methods with model provenance, Model structure DAG, Results with numbered tables/figures, Discussion, Conclusions, Appendices and citeproc References. Default academic rendering is still precomputed (`--no-execute`): no model code runs during Quarto rendering.
+
+**Executable mode is explicit opt-in.** Pass `executable=True` or `--execute` only when you want the academic manuscript to run the portable model through a Jupyter kernel (`uv sync --extra execute` provides `ipykernel`, `nbclient`, `nbformat`) and verify the manifest/result checksum in the appendix. It requires the academic template and a portable model (registered operations); non-portable runtime-fingerprint models fail with guidance. Keep `quarto-source/` (`--keep-source`) for audit, prefer fresh execution (`execute.cache: false`), and clear `_freeze` caches before final verification. Executable mode is intentionally outside default reporting so normal HTML/PDF/DOCX generation works without Jupyter.
+
+### Limitations
+
+- Quarto/Typst/LaTeX are external tools; HTML and DOCX work without Typst, but PDF requires a PDF engine. CI installs Quarto and Typst explicitly.
+- PDF/HTML/DOCX layout and pagination differ; HTML embeds resources, PDF is fixed-layout and DOCX is editable. Always inspect the format you will send.
+- Branding is configuration and CSS, not a security boundary; do not put secrets in brand files or model metadata.
+- The report contract records values but does not prove model validity, calibration or lack of bias; it is evidence, not a certificate.
+- Advanced report options (executable mode, CSL, custom template directory, explicit sections) are CLI/Python hybrid paths; the Workbench dialog covers normal template/audience/branding/formats/keep-source exports (parity items `G4`/`G11`).
+- Committed report artifacts have environment-dependent metadata/package fields; tests verify contract checksums/model/result identity and content, not cross-platform byte identity of PDF/DOCX/HTML.
+
+## Change the model, node by node
+
+No model nodes or edges change in chapter 13. The report settings/citations that drive this chapter were added to the consolidated final model in chapter 11 (metadata, 12 citations, `report` sections/formats/branding/DAG settings). The DAG is unchanged:
+
+Model DAG: Riverbend Coffee: second cart and festival contract 31 nodes · 35 edges · valid (0 errors · 0 warnings)
+
+Diff against previous model: unchanged from chapter 12 (0 added, 0 removed, 0 changed nodes or edges). See [`dag-step-11-yaml-cli.svg`](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg>) for the full graph. Reporting is a presentation layer over the same precomputed result; the report's **Model structure** section embeds its own staged `model_dag.svg`/`model_dag.png` generated from that same contract.
+
+## Build it in Python
+
+### Build a complete bundle with precomputed scenarios
+
+```
+from skrisk import (
+    build_report_bundle,
+    load_model,
+    load_report_bundle,
+    render_report,
+    write_report_bundle,
+)
+
+model = load_model("examples/models/riverbend_coffee.yaml")
+result = model.run(seed=42, nsim=4_096)
+scenarios = model.run_declared_scenarios(
+    nodes=["total_profit"],
+    seed=42,
+    nsim=4_096,
+    confidence_levels=(0.90, 0.95),
+    tail="lower",
+    targets={"total_profit": 2_000.0},
+    stoplight_thresholds={"total_profit": (0.0, 2_000.0)},
+)
+
+bundle = build_report_bundle(
+    model,
+    result,
+    bibliography="examples/tutorials/coffee_cart/references.bib",
+    scenarios=scenarios,
+    confidence_levels=(0.90, 0.95),
+    risk_tail="lower",
+    stoplight_thresholds=(0.0, 2_000.0),
+    stoplight_tail="lower",
+    outputs=["total_profit"],
+    audience="consulting",
+)
+assert bundle.data["kind"] == "skrisk.report-bundle"
+assert bundle.data["model_dag"]["enabled"] is True
+assert len(bundle.data["tables"]["scenarios"]) == 5
+assert load_report_bundle(bundle.to_json()).to_dict() == bundle.to_dict()
+
+artifacts = write_report_bundle(bundle, "out/riverbend-bundle")
+# writes report.json, manifest.json, references.bib, model_dag.svg/png,
+# figures/total_profit_histogram.png and figures/total_profit_tornado.png
+```
+
+`write_report_bundle` writes only the evidence contract/assets without running Quarto. `render_report` builds the same bundle and renders requested formats:
+
+```
+from skrisk import render_report
+
+report = render_report(
+    model,
+    result,
+    "out/riverbend-report",
+    formats=("html", "pdf", "docx"),
+    brand_file="examples/tutorials/coffee_cart/branding/riverbend-brand.yml",
+    bibliography="examples/tutorials/coffee_cart/references.bib",
+    scenarios=scenarios,
+    confidence_levels=(0.90, 0.95),
+    risk_tail="lower",
+    stoplight_thresholds=(0.0, 2_000.0),
+    stoplight_tail="lower",
+    outputs=["total_profit"],
+    audience="consulting",
+    keep_source=True,
+    overwrite=True,
+)
+print(report.rendered)
+print(report.project_dir)
+```
+
+The output directory contains `report.html`, `report.pdf`, `report.docx`, `report.json`, `manifest.json`, `references.bib`, `model_dag.svg`, `model_dag.png`, `figures/` and `quarto-source/`. The generator also keeps `source/model.yaml` and `source/riverbend-brand.yml` alongside the committed artifacts for audit.
+
+### Re-render an existing bundle and customize templates/branding
+
+```
+from skrisk import copy_report_template, render_report_bundle
+
+bundle = load_report_bundle("out/riverbend-report/report.json")
+html_only = render_report_bundle(
+    bundle,
+    "out/riverbend-html",
+    formats=("html",),
+    overwrite=True,
+)
+print(html_only.rendered)
+
+template = copy_report_template("out/custom-template")
+# Edit template/report.qmd, template/brand.yml, template/styles.css or logo
+```
+
+Re-rendering a loaded bundle does not simulate the model. Relative logo paths inside a bundle are resolved from the bundle source directory; the bundled `model_dag.svg`/`figures/` are copied into the staging project. Custom template directories allow layout changes without Python edits; keep the `%%SKRISK_SECTIONS_START%%`/`%%SKRISK_SECTIONS_END%%` markers if you want Python-generated sections to be inserted.
+
+### Academic manuscript example
+
+```
+academic = render_report(
+    model,
+    result,
+    "out/riverbend-manuscript",
+    audience="academic",
+    template="academic",
+    formats=("html",),  # add pdf/docx when tools/extras are installed
+    brand_file="examples/tutorials/coffee_cart/branding/riverbend-brand.yml",
+    bibliography="examples/tutorials/coffee_cart/references.bib",
+    outputs=["total_profit"],
+    confidence_levels=(0.90, 0.95),
+    risk_tail="lower",
+    stoplight_thresholds=(0.0, 2_000.0),
+    stoplight_tail="lower",
+    keep_source=True,
+)
+```
+
+This produces a scholarly manuscript with Introduction, Methods, Model structure, Results, Discussion, Conclusions, Appendices and References. Add `executable=True` only after `uv sync --extra execute`; default rendering never runs a Jupyter kernel.
+
+Run the complete chapter checkpoint:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-13-reporting.py
+```
+
+Expected output on a machine with Quarto installed:
+
+```
+Nodes: 31
+Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+Result checksum: ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb
+Bundle kind: skrisk.report-bundle version=1
+Bundle sections: 17 scenario_records=5 bibliography_entries=12
+Model DAG: enabled=True node_count=31 edge_count=35
+Brand: Riverbend Coffee logo_width 20%
+Logo aspect-ratio CSS guard: True
+Executable mode guard: True
+Missing Quarto guidance: True
+Committed report artifacts: html, pdf, docx; sections=17
+Committed report checksums verified: True
+Quarto render: formats=html report_json=report.json
+Rendered HTML checked: True
+```
+
+Without Quarto the `Quarto render` line is replaced by `Quarto render: skipped (install Quarto from https://quarto.org/docs/get-started/)` and `Rendered HTML checked: False`; the bundle checks and committed artifact verification still run. The complete script is [`step-13-reporting.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-13-reporting.py>).
+
+## Build it from YAML and the CLI
+
+The chapter uses the final model YAML and committed report bundle. Render a fresh consulting report from the CLI:
+
+```
+uv run skrisk report examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-report \
+  --format html,pdf,docx \
+  --seed 42 --nsim 4096 \
+  --audience consulting \
+  --brand examples/tutorials/coffee_cart/branding/riverbend-brand.yml \
+  --outputs total_profit \
+  --stoplight-thresholds 0,2000 --stoplight-tail lower \
+  --keep-source --overwrite
+```
+
+Pass `--csl path/to/style.csl` for a CSL style, `--template DIR` for a copied custom template, and `--bundle reports/report.json` to re-render the committed bundle without simulation:
+
+```
+uv run skrisk report \
+  --bundle examples/tutorials/coffee_cart/reports/report.json \
+  --output /tmp/riverbend-report-html \
+  --format html --overwrite --json
+```
+
+Actual JSON keys from that command include:
+
+```
+{
+  "status": "ok",
+  "bundle": "examples/tutorials/coffee_cart/reports/report.json",
+  "output_dir": "/tmp/riverbend-report-html",
+  "rendered": {"html": "/tmp/riverbend-report-html/report.html"},
+  "report_json": "/tmp/riverbend-report-html/report.json",
+  "manifest_path": "/tmp/riverbend-report-html/manifest.json",
+  "bibliography_path": "/tmp/riverbend-report-html/references.bib",
+  "quarto_version": "1.11.10"
+}
+```
+
+Remember that `skrisk report model.yaml` simulates once but does not automatically run declared scenarios; the scenarios section shows a placeholder unless you render a bundle that already has precomputed scenario records (as the committed bundle does). For an academic manuscript:
+
+```
+uv run skrisk report examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-manuscript \
+  --audience academic --format html,pdf,docx \
+  --brand examples/tutorials/coffee_cart/branding/riverbend-brand.yml \
+  --overwrite
+
+# Optional: format citations with an existing CSL style file.
+uv run skrisk report examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-manuscript-csl \
+  --audience academic --format html \
+  --brand examples/tutorials/coffee_cart/branding/riverbend-brand.yml \
+  --csl /path/to/an-existing-style.csl --overwrite
+
+# Opt-in executable academic mode (requires uv sync --extra execute)
+uv run skrisk report examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-manuscript-executable \
+  --audience academic --format html --execute --overwrite
+```
+
+External tool recovery:
+
+```
+quarto --version                         # must be >= 1.6.0
+typst --version                          # required for default PDF engine
+uv run skrisk report ... --format html   # HTML needs only Quarto
+uv run skrisk report ... --format html,docx  # no Typst needed
+uv run skrisk report ... --format pdf --pdf-engine latex  # TeX alternative
+```
+
+If Quarto or Typst is missing, exit code is `1` with install guidance; no partial output directory is published. If you request `--execute` with the consulting template, the CLI returns an error explaining that executable mode requires the academic manuscript template.
+
+## Build it in the Workbench
+
+Normal report export is direct in the Workbench. Open the saved final run (`runs/final`) on **Results**, scroll to **Dashboard controls**, and click **Export report** (or open the **Export** page and click the **Export report** card):
+
+1. The **Export Quarto report** dialog shows the source model, seed `42`, `nsim=4096` and sampler from the opened run.
+2. Set **Report output directory** to `reports/ui-report`.
+3. Choose **Report template** (`Consulting report` or `Academic`), **Report audience** (`Consulting`, `Technical` or `Academic`) and **Branding preset** (`Default`, `Consulting report`, `Corporate risk`, ...) or provide a workspace-relative **Brand YAML file** such as `branding/riverbend-brand.yml`.
+4. Check formats **HTML**, **PDF** and/or **DOCX**, optionally **Keep Quarto source files**, **Overwrite existing report directory**, and optionally a custom **Quarto executable** path.
+5. Click **Render report**. A background worker shows stage progress/status; on success the dialog lists generated file links with sizes and the report bundle path; on failure it shows the actionable error and notification.
+
+![Workbench Export Quarto report dialog with consulting template, audience, branding file, HTML format and keep-source option](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-report-export-step-13.png>)
+
+*Figure 13.1 — The Workbench report export dialog after opening the final saved run. The dialog exposes template, audience, branding preset/brand YAML file, HTML/PDF/DOCX formats, Quarto path, overwrite and keep-source controls.*
+
+> [!NOTE]
+>
+> **Workbench path and hybrid boundaries**
+>
+> The Workbench directly renders normal consulting/technical/academic reports in HTML/PDF/DOCX from the current run or saved run, with branding preset/brand YAML, template, audience, keep-source and Quarto path controls. Advanced options remain hybrid CLI/Python: arbitrary model report metadata/settings fields beyond the metadata editor (`G4`), executable academic mode, custom CSL files, explicit section lists, custom template directories and programmatic `scenarios`/bundle overrides (`G11`). For the exact committed report in this tutorial, use the Python generator/CLI (which pass precomputed scenarios and a custom brand file); use the Workbench dialog for interactive re-rendering of a saved run, then verify the generated links and contract values.
+
+The Export page also exposes a **Report export** card using the same dialog; it requires an opened run/saved run so the latest result is available.
+
+## Run it and interpret the result
+
+The committed Riverbend report is generated from the stabilized final model run (`seed=42`, `nsim=4096`, LHS) with the 5 precomputed scenario records and the Riverbend brand file. Key artifacts under `examples/tutorials/coffee_cart/reports/`:
+
+| Artifact | Size | SHA-256 | Notice |
+| --- | ---: | --- | --- |
+| `report.html` | 4,849,309 bytes | `be940271...b067c6` | Self-contained HTML with embedded resources/figures |
+| `report.pdf` | 557,210 bytes | `b07493b3...fa5cad` | 21-page PDF via Quarto/Typst (reference environment) |
+| `report.docx` | 964,318 bytes | `1b1cc3d2...e47c3c` | Editable Word document |
+| `report.json` | 390,123 bytes | `0de4b0a5...c94e6d` | Versioned bundle contract |
+| `manifest.json` | 30,092 bytes | `47193a6a...32c11a` | Run manifest copy |
+| `references.bib` | 2,949 bytes | `8d81d8ae...6d6916` | 12-entry bibliography |
+| `model_dag.svg` / `model_dag.png` | 33,944 / 635,022 bytes | `8e8c0c2f...c94c57` / `283987c5...d18b20` | Shared DAG section assets |
+
+The cover preview below shows the branded report (`#2f4f3a` headings, title and table of contents); the HTML/PDF/DOCX outputs contain the full consulting sections from cover and executive summary through the Model structure DAG, risk/stoplight, sensitivity, scenarios, figures, provenance, appendices and references.
+
+![First-page preview of the committed Riverbend Coffee consulting report with branded title and table of contents](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/report-preview-step-13.png>)
+
+*Figure 13.2 — Preview of the committed consulting report (`report.pdf` first page; the HTML/PDF/DOCX bundle also contains the branded cover, Model structure DAG, result tables, figures and references).*
+
+The report contract records:
+
+- kind `skrisk.report-bundle`, format version `1`;
+- model hash `1aa852e4...ba7`, result checksum `ea12d60f...27fb`, `seed=42`, `nsim=4096`, `sampling_method=latin_hypercube`;
+- 17 consulting sections in order (`cover`, `executive_summary`, `scope_methodology`, `assumptions`, `data_provenance`, `model_dag`, `distributions`, `correlations`, `convergence`, `summary`, `risk_metrics`, `sensitivity`, `scenarios`, `figures`, `provenance`, `appendices`, `bibliography`);
+- 5 scenario records and 12 bibliography entries;
+- `model_dag.enabled=True`, 31 nodes, 35 edges, `model_dag.svg`/`.png`;
+- branding name `Riverbend Coffee`, coffee-brown/caramel/forest-green palette, `logo_width=20%`, footer and classification `Tutorial reference`.
+
+### Interpretation checklist
+
+- Validate the report contract first: kind/version, model hash, result checksum, seed/nsim/sampler and selected sections.
+- Check the audience and outputs: consulting includes executive summary; technical omits it; academic uses scholarly sections and citations.
+- Verify the **Model structure** section shows the correct DAG nodes/edges and accessible caption/alt text, and that `model_dag.svg/png` are staged.
+- Inspect branding visually: logo aspect ratio (no stretching/cropping), colors, typography, footer, classification and contact details.
+- Read numbers against the simulation/chapter 8/10 tables: mean 2,060.41, P05 -156.92, P95 3,887.06, target probability 53.2%, risk VaR95 -156.92, scenario records 5 and leading driver `daily_demand_base`.
+- Check citations/bibliography and provenance/manifest hash; ensure the report format you send was actually inspected (HTML/PDF/DOCX pagination differs).
+- Treat executive/consulting report as communication, not proof of model validity; keep calibration/limitations visible.
+
+> [!WARNING]
+>
+> **Pitfall: missing tools, stale scenarios and executable surprises**
+>
+> Default report rendering never runs your model and never computes scenarios implicitly. If you forget to pass precomputed scenarios, the scenarios section shows an explicit placeholder rather than stale or fabricated numbers. If PDF fails with a Typst error, install Typst or use `--pdf-engine latex`/`--format html,docx`. Executable academic mode is opt-in only and requires `uv sync --extra execute` plus a portable model; never enable it in an untrusted or un-audited environment.
+
+## Checkpoint
+
+**Python checkpoint**: [`step-13-reporting.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-13-reporting.py>)  
+**Portable model YAML**: [`step-11-yaml-cli.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml>) (reused because chapter 13 changes no model nodes)  
+**Report artifacts**: [`report.html`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reports/report.html>) · [`report.pdf`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reports/report.pdf>) · [`report.docx`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reports/report.docx>) · [`report.json`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reports/report.json>) · [`quarto-source`](<https://github.com/qu4nt/scikit-risk/tree/main/examples/tutorials/coffee_cart/reports/quarto-source>)  
+**Supporting sources**: [`references.bib`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/references.bib>) · [`riverbend-brand.yml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/branding/riverbend-brand.yml>)  
+**Preview / Workbench**: [report preview](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/report-preview-step-13.png>) · [report export dialog screenshot](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-report-export-step-13.png>)
+
+| Check | Expected value |
+| --- | --- |
+| Report contract | `skrisk.report-bundle` version `1` |
+| Model / result identity | `1aa852e4...ba7` / `ea12d60f...27fb` |
+| Sections / scenarios / citations | 17 / 5 / 12 |
+| Model DAG in report | enabled, 31 nodes, 35 edges, SVG+PNG staged |
+| Branding | `Riverbend Coffee`, 20% logo width, brand colors/typography |
+| Committed formats | HTML (4,849,309 B), PDF (557,210 B), DOCX (964,318 B) |
+| Report contract/artifacts | verified by `scripts/generate_tutorial_artifacts.py --check` |
+| Missing Quarto/Typst behavior | actionable error; HTML/DOCX work without Typst |
+
+> [!NOTE]
+>
+> **Artifact checksums and platforms**
+>
+> The committed report files and their hashes are recorded in `examples/tutorials/coffee_cart/reference-metadata.json` and verified by the generator `--check`. PDF/DOCX/HTML bytes can vary across Quarto, Typst/LaTeX, font and platform versions; the portable contract fields (model hash, result checksum, tables, layout and provenance) are the stable identity used for drift checks.
+
+Verify from the repository root:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-13-reporting.py
+uv run python scripts/generate_tutorial_artifacts.py --check
+uv run skrisk report --bundle examples/tutorials/coffee_cart/reports/report.json \
+  --output /tmp/riverbend-report-html --format html --overwrite --json
+```
+
+## Common pitfalls
+
+Common misinterpretations and recovery:
+
+- **Quarto not installed.** Install Quarto \>= 1.6 and put it on `PATH`, or pass `--quarto`/`quarto=`; HTML/DOCX still require Quarto. Missing Quarto returns exit code `1` with install guidance.
+- **PDF engine missing.** Default PDF uses Typst; install it from [https://github.com/typst/typst/releases](<https://github.com/typst/typst/releases>) or use `--pdf-engine latex` and a TeX distribution. Do not silently switch engines in production.
+- **Expecting CLI model report to include scenarios.** The renderer never runs declared scenarios implicitly; pass a precomputed `ScenarioComparison` in Python or render a bundle that already contains scenario records.
+- **Overwriting unintentionally.** Existing non-empty directories/archives are protected unless `--overwrite`/`overwrite=True` is explicit.
+- **Template/brand path errors.** Pass an existing template directory or brand YAML file; logo paths resolve relative to the brand file directory. Keep `height: auto; width: auto; max-width: 100%; object-fit: contain;` in custom CSS so logo aspect ratio is preserved.
+- **Academic/executable confusion.** `--audience academic` selects the scholarly template in precomputed mode; `--execute` is a separate opt-in requiring `uv sync --extra execute`, Jupyter and a portable model.
+- **CSL/bibliography errors.** A CSL must be an existing `.csl` file; bibliography paths must exist; malformed citations fail validation rather than disappearing.
+- **Editing committed artifacts by hand.** Regenerate with `scripts/generate_tutorial_artifacts.py --write` and verify with `--check`; metadata checksums catch drift.
+- **Trusting the report as model validation.** Review assumptions, calibration, risk and limitations; branding does not replace uncertainty communication.
+
+## Exercises and further reading
+
+1. **Render the technical audience.** Run `render_report` or `skrisk report` with `--audience technical --format html` and compare the section list with consulting. Which section disappears, and why?
+2. **Customize the brand.** Copy the brand YAML to `/tmp`, change the primary color, footer and `logo_width` to `30%`, render HTML and inspect the cover logo aspect ratio. Then restore the committed files.
+3. **Render the academic manuscript.** Use `examples/tutorials/coffee_cart/references.bib` with `--audience academic --format html` and inspect Introduction, Methods, Model structure, Results, Discussion, Conclusions and References. Add a simple `.csl` file and compare citation formatting.
+4. **Try executable mode safely.** With `uv sync --extra execute`, render the academic manuscript in a temporary directory with `--execute --format html    --keep-source`; inspect the executable appendix cell and confirm the printed result checksum matches the manifest.
+5. **Re-render without simulation.** Render `reports/report.json` to a new directory with `--bundle`; confirm no model simulation runs and the tables/checksums match the committed contract.
+6. **Inspect report provenance.** Open `reports/report.json` and list the model hash, result checksum, manifest SHA-256, model DAG asset paths and bibliography entries. Explain how a reviewer uses them to audit the report.
+
+Further reading:
+
+- [Reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>)
+- [Render reports how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>)
+- [Academic manuscripts](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html#academic-manuscripts>)
+- [PDF engines: Typst vs LaTeX](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html#pdf-engines-typst-vs-latex>)
+- [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>)
+- [Next chapter: Reproducibility and package verification](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/14-reproducibility.html>)
+
+# Chapter 14: Reproducibility and package verification
+
+A report can explain a result, but reproducibility requires evidence that the result can be reconstructed and checked: the exact model, seed, simulation configuration, environment snapshot, result checksums, input provenance, generated report and citation metadata bundled into a self-contained archive. If a reviewer asks “was this really produced by that model with that seed, and did any table or number drift?”, the manifest and replay workflow should answer with a deterministic verification result rather than a promise.
+
+This chapter completes the Riverbend Coffee course by teaching run manifests, model/result checksums, environment snapshots, strict replay, reproducibility package export/extract/verify and citation metadata. It verifies both the fast checkpoint package generated on demand and the committed full package with the rendered report.
+
+## What you will build
+
+Using the consolidated final model (no graph changes), you will:
+
+- generate and inspect a version 1 `skrisk.run-manifest` for the final model run (`seed=42`, `nsim=4096`, Latin Hypercube):
+- model hash, seed encoding/fingerprint, sampling and chunking settings;
+- environment snapshot (Python, platform, packages, `uv.lock` digest);
+- input hashes and per-node/result checksums; and
+- command/path sanitization rules;
+- verify a result against its manifest and replay it with strict environment checking;
+- detect a tampered manifest (`manifest_checksum_conflict`/mismatch errors);
+- export a deterministic reproducibility package archive, verify it, extract it, inspect `README.md`, `checksums.sha256`, `CITATION.cff`, `CITATION.bib` and `citations.json`, and replay the extracted manifest;
+- inspect the committed full package `examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip` (64 members including HTML/PDF/DOCX report, Quarto source and environment);
+- use Workbench package export directly while keeping strict replay, extraction and verification as documented CLI/Python hybrid steps.
+
+The model hash remains `1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7`; the default result checksum remains `ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb`.
+
+## Learning goals
+
+By the end of this chapter you will be able to:
+
+- explain what is recorded in a run manifest and why it contains checksums rather than raw observations or environment secrets;
+- distinguish portable canonical model hashes, runtime fingerprints and deterministic result checksums;
+- verify a result against a manifest, replay a saved run and interpret environment warnings versus strict-environment failures;
+- explain deterministic replay limits across platforms and optional dependencies;
+- export, verify, extract and replay a self-contained reproducibility package and inspect its citations/checksums; and
+- use the Workbench export page for basic packaging while documenting the hybrid CLI/Python verification boundary.
+
+## Theory in context
+
+### What reproducibility has to capture
+
+A simulation result is reproducible only relative to a complete recipe:
+
+1. **model identity** — canonical model hash over the versioned portable model (model structure, metadata, scenarios, report settings);
+2. **randomness** — seed, typed seed encoding, seed fingerprint and RNG scheme version;
+3. **execution design** — `nsim`, sampling method/config (Sobol scramble or LHS strata), chunk size and worker count;
+4. **input provenance** — hashes of model input values and external data files/columns;
+5. **environment** — Python version, platform, installed core/optional package versions and `uv.lock` digest; and
+6. **result identity** — per-node and overall deterministic result checksums.
+
+The **run manifest** (`skrisk.run-manifest`, `manifest_version: 1`) records all six as JSON. The **result checksum** uses format `skrisk-result-v1` and SHA-256: arrays include dtype kind/item size/shape/contiguous little-endian bytes; object arrays encode elements recursively; scalars are type-tagged. The overall checksum hashes sorted node names with their digests, so reordering mapping keys, changing chunk size or using workers does not change the checksum. Changing the model, seed, sampler or `nsim` does.
+
+**Assumptions and limits.** Bitwise reproducibility depends on the same platform/math libraries/package versions; cross-platform BLAS/vectorized math can differ in last bits and therefore fail strict checksum comparison. Use the environment snapshot/`uv.lock` to reproduce the environment or interpret mismatches carefully. Models with unregistered Python callables receive a runtime fingerprint (`hash_kind: runtime`, `portable: false`) and require the same Python model object or registered callables to replay. Explicit `distribution_samples` bypass random sampling and cannot be replayed by sampling. Manifests never export environment variables, sanitize secrets from command arguments/metadata, and record only digests/shapes—not raw result observations.
+
+### Replay and verification semantics
+
+`verify_result_against_manifest(manifest, result, model=model)` checks model hash and node/overall checksums without running again. `replay_manifest(...)` (or `model.replay(...)`) re-executes the recorded model, seed, `nsim`, sampler and chunk/worker settings, then compares:
+
+1. current model hash to `manifest.model.hash`;
+2. every node exists with matching per-node checksum;
+3. overall `result_checksum` matches; and
+4. current environment matches the recorded snapshot.
+
+`ReplayVerification` exposes `verified`, `model_hash_matches`, `result_checksum_matches`, `environment_matches`, `strict_environment`, expected/actual hashes/checksums, missing/unexpected/mismatched nodes, structured `mismatches`, `warnings` and timing. A failed replay raises `ReplayMismatchError` with the full verification object.
+
+By default environment differences are warnings because results can be bit-identical across some platform/package changes. Pass `strict_environment=True`/`--strict-environment` for an audit gate that treats environment differences as failures. Also note a manifest's own checksum integrity: tampering with `result_checksum` in a saved manifest triggers a `manifest_checksum_conflict` before/with simulation verification, as the chapter checkpoint demonstrates.
+
+Scenario comparison manifests (`kind: skrisk.scenario-manifest`) contain a complete run manifest for each scenario under `runs`; replay each scenario entry individually with `replay_manifest(comparison_manifest["runs"][name])` or `model.replay(...)`. The aggregate scenario manifest itself is not a single run replay unit.
+
+### Reproducibility package contract and safety
+
+`skrisk export` / `export_reproducibility_package` (Python) and `run_export` (service) create a self-contained `.zip`, `.tar` or `.tar.gz` archive containing:
+
+| Path | Contents |
+| --- | --- |
+| `README.md` | Package identity, layout, exact `uv`/`skrisk` reproduction commands, expected checksums/outputs and handover notes |
+| `package-manifest.json` | Versioned package metadata (`kind: skrisk.reproducibility-package`, format version 1), provenance, warnings and SHA-256 checksums/sizes for every content file |
+| `checksums.sha256` | Standard `sha256sum -c` file covering every member except itself (including `package-manifest.json`) |
+| `model/model.yaml` | Canonical portable model YAML |
+| `manifest/run-manifest.json` | Run manifest with model path `../model/model.yaml` so replay resolves the included model |
+| `environment/environment.json`, `requirements.txt`, `uv-export.txt`, `uv.lock` | Environment snapshot, pinned frozen-lock requirements, raw uv export and lockfile copy |
+| `data/input-data.json`, `data/files/...` | Input-data hashes and permitted copies of hash-matching input files |
+| `results/{summary.csv,risk_metrics.csv,samples.csv,metadata.json,results.json}` | Tidy result tables, metadata/results and provenance |
+| `report/report.{html,pdf,docx}`, `report/report.json`, `report/manifest.json`, `report/references.bib`, `report/figures/`, `report/model_dag.svg/png`, `report/quarto-source/` | Rendered report, contract, bibliography, figures, DAG assets and editable source (when report rendering is included) |
+| `CITATION.cff`, `CITATION.bib`, `citations.json` | Citation File Format metadata, BibTeX and structured recommended citation metadata |
+
+All archive member paths are validated against absolute paths, `..` traversal, backslashes, duplicate members, symlinks and checksum mismatches. Secret-looking inputs (`.env`, keys, credentials/tokens/passwords/secrets) are not copied and oversized files above `max_input_file_bytes` (default 50 MiB) are skipped with warnings while hashes stay recorded. Existing archives are protected unless `--overwrite`/`overwrite=True`. The archive uses deterministic timestamps/metadata derived from the run manifest.
+
+**Limits.** The package is a handover/verification artifact, not a sandbox. Strict environment replay on another OS requires recreating the environment snapshot/lockfile; use `--no-report` when Quarto/Typst are unavailable, and never put secrets in model metadata, seeds, brand files or filenames. Package report rendering does not automatically compute declared scenarios (same contract rule as chapter 13); the committed package report contains the standard sections with a scenarios placeholder. A frozen cache/`freeze: auto` is a writing convenience, not a substitute for fresh replay.
+
+See the [reproducibility guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>) and [reproducibility how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.html>) for full schema and safety details.
+
+## Change the model, node by node
+
+No nodes, edges, parameters, correlations, scenarios or settings change in chapter 14. The model is the consolidated final reference model from chapter 11. The DAG is unchanged:
+
+Model DAG: Riverbend Coffee: second cart and festival contract 31 nodes · 35 edges · valid (0 errors · 0 warnings)
+
+Diff against previous model: unchanged from chapter 13 (0 added, 0 removed, 0 changed nodes or edges). See [`dag-step-11-yaml-cli.svg`](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg>). Provenance and packaging are execution/verification layers outside the graph.
+
+## Build it in Python
+
+### Inspect the manifest and verify a result
+
+```
+from skrisk import load_model, verify_result_against_manifest
+
+model = load_model("examples/models/riverbend_coffee.yaml")
+result = model.run(seed=42, nsim=4_096)
+manifest = result.run_manifest()
+
+assert manifest["manifest_version"] == 1
+assert manifest["kind"] == "skrisk.run-manifest"
+assert manifest["model_hash"] == model.model_hash
+assert manifest["result_checksum"] == result.result_checksum
+assert manifest["seed"] == 42 and manifest["nsim"] == 4_096
+assert manifest["seed_encoding"] and manifest["seed_fingerprint"]
+assert manifest["environment"]["format"] == "skrisk-environment-v1"
+assert manifest["environment"]["lockfile"]["hash"]
+assert manifest["input_data"]["hashes"]
+
+verification = verify_result_against_manifest(manifest, result, model=model)
+assert verification.verified is True
+```
+
+Replay from an explicit manifest file:
+
+```
+from skrisk import ReplayMismatchError, replay_manifest
+
+result.write_manifest("out/riverbend-run.json")
+replayed = replay_manifest(
+    "out/riverbend-run.json",
+    model_path="examples/models/riverbend_coffee.yaml",
+    strict_environment=True,
+)
+assert replayed.replay_verification.verified is True
+assert replayed.result_checksum == result.result_checksum
+
+# Tampering with a saved manifest is rejected.
+import json
+from pathlib import Path
+
+tampered = dict(manifest)
+tampered["result_checksum"] = "0" * 64
+tampered_path = Path("out/tampered-manifest.json")
+tampered_path.write_text(
+    json.dumps(tampered, indent=2, sort_keys=True) + "\n",
+    encoding="utf-8",
+)
+replay_manifest(
+    tampered_path,
+    model_path="examples/models/riverbend_coffee.yaml",
+)
+```
+
+The tampered replay raises `ReplayMismatchError` and reports `manifest_checksum_conflict` because the top-level `result_checksum` no longer matches the nested result checksum map. The checkpoint asserts that behavior. In real life, preserve the original manifest and investigate any checksum mismatch rather than editing it.
+
+### Export, verify, extract and replay a package
+
+```
+from pathlib import Path
+
+from skrisk import (
+    export_reproducibility_package,
+    extract_reproducibility_package,
+    verify_reproducibility_package,
+)
+
+first = export_reproducibility_package(
+    model,
+    result,
+    "out/riverbend-reproducibility.zip",
+    include_report=False,  # fast package; add report_formats when Quarto works
+    include_samples=True,
+    lockfile_path="uv.lock",
+    overwrite=True,
+)
+second = export_reproducibility_package(
+    model,
+    result,
+    "out/riverbend-reproducibility-copy.zip",
+    include_report=False,
+    include_samples=True,
+    lockfile_path="uv.lock",
+    overwrite=True,
+)
+assert first.checksums == second.checksums
+assert (
+    Path("out/riverbend-reproducibility.zip").read_bytes()
+    == Path("out/riverbend-reproducibility-copy.zip").read_bytes()
+)
+
+verification = verify_reproducibility_package("out/riverbend-reproducibility.zip")
+assert verification["valid"] is True
+
+extracted = extract_reproducibility_package(
+    "out/riverbend-reproducibility.zip",
+    "out/riverbend-extracted",
+)
+replayed = replay_manifest(
+    extracted / "manifest" / "run-manifest.json",
+    strict_environment=True,
+)
+assert replayed.replay_verification.verified is True
+```
+
+For a report-included package, pass `report_formats=("html", "pdf", "docx")`, `brand_file=...`, `bibliography=...`, `outputs=["total_profit"]`, `stoplight_thresholds=(0.0, 2_000.0)`, `risk_tail="lower"` and keep `include_report=True`. This requires Quarto (and Typst for PDF) and is what generated the committed archive in `reproducibility/`.
+
+Run the complete chapter checkpoint:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py
+```
+
+Expected output:
+
+```
+Nodes: 31
+Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+Result checksum: ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb
+Manifest: version=1 kind=skrisk.run-manifest seed=42 nsim=4096 sampling=latin_hypercube
+Environment: format=skrisk-environment-v1 python=3.15.3 uv_lock_hash=e191a8fe6161...
+Replay strict environment: verified=True checksum_matches=True
+Tampered manifest rejected: ['manifest_checksum_conflict']
+Package: format=zip members=31 valid=True
+Package extraction replay: verified=True model_hash_matches=True
+Package deterministic export: True
+Package citations: CITATION.cff, CITATION.bib, citations.json
+Committed package: members=64 valid=True replay_verified=True
+Committed archive sha256: 15b55aaea761f276ef46aad205016d014f8a842be6f466cba2b3a29dd47553c3
+```
+
+The Python version/hash/archive checksum and committed package replay line are environment/committed-artifact specific: on the Linux reference environment `replay_verified=True`; on a different platform the committed archive's recorded checksum may differ while the freshly exported checkpoint package still replays strictly on the current platform. The complete script is [`step-14-reproducibility.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py>).
+
+## Build it from YAML and the CLI
+
+### Run, replay and strict environment checking
+
+```
+uv run skrisk run examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-run --seed 42 --nsim 4096 \
+  --sampler latin_hypercube --json
+
+uv run skrisk replay /tmp/riverbend-run/manifest.json \
+  --model examples/models/riverbend_coffee.yaml --json
+uv run skrisk replay /tmp/riverbend-run/manifest.json \
+  --model examples/models/riverbend_coffee.yaml --strict-environment --json
+uv run skrisk replay /tmp/riverbend-run/manifest.json \
+  --model examples/models/riverbend_coffee.yaml --no-verify
+```
+
+`skrisk run` writes a sanitized model path into the manifest relative to the output directory when practical and otherwise only its file name. For a temporary output directory outside the repository, pass the model explicitly with `--model` (or `replay_manifest(..., model_path=...)`); exported packages include `../model/model.yaml` so the included model resolves automatically.
+
+`replay --json` prints a verification report. Key fields from replaying the committed package manifest in this environment:
+
+```
+{
+  "verified": true,
+  "model_hash_matches": true,
+  "result_checksum_matches": true,
+  "strict_environment": false,
+  "result_checksum_expected": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb",
+  "result_checksum_actual": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb"
+}
+```
+
+The command exits `0` when verification succeeds (or is disabled) and `1` on mismatch or invalid manifest/model. Use `--strict-environment` when you want package/Python/platform/lockfile differences to fail rather than warn; expect it to fail if you run on a different environment than the recording.
+
+### Export, verify and replay from the CLI
+
+```
+uv run skrisk export examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-reproducibility.zip \
+  --seed 42 --nsim 4096 --sampler latin_hypercube \
+  --format html,pdf,docx --overwrite --json
+```
+
+`--json` returns keys `status`, `model`, `archive`, `archive_path`, `archive_format`, `output_dir`, `files`, `checksums`, `package_manifest` and `warnings`. For a fast package without Quarto/Typst:
+
+```
+uv run skrisk export examples/models/riverbend_coffee.yaml \
+  --output /tmp/riverbend-fast.tar.gz \
+  --seed 42 --nsim 256 \
+  --no-report --archive-format tar.gz --overwrite --json
+```
+
+The fast export returns `status: "ok"`, `archive_format: "tar.gz"` and the member/checksum summary; no report rendering is attempted. To verify and replay the committed package:
+
+```
+rm -rf /tmp/riverbend-committed
+unzip examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip \
+  -d /tmp/riverbend-committed
+(cd /tmp/riverbend-committed && sha256sum -c checksums.sha256)
+# Run from the scikit-risk repository checkout so uv finds this project:
+uv run skrisk replay /tmp/riverbend-committed/manifest/run-manifest.json --json
+# Strict audit gate on the recorded environment:
+uv run skrisk replay /tmp/riverbend-committed/manifest/run-manifest.json \
+  --strict-environment --json
+```
+
+The extracted archive is not itself a `uv` project, so run `uv run skrisk` from the repository checkout with the absolute manifest path, or use the clean-environment recipe in the package `README.md` (`uv venv .venv-repro`, `uv pip install --python .venv-repro/bin/python -r environment/requirements.txt`, then `.venv-repro/bin/skrisk replay manifest/run-manifest.json --strict-environment` from the extracted root). The package `README.md` also records the expected checksum, model hash, seed/`nsim`/sampler, citation recommendation and package layout.
+
+## Build it in the Workbench
+
+The Workbench **Export** page creates a reproducibility package archive inside the workspace:
+
+1. Open **Export** in the left navigation.
+2. In **Model path**, enter `examples/models/riverbend_coffee.yaml`.
+3. In **Archive path**, enter `exports/riverbend-coffee-demo.zip`.
+4. Check **Include Quarto report** if you want the archive to contain a rendered report (requires Quarto/Typst for the requested format; this takes longer) and **Overwrite existing archive** when replacing one.
+5. Click **Export package**. The page runs the shared export service in a background worker and shows an archive card with the exact path, member count, format and any warnings (for example skipped secret-looking or oversized input copies).
+
+![Workbench Export page after exporting the Riverbend Coffee reproducibility package with report included](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-export-package-step-14.png>)
+
+*Figure 14.1 — The Workbench Export page after exporting `exports/riverbend-coffee-demo.zip` from the final model with the Quarto report included. The result card shows the archive path, `77 files` and `format zip`; the same service writes the path-safe archive described above.*
+
+> [!NOTE]
+>
+> **Workbench path and hybrid boundaries**
+>
+> The Workbench directly provides workspace-confined package export with model path, archive path, optional Quarto report and overwrite controls. Strict replay verification, package extraction/verification (`verify_reproducibility_package`, `extract_reproducibility_package`) and advanced options (archive format `tar`/`tar.gz`, `--no-report`, input-file selection/limits, lockfile path, explicit report formats/branding/ stoplight options) are CLI/Python hybrid workflows (`G10`, `G15`). After exporting from Workbench, extract the archive and run `skrisk replay` or the Python verification helpers as shown above; the Workbench does not embed a replay/verify button in this version.
+
+## Run it and interpret the result
+
+The committed Riverbend reproducibility package records:
+
+| Field | Value |
+| --- | --- |
+| Archive | `examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip` |
+| Archive format | `zip` |
+| Archive size / SHA-256 | 7,147,604 bytes / `15b55aaea761f276ef46aad205016d014f8a842be6f466cba2b3a29dd47553c3` |
+| Package manifest | `kind: skrisk.reproducibility-package`, version `1`, SHA-256 algorithm |
+| Members | 64 files, including report HTML/PDF/DOCX, report.json, figures, DAG assets, Quarto source, model, manifest, environment, results, citations |
+| Model hash | `1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7` |
+| Result checksum | `ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb` |
+| Seed / `nsim` / sampler | `42` / `4096` / `latin_hypercube` |
+| Verification | `valid=True`, 64 files verified, 0 errors |
+| Extracted replay | `verified=True`, model hash matches, result checksum matches |
+| Citations | `CITATION.cff`, `CITATION.bib`, `citations.json` |
+
+### Package layout highlights
+
+```
+README.md
+package-manifest.json
+checksums.sha256
+model/model.yaml
+manifest/run-manifest.json
+environment/{environment.json,requirements.txt,uv-export.txt,uv.lock}
+data/input-data.json
+results/{summary.csv,risk_metrics.csv,samples.csv,metadata.json,results.json}
+report/report.html, report/report.pdf, report/report.docx
+report/{report.json,manifest.json,references.bib}
+report/{model_dag.svg,model_dag.png,figures/,quarto-source/}
+CITATION.cff, CITATION.bib, citations.json
+```
+
+The package manifest's `run` section records seed/`nsim`/sampling/result checksum, `report` records formats/rendered status/model DAG inclusion and Quarto version, `environment` records Python/platform/lock hash/uv export mode, and `citations` records BibTeX/CFF/JSON paths plus the recommended citation. `checksums.sha256` uses `sha256sum` format and excludes only itself.
+
+### Interpretation checklist
+
+- Verify the manifest's model hash, result checksum, seed/`nsim`/sampler and environment snapshot before trusting the archive.
+- Confirm `verify_reproducibility_package` returns `valid=True` with zero errors and that `checksums.sha256` covers every member except itself.
+- Extract to a fresh directory, inspect `README.md` commands, and replay `manifest/run-manifest.json`; check `model_hash_matches`, `result_checksum_matches` and `verified`.
+- Use `--strict-environment` when the recording environment matters; treat environment mismatches separately from result checksum mismatches.
+- Inspect `report/` members and `report/quarto-source/` in the package; a report without its contract/manifest cannot be audited.
+- Check citation metadata (`CITATION.cff`, `CITATION.bib`, `citations.json`) names authors/title/version/model hash/result checksum correctly.
+- Confirm no secrets/oversized inputs were copied and warnings are explained.
+- Remember the committed archive hash is artifact-specific; cross-platform model/result checksums are the portable verification targets.
+
+> [!WARNING]
+>
+> **Pitfall: editing manifests, sharing across platforms and trusting frozen caches**
+>
+> Never “fix” a replay mismatch by editing the manifest's checksum. A changed manifest checksum produces `manifest_checksum_conflict` and hides the real cause. On another OS/BLAS stack, expect possible last-bit result differences; recreate the pinned environment or document the mismatch rather than disabling verification silently. `--strict-environment` checks environment snapshots, not secrets; keep credentials out of metadata/seeds/brand files/input filenames. Finally, cached Quarto execution outputs are not a substitute for a fresh replay check before submission.
+
+## Checkpoint
+
+**Python checkpoint**: [`step-14-reproducibility.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py>)  
+**Portable model YAML**: [`step-11-yaml-cli.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml>) (reused because chapter 14 changes no model nodes)  
+**Committed package**: [`riverbend-coffee-reproducibility.zip`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip>)  
+**Metadata / reports**: [`reference-metadata.json`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reference-metadata.json>) · [committed report artifacts](<https://github.com/qu4nt/scikit-risk/tree/main/examples/tutorials/coffee_cart/reports>)  
+**Workbench**: [Export package screenshot](<https://qu4nt.github.io/scikit-risk/dev/assets/tutorials/coffee-cart/workbench-export-package-step-14.png>)
+
+| Check | Expected value |
+| --- | --- |
+| Manifest | version 1, kind `skrisk.run-manifest`, seed `42`, `nsim=4096`, `latin_hypercube` |
+| Environment snapshot | `skrisk-environment-v1`, Python/platform/packages, lockfile hash |
+| Result verification | `verified=True`, model/result match |
+| Tampered manifest | rejected (`manifest_checksum_conflict`) |
+| Fast checkpoint package | 31 members, `valid=True`, deterministic repeated bytes |
+| Extracted package replay | `verified=True`, `model_hash_matches=True` |
+| Committed package | 64 members, `valid=True`, report HTML/PDF/DOCX included; reference-environment replay verified and local replay matches a same-platform rerun |
+| Committed archive SHA-256 | `15b55aaea761f276ef46aad205016d014f8a842be6f466cba2b3a29dd47553c3` |
+| Citations | `CITATION.cff`, `CITATION.bib`, `citations.json` |
+| Model / result identity | `1aa852e4...ba7` / `ea12d60f...27fb` |
+
+> [!NOTE]
+>
+> **Checksums and platforms**
+>
+> Model hashes are canonical and portable. Result checksums on the committed reference environment are recorded above and in the package metadata; compare Python/YAML results and repeated runs on your own platform, and use the environment snapshot/`uv.lock` or `--strict-environment` for audit gates. The committed archive file hash is artifact-specific.
+
+Verify from the repository root:
+
+```
+uv run python examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py
+uv run python scripts/generate_tutorial_artifacts.py --check
+rm -rf /tmp/riverbend-committed
+unzip -q examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip \
+  -d /tmp/riverbend-committed
+uv run python -m skrisk replay \
+  /tmp/riverbend-committed/manifest/run-manifest.json --json
+```
+
+## Common pitfalls
+
+Common misinterpretations and recovery:
+
+- **Editing a manifest to resolve a mismatch.** Keep the original; inspect `mismatches`, `missing_nodes`, `unexpected_nodes` and environment differences. A modified manifest is rejected as a checksum conflict.
+- **Expecting strict environment replay on another machine.** Strict checks environment/lockfile/package versions; use the snapshot and `uv.lock`/requirements to recreate the environment, or use non-strict verification and record environment warnings.
+- **Assuming cross-platform bitwise identity.** BLAS/CPU last-bit differences can change node checksums; compare same-platform repeated runs and use model hashes/contract metadata portably.
+- **Forgetting optional tools for packaged reports.** Use `--no-report` for a fast package or install Quarto/Typst/LaTeX; report rendering inside the package follows the chapter 13 tool rules.
+- **Trying to replay aggregate scenario manifests as one run.** Replay each scenario entry under `runs`; use the scenario definitions/scenario manifest to apply overrides.
+- **Putting secrets in metadata, seeds or filenames.** Manifests/packages sanitize some fields but you should never store secrets in the model in the first place; secret-looking input files are skipped, not encrypted.
+- **Assuming package export implies model validity.** A deterministic replay proves consistency with the recorded model/result, not that assumptions are correct or the model is useful.
+- **Running `uv run skrisk` inside the extracted package directory.** The archive contains the pinned `uv.lock` and requirements, not a `pyproject.toml`, so `uv run` cannot spawn the project CLI there. Run from the repository checkout with the manifest path, or create the documented `.venv-repro` environment and call `.venv-repro/bin/skrisk`.
+- **Losing citation/provenance metadata.** Keep `CITATION.cff`, `CITATION.bib`, `citations.json`, `report.json` and `package-manifest.json` together; regenerate via the artifact generator rather than editing derived files.
+- **Expecting Workbench to verify/extract packages.** Workbench export is direct; `skrisk replay`, verification/extraction and advanced package options are hybrid CLI/Python workflows (`G10`/`G15`).
+
+## Exercises and further reading
+
+1. **Replay with different chunking/workers.** Run the final model with `chunk_size=64` and `workers=2`, save its manifest, and replay it. Confirm chunk/worker changes preserve the result checksum while being recorded in the manifest.
+2. **Tamper with a copy.** Modify a node checksum or result checksum in a copy of the manifest and run `skrisk replay`; inspect the mismatches and exit code. Restore/ignore the copy and never edit original manifests.
+3. **Compare archive formats and report inclusion.** Export `/tmp` packages as zip, tar and tar.gz with and without `--no-report`. Compare member counts, sizes and README commands; explain why `--no-report` is useful without Quarto.
+4. **Extract and run a clean-environment replay.** Extract the committed package to `/tmp`, follow the README's `uv venv` + requirements install path (or create an isolated environment), run `skrisk replay    manifest/run-manifest.json --strict-environment`, and compare the printed result checksum.
+5. **Inspect citations.** Open `CITATION.cff`, `CITATION.bib` and `citations.json` from the extracted package; verify authors, title, version, license, model hash and recommended citation. Add a new citation to `references.bib`, regenerate, and check it appears in report references and package citation metadata.
+6. **Use the Workbench export page.** Export a package from the final model with and without the Quarto report; extract the archive and verify it with the CLI/Python helpers. Document which steps were direct UI and which were hybrid.
+
+Further reading:
+
+- [Run manifests and deterministic replay guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>)
+- [Build reproducibility packages how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.html>)
+- [Workbench export page](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>)
+- [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>)
+- [Theory: deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>)
+- [Return to the tutorial overview](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>)
+
 # Riverbend Coffee: should we open a second cart?
 
 This is the flagship progressive tutorial for scikit-risk. Instead of copying a finished model, you will start with a real decision, explain the theory at each step, and build the model one node at a time through Python, YAML/CLI and the NiceGUI Workbench.
@@ -5264,7 +7175,7 @@ This is the flagship progressive tutorial for scikit-risk. Instead of copying a 
 >
 > **Curriculum status**
 >
-> Chapters 0-10 are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas, row-wise festival contract, correlated inputs, sampling/convergence workflow, fitted and calibrated demand distribution, lower-tail risk/stoplight analysis, sensitivity analysis and declared scenario/sweep comparison using the links in the roadmap below. Each chapter links its standalone Python/YAML checkpoints, DAG diagrams, charts and Workbench screenshots plus verification commands. Remaining chapters will link their checkpoints and assets here as they are published.
+> Chapters 0-14 are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas, row-wise festival contract, correlated inputs, sampling/convergence workflow, fitted and calibrated demand distribution, lower-tail risk/stoplight analysis, sensitivity analysis, declared scenario/sweep comparison, portable YAML/CLI workflow, headless visualizations and exports, branded Quarto reports and a verified reproducibility package using the links in the roadmap below. Each chapter links its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or package artifacts and Workbench screenshots plus verification commands. Remaining chapters will link their checkpoints and assets here as they are published.
 
 ## The problem statement
 
@@ -5368,10 +7279,10 @@ Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github
 | 8 | [Risk and stoplight analysis](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/08-risk-stoplight.html>) | Quantiles, VaR, CVaR/expected shortfall, probability of profit/target, exceedance, stoplight bands | Lower-tail 90/95% VaR/CVaR, profit/target probabilities, exceedance and 0/2,000 stoplight bands; dashboard table boundary | 20 min |
 | 9 | [Sensitivity analysis](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/09-sensitivity.html>) | Spearman/Pearson, SRC, variance contributions, tornado, Sobol `S1`/`ST`, interactions, correlation caveats | Local/tornado/global Sobol driver ranking and warnings; correlation/row-wise RNG caveats; hybrid dashboard/CLI path | 30 min |
 | 10 | [Scenarios, weights and sweeps](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/10-scenarios-sweeps.html>) | Common random numbers, scenario overrides, weighted mixtures, dominance, CDF comparison, selection bias | Second cart/quote/rainy strategies, weighted mixture, dominance and quote sweep CDFs; Workbench comparison | 30 min |
-| 11 | YAML, CLI and data formats | Model-as-data, versioned schema, hashing, JSON automation, exit codes, CSV/Parquet | YAML dump/load, CLI commands, schema validation, result/data exports; CLI and GUI parity | 25 min |
-| 12 | Visualization and result exports | Chart selection, uncertainty communication, tail/ECDF plots, themes, chart specs | Histograms/density/CDF/exceedance/box/violin/pie/bar/scatter/tornado, themes and CSV/Parquet/PNG/CSV exports | 25 min |
-| 13 | Reports, branding and academic mode | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Consulting report from CLI and Workbench; custom brand; DAG section; optional academic manuscript mode | 35 min |
-| 14 | Reproducibility and package verification | Manifests, model/result checksums, environment snapshots, strict replay, archives | Write manifest, verify replay, export/extract/verify reproducibility package; compare paths | 25 min |
+| 11 | [YAML, CLI and data formats](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/11-yaml-cli.html>) | Model-as-data, versioned schema, hashing, JSON automation, exit codes, CSV/Excel/Parquet | Consolidated final reference model, CLI commands/exit codes, JSON automation, data exports; template gallery and Workbench parity | 25 min |
+| 12 | [Visualization and result exports](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/12-visualization.html>) | Chart selection, uncertainty communication, tail/ECDF plots, headless figures, themes, chart specs | Ten chart kinds, Riverbend theme/config, chart spec round-trip, CSV/Parquet/dashboard exports; Workbench dashboard chart/export boundary | 25 min |
+| 13 | [Reports, branding and academic mode](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/13-reporting.html>) | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Committed Riverbend HTML/PDF/DOCX report, brand YAML, DAG section, bibliography, academic/executable mode; Workbench export dialog | 35 min |
+| 14 | [Reproducibility and package verification](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/14-reproducibility.html>) | Manifests, model/result checksums, environment snapshots, strict replay, archive safety/citations | Manifest/replay, tamper rejection, committed reproducibility package export/extract/verify and citation metadata; Workbench export path | 25 min |
 | 15 | Full Workbench walkthrough | Local-first security, workspace confinement, accessibility, native window, UI mental model | Rebuild final model in Workbench, run/analyze, compare scenarios, export report/package, compare results with code path | 35 min |
 | 16 | Extending and migrating | Registry hooks, custom operations/distributions, safe-expression limits, vectorization trade-offs, `RiskProject` migration | Distribution zoo, custom rowwise operation, migration lab and pre-1.0 extension limits | 25 min |
 
@@ -5784,7 +7695,7 @@ uv run python examples/model_quickstart.py
 
 | Path | You will learn | Estimated time |
 | --- | --- | --- |
-| [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) | Build a complete decision model incrementally: problem statement, distributions, safe formulas, row-wise operations, correlations, calibration, risk, sensitivity, scenarios, YAML/CLI, visualization, reports, reproducibility, DAG diagrams and Workbench parity. Chapters 0–10 are available now. | \~6–7 h full; \~3 h core path (chapters 0–8 + reporting) |
+| [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) | Build a complete decision model incrementally: problem statement, distributions, safe formulas, row-wise operations, correlations, calibration, risk, sensitivity, scenarios, YAML/CLI, visualization, reports, reproducibility, DAG diagrams and Workbench parity. Chapters 0–14 are available now. | \~6–7 h full; \~3 h core path (chapters 0–8 + reporting) |
 | [Tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) | The voice, chapter template, code/checkpoint/DAG/screenshot/equation/callout conventions and checklist used by all tutorials. | Reference (10 min) |
 | [Capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) | Draft audit mapping every public Python API, CLI command and Workbench feature to theory, planned tutorial chapters, labels and verification status. | Reference |
 | [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) | What the Workbench can author today, which gaps will be implemented for tutorials and which workflows are documented hybrid bridges. | Reference |
@@ -8790,10 +10701,11 @@ Hooks must return a mapping whose `format_version` equals the declared target ve
 
 ## Reference model files
 
-Two complete reference files live in [`examples/models/`](<https://github.com/qu4nt/scikit-risk/tree/main/examples/models>):
+Three complete reference files live in [`examples/models/`](<https://github.com/qu4nt/scikit-risk/tree/main/examples/models>):
 
 - [`miller.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/miller.yaml>) — Miller contract-bidding model with row-wise ragged bids, formulas and declared bid/cost scenarios.
 - [`correlated_scenarios.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/correlated_scenarios.yaml>) — truncated demand/cost distributions, a target rank-correlation matrix, formula and operation outputs, scenarios and report settings.
+- [`riverbend_coffee.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml>) — consolidated final Riverbend Coffee flagship tutorial model with fitted demand, correlations, rowwise festival operations, declared strategy scenarios, citations and branded report settings; generated from `examples/tutorials/coffee_cart/reference_model.py`.
 
 The built-in operation registry includes `competing_bids` and `beats_competing_bids` support for the row-wise Miller reference file. Custom operations must be registered with `@skrisk.operation` (or `register_operation`) before loading a model file that references them.
 
@@ -10834,6 +12746,7 @@ Portable models are versioned YAML files described by `skrisk/schemas/model-v1.s
 
 - [Miller bidding model](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/miller.yaml>) — row-wise bids, declared scenarios and report settings.
 - [Correlated demand and cost model](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/correlated_scenarios.yaml>) — truncated distributions, correlation matrix, scenarios and report settings.
+- [Riverbend Coffee flagship model](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml>) — consolidated 31-node tutorial model with fitted demand, correlations, scenarios, citations and branded report settings. See the [Riverbend Coffee tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>), committed [consulting report](<https://github.com/qu4nt/scikit-risk/tree/main/examples/tutorials/coffee_cart/reports>) and [reproducibility package](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip>).
 
 ```
 uv run skrisk validate examples/models/miller.yaml
@@ -21618,7 +23531,7 @@ The command-line interface delegates model scaffolding, validation, execution, a
 
 ## `_SAFE_PATH_SCHEME_RE = re.compile('^[A-Za-z][A-Za-z0-9+.-]*://')`
 
-## `_TEMPLATE_GALLERY_DEFAULTS = {'miller': {'category': 'Textbook example', 'tags': ('bidding', 'rowwise', 'scenarios')}, 'camera_warranty': {'category': 'Reference model', 'tags': ('warranty', 'gamma', 'lognormal')}, 'correlated_scenarios': {'category': 'Reference model', 'tags': ('correlations', 'scenarios', 'truncation')}}`
+## `_TEMPLATE_GALLERY_DEFAULTS = {'miller': {'category': 'Textbook example', 'tags': ('bidding', 'rowwise', 'scenarios')}, 'camera_warranty': {'category': 'Reference model', 'tags': ('warranty', 'gamma', 'lognormal')}, 'correlated_scenarios': {'category': 'Reference model', 'tags': ('correlations', 'scenarios', 'truncation')}, 'riverbend_coffee': {'category': 'Flagship tutorial', 'tags': ('tutorial', 'coffee', 'correlations', 'calibration', 'scenarios')}}`
 
 ## `__all__ = ['DEFAULT_MODEL_FILENAME', 'ApplicationService', 'CorrelationValidation', 'DistributionPreview', 'FitArtifacts', 'FitUploadInspection', 'FormulaValidation', 'GraphArtifacts', 'ModelCorrelationGroup', 'ModelDAG', 'ModelDAGEdge', 'ModelDAGNode', 'ModelDocument', 'ModelEditHistory', 'ModelGraph', 'ModelGraphEdge', 'ModelGraphNode', 'ModelNodeView', 'ModelTemplate', 'ModelWorkspaceEntry', 'ResultSummary', 'REPORT_EXPORT_FORMATS', 'DashboardExportArtifacts', 'ResultChart', 'ResultDashboard', 'RunArtifacts', 'RunProgressSnapshot', 'RunProgressTracker', 'RunWorkspaceEntry', 'ScenarioArtifacts', 'SensitivityArtifacts', 'add_model_node', 'build_model_dag', 'build_model_graph', 'build_result_chart', 'build_result_dashboard', 'create_distribution_node_from_fit', 'create_model_document', 'create_template_project', 'diff_model_dags', 'distribution_catalog', 'duplicate_model_document', 'export_model_yaml', 'fit_candidate_distributions', 'fit_default_candidates', 'fit_uploaded_data', 'export_result_dashboard', 'format_model_node_value', 'import_model_document', 'initialize_model_file', 'inspect_fit_upload', 'list_model_correlations', 'list_model_nodes', 'list_model_templates', 'list_workspace_models', 'list_workspace_runs', 'metadata_editor_fields', 'model_node_dependents', 'model_node_view', 'open_model_file', 'open_run_artifacts', 'operation_catalog', 'parse_model_node_value', 'preview_distribution', 'remove_model_correlation_group', 'remove_model_node', 'rename_model_node', 'render_model_dag', 'render_model_graph_file', 'render_model_yaml', 'render_run_report', 'replace_model_node', 'report_branding_preset', 'report_export_options', 'result_dashboard_csv', 'resolve_safe_path', 'save_model_document', 'set_model_correlation_group', 'update_model_metadata', 'validate_correlation_matrix_editor', 'validate_formula_expression', 'validate_model_correlation', 'validate_model_object', 'validate_model_yaml', 'run_export', 'run_fit', 'run_model_file', 'run_report', 'run_scenario_comparison', 'run_sensitivity_analysis', 'summarize_result', 'validate_model_path']`
 

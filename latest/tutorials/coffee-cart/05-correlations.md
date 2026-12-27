@@ -178,10 +178,10 @@ result = model.run()
 
 groups = result.correlation_diagnostics["groups"]
 group = groups[0]
-print(group["method"])          # gaussian_copula+iman_conover
-print(group["target"])          # target Spearman matrix
-print(group["achieved"])        # achieved sample rank matrix
-print(group["max_abs_error"])   # finite-sample diagnostic
+print(group["method"])  # gaussian_copula+iman_conover
+print(group["target"])  # target Spearman matrix
+print(group["achieved"])  # achieved sample rank matrix
+print(group["max_abs_error"])  # finite-sample diagnostic
 ```
 
 You can also compute rank correlations directly from any simulated arrays with the public helper:

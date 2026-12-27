@@ -15,6 +15,12 @@ examples/tutorials/coffee_cart/
     riverbend_demand_train_2024.csv
     riverbend_demand_holdout_2025.csv
     PROVENANCE.md                 # generation model, schema, seed and checksums
+  reference_model.py             # consolidated final Python reference model
+  references.bib                 # curated bibliography for report/citation artifacts
+  reference-metadata.json        # checksums/expected outputs for committed artifacts
+  branding/
+    riverbend-brand.yml          # custom report brand (colors, typography, footer)
+    logo.png                     # report brand logo (aspect-ratio safe CSS)
   checkpoints/
     step-00-setup.py              # environment and data-file check (no model)
     step-01-baseline.py / .yaml   # deterministic monthly cart profit
@@ -27,19 +33,27 @@ examples/tutorials/coffee_cart/
     step-08-risk.py / .yaml
     step-09-sensitivity.py / .yaml
     step-10-scenarios.py / .yaml
+    step-11-yaml-cli.py / .yaml   # consolidated final model, CLI/schema/data
+    step-12-visualization.py      # charts, specs, CSV/Parquet/dashboard exports
+    step-13-reporting.py          # report bundle, branding, Quarto rendering
+    step-14-reproducibility.py    # manifests, replay and package round-trip
+  artifacts/visualization/        # committed chart specs, CSV and dashboard exports
+  reports/                        # committed HTML/PDF/DOCX report bundle + source
+  reproducibility/                # committed path-safe reproducibility archive
 ```
 
-Each chapter 1-10 Python checkpoint is standalone, validates, runs with
-`seed=42` and the chapter's documented sampler/`nsim` settings, prints a short
-worked summary, and never writes to the working directory. Every Python
-checkpoint has an equivalent portable YAML file generated from the same model
-definition. Chapter 0 is a setup check only and intentionally has no model YAML
-checkpoint. Model hashes are portable; compare result checksums between the
-Python and YAML checkpoints on your own platform because vectorized
-floating-point results can differ in the last bits across operating systems and
-math libraries. Chapters 5-10 extend the same 31-node model with correlations,
-sampling settings, fitted demand parameters, risk/sensitivity analyses and
-declared strategy scenarios.
+Chapters 1-11 Python checkpoints are standalone, validate, run with `seed=42`
+and the chapter's documented sampler/`nsim` settings, print a short worked
+summary, and never write to the working directory. Every Python checkpoint has
+an equivalent portable YAML file generated from the same model definition;
+chapters 12-14 reuse the consolidated final YAML from chapter 11 because they
+do not change model structure. Chapter 0 is a setup check only and intentionally
+has no model YAML checkpoint. Model hashes are portable; compare result
+checksums between the Python and YAML checkpoints on your own platform because
+vectorized floating-point results can differ in the last bits across operating
+systems and math libraries. The final reference model is also published at
+`examples/models/riverbend_coffee.yaml` and auto-discovered by the Workbench
+template gallery.
 
 ## Verify checkpoints
 
@@ -57,7 +71,18 @@ uv run python examples/tutorials/coffee_cart/checkpoints/step-07-fitting-calibra
 uv run python examples/tutorials/coffee_cart/checkpoints/step-08-risk.py
 uv run python examples/tutorials/coffee_cart/checkpoints/step-09-sensitivity.py
 uv run python examples/tutorials/coffee_cart/checkpoints/step-10-scenarios.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-12-visualization.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-13-reporting.py
+uv run python examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py
 ```
+
+Optional extras: chapter 11 exercises XLSX loading (`uv sync --extra excel`) and
+Parquet export (`uv sync --extra parquet`); chapter 13 renders reports with
+Quarto >= 1.6 and Typst (or LaTeX) when available and prints explicit skip
+guidance otherwise. Chapter 14 verifies the committed package and exports a
+no-report package for deterministic replay; the committed archive includes
+HTML/PDF/DOCX reports.
 
 Validate and graph any YAML checkpoint with the CLI:
 
@@ -90,4 +115,13 @@ with:
 ```bash
 uv run python examples/tutorials/coffee_cart/data/generate_riverbend_sales.py --check
 uv run python examples/tutorials/coffee_cart/data/generate_demand_fixtures.py --check
+uv run python examples/tutorials/coffee_cart/reference_model.py --check
+uv run python scripts/generate_tutorial_artifacts.py --check
+```
+
+Regenerate the committed report/reproducibility/chart artifacts (requires
+Quarto and Typst for PDF; Python artifacts are deterministic) with:
+
+```bash
+uv run python scripts/generate_tutorial_artifacts.py --write
 ```

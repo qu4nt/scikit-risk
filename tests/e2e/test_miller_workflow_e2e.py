@@ -59,7 +59,7 @@ def _button_in_card(screen: Screen, heading: str, button_text: str):
 
 
 def _input_by_label(screen: Screen, label_text: str):
-    for element in screen.selenium.find_elements(By.CSS_SELECTOR, "input"):
+    for element in screen.selenium.find_elements(By.CSS_SELECTOR, "input, textarea"):
         try:
             field = element.find_element(
                 By.XPATH,
@@ -69,7 +69,7 @@ def _input_by_label(screen: Screen, label_text: str):
                 return element
         except Exception:  # noqa: BLE001
             continue
-    raise AssertionError(f"Input labelled {label_text!r} not found")
+    raise AssertionError(f"Field labelled {label_text!r} not found")
 
 
 def _click_element(screen: Screen, element) -> None:
@@ -191,6 +191,17 @@ def test_accessibility_labels_keyboard_focus_and_contrast(
     monkeypatch.setenv("SKRISK_UI_WORKSPACE", str(workspace))
     screen.open("/model")
     _wait_until(screen, lambda: screen._shows("Model workspace"))
+    for expected in (
+        "Model settings",
+        "Default seed (integer or quoted string)",
+        "Default simulations",
+        "Default sampler",
+        "Scenario editor",
+        "Organization",
+        "Prepared for",
+        "Units (one node=unit per line)",
+    ):
+        assert screen._shows(expected), expected
 
     assert screen.selenium.execute_script(
         """
@@ -329,3 +340,117 @@ def test_accessibility_labels_keyboard_focus_and_contrast(
         """
     )
     assert missing_names == []
+
+
+def test_authoring_parity_controls_e2e(screen: Screen, tmp_path, monkeypatch):
+    from skrisk import load_model
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("SKRISK_UI_WORKSPACE", str(workspace))
+    model_rel = "parity-model.yaml"
+    (workspace / model_rel).write_text(
+        """format_version: 1
+metadata:
+  title: Parity E2E Model
+seed: 17
+nsim: 60
+sampling: latin_hypercube
+inputs:
+  price:
+    value: 10.0
+distributions:
+  demand:
+    type: normal
+    parameters:
+      mu: 100.0
+      sigma: 10.0
+outputs:
+  profit:
+    expression: price * demand
+""",
+        encoding="utf-8",
+    )
+    screen.open("/model")
+    _wait_until(screen, lambda: screen._shows("Model workspace"))
+    _fill_input(screen, "Model path", model_rel)
+    _click_element(screen, _button(screen, "Open model"))
+    _wait_until(screen, lambda: screen._shows("Opened parity-model.yaml"))
+    assert screen._shows("Valid model")
+    screen.should_contain_input("17")
+    _fill_input(screen, "Organization", "Riverbend Partner Group")
+    _fill_input(screen, "Prepared for", "Lending committee")
+    _fill_input(screen, "Units (one node=unit per line)", "profit=USD")
+    _fill_input(screen, "Default seed (integer or quoted string)", "19")
+    _fill_input(screen, "Default simulations", "75")
+
+    _click_element(screen, _button(screen, "New scenario"))
+    _wait_until(screen, lambda: screen._shows("New scenario (unsaved)"))
+    _fill_input(screen, "Scenario name", "higher_price")
+    _fill_input(screen, "Scenario description", "Higher price scenario")
+    _fill_input(screen, "Input overrides (JSON/YAML mapping)", '{"price": 12.5}')
+    _fill_input(
+        screen,
+        "Distribution overrides (JSON/YAML mapping)",
+        '{"demand": {"mu": 110.0}}',
+    )
+    _fill_input(
+        screen,
+        "Settings overrides (JSON/YAML mapping)",
+        '{"seed": 9, "nsim": 80}',
+    )
+    _click_element(screen, _button(screen, "Save scenario"))
+    _wait_until(screen, lambda: screen._shows("Saved scenario 'higher_price'"))
+    _click_element(screen, _button(screen, "Save model"))
+    _wait_until(screen, lambda: screen._shows(f"Saved {model_rel}"))
+
+    saved = load_model(workspace / model_rel)
+    assert saved.metadata["organization"] == "Riverbend Partner Group"
+    assert saved.metadata["prepared_for"] == "Lending committee"
+    assert saved.metadata["units"] == {"profit": "USD"}
+    assert saved.seed == 19
+    assert saved.nsim == 75
+    assert saved.sampling == "latin_hypercube"
+    scenario = saved.declared_scenarios["higher_price"]
+    assert scenario.description == "Higher price scenario"
+    assert scenario.inputs == {"price": 12.5}
+    assert scenario.distributions == {"demand": {"mu": 110.0}}
+    assert scenario.settings == {"seed": 9, "nsim": 80}
+
+    screen.open("/run")
+    _wait_until(screen, lambda: screen._shows("Run simulation"))
+    screen.should_contain_input("parity-model.yaml")
+    screen.should_contain_input("19")
+    screen.should_contain_input("75")
+    _fill_input(screen, "Output directory", "runs/parity-e2e")
+    _fill_input(screen, "Simulations", "20")
+    _fill_input(screen, "Chunk size", "5")
+    _fill_input(screen, "Workers", "2")
+    _click_element(screen, _button(screen, "Run simulation"))
+    _wait_until(
+        screen,
+        lambda: (
+            (workspace / "runs" / "parity-e2e" / "manifest.json").is_file()
+            and screen._shows("Result checksum")
+        ),
+        timeout=60.0,
+    )
+    import json
+
+    manifest = json.loads(
+        (workspace / "runs" / "parity-e2e" / "manifest.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert manifest["chunking"]["workers"] == 2
+    assert manifest["chunking"]["effective_workers"] == 2
+
+    screen.open("/model")
+    _wait_until(screen, lambda: screen._shows("Model workspace"))
+    _fill_input(screen, "Model path", model_rel)
+    _click_element(screen, _button(screen, "Open model"))
+    _wait_until(screen, lambda: screen._shows("Opened parity-model.yaml"))
+    _click_element(screen, _button(screen, "New scenario"))
+    _click_element(screen, _button(screen, "Save scenario"))
+    _wait_until(screen, lambda: screen._shows("Scenario validation failed"))
+    assert screen._shows("non-empty string")

@@ -1,0 +1,28 @@
+color:
+  background: '#ffffff'
+  foreground: '#05071e'
+  link: '#6f4e37'
+  palette:
+    accent: '#2f4f3a'
+    muted: '#7a7264'
+    navy: '#05071e'
+    orange: '#fe9506'
+    primary: '#6f4e37'
+    red: '#ef3332'
+    secondary: '#c58b4e'
+  primary: '#6f4e37'
+  secondary: '#c58b4e'
+  tertiary: '#2f4f3a'
+meta:
+  name: Riverbend Coffee
+typography:
+  base:
+    family: Source Sans Pro
+    line-height: 1.45
+    size: 11pt
+  headings:
+    color: '#2f4f3a'
+    family: Source Sans Pro
+    weight: 800
+  monospace:
+    family: DejaVu Sans Mono

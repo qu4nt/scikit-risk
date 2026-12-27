@@ -1,0 +1,31 @@
+# Data provenance
+
+## Model input hashes
+
+| Input / distribution | SHA-256 hash |
+| --- | --- |
+| daily_capacity_cups | 81b8a03f97e8787c53fe1a86bda042b6f0de9b0ec9c09357e107c99ba4d6948a |
+| daily_demand_base | 729a1d630840ade66f7492429dc4fc356a18eb6c4a59d5ef9ca10dbdb8cf05ff |
+| festival_base_bid | 03daf5deee7eb9536030d28edc9c9d2b25601f18b1915dc38a0e019aa409870a |
+| festival_competitor_multipliers | 1a4a27233abc99152df93ab94253998f58b5597daea0d46470cfd1d5ca66471b |
+| festival_delivery_cost | 141a69f78972ee1eabec76d4418b02ec2b14a85aa3981831fa9b9df06f1a33b5 |
+| festival_num_competitors | 2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884 |
+| festival_quote | bae770360e9984f56011d1230adbeb1501e079e1227d456c4a8acf2ce77b9c91 |
+| festival_quote_prep_cost | 9584da902f55eb2684ea4fc5ba05602b464d95f992342a439c6f96be82f964ff |
+| monthly_fixed_cost | 1ba0363418c0b5c15b34817fcbd25ff7b1d43036f0635f81bf4f21a01b2ada60 |
+| open_days | 5f9c4ab08cac7457e9111a30e4664920607ea2c115a1433d7be98e97e64244ca |
+| price_per_cup | b259b971e52894c8e406c02ea110231f68056d16437c0cda5d34ae1311540a79 |
+| rain_demand_factor | ce5d3aa79ae56155078af52e8fac68eb2d0a78489f82bc26c1e1bbc667ba9fde |
+| rainy_days | 0a4cd5dc6ab4360ca4635392c5b96490c2577088256eaf255e41f7ae8d20a867 |
+| spoilage_rate | 93a54ecfaef0c0ed3251075483ae6e7a8a1c7b2e7a2e3e6b240a683b3d4a4cc1 |
+| variable_cost_per_cup | 9fc9ab862ca8c17010b28fdd8bc088c9387053dd8e45424ed609ad236f550d68 |
+
+: Deterministic input and distribution hashes. Source: Run manifest input_data.hashes. {#tbl-input-hashes}
+
+
+## External input files
+
+*No external input-data files were recorded in the manifest.*
+
+
+*Source: RunManifest input_data provenance.*

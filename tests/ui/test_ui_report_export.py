@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("nicegui")
 
 from nicegui.testing import User  # noqa: E402
+from skrisk import load_model  # noqa: E402
 from skrisk.reporting import ReportArtifacts  # noqa: E402
 from skrisk.services import ApplicationService  # noqa: E402
 
@@ -209,6 +210,7 @@ async def test_template_gallery_opens_project_and_runs_without_edits(user: User)
         "Reference templates",
         "Miller Contract Bidding Model",
         "Camera Warranty Cost Model",
+        "Riverbend Coffee: second cart and festival contract",
         "Starter model",
         "Open project",
         "Use template",
@@ -217,6 +219,7 @@ async def test_template_gallery_opens_project_and_runs_without_edits(user: User)
     assert user.find("template-gallery").elements
     assert user.find("template-card-miller").elements
     assert user.find("template-card-camera_warranty").elements
+    assert user.find("template-card-riverbend_coffee").elements
     assert user.find("template-project-miller").elements
     assert user.find("template-miller").elements
 
@@ -236,3 +239,46 @@ async def test_template_gallery_opens_project_and_runs_without_edits(user: User)
     await user.should_see("Result checksum", retries=120)
     assert any("Simulation completed" in message for message in user.notify.messages)
     assert (workspace / "runs" / "ui-run" / "manifest.json").is_file()
+
+
+async def test_riverbend_template_project_matches_python_hash_and_result(user: User):
+    workspace = _workspace()
+    repo_root = Path(__file__).resolve().parents[2]
+    reference_model = load_model(
+        repo_root / "examples" / "models" / "riverbend_coffee.yaml"
+    )
+    expected_hash = "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"
+    assert reference_model.model_hash == expected_hash
+    expected_checksum = reference_model.run(
+        seed=42,
+        nsim=128,
+        sampling="latin_hypercube",
+    ).result_checksum
+
+    await user.open("/model")
+    await user.should_see("Riverbend Coffee: second cart and festival contract")
+    assert user.find("template-card-riverbend_coffee").elements
+    index = 0
+    project_rel = "projects/riverbend_coffee.yaml"
+    while (workspace / project_rel).exists():
+        index += 1
+        project_rel = f"projects/riverbend_coffee-{index + 1}.yaml"
+    user.find("template-project-riverbend_coffee").click()
+    await user.should_see(f"Opened template project {project_rel}", retries=50)
+    await user.should_see("Valid model")
+    await user.should_see(f"Model hash: {expected_hash}")
+    await user.should_see("31 nodes")
+
+    user.find("nav-run").click()
+    await user.should_see("Run simulation")
+    assert _element(user, "run-model-path").value == project_rel
+    assert int(_element(user, "run-seed").value) == 42
+    run_rel = f"runs/{_unique('riverbend-ui-run')}"
+    user.find("run-output-dir").clear().type(run_rel)
+    user.find("run-nsim").clear().type("128")
+    user.find("run-chunk-size").clear().type("64")
+    _set_value(user, "run-sampler", "latin_hypercube")
+    user.find("run-simulation").click()
+    await user.should_see("Result checksum", retries=120)
+    await user.should_see(expected_checksum, retries=40)
+    assert any(expected_checksum in message for message in user.notify.messages)

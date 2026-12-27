@@ -1,0 +1,11 @@
+# Scenario comparison
+
+| Scenario | Output | Weight | Normalized weight | Mean | Std. dev. | P05 | P95 | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | total_profit | 2 | 0.33333333 | 2060.4094 | 1309.1674 | -156.91611 | 3887.0594 | true |
+| second_cart | total_profit | 1 | 0.16666667 | -411.13394 | 1407.4924 | -2756.9161 | 1710.8537 | true |
+| festival_low_quote | total_profit | 1 | 0.16666667 | 2472.0993 | 834.71226 | 967.79741 | 3588.9693 | true |
+| festival_premium_quote | total_profit | 1 | 0.16666667 | 1328.4841 | 1320.8401 | -464.10626 | 3957.4571 | true |
+| rainy_season | total_profit | 1 | 0.16666667 | 1964.0869 | 1319.9479 | -271.07252 | 3827.2245 | true |
+
+: Precomputed scenario comparison summary. Source: ScenarioComparison summary records. {#tbl-scenarios}

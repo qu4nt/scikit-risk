@@ -1,0 +1,507 @@
+{
+  "cdf": {
+    "config": {
+      "alpha": 0.75,
+      "autopct": "%.1f%%",
+      "bins": 30,
+      "color": null,
+      "density": false,
+      "dpi": 150,
+      "figsize": [
+        8.8,
+        4.4
+      ],
+      "grid": true,
+      "kde": false,
+      "legend": true,
+      "line_width": null,
+      "marker_size": 18.0,
+      "quantiles": [],
+      "rotate_xticks": null,
+      "show_mean": true,
+      "show_median": true,
+      "show_values": true,
+      "sort": null,
+      "theme": {
+        "axes_facecolor": "#fffdf9",
+        "figure_facecolor": "#ffffff",
+        "grid": true,
+        "grid_alpha": 0.22,
+        "grid_color": "#d9e2ec",
+        "label_size": 10,
+        "legend_frameon": false,
+        "line_width": 1.8,
+        "name": "riverbend",
+        "palette": [
+          "#6f4e37",
+          "#c58b4e",
+          "#2f4f3a",
+          "#b45309",
+          "#8b5e3c"
+        ],
+        "spine_color": "#b6c2cf",
+        "text_color": "#1f2937",
+        "tick_size": 9,
+        "title_size": 13
+      },
+      "title": "Total monthly profit",
+      "xlabel": "Total monthly profit (USD)",
+      "ylabel": null
+    },
+    "kind": "cdf",
+    "node": "total_profit",
+    "nodes": [
+      "total_profit"
+    ],
+    "options": {
+      "show_mean": true,
+      "show_median": true
+    },
+    "save_path": null,
+    "theme": {
+      "axes_facecolor": "#fffdf9",
+      "figure_facecolor": "#ffffff",
+      "grid": true,
+      "grid_alpha": 0.22,
+      "grid_color": "#d9e2ec",
+      "label_size": 10,
+      "legend_frameon": false,
+      "line_width": 1.8,
+      "name": "riverbend",
+      "palette": [
+        "#6f4e37",
+        "#c58b4e",
+        "#2f4f3a",
+        "#b45309",
+        "#8b5e3c"
+      ],
+      "spine_color": "#b6c2cf",
+      "text_color": "#1f2937",
+      "tick_size": 9,
+      "title_size": 13
+    },
+    "title": "Total monthly profit",
+    "xlabel": "Total monthly profit (USD)",
+    "ylabel": null
+  },
+  "exceedance": {
+    "config": {
+      "alpha": 0.75,
+      "autopct": "%.1f%%",
+      "bins": 30,
+      "color": null,
+      "density": false,
+      "dpi": 150,
+      "figsize": [
+        8.8,
+        4.4
+      ],
+      "grid": true,
+      "kde": false,
+      "legend": true,
+      "line_width": null,
+      "marker_size": 18.0,
+      "quantiles": [],
+      "rotate_xticks": null,
+      "show_mean": false,
+      "show_median": false,
+      "show_values": true,
+      "sort": null,
+      "theme": {
+        "axes_facecolor": "#fffdf9",
+        "figure_facecolor": "#ffffff",
+        "grid": true,
+        "grid_alpha": 0.22,
+        "grid_color": "#d9e2ec",
+        "label_size": 10,
+        "legend_frameon": false,
+        "line_width": 1.8,
+        "name": "riverbend",
+        "palette": [
+          "#6f4e37",
+          "#c58b4e",
+          "#2f4f3a",
+          "#b45309",
+          "#8b5e3c"
+        ],
+        "spine_color": "#b6c2cf",
+        "text_color": "#1f2937",
+        "tick_size": 9,
+        "title_size": 13
+      },
+      "title": "Total monthly profit",
+      "xlabel": "Total monthly profit (USD)",
+      "ylabel": null
+    },
+    "kind": "exceedance",
+    "node": "total_profit",
+    "nodes": [
+      "total_profit"
+    ],
+    "options": {
+      "threshold": 2000.0
+    },
+    "save_path": null,
+    "theme": {
+      "axes_facecolor": "#fffdf9",
+      "figure_facecolor": "#ffffff",
+      "grid": true,
+      "grid_alpha": 0.22,
+      "grid_color": "#d9e2ec",
+      "label_size": 10,
+      "legend_frameon": false,
+      "line_width": 1.8,
+      "name": "riverbend",
+      "palette": [
+        "#6f4e37",
+        "#c58b4e",
+        "#2f4f3a",
+        "#b45309",
+        "#8b5e3c"
+      ],
+      "spine_color": "#b6c2cf",
+      "text_color": "#1f2937",
+      "tick_size": 9,
+      "title_size": 13
+    },
+    "title": "Total monthly profit",
+    "xlabel": "Total monthly profit (USD)",
+    "ylabel": null
+  },
+  "histogram": {
+    "config": {
+      "alpha": 0.75,
+      "autopct": "%.1f%%",
+      "bins": 40,
+      "color": null,
+      "density": false,
+      "dpi": 150,
+      "figsize": [
+        8.8,
+        4.4
+      ],
+      "grid": true,
+      "kde": false,
+      "legend": true,
+      "line_width": null,
+      "marker_size": 18.0,
+      "quantiles": [
+        0.05,
+        0.5,
+        0.95
+      ],
+      "rotate_xticks": null,
+      "show_mean": true,
+      "show_median": true,
+      "show_values": true,
+      "sort": null,
+      "theme": {
+        "axes_facecolor": "#fffdf9",
+        "figure_facecolor": "#ffffff",
+        "grid": true,
+        "grid_alpha": 0.22,
+        "grid_color": "#d9e2ec",
+        "label_size": 10,
+        "legend_frameon": false,
+        "line_width": 1.8,
+        "name": "riverbend",
+        "palette": [
+          "#6f4e37",
+          "#c58b4e",
+          "#2f4f3a",
+          "#b45309",
+          "#8b5e3c"
+        ],
+        "spine_color": "#b6c2cf",
+        "text_color": "#1f2937",
+        "tick_size": 9,
+        "title_size": 13
+      },
+      "title": "Total monthly profit",
+      "xlabel": "Total monthly profit (USD)",
+      "ylabel": null
+    },
+    "kind": "histogram",
+    "node": "total_profit",
+    "nodes": [
+      "total_profit"
+    ],
+    "options": {
+      "bins": 40,
+      "quantiles": [
+        0.05,
+        0.5,
+        0.95
+      ],
+      "show_mean": true,
+      "show_median": true
+    },
+    "save_path": null,
+    "theme": {
+      "axes_facecolor": "#fffdf9",
+      "figure_facecolor": "#ffffff",
+      "grid": true,
+      "grid_alpha": 0.22,
+      "grid_color": "#d9e2ec",
+      "label_size": 10,
+      "legend_frameon": false,
+      "line_width": 1.8,
+      "name": "riverbend",
+      "palette": [
+        "#6f4e37",
+        "#c58b4e",
+        "#2f4f3a",
+        "#b45309",
+        "#8b5e3c"
+      ],
+      "spine_color": "#b6c2cf",
+      "text_color": "#1f2937",
+      "tick_size": 9,
+      "title_size": 13
+    },
+    "title": "Total monthly profit",
+    "xlabel": "Total monthly profit (USD)",
+    "ylabel": null
+  },
+  "scatter": {
+    "config": {
+      "alpha": 0.75,
+      "autopct": "%.1f%%",
+      "bins": 30,
+      "color": null,
+      "density": false,
+      "dpi": 150,
+      "figsize": [
+        8.8,
+        4.6
+      ],
+      "grid": true,
+      "kde": false,
+      "legend": true,
+      "line_width": null,
+      "marker_size": 18.0,
+      "quantiles": [],
+      "rotate_xticks": null,
+      "show_mean": false,
+      "show_median": false,
+      "show_values": true,
+      "sort": null,
+      "theme": {
+        "axes_facecolor": "#fffdf9",
+        "figure_facecolor": "#ffffff",
+        "grid": true,
+        "grid_alpha": 0.22,
+        "grid_color": "#d9e2ec",
+        "label_size": 10,
+        "legend_frameon": false,
+        "line_width": 1.8,
+        "name": "riverbend",
+        "palette": [
+          "#6f4e37",
+          "#c58b4e",
+          "#2f4f3a",
+          "#b45309",
+          "#8b5e3c"
+        ],
+        "spine_color": "#b6c2cf",
+        "text_color": "#1f2937",
+        "tick_size": 9,
+        "title_size": 13
+      },
+      "title": "Total monthly profit vs daily demand",
+      "xlabel": "Daily base demand (cups/day)",
+      "ylabel": "Total monthly profit (USD)"
+    },
+    "input_node": "daily_demand_base",
+    "kind": "scatter",
+    "node": "total_profit",
+    "nodes": [
+      "daily_demand_base",
+      "total_profit"
+    ],
+    "options": {},
+    "output_node": "total_profit",
+    "save_path": null,
+    "theme": {
+      "axes_facecolor": "#fffdf9",
+      "figure_facecolor": "#ffffff",
+      "grid": true,
+      "grid_alpha": 0.22,
+      "grid_color": "#d9e2ec",
+      "label_size": 10,
+      "legend_frameon": false,
+      "line_width": 1.8,
+      "name": "riverbend",
+      "palette": [
+        "#6f4e37",
+        "#c58b4e",
+        "#2f4f3a",
+        "#b45309",
+        "#8b5e3c"
+      ],
+      "spine_color": "#b6c2cf",
+      "text_color": "#1f2937",
+      "tick_size": 9,
+      "title_size": 13
+    },
+    "title": "Total monthly profit vs daily demand",
+    "xlabel": "Daily base demand (cups/day)",
+    "ylabel": "Total monthly profit (USD)"
+  },
+  "tornado": {
+    "config": {
+      "alpha": 0.75,
+      "autopct": "%.1f%%",
+      "bins": 30,
+      "color": null,
+      "density": false,
+      "dpi": 150,
+      "figsize": [
+        8.8,
+        4.4
+      ],
+      "grid": true,
+      "kde": false,
+      "legend": true,
+      "line_width": null,
+      "marker_size": 18.0,
+      "quantiles": [],
+      "rotate_xticks": null,
+      "show_mean": false,
+      "show_median": false,
+      "show_values": true,
+      "sort": null,
+      "theme": {
+        "axes_facecolor": "#fffdf9",
+        "figure_facecolor": "#ffffff",
+        "grid": true,
+        "grid_alpha": 0.22,
+        "grid_color": "#d9e2ec",
+        "label_size": 10,
+        "legend_frameon": false,
+        "line_width": 1.8,
+        "name": "riverbend",
+        "palette": [
+          "#6f4e37",
+          "#c58b4e",
+          "#2f4f3a",
+          "#b45309",
+          "#8b5e3c"
+        ],
+        "spine_color": "#b6c2cf",
+        "text_color": "#1f2937",
+        "tick_size": 9,
+        "title_size": 13
+      },
+      "title": "Total monthly profit",
+      "xlabel": "Total monthly profit (USD)",
+      "ylabel": null
+    },
+    "kind": "tornado",
+    "node": "total_profit",
+    "nodes": [
+      "daily_demand_base",
+      "rainy_days",
+      "festival_num_competitors",
+      "variable_cost_per_cup",
+      "festival_delivery_cost",
+      "spoilage_rate"
+    ],
+    "options": {},
+    "output": "total_profit",
+    "rows": [
+      {
+        "absolute_swing": 2004.1131894583739,
+        "baseline": 2060.4093586400554,
+        "factor": "daily_demand_base",
+        "factor_high": 71.1042635477097,
+        "factor_low": 45.85940140716406,
+        "label": "daily_demand_base",
+        "output_high": 2722.1017357223745,
+        "output_low": 717.9885462640007,
+        "swing": 2004.1131894583739
+      },
+      {
+        "absolute_swing": 1019.1451105096346,
+        "baseline": 2060.4093586400554,
+        "factor": "rainy_days",
+        "factor_high": 8.0,
+        "factor_low": 3.0,
+        "label": "rainy_days",
+        "output_high": 1555.2923595730215,
+        "output_low": 2574.437470082656,
+        "swing": -1019.1451105096346
+      },
+      {
+        "absolute_swing": 859.7500849020662,
+        "baseline": 2060.4093586400554,
+        "factor": "festival_num_competitors",
+        "factor_high": 3.0,
+        "factor_low": 1.0,
+        "label": "festival_num_competitors",
+        "output_high": 1664.0875715543784,
+        "output_low": 2523.8376564564446,
+        "swing": -859.7500849020662
+      },
+      {
+        "absolute_swing": 622.1606827168252,
+        "baseline": 2060.4093586400554,
+        "factor": "variable_cost_per_cup",
+        "factor_high": 1.8825632857076293,
+        "factor_low": 1.495019818245985,
+        "label": "variable_cost_per_cup",
+        "output_high": 1747.7158969952106,
+        "output_low": 2369.876579712036,
+        "swing": -622.1606827168252
+      },
+      {
+        "absolute_swing": 353.62986331142724,
+        "baseline": 2060.4093586400554,
+        "factor": "festival_delivery_cost",
+        "factor_high": 2254.8987905010245,
+        "factor_low": 1700.114541353299,
+        "label": "festival_delivery_cost",
+        "output_high": 1914.3211573631681,
+        "output_low": 2267.9510206745954,
+        "swing": -353.62986331142724
+      },
+      {
+        "absolute_swing": 61.86917725087028,
+        "baseline": 2060.4093586400554,
+        "factor": "spoilage_rate",
+        "factor_high": 0.13654909175299534,
+        "factor_low": 0.03334659615857602,
+        "label": "spoilage_rate",
+        "output_high": 2030.152179114136,
+        "output_low": 2092.0213563650063,
+        "swing": -61.86917725087028
+      }
+    ],
+    "save_path": null,
+    "theme": {
+      "axes_facecolor": "#fffdf9",
+      "figure_facecolor": "#ffffff",
+      "grid": true,
+      "grid_alpha": 0.22,
+      "grid_color": "#d9e2ec",
+      "label_size": 10,
+      "legend_frameon": false,
+      "line_width": 1.8,
+      "name": "riverbend",
+      "palette": [
+        "#6f4e37",
+        "#c58b4e",
+        "#2f4f3a",
+        "#b45309",
+        "#8b5e3c"
+      ],
+      "spine_color": "#b6c2cf",
+      "text_color": "#1f2937",
+      "tick_size": 9,
+      "title_size": 13
+    },
+    "title": "Total monthly profit",
+    "xlabel": "Total monthly profit (USD)",
+    "ylabel": null
+  }
+}

@@ -1,0 +1,21 @@
+# Provenance and reproducibility
+
+| Field | Value |
+| --- | --- |
+| Model hash | 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7 |
+| Hash kind | canonical |
+| Model format version | 1 |
+| Seed | 42 |
+| Seed fingerprint | 6d4630f3b8607bb0ede258ac198b512e |
+| Simulations (nsim) | 4096 |
+| Sampling method | latin_hypercube |
+| RNG scheme version | 1 |
+| Result checksum | ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb |
+| Manifest version | 1 |
+| Manifest file | manifest.json |
+| Manifest SHA-256 | 47193a6a367fa13171cf312008f9bf2681ea7f0b727bb01b6ac3d3368532c11a |
+
+: Run provenance and deterministic checksums. Source: Model provenance, RunManifest and result checksums. {#tbl-provenance}
+
+
+Detailed environment information, run configuration and the model node inventory are provided in the appendices. The full run manifest is available as [manifest.json](manifest.json).

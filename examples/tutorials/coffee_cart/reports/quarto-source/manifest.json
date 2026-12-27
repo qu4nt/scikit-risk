@@ -1,0 +1,612 @@
+{
+  "arguments": [],
+  "chunking": {
+    "chunk_count": 1,
+    "chunk_size": 4096,
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "command": {
+    "arguments": [],
+    "argv": [
+      "generate_tutorial_artifacts.py"
+    ],
+    "name": "generate_tutorial_artifacts.py"
+  },
+  "correlation_diagnostics": {
+    "groups": [
+      {
+        "achieved": [
+          [
+            1.0,
+            -0.3578192873235342,
+            0.15597083336406697
+          ],
+          [
+            -0.3578192873235342,
+            1.0,
+            0.1773307381245102
+          ],
+          [
+            0.15597083336406697,
+            0.1773307381245102,
+            1.0
+          ]
+        ],
+        "max_abs_error": 0.022669261875489816,
+        "method": "gaussian_copula+iman_conover",
+        "nodes": [
+          "daily_demand_base",
+          "rainy_days",
+          "spoilage_rate"
+        ],
+        "target": [
+          [
+            1.0,
+            -0.35,
+            0.15
+          ],
+          [
+            -0.35,
+            1.0,
+            0.2
+          ],
+          [
+            0.15,
+            0.2,
+            1.0
+          ]
+        ],
+        "target_type": "spearman"
+      }
+    ],
+    "sampler": "gaussian_copula+iman_conover",
+    "sampling_method": "latin_hypercube",
+    "target_type": "spearman"
+  },
+  "created_at": "2026-12-26T00:00:00.000000Z",
+  "environment": {
+    "format": "skrisk-environment-v1",
+    "lockfile": {
+      "algorithm": "sha256",
+      "hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5",
+      "path": "uv.lock",
+      "present": true
+    },
+    "packages": {
+      "PyYAML": "6.0.5",
+      "SnakeMD": "2.4.1",
+      "jsonschema": "4.26.0",
+      "matplotlib": "3.11.2",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-risk": "0.1.0",
+      "scipy": "1.18.1",
+      "seaborn": "0.13.2"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "platform": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+      "release": "7.3.8-1-cachyos",
+      "system": "Linux",
+      "version": "#1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 16:10:49 +0000"
+    },
+    "platform_string": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+    "python": {
+      "executable_name": "python",
+      "full_version": "3.15.3",
+      "implementation": "CPython",
+      "version": "3.15.3",
+      "version_info": [
+        3,
+        15,
+        3
+      ]
+    },
+    "python_version": "3.15.3",
+    "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
+  },
+  "input_data": {
+    "algorithm": "sha256",
+    "files": {},
+    "hashes": {
+      "daily_capacity_cups": "81b8a03f97e8787c53fe1a86bda042b6f0de9b0ec9c09357e107c99ba4d6948a",
+      "daily_demand_base": "729a1d630840ade66f7492429dc4fc356a18eb6c4a59d5ef9ca10dbdb8cf05ff",
+      "festival_base_bid": "03daf5deee7eb9536030d28edc9c9d2b25601f18b1915dc38a0e019aa409870a",
+      "festival_competitor_multipliers": "1a4a27233abc99152df93ab94253998f58b5597daea0d46470cfd1d5ca66471b",
+      "festival_delivery_cost": "141a69f78972ee1eabec76d4418b02ec2b14a85aa3981831fa9b9df06f1a33b5",
+      "festival_num_competitors": "2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884",
+      "festival_quote": "bae770360e9984f56011d1230adbeb1501e079e1227d456c4a8acf2ce77b9c91",
+      "festival_quote_prep_cost": "9584da902f55eb2684ea4fc5ba05602b464d95f992342a439c6f96be82f964ff",
+      "monthly_fixed_cost": "1ba0363418c0b5c15b34817fcbd25ff7b1d43036f0635f81bf4f21a01b2ada60",
+      "open_days": "5f9c4ab08cac7457e9111a30e4664920607ea2c115a1433d7be98e97e64244ca",
+      "price_per_cup": "b259b971e52894c8e406c02ea110231f68056d16437c0cda5d34ae1311540a79",
+      "rain_demand_factor": "ce5d3aa79ae56155078af52e8fac68eb2d0a78489f82bc26c1e1bbc667ba9fde",
+      "rainy_days": "0a4cd5dc6ab4360ca4635392c5b96490c2577088256eaf255e41f7ae8d20a867",
+      "spoilage_rate": "93a54ecfaef0c0ed3251075483ae6e7a8a1c7b2e7a2e3e6b240a683b3d4a4cc1",
+      "variable_cost_per_cup": "9fc9ab862ca8c17010b28fdd8bc088c9387053dd8e45424ed609ad236f550d68"
+    }
+  },
+  "input_data_hashes": {
+    "daily_capacity_cups": "81b8a03f97e8787c53fe1a86bda042b6f0de9b0ec9c09357e107c99ba4d6948a",
+    "daily_demand_base": "729a1d630840ade66f7492429dc4fc356a18eb6c4a59d5ef9ca10dbdb8cf05ff",
+    "festival_base_bid": "03daf5deee7eb9536030d28edc9c9d2b25601f18b1915dc38a0e019aa409870a",
+    "festival_competitor_multipliers": "1a4a27233abc99152df93ab94253998f58b5597daea0d46470cfd1d5ca66471b",
+    "festival_delivery_cost": "141a69f78972ee1eabec76d4418b02ec2b14a85aa3981831fa9b9df06f1a33b5",
+    "festival_num_competitors": "2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884",
+    "festival_quote": "bae770360e9984f56011d1230adbeb1501e079e1227d456c4a8acf2ce77b9c91",
+    "festival_quote_prep_cost": "9584da902f55eb2684ea4fc5ba05602b464d95f992342a439c6f96be82f964ff",
+    "monthly_fixed_cost": "1ba0363418c0b5c15b34817fcbd25ff7b1d43036f0635f81bf4f21a01b2ada60",
+    "open_days": "5f9c4ab08cac7457e9111a30e4664920607ea2c115a1433d7be98e97e64244ca",
+    "price_per_cup": "b259b971e52894c8e406c02ea110231f68056d16437c0cda5d34ae1311540a79",
+    "rain_demand_factor": "ce5d3aa79ae56155078af52e8fac68eb2d0a78489f82bc26c1e1bbc667ba9fde",
+    "rainy_days": "0a4cd5dc6ab4360ca4635392c5b96490c2577088256eaf255e41f7ae8d20a867",
+    "spoilage_rate": "93a54ecfaef0c0ed3251075483ae6e7a8a1c7b2e7a2e3e6b240a683b3d4a4cc1",
+    "variable_cost_per_cup": "9fc9ab862ca8c17010b28fdd8bc088c9387053dd8e45424ed609ad236f550d68"
+  },
+  "input_hashes": {
+    "daily_capacity_cups": "81b8a03f97e8787c53fe1a86bda042b6f0de9b0ec9c09357e107c99ba4d6948a",
+    "daily_demand_base": "729a1d630840ade66f7492429dc4fc356a18eb6c4a59d5ef9ca10dbdb8cf05ff",
+    "festival_base_bid": "03daf5deee7eb9536030d28edc9c9d2b25601f18b1915dc38a0e019aa409870a",
+    "festival_competitor_multipliers": "1a4a27233abc99152df93ab94253998f58b5597daea0d46470cfd1d5ca66471b",
+    "festival_delivery_cost": "141a69f78972ee1eabec76d4418b02ec2b14a85aa3981831fa9b9df06f1a33b5",
+    "festival_num_competitors": "2f7f546c7a74687ba5733c219e6ed1d6686bcc5c0be75bcae375597308cd4884",
+    "festival_quote": "bae770360e9984f56011d1230adbeb1501e079e1227d456c4a8acf2ce77b9c91",
+    "festival_quote_prep_cost": "9584da902f55eb2684ea4fc5ba05602b464d95f992342a439c6f96be82f964ff",
+    "monthly_fixed_cost": "1ba0363418c0b5c15b34817fcbd25ff7b1d43036f0635f81bf4f21a01b2ada60",
+    "open_days": "5f9c4ab08cac7457e9111a30e4664920607ea2c115a1433d7be98e97e64244ca",
+    "price_per_cup": "b259b971e52894c8e406c02ea110231f68056d16437c0cda5d34ae1311540a79",
+    "rain_demand_factor": "ce5d3aa79ae56155078af52e8fac68eb2d0a78489f82bc26c1e1bbc667ba9fde",
+    "rainy_days": "0a4cd5dc6ab4360ca4635392c5b96490c2577088256eaf255e41f7ae8d20a867",
+    "spoilage_rate": "93a54ecfaef0c0ed3251075483ae6e7a8a1c7b2e7a2e3e6b240a683b3d4a4cc1",
+    "variable_cost_per_cup": "9fc9ab862ca8c17010b28fdd8bc088c9387053dd8e45424ed609ad236f550d68"
+  },
+  "kind": "skrisk.run-manifest",
+  "manifest_version": 1,
+  "metadata": {
+    "assumptions": [
+      "The cart operates 26 selling days per month (closed Mondays).",
+      "Rainy days follow Binomial(26, 0.22); each reduces effective demand to 75%.",
+      "The one-cart setup can serve at most 62 cups on each open day.",
+      "Variable cost per cup is Triangular(1.35, 1.65, 2.05).",
+      "Spoilage rate is Beta(2, 18) truncated to [0.02, 0.16].",
+      "Festival competitor count is Binomial(4, 0.50).",
+      "Daily demand, rainy days and spoilage follow target Spearman correlations of -0.35, 0.15 and 0.20.",
+      "Correlations use a Gaussian copula for continuous marginals and Iman-Conover rank adjustment for discrete rainy days.",
+      "Correlations are unconditional and each distribution belongs to one correlation group.",
+      "Training data are the 2024 synthetic open-day records; 2025 is held out for calibration evaluation.",
+      "Derived 2024 training and 2025 holdout normalized-demand fixtures come from the synthetic sales CSV.",
+      "Weather- and weekend-normalized daily demand is fitted by MLE; Normal(58.39, 9.75) wins by AIC.",
+      "Fitted demand parameters are frozen from 2024 and truncated to [25, 95] cups/day.",
+      "The consolidated reference default is Latin Hypercube sampling with 4,096 observations and seed 42.",
+      "Declared scenarios compare the base cart, a second cart, low and premium festival quotes, and a rainier season.",
+      "Shared seeds use common random numbers across scenarios; weights form a deterministic mixture.",
+      "Competitor quotes are triangular multipliers of the 3,800 USD reference bid.",
+      "Riverbend quotes 4,200 USD, pays 450 USD to prepare the quote, and wins only if its quote is lowest.",
+      "Festival delivery cost is Triangular(1,500, 1,900, 2,500) USD when the contract is won.",
+      "Monthly fixed cost is 3,600 USD and menu price is 5.25 USD per cup."
+    ],
+    "authors": [
+      "Riverbend Coffee tutorial",
+      "scikit-risk maintainers"
+    ],
+    "citations": [
+      "Riverbend Coffee synthetic teaching dataset and tutorial (2026). scikit-risk flagship tutorial.",
+      "Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making with Microsoft Excel (4th ed.). South-Western/Cengage Learning.",
+      "James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). An Introduction to Statistical Learning (2nd ed.). Springer.",
+      "Gneiting, T., & Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. Journal of the American Statistical Association, 102(477), 359-378.",
+      "Anderson, T. W., & Darling, D. A. (1952). Asymptotic theory of certain goodness-of-fit criteria based on stochastic processes. Annals of Mathematical Statistics, 23(2), 193-212.",
+      "Artzner, P., Delbaen, F., Eber, J.-M., & Heath, D. (1999). Coherent measures of risk. Mathematical Finance, 9(3), 203-228.",
+      "McNeil, A. J., Frey, R., & Embrechts, P. (2015). Quantitative Risk Management (revised ed.). Princeton University Press.",
+      "Nelsen, R. B. (2006). An Introduction to Copulas (2nd ed.). Springer.",
+      "Sobol, I. M. (1993). Sensitivity estimates for nonlinear mathematical models. Mathematical Modelling and Computational Experiments, 1(4), 407-414.",
+      "Saltelli, A., Ratto, M., Andres, T., Campolongo, F., Cariboni, J., Gatelli, D., Saisana, M., & Tarantola, S. (2008). Global Sensitivity Analysis: The Primer. Wiley.",
+      "Glasserman, P. (2004). Monte Carlo Methods in Financial Engineering. Springer.",
+      "scikit-risk maintainers (2026). scikit-risk: Monte Carlo probabilistic modeling and risk analysis. https://github.com/qu4nt/scikit-risk"
+    ],
+    "created": "2026-12-26",
+    "description": "Consolidated Riverbend Coffee flagship model with fitted weather-normalized demand, correlated inputs, capacity, spoilage, festival competition, risk/sensitivity analysis and declared strategy scenarios.",
+    "keywords": [
+      "Monte Carlo simulation",
+      "risk analysis",
+      "coffee cart",
+      "capacity",
+      "reproducibility"
+    ],
+    "license": "BSD-3-Clause",
+    "name": "riverbend-coffee",
+    "organization": "scikit-risk tutorials",
+    "provenance": "Flagship Riverbend Coffee tutorial chapters 1-10 consolidated for reporting and reproducibility chapters 11-14; synthetic teaching data and model are distributed with scikit-risk.",
+    "tags": [
+      "tutorial",
+      "coffee",
+      "correlations",
+      "calibration",
+      "scenarios"
+    ],
+    "title": "Riverbend Coffee: second cart and festival contract",
+    "units": {
+      "cart_operating_profit": "USD",
+      "daily_capacity_cups": "cups/day",
+      "daily_demand_base": "cups/day",
+      "effective_selling_days": "days/month",
+      "festival_competing_bids": "USD",
+      "festival_delivery_cost": "USD",
+      "festival_num_competitors": "vendors",
+      "festival_profit": "USD",
+      "festival_quote": "USD",
+      "festival_quote_prep_cost": "USD",
+      "lost_sales_cups": "cups/month",
+      "monthly_capacity_cups": "cups/month",
+      "monthly_fixed_cost": "USD",
+      "monthly_profit": "USD",
+      "monthly_revenue": "USD",
+      "monthly_variable_cost": "USD",
+      "potential_cups": "cups/month",
+      "purchased_cups": "cups/month",
+      "rainy_days": "days/month",
+      "served_cups": "cups/month",
+      "spoilage_cups": "cups/month",
+      "spoilage_rate": "fraction",
+      "total_profit": "USD",
+      "variable_cost_per_cup": "USD/cup"
+    },
+    "updated": "2026-12-26",
+    "version": "1.0.0"
+  },
+  "model": {
+    "format_version": 1,
+    "hash": "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+    "hash_algorithm": "sha256",
+    "hash_kind": "canonical",
+    "path": "examples/models/riverbend_coffee.yaml",
+    "portable": true,
+    "schema_version": 1
+  },
+  "model_format_version": 1,
+  "model_hash": "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+  "nsim": 4096,
+  "outputs": [
+    "lost_sales_cups",
+    "spoilage_cups",
+    "is_profitable",
+    "monthly_profit",
+    "total_profit"
+  ],
+  "packages": {
+    "PyYAML": "6.0.5",
+    "SnakeMD": "2.4.1",
+    "jsonschema": "4.26.0",
+    "matplotlib": "3.11.2",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-risk": "0.1.0",
+    "scipy": "1.18.1",
+    "seaborn": "0.13.2"
+  },
+  "python_version": "3.15.3",
+  "result": {
+    "checksums": {
+      "algorithm": "sha256",
+      "format": "skrisk-result-v1",
+      "nodes": {
+        "cart_operating_profit": "49f4c5b13289ba23ca41ef05d54b7eb7e1c87585af1049b74faf5953abf6c25f",
+        "daily_capacity_cups": "c9c2c9ad619a6a1be768c058f911aaabaec63eaaa6b47c9d83b4a7465358973a",
+        "daily_demand_base": "0a3325bb6f35fb5ab1a1f32c6ccae41e62395c9ed90e063154b25720307efbc3",
+        "effective_selling_days": "df7046c4b464a83d0989a43ed6c61b09bac956a471c4af7684a8e149ca4fd5e1",
+        "festival_base_bid": "ef110618b0366979f32eb34f7a9fce1d490a8744307fe37d4f79739b6a17df52",
+        "festival_competing_bids": "504d4a167ea507a00e5082367d966d9b843ca31ed496a408d3c4703b6780c1d3",
+        "festival_competitor_multipliers": "1db365e5768f891d5f0791251ddb703f2bc7ad660c846541b9bbd3ace9846200",
+        "festival_delivery_cost": "3c71f7a7424ecde93296db3f11919f5e2974554b426d9b3b9bfd7ded92595139",
+        "festival_num_competitors": "ccef4576be8f45405e6d439369ec8cb4eca4d15a6db2dc550f6a20155a60474b",
+        "festival_profit": "bd8b1c869e5ea36c980674687062e0988fabea7a708d6b19a4c7c16f42d4f67e",
+        "festival_quote": "f3fcca8b5b4f68e7a6b94a4ac9b5feea966bc9c6d26f32d04699b6f5496c63ce",
+        "festival_quote_prep_cost": "c8dce4bc08675c68322f5a78f753b2fb622c00da17130e759f4df241b5ba24ac",
+        "festival_win": "31ade73f9a8a4070a4c9c5662e6041842ad03925a8e616d3948c2a3f2811ed4a",
+        "is_profitable": "df10fc94f6dc653d49ea9f7411cd85d8dc0d8e5a5400f5f12dcb3bc01954edfb",
+        "lost_sales_cups": "58e7a666af8bfbb709166d033739c8440138539ef3a4734f53b64e0810645530",
+        "monthly_capacity_cups": "7b3397af1a0d7779ccab3f3279aa17d9348d7205f9ade41282feafffa912a71a",
+        "monthly_fixed_cost": "caa04487af4874b7a63f4494916f38c7ba96444f0549f443280b479440cba344",
+        "monthly_profit": "49f4c5b13289ba23ca41ef05d54b7eb7e1c87585af1049b74faf5953abf6c25f",
+        "monthly_revenue": "dd186f4146973c0f7be108d7beca148f6851483a47b01474eb0f56485c85ca6d",
+        "monthly_variable_cost": "8040e4ffff56fe376480e22c3bca583699a37e00ecd5bc6bc404919b68003923",
+        "open_days": "707c0cc5b28cc869eb377d8beefa40d63f2736d90260eaba34e2cd3b0499a739",
+        "potential_cups": "9f3dc56f6fde8839375196daee00f9f576eed1d155eb6f656a4b3e0e08b60800",
+        "price_per_cup": "9b14ebcab2062ea4586f4bb502ea4731193a330c744c1abc4ca813525efb76ca",
+        "purchased_cups": "f9f63f4d002deb4031d0230962bd62684e58eca35888bd2b4d2dca617fe5bc51",
+        "rain_demand_factor": "6a7d5951273ac823084c217195e9983f23f2a8158c06ab53590578dca9723510",
+        "rainy_days": "103d0f5a2cfa21cc9ab32e03284cfb0267712cb795e341a1d230bd36018a2c9d",
+        "served_cups": "ac15d7306120bb89c7a0793d11feecd1182553d8c49875b1a4c25f5f58186cce",
+        "spoilage_cups": "bfee01603b65e6dd92e41417903873fba14607498f5440c683d9332e3d5e525d",
+        "spoilage_rate": "3dabeb890bfb7e259f1d7c602868e72ff0e5deb017f1c20b497be9c3a1933ec0",
+        "total_profit": "9eb16cb6da0c39bcd6205f98c67aab87871a783f614f521ba89d98ec00d98f2d",
+        "variable_cost_per_cup": "d7da2681acefe0a9a3d3ed8a9e94b9c52a033a1f9b785db270a23082515093bf"
+      },
+      "outputs": {
+        "is_profitable": "df10fc94f6dc653d49ea9f7411cd85d8dc0d8e5a5400f5f12dcb3bc01954edfb",
+        "lost_sales_cups": "58e7a666af8bfbb709166d033739c8440138539ef3a4734f53b64e0810645530",
+        "monthly_profit": "49f4c5b13289ba23ca41ef05d54b7eb7e1c87585af1049b74faf5953abf6c25f",
+        "spoilage_cups": "bfee01603b65e6dd92e41417903873fba14607498f5440c683d9332e3d5e525d",
+        "total_profit": "9eb16cb6da0c39bcd6205f98c67aab87871a783f614f521ba89d98ec00d98f2d"
+      },
+      "overall": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb"
+    },
+    "metadata": {
+      "assumptions": [
+        "The cart operates 26 selling days per month (closed Mondays).",
+        "Rainy days follow Binomial(26, 0.22); each reduces effective demand to 75%.",
+        "The one-cart setup can serve at most 62 cups on each open day.",
+        "Variable cost per cup is Triangular(1.35, 1.65, 2.05).",
+        "Spoilage rate is Beta(2, 18) truncated to [0.02, 0.16].",
+        "Festival competitor count is Binomial(4, 0.50).",
+        "Daily demand, rainy days and spoilage follow target Spearman correlations of -0.35, 0.15 and 0.20.",
+        "Correlations use a Gaussian copula for continuous marginals and Iman-Conover rank adjustment for discrete rainy days.",
+        "Correlations are unconditional and each distribution belongs to one correlation group.",
+        "Training data are the 2024 synthetic open-day records; 2025 is held out for calibration evaluation.",
+        "Derived 2024 training and 2025 holdout normalized-demand fixtures come from the synthetic sales CSV.",
+        "Weather- and weekend-normalized daily demand is fitted by MLE; Normal(58.39, 9.75) wins by AIC.",
+        "Fitted demand parameters are frozen from 2024 and truncated to [25, 95] cups/day.",
+        "The consolidated reference default is Latin Hypercube sampling with 4,096 observations and seed 42.",
+        "Declared scenarios compare the base cart, a second cart, low and premium festival quotes, and a rainier season.",
+        "Shared seeds use common random numbers across scenarios; weights form a deterministic mixture.",
+        "Competitor quotes are triangular multipliers of the 3,800 USD reference bid.",
+        "Riverbend quotes 4,200 USD, pays 450 USD to prepare the quote, and wins only if its quote is lowest.",
+        "Festival delivery cost is Triangular(1,500, 1,900, 2,500) USD when the contract is won.",
+        "Monthly fixed cost is 3,600 USD and menu price is 5.25 USD per cup."
+      ],
+      "authors": [
+        "Riverbend Coffee tutorial",
+        "scikit-risk maintainers"
+      ],
+      "citations": [
+        "Riverbend Coffee synthetic teaching dataset and tutorial (2026). scikit-risk flagship tutorial.",
+        "Albright, S. C., Winston, W. L., & Zappe, C. J. (2010). Data Analysis and Decision Making with Microsoft Excel (4th ed.). South-Western/Cengage Learning.",
+        "James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). An Introduction to Statistical Learning (2nd ed.). Springer.",
+        "Gneiting, T., & Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. Journal of the American Statistical Association, 102(477), 359-378.",
+        "Anderson, T. W., & Darling, D. A. (1952). Asymptotic theory of certain goodness-of-fit criteria based on stochastic processes. Annals of Mathematical Statistics, 23(2), 193-212.",
+        "Artzner, P., Delbaen, F., Eber, J.-M., & Heath, D. (1999). Coherent measures of risk. Mathematical Finance, 9(3), 203-228.",
+        "McNeil, A. J., Frey, R., & Embrechts, P. (2015). Quantitative Risk Management (revised ed.). Princeton University Press.",
+        "Nelsen, R. B. (2006). An Introduction to Copulas (2nd ed.). Springer.",
+        "Sobol, I. M. (1993). Sensitivity estimates for nonlinear mathematical models. Mathematical Modelling and Computational Experiments, 1(4), 407-414.",
+        "Saltelli, A., Ratto, M., Andres, T., Campolongo, F., Cariboni, J., Gatelli, D., Saisana, M., & Tarantola, S. (2008). Global Sensitivity Analysis: The Primer. Wiley.",
+        "Glasserman, P. (2004). Monte Carlo Methods in Financial Engineering. Springer.",
+        "scikit-risk maintainers (2026). scikit-risk: Monte Carlo probabilistic modeling and risk analysis. https://github.com/qu4nt/scikit-risk"
+      ],
+      "created": "2026-12-26",
+      "description": "Consolidated Riverbend Coffee flagship model with fitted weather-normalized demand, correlated inputs, capacity, spoilage, festival competition, risk/sensitivity analysis and declared strategy scenarios.",
+      "keywords": [
+        "Monte Carlo simulation",
+        "risk analysis",
+        "coffee cart",
+        "capacity",
+        "reproducibility"
+      ],
+      "license": "BSD-3-Clause",
+      "name": "riverbend-coffee",
+      "organization": "scikit-risk tutorials",
+      "provenance": "Flagship Riverbend Coffee tutorial chapters 1-10 consolidated for reporting and reproducibility chapters 11-14; synthetic teaching data and model are distributed with scikit-risk.",
+      "tags": [
+        "tutorial",
+        "coffee",
+        "correlations",
+        "calibration",
+        "scenarios"
+      ],
+      "title": "Riverbend Coffee: second cart and festival contract",
+      "units": {
+        "cart_operating_profit": "USD",
+        "daily_capacity_cups": "cups/day",
+        "daily_demand_base": "cups/day",
+        "effective_selling_days": "days/month",
+        "festival_competing_bids": "USD",
+        "festival_delivery_cost": "USD",
+        "festival_num_competitors": "vendors",
+        "festival_profit": "USD",
+        "festival_quote": "USD",
+        "festival_quote_prep_cost": "USD",
+        "lost_sales_cups": "cups/month",
+        "monthly_capacity_cups": "cups/month",
+        "monthly_fixed_cost": "USD",
+        "monthly_profit": "USD",
+        "monthly_revenue": "USD",
+        "monthly_variable_cost": "USD",
+        "potential_cups": "cups/month",
+        "purchased_cups": "cups/month",
+        "rainy_days": "days/month",
+        "served_cups": "cups/month",
+        "spoilage_cups": "cups/month",
+        "spoilage_rate": "fraction",
+        "total_profit": "USD",
+        "variable_cost_per_cup": "USD/cup"
+      },
+      "updated": "2026-12-26",
+      "version": "1.0.0"
+    },
+    "nodes": [
+      "open_days",
+      "price_per_cup",
+      "monthly_fixed_cost",
+      "rain_demand_factor",
+      "daily_capacity_cups",
+      "festival_quote",
+      "festival_base_bid",
+      "festival_competitor_multipliers",
+      "festival_quote_prep_cost",
+      "daily_demand_base",
+      "rainy_days",
+      "variable_cost_per_cup",
+      "spoilage_rate",
+      "festival_num_competitors",
+      "festival_delivery_cost",
+      "effective_selling_days",
+      "potential_cups",
+      "monthly_capacity_cups",
+      "served_cups",
+      "purchased_cups",
+      "monthly_revenue",
+      "monthly_variable_cost",
+      "cart_operating_profit",
+      "festival_profit",
+      "festival_competing_bids",
+      "festival_win",
+      "lost_sales_cups",
+      "spoilage_cups",
+      "is_profitable",
+      "monthly_profit",
+      "total_profit"
+    ],
+    "outputs": [
+      "lost_sales_cups",
+      "spoilage_cups",
+      "is_profitable",
+      "monthly_profit",
+      "total_profit"
+    ]
+  },
+  "result_checksum": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb",
+  "result_checksums": {
+    "algorithm": "sha256",
+    "format": "skrisk-result-v1",
+    "nodes": {
+      "cart_operating_profit": "49f4c5b13289ba23ca41ef05d54b7eb7e1c87585af1049b74faf5953abf6c25f",
+      "daily_capacity_cups": "c9c2c9ad619a6a1be768c058f911aaabaec63eaaa6b47c9d83b4a7465358973a",
+      "daily_demand_base": "0a3325bb6f35fb5ab1a1f32c6ccae41e62395c9ed90e063154b25720307efbc3",
+      "effective_selling_days": "df7046c4b464a83d0989a43ed6c61b09bac956a471c4af7684a8e149ca4fd5e1",
+      "festival_base_bid": "ef110618b0366979f32eb34f7a9fce1d490a8744307fe37d4f79739b6a17df52",
+      "festival_competing_bids": "504d4a167ea507a00e5082367d966d9b843ca31ed496a408d3c4703b6780c1d3",
+      "festival_competitor_multipliers": "1db365e5768f891d5f0791251ddb703f2bc7ad660c846541b9bbd3ace9846200",
+      "festival_delivery_cost": "3c71f7a7424ecde93296db3f11919f5e2974554b426d9b3b9bfd7ded92595139",
+      "festival_num_competitors": "ccef4576be8f45405e6d439369ec8cb4eca4d15a6db2dc550f6a20155a60474b",
+      "festival_profit": "bd8b1c869e5ea36c980674687062e0988fabea7a708d6b19a4c7c16f42d4f67e",
+      "festival_quote": "f3fcca8b5b4f68e7a6b94a4ac9b5feea966bc9c6d26f32d04699b6f5496c63ce",
+      "festival_quote_prep_cost": "c8dce4bc08675c68322f5a78f753b2fb622c00da17130e759f4df241b5ba24ac",
+      "festival_win": "31ade73f9a8a4070a4c9c5662e6041842ad03925a8e616d3948c2a3f2811ed4a",
+      "is_profitable": "df10fc94f6dc653d49ea9f7411cd85d8dc0d8e5a5400f5f12dcb3bc01954edfb",
+      "lost_sales_cups": "58e7a666af8bfbb709166d033739c8440138539ef3a4734f53b64e0810645530",
+      "monthly_capacity_cups": "7b3397af1a0d7779ccab3f3279aa17d9348d7205f9ade41282feafffa912a71a",
+      "monthly_fixed_cost": "caa04487af4874b7a63f4494916f38c7ba96444f0549f443280b479440cba344",
+      "monthly_profit": "49f4c5b13289ba23ca41ef05d54b7eb7e1c87585af1049b74faf5953abf6c25f",
+      "monthly_revenue": "dd186f4146973c0f7be108d7beca148f6851483a47b01474eb0f56485c85ca6d",
+      "monthly_variable_cost": "8040e4ffff56fe376480e22c3bca583699a37e00ecd5bc6bc404919b68003923",
+      "open_days": "707c0cc5b28cc869eb377d8beefa40d63f2736d90260eaba34e2cd3b0499a739",
+      "potential_cups": "9f3dc56f6fde8839375196daee00f9f576eed1d155eb6f656a4b3e0e08b60800",
+      "price_per_cup": "9b14ebcab2062ea4586f4bb502ea4731193a330c744c1abc4ca813525efb76ca",
+      "purchased_cups": "f9f63f4d002deb4031d0230962bd62684e58eca35888bd2b4d2dca617fe5bc51",
+      "rain_demand_factor": "6a7d5951273ac823084c217195e9983f23f2a8158c06ab53590578dca9723510",
+      "rainy_days": "103d0f5a2cfa21cc9ab32e03284cfb0267712cb795e341a1d230bd36018a2c9d",
+      "served_cups": "ac15d7306120bb89c7a0793d11feecd1182553d8c49875b1a4c25f5f58186cce",
+      "spoilage_cups": "bfee01603b65e6dd92e41417903873fba14607498f5440c683d9332e3d5e525d",
+      "spoilage_rate": "3dabeb890bfb7e259f1d7c602868e72ff0e5deb017f1c20b497be9c3a1933ec0",
+      "total_profit": "9eb16cb6da0c39bcd6205f98c67aab87871a783f614f521ba89d98ec00d98f2d",
+      "variable_cost_per_cup": "d7da2681acefe0a9a3d3ed8a9e94b9c52a033a1f9b785db270a23082515093bf"
+    },
+    "outputs": {
+      "is_profitable": "df10fc94f6dc653d49ea9f7411cd85d8dc0d8e5a5400f5f12dcb3bc01954edfb",
+      "lost_sales_cups": "58e7a666af8bfbb709166d033739c8440138539ef3a4734f53b64e0810645530",
+      "monthly_profit": "49f4c5b13289ba23ca41ef05d54b7eb7e1c87585af1049b74faf5953abf6c25f",
+      "spoilage_cups": "bfee01603b65e6dd92e41417903873fba14607498f5440c683d9332e3d5e525d",
+      "total_profit": "9eb16cb6da0c39bcd6205f98c67aab87871a783f614f521ba89d98ec00d98f2d"
+    },
+    "overall": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb"
+  },
+  "rng_scheme_version": "1",
+  "run_config": {
+    "chunk_count": 1,
+    "chunk_size": 4096,
+    "correlation_diagnostics": {
+      "groups": [
+        {
+          "achieved": [
+            [
+              1.0,
+              -0.3578192873235342,
+              0.15597083336406697
+            ],
+            [
+              -0.3578192873235342,
+              1.0,
+              0.1773307381245102
+            ],
+            [
+              0.15597083336406697,
+              0.1773307381245102,
+              1.0
+            ]
+          ],
+          "max_abs_error": 0.022669261875489816,
+          "method": "gaussian_copula+iman_conover",
+          "nodes": [
+            "daily_demand_base",
+            "rainy_days",
+            "spoilage_rate"
+          ],
+          "target": [
+            [
+              1.0,
+              -0.35,
+              0.15
+            ],
+            [
+              -0.35,
+              1.0,
+              0.2
+            ],
+            [
+              0.15,
+              0.2,
+              1.0
+            ]
+          ],
+          "target_type": "spearman"
+        }
+      ],
+      "sampler": "gaussian_copula+iman_conover",
+      "sampling_method": "latin_hypercube",
+      "target_type": "spearman"
+    },
+    "correlation_sampler": "gaussian_copula+iman_conover",
+    "correlation_sampling_method": "latin_hypercube",
+    "effective_workers": 1,
+    "memory_limit_bytes": null,
+    "nsim": 4096,
+    "parallel_execution": false,
+    "requested_chunk_size": null,
+    "rng_scheme_version": "1",
+    "sampling": {
+      "method": "latin_hypercube",
+      "randomized": true,
+      "stratified": true
+    },
+    "sampling_method": "latin_hypercube",
+    "seed": 42,
+    "worker_start_method": null,
+    "workers": 1
+  },
+  "sampler": "latin_hypercube",
+  "sampling": {
+    "method": "latin_hypercube",
+    "randomized": true,
+    "stratified": true
+  },
+  "sampling_method": "latin_hypercube",
+  "schema_version": 1,
+  "seed": 42,
+  "seed_encoding": {
+    "type": "int",
+    "value": 42
+  },
+  "seed_fingerprint": "6d4630f3b8607bb0ede258ac198b512e",
+  "timestamps": {
+    "completed_at": "2026-12-26T00:00:00.000000Z",
+    "duration_seconds": 0.0,
+    "manifest_created_at": "2026-12-26T00:00:00.000000Z",
+    "started_at": "2026-12-26T00:00:00.000000Z"
+  },
+  "uv_lock_hash": "e191a8fe6161de34c48363a279a6b351c2e5f75a9d44abd0c70bf28621aacfe5"
+}

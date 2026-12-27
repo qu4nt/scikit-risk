@@ -112,6 +112,9 @@ Portable YAML reference models are available in [`examples/models/`](examples/mo
   contract-bidding model with row-wise bids and declared scenarios.
 - [`examples/models/correlated_scenarios.yaml`](examples/models/correlated_scenarios.yaml)
   — truncated distributions, correlation matrix, scenarios and report settings.
+- [`examples/models/riverbend_coffee.yaml`](examples/models/riverbend_coffee.yaml)
+  — consolidated Riverbend Coffee flagship tutorial model with fitted demand,
+  correlations, declared scenarios, citations and branded report settings.
 
 A complete generated consulting-style report for the Miller reference model
 (logo/branding, executive summary, methodology, assumptions, provenance,

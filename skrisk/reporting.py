@@ -1686,7 +1686,14 @@ def _prepare_branding(
         effective["colors"].update(_extract_brand_colors(quarto_brand))
     if isinstance(quarto_brand.get("typography"), Mapping):
         effective["typography"] = copy.deepcopy(dict(quarto_brand["typography"]))
-    search_dirs = (project_dir, Path.cwd())
+    search_roots: list[Path] = [project_dir]
+    bundle_source = getattr(bundle, "_source_path", None)
+    if bundle_source is not None:
+        source_dir = Path(bundle_source).parent
+        if source_dir not in search_roots:
+            search_roots.append(source_dir)
+    search_roots.append(Path.cwd())
+    search_dirs = tuple(search_roots)
     if isinstance(quarto_brand.get("logo"), (str, Mapping)):
         logo_base = user_base if brand_source is not None else project_dir
         staged_logo, staged_first = _stage_brand_logo_value(

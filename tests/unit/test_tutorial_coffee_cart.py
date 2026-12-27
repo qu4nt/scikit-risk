@@ -1,15 +1,34 @@
 import csv
 import hashlib
+import json
 import runpy
 import struct
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import numpy as np
-from skrisk import compare_simulated_observed, dumps_model, load_model
+import pytest
+from pypdf import PdfReader
+from skrisk import (
+    compare_simulated_observed,
+    dumps_model,
+    export_results,
+    extract_reproducibility_package,
+    load_csv,
+    load_excel,
+    load_model,
+    replay_manifest,
+    verify_reproducibility_package,
+)
 from skrisk.exceptions import SimulationCancelled
-from skrisk.services import validate_model_object
+from skrisk.reporting import (
+    REPORT_BUNDLE_KIND,
+    REPORT_BUNDLE_VERSION,
+    load_report_bundle,
+)
+from skrisk.services import list_model_templates, validate_model_object
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TUTORIAL_ROOT = REPO_ROOT / "examples" / "tutorials" / "coffee_cart"
@@ -58,6 +77,10 @@ CHECKPOINT_SPECS = {
         "nodes": 31,
         "model_hash": "d45a425836c9459c7ebc723395b572565f1fdd7340d22d1c6c02b7c2f6a91ea5",
     },
+    "step-11-yaml-cli": {
+        "nodes": 31,
+        "model_hash": "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+    },
 }
 
 SCRIPT_OUTPUT_TOKENS = {
@@ -101,6 +124,15 @@ SCRIPT_OUTPUT_TOKENS = {
         "Target probability",
         "Weighted mixture total_profit:",
         "Festival quote sweep",
+    ),
+    "step-11-yaml-cli": (
+        "Model hash:",
+        "Model YAML roundtrip: True",
+        "CLI validate: exit=0 status=ok",
+        "CLI invalid model: exit=1",
+        "CLI usage error: exit=2",
+        "XLSX load:",
+        "Parquet export:",
     ),
 }
 
@@ -564,6 +596,474 @@ def test_coffee_cart_chapter_10_scenarios_and_sweep_invariants():
     assert len(sweep.scenario_names) == 5
 
 
+def test_coffee_cart_final_reference_model_and_template_gallery():
+    namespace = runpy.run_path(str(TUTORIAL_ROOT / "reference_model.py"))
+    model = namespace["build_model"]()
+    gallery_yaml = REPO_ROOT / "examples" / "models" / "riverbend_coffee.yaml"
+    checkpoint_yaml = CHECKPOINTS / "step-11-yaml-cli.yaml"
+    expected_hash = "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"
+    assert model.model_hash == expected_hash
+    gallery_model = load_model(gallery_yaml)
+    checkpoint_model = load_model(checkpoint_yaml)
+    assert gallery_model.model_hash == expected_hash
+    assert checkpoint_model.model_hash == expected_hash
+    assert gallery_yaml.read_text(encoding="utf-8") == dumps_model(model)
+    assert checkpoint_yaml.read_text(encoding="utf-8") == dumps_model(model)
+    python_result = model.run()
+    gallery_result = gallery_model.run()
+    checkpoint_result = checkpoint_model.run()
+    assert python_result.result_checksum == gallery_result.result_checksum
+    assert python_result.result_checksum == checkpoint_result.result_checksum
+    assert abs(float(python_result["total_profit"].mean()) - 2_060.41) < 1.0
+    assert abs(float((python_result["total_profit"] > 0).mean()) - 0.933) < 0.01
+
+    templates = {template.key: template for template in list_model_templates()}
+    assert "riverbend_coffee" in templates
+    template = templates["riverbend_coffee"]
+    assert template.source == "examples/models/riverbend_coffee.yaml"
+    assert template.category == "Flagship tutorial"
+    assert template.node_count == 31
+    assert set(template.outputs) == {
+        "lost_sales_cups",
+        "spoilage_cups",
+        "is_profitable",
+        "monthly_profit",
+        "total_profit",
+    }
+
+
+def test_coffee_cart_chapter_12_visualization_checkpoint(tmp_path):
+    completed = subprocess.run(
+        [sys.executable, str(CHECKPOINTS / "step-12-visualization.py")],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    for token in (
+        "Chart kinds: histogram, density, cdf, exceedance, box, violin, pie, bar, scatter, tornado",
+        "Chart files: 10 rendered + 1 chart spec",
+        "Chart spec node: total_profit",
+        "CSV export: metadata.json, risk_metrics.csv, samples.csv, summary.csv",
+        "Dashboard export: dashboard-cdf-total_profit.png",
+    ):
+        assert token in completed.stdout, token
+    assert "Parquet export: 4 files" in completed.stdout or (
+        "Parquet export: skipped" in completed.stdout
+    )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_coffee_cart_chapter_13_reporting_checkpoint(tmp_path):
+    completed = subprocess.run(
+        [sys.executable, str(CHECKPOINTS / "step-13-reporting.py")],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    for token in (
+        "Bundle kind: skrisk.report-bundle version=1",
+        "Bundle sections: 17 scenario_records=5 bibliography_entries=12",
+        "Model DAG: enabled=True node_count=31 edge_count=35",
+        "Brand: Riverbend Coffee logo_width 20%",
+        "Logo aspect-ratio CSS guard: True",
+        "Executable mode guard: True",
+        "Missing Quarto guidance: True",
+        "Committed report checksums verified: True",
+    ):
+        assert token in completed.stdout, token
+    assert "Quarto render:" in completed.stdout
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_coffee_cart_chapter_14_reproducibility_checkpoint(tmp_path):
+    completed = subprocess.run(
+        [sys.executable, str(CHECKPOINTS / "step-14-reproducibility.py")],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    for token in (
+        "Manifest: version=1 kind=skrisk.run-manifest seed=42 nsim=4096 sampling=latin_hypercube",
+        "Replay strict environment: verified=True checksum_matches=True",
+        "Tampered manifest rejected:",
+        "Package: format=zip members=31 valid=True",
+        "Package extraction replay: verified=True model_hash_matches=True",
+        "Package deterministic export: True",
+        "Package citations: CITATION.cff, CITATION.bib, citations.json",
+        "Committed package: members=64 valid=True",
+    ):
+        assert token in completed.stdout, token
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_coffee_cart_committed_report_and_reproducibility_artifacts(tmp_path):
+    metadata = json.loads(
+        (TUTORIAL_ROOT / "reference-metadata.json").read_text(encoding="utf-8")
+    )
+    assert metadata["kind"] == "skrisk.tutorial-artifacts"
+    assert metadata["format_version"] == 1
+    assert metadata["slug"] == "coffee-cart"
+    model_hash = "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"
+    result_checksum = metadata["model"]["result_checksum"]
+    assert isinstance(result_checksum, str) and len(result_checksum) == 64
+    int(result_checksum, 16)
+    assert metadata["model"]["model_hash"] == model_hash
+    assert metadata["reproducibility"]["model_hash"] == model_hash
+    assert metadata["reproducibility"]["result_checksum"] == result_checksum
+    expected_outputs = metadata["model"]["expected_outputs"]
+    assert expected_outputs["nodes"] == 31
+    assert expected_outputs["edges"] == 35
+    assert abs(expected_outputs["total_profit_mean"] - 2_060.41) < 0.1
+    assert abs(expected_outputs["probability_of_profit"] - 0.9333) < 0.005
+
+    for asset, digest in metadata["visualization"]["charts"].items():
+        path = REPO_ROOT / asset
+        assert path.is_file(), asset
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    for asset, digest in metadata["visualization"]["exports"].items():
+        path = REPO_ROOT / asset
+        assert path.is_file(), asset
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    reports_dir = TUTORIAL_ROOT / "reports"
+    for asset, digest in metadata["report"]["artifacts"].items():
+        path = reports_dir / asset
+        assert path.is_file(), asset
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    preview = REPO_ROOT / metadata["report"]["preview"]["path"]
+    assert preview.is_file()
+    assert (
+        metadata["report"]["preview"]["sha256"]
+        == hashlib.sha256(preview.read_bytes()).hexdigest()
+    )
+
+    contract = load_report_bundle(reports_dir / "report.json")
+    assert contract.kind == REPORT_BUNDLE_KIND
+    assert contract.format_version == REPORT_BUNDLE_VERSION
+    data = contract.to_dict()
+    assert data["model"]["hash"] == model_hash
+    assert data["run"]["result_checksum"] == result_checksum
+    assert data["run"]["seed"] == 42
+    assert data["run"]["nsim"] == 4_096
+    assert len(data["layout"]["sections"]) == 17
+    assert data["layout"]["audience"] == "consulting"
+    assert len(data["tables"]["scenarios"]) == 5
+    assert len(data["metadata"]["citations"]) == 12
+    assert data["model_dag"]["enabled"] is True
+    assert data["model_dag"]["node_count"] == 31
+    assert data["model_dag"]["edge_count"] == 35
+    assert data["branding"]["name"] == "Riverbend Coffee"
+    assert data["branding"]["logo_width"] == "20%"
+    assert data["branding"]["colors"]["primary"] == "#6f4e37"
+    manifest_bytes = (reports_dir / "manifest.json").read_bytes()
+    assert (
+        hashlib.sha256(manifest_bytes).hexdigest()
+        == data["provenance"]["manifest_sha256"]
+    )
+    assert (reports_dir / "source" / "model.yaml").read_bytes() == (
+        REPO_ROOT / "examples" / "models" / "riverbend_coffee.yaml"
+    ).read_bytes()
+    assert (reports_dir / "source" / "riverbend-brand.yml").read_bytes() == (
+        TUTORIAL_ROOT / "branding" / "riverbend-brand.yml"
+    ).read_bytes()
+
+    html_text = (reports_dir / "report.html").read_text(encoding="utf-8")
+    for token in (
+        "Riverbend Coffee: second cart and festival contract",
+        "Executive summary",
+        "Model structure",
+        "Scenario comparison",
+        "Tutorial reference",
+        result_checksum,
+    ):
+        assert token in html_text, token
+    pdf = PdfReader(str(reports_dir / "report.pdf"))
+    assert len(pdf.pages) >= 10
+    pdf_text = "\n".join((page.extract_text() or "") for page in pdf.pages)
+    for token in ("Model structure", "Executive summary", "References"):
+        assert token in pdf_text, token
+    with zipfile.ZipFile(reports_dir / "report.docx") as docx:
+        assert "word/document.xml" in docx.namelist()
+        assert any(name.startswith("word/media/") for name in docx.namelist())
+    references = (reports_dir / "references.bib").read_text(encoding="utf-8")
+    assert "@book{albright2010" in references
+    assert "@software{scikitrisk2026" in references
+
+    archive = REPO_ROOT / metadata["reproducibility"]["archive"]
+    assert archive.is_file()
+    assert (
+        hashlib.sha256(archive.read_bytes()).hexdigest()
+        == (metadata["reproducibility"]["archive_sha256"])
+    )
+    verification = verify_reproducibility_package(archive)
+    assert verification["valid"] is True
+    assert verification["errors"] == []
+    extracted = extract_reproducibility_package(archive, tmp_path / "extracted")
+    packaged_manifest = json.loads(
+        (extracted / "manifest" / "run-manifest.json").read_text(encoding="utf-8")
+    )
+    assert packaged_manifest["model_hash"] == model_hash
+    assert packaged_manifest["result_checksum"] == result_checksum
+    packaged_model = load_model(extracted / "model" / "model.yaml")
+    local_result = packaged_model.run(
+        seed=packaged_manifest["seed"],
+        nsim=packaged_manifest["nsim"],
+        sampling=packaged_manifest["sampling_method"],
+    )
+    # The committed manifest records the Linux reference checksum. Compare
+    # replay against a same-platform rerun instead of assuming cross-platform
+    # bitwise identity.
+    replay = replay_manifest(
+        extracted / "manifest" / "run-manifest.json",
+        strict_environment=False,
+        verify=False,
+    )
+    assert replay.result_checksum == local_result.result_checksum
+    for relative in (
+        "README.md",
+        "package-manifest.json",
+        "checksums.sha256",
+        "CITATION.cff",
+        "CITATION.bib",
+        "citations.json",
+        "model/model.yaml",
+        "manifest/run-manifest.json",
+        "environment/environment.json",
+        "environment/requirements.txt",
+        "environment/uv.lock",
+        "results/summary.csv",
+        "results/risk_metrics.csv",
+        "results/samples.csv",
+        "results/metadata.json",
+        "report/report.html",
+        "report/report.pdf",
+        "report/report.docx",
+        "report/report.json",
+        "report/model_dag.svg",
+        "report/model_dag.png",
+        "report/quarto-source/report.qmd",
+    ):
+        assert (extracted / relative).is_file(), relative
+    readme = (extracted / "README.md").read_text(encoding="utf-8")
+    assert result_checksum in readme
+    assert (
+        "uv run skrisk replay manifest/run-manifest.json --strict-environment" in readme
+    )
+
+
+def test_coffee_cart_artifact_generator_check_passes():
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "generate_tutorial_artifacts.py"),
+            "--check",
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "Verified tutorial artifacts" in completed.stdout
+    assert "Model hash: 1aa852e4" in completed.stdout
+
+
+def test_coffee_cart_cli_json_workflow_exit_codes_and_artifacts(tmp_path):
+    model_path = REPO_ROOT / "examples" / "models" / "riverbend_coffee.yaml"
+    model_hash = "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"
+
+    def run_cli(*args: str, cwd: Path = tmp_path):
+        return subprocess.run(
+            [sys.executable, "-m", "skrisk", *args],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    valid = run_cli("validate", str(model_path), "--json")
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    assert json.loads(valid.stdout)["valid"] is True
+
+    invalid_path = tmp_path / "invalid.yaml"
+    invalid_path.write_text("format_version: 1\nunknown_key: true\n", encoding="utf-8")
+    invalid = run_cli("validate", str(invalid_path), "--json")
+    assert invalid.returncode == 1
+    invalid_payload = json.loads(invalid.stdout)
+    assert invalid_payload["valid"] is False
+    assert invalid_payload["errors"][0]["code"] == "schema_validation"
+
+    usage = run_cli("run", str(model_path))
+    assert usage.returncode == 2
+
+    schema = run_cli("schema", "--json")
+    assert schema.returncode == 0, schema.stderr
+    assert json.loads(schema.stdout)["type"] == "object"
+
+    graph = run_cli("graph", str(model_path), "--json")
+    assert graph.returncode == 0, graph.stderr
+    graph_payload = json.loads(graph.stdout)
+    assert graph_payload["status"] == "ok"
+    assert graph_payload["node_count"] == 31
+    assert graph_payload["edge_count"] == 35
+
+    run_dir = tmp_path / "cli-run"
+    run_completed = run_cli(
+        "run",
+        str(model_path),
+        "--output",
+        str(run_dir),
+        "--seed",
+        "42",
+        "--nsim",
+        "128",
+        "--sampler",
+        "latin_hypercube",
+        "--json",
+    )
+    assert run_completed.returncode == 0, run_completed.stdout + run_completed.stderr
+    run_payload = json.loads(run_completed.stdout)
+    expected_result = load_model(model_path).run(
+        seed=42, nsim=128, sampling="latin_hypercube"
+    )
+    assert run_payload["model_hash"] == model_hash
+    assert run_payload["result_checksum"] == expected_result.result_checksum
+    assert {
+        "manifest.json",
+        "results.json",
+        "summary.csv",
+        "samples.csv",
+    } <= {path.name for path in run_dir.iterdir()}
+
+    replay = run_cli(
+        "replay",
+        str(run_dir / "manifest.json"),
+        "--model",
+        str(model_path),
+        "--json",
+    )
+    assert replay.returncode == 0, replay.stdout + replay.stderr
+    replay_payload = json.loads(replay.stdout)
+    assert replay_payload["verified"] is True
+    assert replay_payload["model_hash_matches"] is True
+    assert replay_payload["result_checksum_matches"] is True
+
+    export_path = tmp_path / "tutorial-package.tar.gz"
+    export = run_cli(
+        "export",
+        str(model_path),
+        "--output",
+        str(export_path),
+        "--seed",
+        "42",
+        "--nsim",
+        "128",
+        "--no-report",
+        "--archive-format",
+        "tar.gz",
+        "--overwrite",
+        "--json",
+        cwd=REPO_ROOT,
+    )
+    assert export.returncode == 0, export.stdout + export.stderr
+    export_payload = json.loads(export.stdout)
+    assert export_payload["status"] == "ok"
+    assert export_payload["archive_format"] == "tar.gz"
+    assert export_payload["model"] == str(model_path)
+    assert export_payload["package_manifest"]["model"]["hash"] == model_hash
+    assert export_payload["package_manifest"]["report"]["included"] is False
+    assert export_path.is_file()
+    assert verify_reproducibility_package(export_path)["valid"] is True
+
+
+def test_coffee_cart_optional_excel_path(tmp_path):
+    pytest.importorskip("openpyxl")
+    loaded = load_csv(
+        DATA / "riverbend_sales.csv",
+        required_columns=("date", "cups_sold", "weather", "is_weekend"),
+    )
+    xlsx_path = tmp_path / "sales.xlsx"
+    loaded.data.to_excel(xlsx_path, index=False, sheet_name="sales")
+    loaded_xlsx = load_excel(
+        xlsx_path,
+        sheet_name="sales",
+        required_columns=("cups_sold", "weather"),
+        dtypes={"cups_sold": "float64"},
+    )
+    assert loaded_xlsx.rows == 626
+    assert loaded_xlsx.format == "xlsx"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "skrisk",
+            "fit",
+            str(xlsx_path),
+            "--column",
+            "cups_sold",
+            "--candidates",
+            "normal",
+            "--method",
+            "mle",
+            "--seed",
+            "42",
+            "--n-mc-samples",
+            "0",
+            "--json",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["best"]["distribution"] == "normal"
+
+
+def test_coffee_cart_optional_parquet_export(tmp_path):
+    pytest.importorskip("pyarrow")
+    model = load_model(REPO_ROOT / "examples" / "models" / "riverbend_coffee.yaml")
+    result = model.run(seed=42, nsim=128)
+    artifacts = export_results(
+        result,
+        tmp_path / "parquet",
+        formats=("parquet",),
+        nodes=["total_profit"],
+        include_samples=True,
+        include_summary=True,
+        include_risk_metrics=True,
+        include_metadata=True,
+        include_manifest=False,
+        confidence_levels=(0.90, 0.95),
+        tail="lower",
+        overwrite=True,
+    )
+    assert {"samples.parquet", "summary.parquet", "risk_metrics.parquet"} <= set(
+        artifacts.files
+    )
+    import pandas as pd
+
+    samples = pd.read_parquet(artifacts.files["samples.parquet"])
+    summary = pd.read_parquet(artifacts.files["summary.parquet"])
+    risk = pd.read_parquet(artifacts.files["risk_metrics.parquet"])
+    assert len(samples) == 128
+    assert list(samples.columns) == ["total_profit"]
+    assert float(summary.iloc[0]["mean"]) == pytest.approx(
+        float(result["total_profit"].mean())
+    )
+    assert float(risk.iloc[0]["var_95"]) == pytest.approx(
+        result.risk_metrics(
+            nodes=["total_profit"], confidence_levels=(0.95,), tail="lower"
+        )["total_profit"].var_at(0.95)
+    )
+
+
 def test_coffee_cart_dag_assets_are_current_and_screenshots_exist():
     script = REPO_ROOT / "scripts" / "generate_tutorial_dags.py"
     namespace = runpy.run_path(str(script))
@@ -591,6 +1091,11 @@ def test_coffee_cart_dag_assets_are_current_and_screenshots_exist():
         "workbench-risk-step-08.png",
         "workbench-sensitivity-step-09.png",
         "workbench-scenarios-step-10.png",
+        "workbench-template-gallery-step-11.png",
+        "workbench-final-model-step-11.png",
+        "workbench-dashboard-step-12.png",
+        "workbench-report-export-step-13.png",
+        "workbench-export-package-step-14.png",
     ]
     for filename in screenshots:
         screenshot = DAG_ASSETS / filename
@@ -611,6 +1116,12 @@ def test_coffee_cart_dag_assets_are_current_and_screenshots_exist():
         "chart-step-09-tornado.png",
         "chart-step-10-scenario-cdf.png",
         "chart-step-10-sweep-cdf.png",
+        "chart-step-12-histogram.png",
+        "chart-step-12-cdf.png",
+        "chart-step-12-exceedance.png",
+        "chart-step-12-tornado.png",
+        "chart-step-12-scatter.png",
+        "report-preview-step-13.png",
     ]
     for filename in charts:
         chart = DAG_ASSETS / filename

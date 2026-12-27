@@ -1,0 +1,167 @@
+{
+  "format_version": 1,
+  "kind": "skrisk.tutorial-artifacts",
+  "model": {
+    "checkpoint_yaml": "examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml",
+    "expected_outputs": {
+      "edges": 35,
+      "lower_tail_cvar_90": -264.7807835654027,
+      "lower_tail_cvar_95": -596.0444157704734,
+      "lower_tail_var_90": 264.1653683064324,
+      "lower_tail_var_95": -156.91610936817568,
+      "nodes": 31,
+      "probability_of_profit": 0.933349609375,
+      "probability_target_2000": 0.532470703125,
+      "total_profit_mean": 2060.4093586400554,
+      "total_profit_p05": -156.91610936817608,
+      "total_profit_p50": 2192.2464990718413,
+      "total_profit_p95": 3887.059420419785,
+      "total_profit_std": 1309.1674223875182
+    },
+    "gallery_yaml": "examples/models/riverbend_coffee.yaml",
+    "model_hash": "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+    "nsim": 4096,
+    "python": "examples/tutorials/coffee_cart/reference_model.py",
+    "result_checksum": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb",
+    "sampling_method": "latin_hypercube",
+    "seed": 42
+  },
+  "reference_timestamp": "2026-12-26T00:00:00.000000Z",
+  "report": {
+    "artifacts": {
+      "branding/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+      "figures/model_dag.png": "283987c5ecd0358889fc1ac8693ddee7fbc713ca3d4721a76e5a8d92b3d18b20",
+      "figures/model_dag.svg": "8e8c0c2f738e05170fe8d98ee417dabca92e3f11abf5f278788e680042c94c57",
+      "figures/total_profit_histogram.png": "c9cdfeffdfe65f99aaca597b87ae47ffb4dc073a6e03d1aca3be243cb68c2d1c",
+      "figures/total_profit_tornado.png": "205ff97d14ce1abf5123d920aa5b95104cc758ec0e84882477e85b5673969332",
+      "manifest.json": "47193a6a367fa13171cf312008f9bf2681ea7f0b727bb01b6ac3d3368532c11a",
+      "model_dag.png": "283987c5ecd0358889fc1ac8693ddee7fbc713ca3d4721a76e5a8d92b3d18b20",
+      "model_dag.svg": "8e8c0c2f738e05170fe8d98ee417dabca92e3f11abf5f278788e680042c94c57",
+      "quarto-source/_quarto.yml": "b7390e151ba469f71c016a829f48fcc93180adc8a1fa423bf26119d21eac9b96",
+      "quarto-source/_sections/appendices.qmd": "bf75a1d227c2522fefcbf3fcb1d1125b4732042d6574b67b08bd904811a04481",
+      "quarto-source/_sections/assumptions.qmd": "db2e7cedb5d49bdc668397896874f1926f4ba59ea582ceae46a60a5c5a226206",
+      "quarto-source/_sections/bibliography.qmd": "14894cf2f16edb9a22cc9534171398820a79269b74eeaff20e0d4b037e96a0ee",
+      "quarto-source/_sections/convergence.qmd": "0509afaa4f7ec82de42ab8a011fe2f8bb4b511d3ccfd5296942d082b1f00a0c9",
+      "quarto-source/_sections/correlations.qmd": "b3e300ec36d4f4db2edfa92cdd350d8a03b915cf9e20ad675a25943dff1522b6",
+      "quarto-source/_sections/cover.qmd": "71a2d06c0ce604ff2369c172da7ad35f96299a544de5e4b817d9969f7fe7fd6f",
+      "quarto-source/_sections/data_provenance.qmd": "276b1b75b29ed3b5a19bf7044be5f5e4ce2c70737352d0e436ce988c405a5d3b",
+      "quarto-source/_sections/distributions.qmd": "d024861d97ac078c4639a511e5566c6bd2cfd12818727b1d4da47a2e2fe4c698",
+      "quarto-source/_sections/executive_summary.qmd": "083be6a580e1379188f845cf630a9d20e30cad7959c26a90eb7722efafb32ba3",
+      "quarto-source/_sections/figures.qmd": "500086f15a77d4a8cc29ffcd6d7d1052769d97eefc9c894af093e50487198aff",
+      "quarto-source/_sections/model_dag.qmd": "f7a8349b6d99b75d109c71af3cf4c11786a8ab58b1b8efb97111bb273378da2c",
+      "quarto-source/_sections/overview.qmd": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "quarto-source/_sections/provenance.qmd": "f7389d6f0997408fbb324f950a88d3567535a8d177ee1bd519932d84e2fc3569",
+      "quarto-source/_sections/risk_metrics.qmd": "8db8ca31102fb0af5595119df5b7af1e798cc0e1fc838bb4edf5ab8a89e79ae9",
+      "quarto-source/_sections/scenarios.qmd": "febefadc72d472203c5bd6224fa1a594d10640d9bf1758df784fa6a5bcf5bbdd",
+      "quarto-source/_sections/scope_methodology.qmd": "8865a425d247854c9d59a41c8a7f3aafa330c6be05c4eea47393358d189d469b",
+      "quarto-source/_sections/sensitivity.qmd": "9fbfb59eb95cf0d5f478d95c0989681a9abc854fa4af8774f26a05ec585194bf",
+      "quarto-source/_sections/summary.qmd": "05e86d01aff657f31e1a8be0d4230585df1c3a7d7d73da6890ca21e9c13cf328",
+      "quarto-source/brand.yml": "d02b048be746109d7298887cccfb0a2217850181487a57933d3639470c3e9cb7",
+      "quarto-source/branding/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+      "quarto-source/figures/model_dag.png": "283987c5ecd0358889fc1ac8693ddee7fbc713ca3d4721a76e5a8d92b3d18b20",
+      "quarto-source/figures/model_dag.svg": "8e8c0c2f738e05170fe8d98ee417dabca92e3f11abf5f278788e680042c94c57",
+      "quarto-source/figures/total_profit_histogram.png": "c9cdfeffdfe65f99aaca597b87ae47ffb4dc073a6e03d1aca3be243cb68c2d1c",
+      "quarto-source/figures/total_profit_tornado.png": "205ff97d14ce1abf5123d920aa5b95104cc758ec0e84882477e85b5673969332",
+      "quarto-source/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+      "quarto-source/manifest.json": "47193a6a367fa13171cf312008f9bf2681ea7f0b727bb01b6ac3d3368532c11a",
+      "quarto-source/model_dag.png": "283987c5ecd0358889fc1ac8693ddee7fbc713ca3d4721a76e5a8d92b3d18b20",
+      "quarto-source/model_dag.svg": "8e8c0c2f738e05170fe8d98ee417dabca92e3f11abf5f278788e680042c94c57",
+      "quarto-source/references.bib": "8d81d8ae350f120a78157b42b3cf4dc332118bedda7a7715b50c02ea016d6916",
+      "quarto-source/report.json": "0de4b0a5376be7e06a5da7ef4e66abd5a0e3750902c5d3b966687389a7c94e6d",
+      "quarto-source/report.qmd": "d2fdcab877d1083fd2365d32d7fbdbd507c9c06cd691185fccd2bdf2ca1c8887",
+      "quarto-source/styles.css": "28da70eca3de13cc63145a47cff47a1bf2480dd01f54d9e6d6c8f06b41deb99b",
+      "references.bib": "8d81d8ae350f120a78157b42b3cf4dc332118bedda7a7715b50c02ea016d6916",
+      "report.docx": "1b1cc3d2710dc82f1ce8343cb57f020b4ed17c708a50755185c6220e4fe47c3c",
+      "report.html": "be940271f4d3cac3b87fb30702d069af94dec4adb3a36b4153dfd8bc51b067c6",
+      "report.json": "0de4b0a5376be7e06a5da7ef4e66abd5a0e3750902c5d3b966687389a7c94e6d",
+      "report.pdf": "b07493b39f7573c0310e9ee58d3e6853769ed321ffac0774f2876cb3b2fa5cad",
+      "source/logo.png": "d5170d9647e22a39d5c128ce742875c471149644fe342f2dbc7536bc3cc137da",
+      "source/model.yaml": "1c80709d72fbb161b0ab897e74a46c1a2bb607cb0324de8568c3a52dd6768e49",
+      "source/riverbend-brand.yml": "6ce2b52f7c2b1a953b771b0da4e387ac110aa4af75815700c1b5ce2d0c5a432d"
+    },
+    "directory": "examples/tutorials/coffee_cart/reports",
+    "formats": [
+      "html",
+      "pdf",
+      "docx"
+    ],
+    "model_hash": "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+    "preview": {
+      "path": "docs/assets/tutorials/coffee-cart/report-preview-step-13.png",
+      "sha256": "ae787f165c53b99a594d72b5350bbb0a9b895555009c63349290fa0f09851613"
+    },
+    "rendered": {
+      "docx": "examples/tutorials/coffee_cart/reports/report.docx",
+      "html": "examples/tutorials/coffee_cart/reports/report.html",
+      "pdf": "examples/tutorials/coffee_cart/reports/report.pdf"
+    },
+    "result_checksum": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb"
+  },
+  "reproducibility": {
+    "archive": "examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip",
+    "archive_format": "zip",
+    "archive_sha256": "15b55aaea761f276ef46aad205016d014f8a842be6f466cba2b3a29dd47553c3",
+    "archive_size_bytes": 7147604,
+    "citations": {
+      "bib": "examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip!CITATION.bib",
+      "cff": "examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip!CITATION.cff",
+      "json": "examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip!citations.json"
+    },
+    "member_count": 64,
+    "model_hash": "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+    "package_manifest_kind": "skrisk.reproducibility-package",
+    "package_manifest_version": 1,
+    "replay": {
+      "model_hash": "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+      "model_hash_matches": true,
+      "readme_mentions_strict_replay": true,
+      "result_checksum": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb",
+      "result_checksum_matches": true,
+      "verified": true
+    },
+    "result_checksum": "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb",
+    "verification": {
+      "errors": [],
+      "files_verified": 64,
+      "valid": true
+    }
+  },
+  "slug": "coffee-cart",
+  "visualization": {
+    "chart_specs": "examples/tutorials/coffee_cart/artifacts/visualization/chart-specs.json",
+    "charts": {
+      "docs/assets/tutorials/coffee-cart/chart-step-12-cdf.png": "87b30bef572d8e464533ddef7e5683592437ab432c2acd8fb437450eeb6e5291",
+      "docs/assets/tutorials/coffee-cart/chart-step-12-exceedance.png": "00dd8cd1126410490eec70bd01a6bfb807cc1090ab901a3e0a6b56ab96c05a1a",
+      "docs/assets/tutorials/coffee-cart/chart-step-12-histogram.png": "88dcfbb82e0131305dd82426a4983d34a1954a32e3d5103cef1cbe6fd4c24c54",
+      "docs/assets/tutorials/coffee-cart/chart-step-12-scatter.png": "6c5816065ba75b4fe181a90f4d59f919274db88565ec4b059ff483dce042b60f",
+      "docs/assets/tutorials/coffee-cart/chart-step-12-tornado.png": "acdf6d08c402282373e56c639b149b99fb701d232f30f594d985f07e15609468"
+    },
+    "csv_export_files": [
+      "metadata.json",
+      "risk_metrics.csv",
+      "samples.csv",
+      "summary.csv"
+    ],
+    "dashboard_export_files": [
+      "dashboard-cdf-total_profit.png",
+      "dashboard-risk-metrics.csv",
+      "dashboard-sensitivity.csv",
+      "dashboard-stoplight.csv",
+      "dashboard-summary.csv",
+      "dashboard-tornado.csv"
+    ],
+    "exports": {
+      "examples/tutorials/coffee_cart/artifacts/visualization/chart-specs.json": "20e3b787f4cc61b310964fb7471ded9c5c359b99ff49ae084347742807dd7b8a",
+      "examples/tutorials/coffee_cart/artifacts/visualization/csv/metadata.json": "93ba16f3f46462a3e14cb1f3ed5f02c67a464b1083176bdf51184c7150195d8b",
+      "examples/tutorials/coffee_cart/artifacts/visualization/csv/risk_metrics.csv": "4b5073b7ee23da5cfde8b6a62fa2ce290e80e4cf6a0587121f9e333ab253d649",
+      "examples/tutorials/coffee_cart/artifacts/visualization/csv/samples.csv": "59593d980f9dec5d73563dce98191422b5ac91a3dbbfcbc20e465859961d5047",
+      "examples/tutorials/coffee_cart/artifacts/visualization/csv/summary.csv": "2740b325d033e01efadab91f0bffad0853104336a378720ee71bc3d94bdf1932",
+      "examples/tutorials/coffee_cart/artifacts/visualization/dashboard/dashboard-cdf-total_profit.png": "290ae7586474f8e6e1797f671b9b02972a4b03e4c9b03179c3a5d52d3cb54fae",
+      "examples/tutorials/coffee_cart/artifacts/visualization/dashboard/dashboard-risk-metrics.csv": "4b5073b7ee23da5cfde8b6a62fa2ce290e80e4cf6a0587121f9e333ab253d649",
+      "examples/tutorials/coffee_cart/artifacts/visualization/dashboard/dashboard-sensitivity.csv": "0eb0e40ced6c7fba8c9c30002e88acf23256753fc4988b56eeaf65948571d104",
+      "examples/tutorials/coffee_cart/artifacts/visualization/dashboard/dashboard-stoplight.csv": "eba51becc6a53d5a1a6371cfa6aaefd9041d849f805651efd23a7e2637755939",
+      "examples/tutorials/coffee_cart/artifacts/visualization/dashboard/dashboard-summary.csv": "2740b325d033e01efadab91f0bffad0853104336a378720ee71bc3d94bdf1932",
+      "examples/tutorials/coffee_cart/artifacts/visualization/dashboard/dashboard-tornado.csv": "54695ecd287077e5f63a55200d9e248c859f5d7db2b1127b571a9260efc75da7"
+    }
+  }
+}

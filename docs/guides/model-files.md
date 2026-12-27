@@ -263,7 +263,7 @@ version. Missing or failed migrations raise `ModelSchemaError` with a
 
 ## Reference model files
 
-Two complete reference files live in
+Three complete reference files live in
 [`examples/models/`](https://github.com/qu4nt/scikit-risk/tree/main/examples/models):
 
 - [`miller.yaml`](https://github.com/qu4nt/scikit-risk/blob/main/examples/models/miller.yaml) —
@@ -272,6 +272,11 @@ Two complete reference files live in
 - [`correlated_scenarios.yaml`](https://github.com/qu4nt/scikit-risk/blob/main/examples/models/correlated_scenarios.yaml) —
   truncated demand/cost distributions, a target rank-correlation matrix,
   formula and operation outputs, scenarios and report settings.
+- [`riverbend_coffee.yaml`](https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml) —
+  consolidated final Riverbend Coffee flagship tutorial model with fitted
+  demand, correlations, rowwise festival operations, declared strategy
+  scenarios, citations and branded report settings; generated from
+  `examples/tutorials/coffee_cart/reference_model.py`.
 
 The built-in operation registry includes `competing_bids` and
 `beats_competing_bids` support for the row-wise Miller reference file. Custom

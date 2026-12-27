@@ -1,0 +1,23 @@
+::: {.report-cover}
+
+![](branding/logo.png){width=20% fig-alt="scikit-risk logo"}
+
+**Riverbend Coffee**
+
+| Field | Value |
+| --- | --- |
+| Prepared by | Riverbend Coffee tutorial, scikit-risk maintainers |
+| Organization | scikit-risk tutorials |
+| Version | 1.0.0 |
+| Classification | Tutorial reference |
+| Organization | scikit-risk tutorials |
+| Website | https://github.com/qu4nt/scikit-risk |
+
+: Report cover information. Source: Model metadata and report branding configuration. {#tbl-cover}
+
+
+::: {.report-footer}
+Riverbend Coffee flagship tutorial — generated with scikit-risk.
+:::
+
+:::

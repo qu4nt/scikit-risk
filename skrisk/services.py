@@ -216,6 +216,10 @@ _TEMPLATE_GALLERY_DEFAULTS: dict[str, dict[str, Any]] = {
         "category": "Reference model",
         "tags": ("correlations", "scenarios", "truncation"),
     },
+    "riverbend_coffee": {
+        "category": "Flagship tutorial",
+        "tags": ("tutorial", "coffee", "correlations", "calibration", "scenarios"),
+    },
 }
 _REPORT_TEMPLATE_OPTIONS: tuple[dict[str, str], ...] = (
     {

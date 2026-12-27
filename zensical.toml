@@ -35,6 +35,10 @@ nav = [
       { "8. Risk and stoplight analysis" = "tutorials/coffee-cart/08-risk-stoplight.md" },
       { "9. Sensitivity analysis" = "tutorials/coffee-cart/09-sensitivity.md" },
       { "10. Scenarios, weights and sweeps" = "tutorials/coffee-cart/10-scenarios-sweeps.md" },
+      { "11. YAML, CLI and data formats" = "tutorials/coffee-cart/11-yaml-cli.md" },
+      { "12. Visualization and result exports" = "tutorials/coffee-cart/12-visualization.md" },
+      { "13. Reports, branding and academic mode" = "tutorials/coffee-cart/13-reporting.md" },
+      { "14. Reproducibility and package verification" = "tutorials/coffee-cart/14-reproducibility.md" },
     ] },
     { "Authoring guide" = "tutorials/authoring-guide.md" },
     { "Tutorial verification" = [

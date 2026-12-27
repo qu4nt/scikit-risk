@@ -251,9 +251,11 @@ from skrisk.exceptions import SimulationCancelled
 
 events = []
 
+
 def stop_after_first(event):
     events.append(event)
     return False
+
 
 try:
     model.run(nsim=512, chunk_size=128, progress=stop_after_first)

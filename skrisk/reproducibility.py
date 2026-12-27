@@ -1685,7 +1685,12 @@ def verify_result_against_manifest(
             )
 
     expected_environment = manifest_data.get("environment")
-    actual_environment = environment_snapshot() if model is not None else None
+    if model is not None:
+        source_path = getattr(model, "_source_path", None)
+        search_paths = [Path(source_path)] if source_path is not None else []
+        actual_environment = environment_snapshot(search_paths=search_paths)
+    else:
+        actual_environment = None
     if actual_environment is None:
         provenance = getattr(result, "provenance", None)
         if isinstance(provenance, Mapping) and isinstance(

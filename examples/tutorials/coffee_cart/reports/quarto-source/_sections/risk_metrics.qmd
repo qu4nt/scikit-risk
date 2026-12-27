@@ -1,0 +1,20 @@
+# Risk metrics and stoplight
+
+## Risk metrics
+
+| Node | Label | Tail | Mean | Std. dev. | var_90 | var_95 | cvar_90 | cvar_95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| total_profit | total_profit | lower | 2060.4094 | 1309.1674 | 264.16537 | -156.91611 | -264.78078 | -596.04442 |
+
+: Value at Risk (VaR) and Conditional Value at Risk (CVaR). Source: SimulationResult risk metrics. {#tbl-risk-metrics}
+
+
+## Stoplight
+
+| Node | Label | Tail | Band | Lower | Upper | Probability | Percentage | Count |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| total_profit | total_profit | lower | Red | — | 0 | 0.066650391 | 6.6650391 | 273 |
+| total_profit | total_profit | lower | Yellow | 0 | 2000 | 0.40087891 | 40.087891 | 1642 |
+| total_profit | total_profit | lower | Green | 2000 | — | 0.5324707 | 53.24707 | 2181 |
+
+: Stoplight threshold probability bands. Source: SimulationResult stoplight threshold table. {#tbl-stoplight}

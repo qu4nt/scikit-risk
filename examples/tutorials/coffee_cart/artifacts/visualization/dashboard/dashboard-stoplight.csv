@@ -1,0 +1,4 @@
+node,label,node_type,description,unit,tail,band,lower,upper,lower_threshold,upper_threshold,probability,percentage,count,valid_count
+total_profit,total_profit,output,Combined monthly cart and festival profit (USD),USD,lower,Red,,0.0,,0.0,0.066650390625,6.6650390625,273,4096
+total_profit,total_profit,output,Combined monthly cart and festival profit (USD),USD,lower,Yellow,0.0,2000.0,0.0,2000.0,0.40087890625,40.087890625,1642,4096
+total_profit,total_profit,output,Combined monthly cart and festival profit (USD),USD,lower,Green,2000.0,,2000.0,,0.532470703125,53.2470703125,2181,4096

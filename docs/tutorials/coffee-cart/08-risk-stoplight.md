@@ -271,9 +271,7 @@ Hypercube settings (`nsim=4096`, seed `42`). Then compute lower-tail risk:
 ```python
 from skrisk import load_model
 
-model = load_model(
-    "examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml"
-)
+model = load_model("examples/tutorials/coffee_cart/checkpoints/step-08-risk.yaml")
 result = model.run()
 
 risk = result.risk_metrics(

@@ -1,0 +1,14 @@
+# References
+
+- {Riverbend Coffee tutorial}. (2026). Riverbend Coffee Synthetic Sales Dataset and Flagship Tutorial.
+- Albright, S. Christian; Winston, Wayne L.; Zappe, Christopher J. (2010). Data Analysis and Decision Making with Microsoft Excel.
+- James, Gareth; Witten, Daniela; Hastie, Trevor; Tibshirani, Robert. (2021). An Introduction to Statistical Learning.
+- Gneiting, Tilmann; Raftery, Adrian E. (2007). Strictly Proper Scoring Rules, Prediction, and Estimation.
+- Anderson, Theodore W.; Darling, Donald A. (1952). Asymptotic Theory of Certain Goodness-of-Fit Criteria Based on Stochastic Processes.
+- Artzner, Philippe; Delbaen, Freddy; Eber, Jean-Marc; Heath, David. (1999). Coherent Measures of Risk.
+- {McNeil. (2015). Quantitative Risk Management: Concepts, Techniques and Tools.
+- Nelsen, Roger B. (2006). An Introduction to Copulas.
+- Sobol, Ilya M. (1993). Sensitivity Estimates for Nonlinear Mathematical Models.
+- Saltelli, Andrea; Ratto, Marco; Andres, Terry; Campolongo, Francesca; Cariboni, Jessica; Gatelli, Debora; Saisana, Michaela; Tarantola, Stefano. (2008). Global Sensitivity Analysis: The Primer.
+- Glasserman, Paul. (2004). Monte Carlo Methods in Financial Engineering.
+- {scikit-risk maintainers}. (2026). scikit-risk: Monte Carlo Probabilistic Modeling and Risk Analysis.

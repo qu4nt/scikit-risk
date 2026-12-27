@@ -1,0 +1,2 @@
+node,label,node_type,description,unit,kind,tail,valid_count,missing_count,mean,std,var_90,cvar_90,var_95,cvar_95
+total_profit,total_profit,output,Combined monthly cart and festival profit (USD),USD,continuous,lower,4096,0,2060.4093586400554,1309.1674223875182,264.1653683064324,-264.7807835654027,-156.91610936817568,-596.0444157704734

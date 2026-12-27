@@ -39,6 +39,7 @@ nav = [
       { "12. Visualization and result exports" = "tutorials/coffee-cart/12-visualization.md" },
       { "13. Reports, branding and academic mode" = "tutorials/coffee-cart/13-reporting.md" },
       { "14. Reproducibility and package verification" = "tutorials/coffee-cart/14-reproducibility.md" },
+      { "15. Full Workbench walkthrough" = "tutorials/coffee-cart/15-workbench-walkthrough.md" },
     ] },
     { "Authoring guide" = "tutorials/authoring-guide.md" },
     { "Tutorial verification" = [

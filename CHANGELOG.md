@@ -21,6 +21,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Authored the Riverbend Coffee flagship tutorial chapter 15 (P7-09, #136): a
+  complete screenshot-rich Workbench walkthrough covering launch/options
+  (localhost, workspace, optional native window), Home/Model/template
+  gallery/starter flow, metadata/model-settings/scenario editors, node types,
+  formula validation and variable picker, distribution picker/live preview,
+  fitting wizard, correlation editor/heatmap, save/open/duplicate/export YAML
+  and path-confinement errors, Run controls/progress/cancellation/workers,
+  Results saved-run reopen/convergence/distribution/risk/stoplight/sensitivity/
+  tornado/scenario comparison and CSV/PNG downloads, report dialog
+  HTML/PDF/DOCX branding/template/audience/progress/errors/links, and
+  reproducibility package export/access/replay checks. Added current
+  Workbench screenshots (`workbench-*-step-15.png`), deterministic model-hash/
+  result-checksum comparison guidance with cross-platform-safe assertions, a
+  complete manual UI checklist, accessibility/keyboard/native-window and
+  local-first security verification, and NiceGUI user plus browser E2E tests
+  for the full tutorial workflow; updated tutorial index/navigation,
+  capability matrix, parity audit and UI guide.
 - Closed the Workbench authoring parity gaps required by the flagship
   tutorials (P7-08, #135): Model workspace **Model settings** for default seed,
   `nsim` and sampler with validation and Run-page prefill; metadata editor

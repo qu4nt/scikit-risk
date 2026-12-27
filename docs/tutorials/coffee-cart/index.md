@@ -7,15 +7,18 @@ the NiceGUI Workbench.
 
 !!! info "Curriculum status"
 
-    Chapters 0-10 are now available: start with [Chapter 0: How to use this
+    Chapters 0-14 are now available: start with [Chapter 0: How to use this
     tutorial](00-how-to-use.md), then build the deterministic baseline,
     distributions, capacity formulas, row-wise festival contract, correlated
     inputs, sampling/convergence workflow, fitted and calibrated demand
-    distribution, lower-tail risk/stoplight analysis, sensitivity analysis and
-    declared scenario/sweep comparison using the links in the roadmap below.
+    distribution, lower-tail risk/stoplight analysis, sensitivity analysis,
+    declared scenario/sweep comparison, portable YAML/CLI workflow,
+    headless visualizations and exports, branded Quarto reports and a
+    verified reproducibility package using the links in the roadmap below.
     Each chapter links its standalone Python/YAML checkpoints, DAG diagrams,
-    charts and Workbench screenshots plus verification commands. Remaining
-    chapters will link their checkpoints and assets here as they are published.
+    charts, reports or package artifacts and Workbench screenshots plus
+    verification commands. Remaining chapters will link their checkpoints and
+    assets here as they are published.
 
 ## The problem statement
 
@@ -164,10 +167,10 @@ typing and running the examples.
 | 8 | [Risk and stoplight analysis](08-risk-stoplight.md) | Quantiles, VaR, CVaR/expected shortfall, probability of profit/target, exceedance, stoplight bands | Lower-tail 90/95% VaR/CVaR, profit/target probabilities, exceedance and 0/2,000 stoplight bands; dashboard table boundary | 20 min |
 | 9 | [Sensitivity analysis](09-sensitivity.md) | Spearman/Pearson, SRC, variance contributions, tornado, Sobol `S1`/`ST`, interactions, correlation caveats | Local/tornado/global Sobol driver ranking and warnings; correlation/row-wise RNG caveats; hybrid dashboard/CLI path | 30 min |
 | 10 | [Scenarios, weights and sweeps](10-scenarios-sweeps.md) | Common random numbers, scenario overrides, weighted mixtures, dominance, CDF comparison, selection bias | Second cart/quote/rainy strategies, weighted mixture, dominance and quote sweep CDFs; Workbench comparison | 30 min |
-| 11 | YAML, CLI and data formats | Model-as-data, versioned schema, hashing, JSON automation, exit codes, CSV/Parquet | YAML dump/load, CLI commands, schema validation, result/data exports; CLI and GUI parity | 25 min |
-| 12 | Visualization and result exports | Chart selection, uncertainty communication, tail/ECDF plots, themes, chart specs | Histograms/density/CDF/exceedance/box/violin/pie/bar/scatter/tornado, themes and CSV/Parquet/PNG/CSV exports | 25 min |
-| 13 | Reports, branding and academic mode | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Consulting report from CLI and Workbench; custom brand; DAG section; optional academic manuscript mode | 35 min |
-| 14 | Reproducibility and package verification | Manifests, model/result checksums, environment snapshots, strict replay, archives | Write manifest, verify replay, export/extract/verify reproducibility package; compare paths | 25 min |
+| 11 | [YAML, CLI and data formats](11-yaml-cli.md) | Model-as-data, versioned schema, hashing, JSON automation, exit codes, CSV/Excel/Parquet | Consolidated final reference model, CLI commands/exit codes, JSON automation, data exports; template gallery and Workbench parity | 25 min |
+| 12 | [Visualization and result exports](12-visualization.md) | Chart selection, uncertainty communication, tail/ECDF plots, headless figures, themes, chart specs | Ten chart kinds, Riverbend theme/config, chart spec round-trip, CSV/Parquet/dashboard exports; Workbench dashboard chart/export boundary | 25 min |
+| 13 | [Reports, branding and academic mode](13-reporting.md) | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Committed Riverbend HTML/PDF/DOCX report, brand YAML, DAG section, bibliography, academic/executable mode; Workbench export dialog | 35 min |
+| 14 | [Reproducibility and package verification](14-reproducibility.md) | Manifests, model/result checksums, environment snapshots, strict replay, archive safety/citations | Manifest/replay, tamper rejection, committed reproducibility package export/extract/verify and citation metadata; Workbench export path | 25 min |
 | 15 | Full Workbench walkthrough | Local-first security, workspace confinement, accessibility, native window, UI mental model | Rebuild final model in Workbench, run/analyze, compare scenarios, export report/package, compare results with code path | 35 min |
 | 16 | Extending and migrating | Registry hooks, custom operations/distributions, safe-expression limits, vectorization trade-offs, `RiskProject` migration | Distribution zoo, custom rowwise operation, migration lab and pre-1.0 extension limits | 25 min |
 

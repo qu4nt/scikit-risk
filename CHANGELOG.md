@@ -21,6 +21,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Authored the Riverbend Coffee flagship tutorial chapters 11-14 (P7-07):
+  consolidated final Python/YAML reference model and template-gallery entry;
+  portable YAML/JSON Schema/CLI workflow with exit codes, JSON automation,
+  canonical hashing and CSV/Excel/Parquet data paths; headless visualization
+  themes/configurations, chart specifications and ten chart kinds plus
+  committed CSV/dashboard exports; versioned report bundle contract, Riverbend
+  branding, citations/bibliography, Quarto HTML/PDF/DOCX consulting report and
+  academic/executable-mode guidance; and run manifests, strict replay,
+  reproducibility package export/extract/verify and committed package with
+  citations and checksums. Added checkpoint scripts for steps 11-14, committed
+  report and reproducibility artifacts with `reference-metadata.json` checksums,
+  docs charts/report preview/Workbench screenshots, artifact generator
+  `scripts/generate_tutorial_artifacts.py --check`, bundle-logo resolution fix,
+  replay environment snapshots resolving the lockfile from the loaded model's
+  source directory, navigation/index/changelog updates, and
+  CLI/export/report/reproducibility/Workbench tests.
 - Authored the Riverbend Coffee flagship tutorial chapters 5-10 (P7-06):
   correlated inputs with target/achieved Spearman diagnostics and correlation
   editor heatmap; sampling strategy comparison, batch-means convergence,

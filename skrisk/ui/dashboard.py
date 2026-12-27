@@ -115,6 +115,8 @@ def build_run_page(
     default_model_path = "examples/models/miller.yaml"
     default_seed: Any = 42
     default_nsim: Any = 200
+    default_sampler = "monte_carlo"
+    default_workers = 1
     if state.open_document is not None:
         document_path = Path(state.open_document.path)
         if state.persisted_path is not None and document_path.is_file():
@@ -131,6 +133,11 @@ def build_run_page(
                 default_seed = template_model.seed
             if getattr(template_model, "nsim", None) is not None:
                 default_nsim = template_model.nsim
+            sampler = getattr(template_model, "sampler", None)
+            if getattr(sampler, "method", None) is not None:
+                default_sampler = str(sampler.method)
+            if getattr(template_model, "workers", None) is not None:
+                default_workers = int(template_model.workers)
     active_run: dict[str, Any] = {
         "tracker": None,
         "running": False,
@@ -166,7 +173,7 @@ def build_run_page(
                         for name in state.service.sampling_methods()
                     },
                     label="Sampler",
-                    value="monte_carlo",
+                    value=default_sampler,
                 )
                 .props("outlined dense")
                 .mark("run-sampler")
@@ -175,6 +182,16 @@ def build_run_page(
                 ui.number("Chunk size", value=100, min=1, precision=0)
                 .props("outlined dense")
                 .mark("run-chunk-size")
+            )
+            workers_input = (
+                ui.number(
+                    "Workers",
+                    value=default_workers,
+                    min=1,
+                    precision=0,
+                )
+                .props("outlined dense")
+                .mark("run-workers")
             )
         outputs_select = (
             ui.select(
@@ -189,7 +206,9 @@ def build_run_page(
         )
         ui.label(
             "Leave outputs empty to summarize all declared outputs. "
-            "Smaller chunks produce more frequent progress updates."
+            "Smaller chunks produce more frequent progress updates. "
+            "Workers > 1 run independent chunks in parallel and keep the same "
+            "deterministic result checksum as a single-process run."
         ).classes("text-xs text-slate-500")
 
         def refresh_output_options() -> None:
@@ -272,9 +291,11 @@ def build_run_page(
             ui.label(f"Output directory: {artifacts.output_dir}").classes(
                 "text-xs skrisk-mono"
             )
+            chunking = artifacts.manifest.get("chunking") or {}
             ui.label(
                 f"Model hash: {artifacts.manifest.get('model_hash')} · seed "
-                f"{artifacts.manifest.get('seed')}"
+                f"{artifacts.manifest.get('seed')} · workers "
+                f"{chunking.get('workers', 1)}"
             ).classes("text-xs skrisk-slate text-slate-500")
             if summary is not None:
                 ui.label("Summary").classes("text-lg font-semibold mt-2")
@@ -364,6 +385,15 @@ def build_run_page(
             chunk_value = (
                 int(chunk_input.value) if chunk_input.value is not None else 100
             )
+            workers_value = (
+                int(workers_input.value) if workers_input.value is not None else 1
+            )
+            if workers_value <= 0:
+                raise ValueError("workers must be a positive integer.")
+            if chunk_value <= 0:
+                raise ValueError("chunk size must be a positive integer.")
+            if nsim_value is not None and nsim_value <= 0:
+                raise ValueError("simulations must be a positive integer.")
             output_dir = str(output_input.value or "").strip()
             selected_outputs_raw = outputs_select.value
             if isinstance(selected_outputs_raw, str):
@@ -397,6 +427,7 @@ def build_run_page(
                 nsim=nsim_value,
                 sampler=sampler_value,
                 chunk_size=chunk_value,
+                workers=workers_value,
                 progress=tracker.callback,
             )
 

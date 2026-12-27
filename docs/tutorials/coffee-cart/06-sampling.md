@@ -371,12 +371,16 @@ below 0.05.*
 
 !!! info "Workbench path"
 
-    The Workbench exposes seed, simulation count, sampler, chunk size and
-    cancellation directly. Parallel `workers` and custom progress callbacks are
-    Python/CLI execution features in this version; use the checkpoint script or
-    CLI `--workers` and note the parity audit item G12 for Workbench workers.
-    The dashboard convergence view is a visual companion to
-    `result.summary()`; it does not replace the diagnostic table when you need
+    The Workbench exposes seed, simulation count, sampler, chunk size, parallel
+    **Workers** and cancellation directly on the Run page, and the Model
+    workspace **Model settings** section edits the model's default seed, `nsim`
+    and sampler that prefill the Run page. Entering `Workers = 2` with a chunk
+    size smaller than `nsim` runs parallel chunks and records the workers in the
+    manifest while preserving the same result checksum as a single-process run;
+    non-positive values produce a validation error before a run starts. Custom
+    progress callbacks remain a Python execution feature (written explanation in
+    the checkpoint script). The dashboard convergence view is a visual companion
+    to `result.summary()`; it does not replace the diagnostic table when you need
     exact ESS/CI values.
 
 Because a fast local run may finish before you can click **Cancel**, the

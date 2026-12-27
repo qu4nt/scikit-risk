@@ -409,6 +409,8 @@
       
         
       
+        
+      
     
     
     
@@ -864,6 +866,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coffee-cart/15-workbench-walkthrough.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Full Workbench walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -1086,6 +1115,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         P7-08 implementation results
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#p7-09-chapter-15-walkthrough-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        P7-09 chapter 15 walkthrough verification
       </span>
     </span>
   </a>
@@ -3174,6 +3214,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#p7-09-chapter-15-walkthrough-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        P7-09 chapter 15 walkthrough verification
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tutorial-authoring-rules-derived-from-this-audit" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3316,10 +3367,12 @@ curriculum. Its purpose is to make the Python/CLI/Workbench learning paths
 honest: every tutorial step must either be authorable in the Workbench or
 explicitly use a documented hybrid handoff.</p>
 <p><strong>Audit scope:</strong> metadata/node/distribution/formula/operation/correlation/
-fitting/run/results/report/export workflows as of the current <code>v0.7.0</code> UI,
-including the P7-08 tutorial-parity controls (model settings, declared
-scenario authoring, core report metadata fields and run workers). Remaining
-advanced capabilities are explicitly classified as hybrid bridges.</p>
+fitting/run/results/report/export workflows as of the current UI, including
+the P7-08 tutorial-parity controls (model settings, declared scenario
+authoring, core report metadata fields and run workers) and the P7-09
+chapter 15 full Workbench walkthrough (screenshots, manual UI checklist and
+tutorial workflow tests). Remaining advanced capabilities are explicitly
+classified as hybrid bridges.</p>
 <h2 id="disposition-legend">Disposition legend<a class="headerlink" href="#disposition-legend" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Implement</strong> — add or extend the Workbench control so the tutorial can be
@@ -3561,6 +3614,33 @@ the <a href="../../how-to/ui.html#remaining-hybrid-authoring-bridges-and-reload-
 <li>G13 shared DAG renderer/export/diff, delivered by the DAG visualization
   issues (P7-02/P7-03/P7-04), not P7-08.</li>
 </ul>
+<h2 id="p7-09-chapter-15-walkthrough-verification">P7-09 chapter 15 walkthrough verification<a class="headerlink" href="#p7-09-chapter-15-walkthrough-verification" title="Permanent link">&para;</a></h2>
+<p><strong>Delivered walkthrough (Issue #136):</strong> the flagship
+<a href="../../tutorials/coffee-cart/15-workbench-walkthrough.html">Chapter 15: Full Workbench walkthrough</a>
+turns the direct/hybrid disposition above into click-by-click steps with
+current screenshots for every page and control: launch/options
+(<code>--workspace</code>, localhost, <code>--allow-remote</code>, <code>--native</code>/<code>--window-size</code>),
+Home, template gallery/starter/project flow, metadata/model-settings/scenario
+editors, node/distribution/formula/operation editing and validation, variable
+picker, DAG preview and downloads, undo/redo, fitting wizard, correlation
+matrix editor/heatmap, save/open/duplicate/export YAML and path-confinement
+errors, Run defaults/workers/progress/cancellation, Results saved-run
+reopen/convergence/distribution/risk-stoplight/sensitivity-tornado/scenario
+comparison/CSV-PNG exports, report dialog HTML/PDF/DOCX branding/template/
+audience/progress/errors/links, and reproducibility package export plus
+access/verify/replay hybrid checks. It compares model graph/model hash and
+same-platform result checksums between code and Workbench paths and includes a
+manual UI checklist for every page, control and error state.</p>
+<p><strong>Verification:</strong> NiceGUI user tests cover the Riverbend tutorial workflow
+(template project, node/distribution/scenario/correlation/fitting controls,
+run workers/manifest/checksum, dashboard controls/exports/scenario comparison,
+report dialog, package export, saved-run reopen and workspace confinement);
+Selenium browser E2E tests cover the click-by-click tutorial workflow plus
+accessibility labels/focus/contrast; CLI/service tests cover localhost/remote
+binding refusal, <code>--allow-remote</code>, native options, window-size validation and
+actionable pywebview guidance. No new parity gap was introduced by the
+walkthrough; the remaining hybrid recipes stay as documented in the
+<a href="../../how-to/ui.html#remaining-hybrid-authoring-bridges-and-reload-verification">Workbench guide</a>.</p>
 <h2 id="tutorial-authoring-rules-derived-from-this-audit">Tutorial authoring rules derived from this audit<a class="headerlink" href="#tutorial-authoring-rules-derived-from-this-audit" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Every chapter's <strong>Workbench path</strong> must say whether the step is direct

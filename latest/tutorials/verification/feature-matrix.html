@@ -409,6 +409,8 @@
       
         
       
+        
+      
     
     
     
@@ -852,6 +854,33 @@
     
   
   14. Reproducibility and package verification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coffee-cart/15-workbench-walkthrough.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Full Workbench walkthrough
 
     
   </span>
@@ -3354,7 +3383,7 @@
 
 
 <h1 id="tutorial-capability-matrix-draft">Tutorial capability matrix (draft)<a class="headerlink" href="#tutorial-capability-matrix-draft" title="Permanent link">&para;</a></h1>
-<p>This matrix is the working audit for Issue #128. It maps every public Python API, CLI command and Workbench feature to planned theory, tutorial coverage and verification status before the tutorial chapters are written.</p>
+<p>This matrix is the working audit for Issue #128. It maps every public Python API, CLI command and Workbench feature to theory, tutorial coverage and verification status; chapter 15 completes the Workbench walkthrough and manual UI checklist.</p>
 <p><strong>Legend</strong></p>
 <ul>
 <li><strong>Direct</strong> — the Workbench can author, run and inspect the feature with current controls or a committed tutorial-parity enhancement.</li>
@@ -3381,18 +3410,18 @@
 <tr>
 <td><strong>Core model and results</strong>: <code>Model</code>, <code>SimulationResult</code>, <code>SimulationRunner</code>, <code>ProgressEvent</code></td>
 <td><a href="../../theory/monte-carlo.html">Monte Carlo</a></td>
-<td>Planned Ch 1–14</td>
+<td>Ch 1–15</td>
 <td><code>run</code>, <code>report</code>, <code>export</code>, <code>replay</code></td>
 <td>Direct: Model/Run/Results pages</td>
-<td>Planned core tour; deterministic checks at every checkpoint</td>
+<td>Delivered core tour; deterministic checks at every checkpoint, including Ch 15 Workbench/CLI comparison</td>
 </tr>
 <tr>
 <td><strong>Distributions</strong>: <code>Distribution</code>, <code>DiscreteDistribution</code>, <code>Normal</code>, <code>Uniform</code>, <code>Triangular</code>, <code>PERT</code>, <code>Lognormal</code>, <code>Beta</code>, <code>Gamma</code>, <code>Weibull</code>, <code>Exponential</code>, <code>Binomial</code>, <code>Poisson</code>, <code>NegativeBinomial</code>, <code>Geometric</code>, <code>DiscreteValues</code>, <code>Categorical</code>, <code>Empirical</code>, <code>Histogram</code>, <code>DISTRIBUTION_REGISTRY</code>, <code>available_distributions</code>, <code>get_distribution</code>, <code>distribution_from_dict</code>, <code>register_distribution</code></td>
 <td><a href="../../theory/monte-carlo.html">Monte Carlo</a></td>
-<td>Planned Ch 2, 7; Distribution Lab</td>
+<td>Ch 2, 7, 15; Distribution Lab</td>
 <td><code>list-distributions</code>, <code>fit</code></td>
 <td>Direct: distribution picker/live preview; fitting wizard</td>
-<td>Planned; every registered family exercised in the lab</td>
+<td>Delivered Ch 2/7; every registered family exercised in the lab and previewed in Ch 15</td>
 </tr>
 <tr>
 <td><strong>Sampling and RNG</strong>: <code>Sampler</code>, <code>SAMPLING_METHODS</code>, <code>get_sampler</code>, <code>create_sampler</code>, <code>normalize_sampler</code>, <code>normalize_sampling_method</code>, <code>list_sampling_methods</code>, <code>inverse_cdf_transform</code>, <code>RNG_SCHEME_VERSION</code>, <code>RowRNGStream</code>, <code>correlation_rng</code>, <code>correlation_seed_words</code>, <code>node_rng</code>, <code>node_seed_hex</code>, <code>node_seed_sequence</code>, <code>node_seed_words</code>, <code>observation_rng</code>, <code>sampling_rng</code>, <code>sampling_seed_words</code>, <code>seed_fingerprint</code></td>
@@ -3405,26 +3434,26 @@
 <tr>
 <td><strong>Operations and expressions</strong>: <code>OperationSpec</code>, <code>OPERATION_REGISTRY</code>, <code>available_operations</code>, <code>get_operation</code>, <code>operation_name</code>, <code>operation</code>, <code>register_operation</code>, <code>operation_to_dict</code>, <code>operation_from_dict</code>, <code>npv</code>, <code>irr</code>, <code>Expression</code>, <code>compile_expression</code>, <code>parse_expression</code>, <code>validate_expression</code>, <code>evaluate_expression</code>, <code>expression_from_dict</code></td>
 <td><a href="../../theory/monte-carlo.html">Monte Carlo</a>, <a href="../../guides/rowwise-operations.html">Row-wise operations</a></td>
-<td>Planned Ch 3–4, 16</td>
+<td>Ch 3–4, 15–16</td>
 <td><code>validate</code>, <code>run</code>, <code>report</code></td>
 <td>Direct: formula/operation node editor, variable picker, rowwise toggle</td>
-<td>Planned; custom registration is a hybrid extension lab</td>
+<td>Direct registered operations/formula validation in Ch 15; custom registration is a hybrid extension lab</td>
 </tr>
 <tr>
 <td><strong>Correlations</strong>: <code>CorrelationGroupSampler</code>, <code>validate_correlation_matrix</code>, <code>latent_correlation_from_spearman</code>, <code>spearman_correlation_matrix</code>, <code>correlation_diagnostics</code></td>
 <td><a href="../../theory/copulas-correlation.html">Copulas and correlation</a></td>
-<td>Planned Ch 5</td>
+<td>Ch 5, 15</td>
 <td><code>run</code></td>
 <td>Direct: Correlation matrix editor and heatmap</td>
-<td>Planned</td>
+<td>Delivered; Ch 15 verifies matrix validation, warning and heatmap</td>
 </tr>
 <tr>
 <td><strong>Model files and hashing</strong>: <code>load_model</code>, <code>loads_model</code>, <code>dump_model</code>, <code>dumps_model</code>, <code>model_from_dict</code>, <code>model_to_dict</code>, <code>validate_model_file</code>, <code>validate_model_dict</code>, <code>validate_model_data</code>, <code>model_schema</code>, <code>model_schema_json</code>, <code>MODEL_FORMAT_VERSION</code>, <code>FORMAT_VERSION</code>, <code>MODEL_HASH_ALGORITHM</code>, <code>SCHEMA_PATH</code>, <code>MIGRATIONS</code>, <code>MIGRATION_REGISTRY</code>, <code>register_migration</code>, <code>unregister_migration</code>, <code>migrate_model_data</code>, <code>canonical_model_dict</code>, <code>canonical_model_json</code>, <code>canonical_model_hash</code>, <code>model_hash</code></td>
 <td><a href="../../guides/model-files.html">Model files guide</a></td>
-<td>Ch 11, 16</td>
+<td>Ch 11, 15, 16</td>
 <td><code>init</code>, <code>validate</code>, <code>schema</code>, <code>replay</code></td>
 <td>Direct: open/save/duplicate/export YAML, model settings, report metadata and declared scenarios; hybrid schema/migration internals</td>
-<td>Direct authoring; migration helpers in Ch 16 lab</td>
+<td>Direct authoring and confinement errors in Ch 15; migration helpers in Ch 16 lab</td>
 </tr>
 <tr>
 <td><strong>Model DAG representation</strong>: <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>build_model_dag</code>, <code>diff_model_dags</code>, <code>render_model_dag</code></td>
@@ -3437,74 +3466,74 @@
 <tr>
 <td><strong>Reproducibility and replay</strong>: <code>ReplayVerification</code>, <code>ReplayMismatchError</code>, <code>replay_manifest</code>, <code>verify_replay</code>, <code>verify_result_against_manifest</code>, <code>build_run_manifest</code>, <code>write_run_manifest</code>, <code>load_run_manifest</code>, <code>manifest_json</code>, <code>environment_snapshot</code>, <code>model_provenance</code>, <code>result_checksum</code>, <code>result_checksum_details</code>, <code>node_checksums</code>, <code>sanitize_command</code>, <code>sanitize_manifest_data</code>, <code>scenario_result_checksum</code>, <code>ReproducibilityPackageArtifacts</code>, <code>export_reproducibility_package</code>, <code>build_reproducibility_package</code>, <code>verify_reproducibility_package</code>, <code>extract_reproducibility_package</code>, <code>REPRODUCIBILITY_PACKAGE_KIND</code>, <code>REPRODUCIBILITY_PACKAGE_VERSION</code>, <code>REPRODUCIBILITY_PACKAGE_FORMATS</code>, <code>MANIFEST_FORMAT_VERSION</code>, <code>MANIFEST_KIND</code>, <code>SCENARIO_MANIFEST_KIND</code>, <code>RESULT_CHECKSUM_FORMAT</code>, <code>RESULT_CHECKSUM_ALGORITHM</code>, <code>ENVIRONMENT_SNAPSHOT_FORMAT</code></td>
 <td><a href="../../theory/rng-streams.html">RNG streams</a>, <a href="../../guides/reproducibility.html">Reproducibility guide</a></td>
-<td>Planned Ch 14</td>
+<td>Ch 14–15</td>
 <td><code>export</code>, <code>replay</code>, <code>run</code></td>
-<td>Direct: export package, saved-run reopen; hybrid verify/extract via CLI/Python</td>
-<td>Planned with documented hybrid verification</td>
+<td>Direct: export package, saved-run reopen; hybrid verify/extract/replay via CLI/Python</td>
+<td>Delivered Ch 14; Ch 15 covers Workbench package export plus access/verify/replay hybrid checks</td>
 </tr>
 <tr>
 <td><strong>Scenarios and sweeps</strong>: <code>Scenario</code>, <code>ScenarioRun</code>, <code>ScenarioComparison</code>, <code>ScenarioStudy</code>, <code>ScenarioSweepResult</code>, <code>run_scenarios</code>, <code>compare_scenarios</code>, <code>run_scenario_sweep</code>, <code>scenario_sweep</code></td>
 <td><a href="../../theory/monte-carlo.html">Monte Carlo</a>, <a href="../../guides/scenarios.html">Scenarios guide</a></td>
-<td>Ch 10</td>
+<td>Ch 10, 15</td>
 <td><code>scenarios</code></td>
 <td>Direct: declared scenario editor and comparison; hybrid: parameter sweeps via Python/CLI</td>
-<td>Direct declared-scenario authoring/run; sweeps hybrid (<code>G3</code>)</td>
+<td>Direct declared-scenario authoring/run verified in Ch 15; sweeps hybrid (<code>G3</code>)</td>
 </tr>
 <tr>
 <td><strong>Summary and risk analytics</strong>: <code>SummaryResult</code>, <code>NodeSummary</code>, <code>ConvergenceDiagnostics</code>, <code>QuantileUncertainty</code>, <code>DEFAULT_PERCENTILES</code>, <code>summarize_result</code>, <code>RiskMetricsResult</code>, <code>NodeRiskMetrics</code>, <code>StoplightResult</code>, <code>StoplightBand</code>, <code>risk_metrics</code>, <code>stoplight_table</code>, <code>value_at_risk</code>, <code>conditional_value_at_risk</code>, <code>expected_shortfall</code>, <code>probability_of_profit</code>, <code>probability_of_target</code>, <code>empirical_cdf</code>, <code>empirical_percentile</code>, <code>exceedance_probability</code></td>
 <td><a href="../../theory/var-cvar.html">VaR and CVaR</a>, <a href="../../theory/convergence.html">Convergence</a></td>
-<td>Planned Ch 8</td>
+<td>Ch 8, 15</td>
 <td><code>run</code>, <code>report</code>, <code>sensitivity</code></td>
 <td>Direct: Results dashboard summary, convergence, risk/stoplight tables</td>
-<td>Planned</td>
+<td>Delivered Ch 8; Ch 15 walkthrough verifies dashboard tables and tail caveat</td>
 </tr>
 <tr>
 <td><strong>Sensitivity and global Sobol</strong>: <code>SensitivityResult</code>, <code>FactorSensitivity</code>, <code>TornadoResult</code>, <code>TornadoRow</code>, <code>sensitivity_analysis</code>, <code>tornado_data</code>, <code>SobolResult</code>, <code>SobolIndex</code>, <code>SobolConvergence</code>, <code>sobol_indices</code>, <code>sobol_sensitivity</code>, <code>global_sensitivity</code>, <code>sobol</code></td>
 <td><a href="../../theory/sobol.html">Sobol sensitivity</a></td>
-<td>Planned Ch 9</td>
+<td>Ch 9, 15</td>
 <td><code>sensitivity</code> (<code>local</code>, <code>tornado</code>, <code>sobol</code>)</td>
 <td>Hybrid: local sensitivity/tornado direct; Sobol via CLI/Python</td>
-<td>Hybrid for global Sobol; local/tornado direct</td>
+<td>Delivered Ch 9; Ch 15 verifies local/tornado views; global Sobol hybrid (<code>G6</code>)</td>
 </tr>
 <tr>
 <td><strong>Calibration and backtesting</strong>: <code>ComparisonResult</code>, <code>CalibrationResult</code>, <code>BacktestResult</code>, <code>compare_simulated_observed</code>, <code>compare_simulation_to_observed</code>, <code>compare_to_observed</code>, <code>compare_samples</code>, <code>simulated_vs_observed</code>, <code>backtest</code>, <code>calibration_table</code>, <code>pit_table</code>, <code>pit_values</code>, <code>probability_integral_transform</code>, <code>empirical_crps</code>, <code>crps_score</code></td>
 <td><a href="../../guides/calibration.html">Calibration guide</a></td>
-<td>Planned Ch 7</td>
+<td>Ch 7, 15</td>
 <td>None (Python API only today)</td>
 <td>Hybrid: Python analysis plus report export; no calibration panel</td>
-<td>Hybrid; no Workbench/CLI command planned for 1.0 tutorials</td>
+<td>Hybrid (<code>G7</code>); Ch 15 documents reload/verification boundary</td>
 </tr>
 <tr>
 <td><strong>Fitting</strong>: <code>FitResult</code>, <code>FitResults</code>, <code>fit_distribution</code>, <code>fit_distributions</code></td>
 <td><a href="../../how-to/fitting.html">Fitting guide</a></td>
-<td>Planned Ch 7</td>
+<td>Ch 7, 15</td>
 <td><code>fit</code></td>
 <td>Direct: Fitting wizard upload/rank/create distribution node</td>
-<td>Planned</td>
+<td>Delivered Ch 7; Ch 15 verifies Riverbend fixture ranking and node creation</td>
 </tr>
 <tr>
 <td><strong>Data import and result export</strong>: <code>LoadedData</code>, <code>DataLoadResult</code>, <code>load_data</code>, <code>load_csv</code>, <code>load_excel</code>, <code>hash_dataframe</code>, <code>hash_data</code>, <code>ExportArtifacts</code>, <code>export_results</code>, <code>export_csv</code>, <code>export_parquet</code>, <code>export_samples</code>, <code>export_summary</code>, <code>export_risk_metrics</code>, <code>write_samples</code>, <code>write_summary</code>, <code>write_risk_metrics</code>, <code>samples_dataframe</code>, <code>summary_dataframe</code>, <code>risk_metrics_dataframe</code>, <code>metadata_payload</code></td>
 <td><a href="../../guides/data-import-export.html">Data import/export guide</a></td>
-<td>Planned Ch 7, 11, 12</td>
+<td>Ch 7, 11, 12, 15</td>
 <td><code>fit</code> (CSV/TSV/JSON), <code>run</code>, <code>report</code>, <code>export</code></td>
 <td>Direct: fitting uploads (CSV/XLSX), dashboard CSV/PNG; hybrid Excel/Parquet</td>
-<td>Mixed: CSV/PNG direct in Workbench; Excel/Parquet hybrid Python</td>
+<td>Mixed: CSV/PNG direct in Ch 15; Excel/Parquet hybrid Python (<code>G9</code>)</td>
 </tr>
 <tr>
 <td><strong>Reports and Quarto</strong>: <code>ReportBundle</code>, <code>ReportArtifacts</code>, <code>REPORT_BUNDLE_KIND</code>, <code>REPORT_BUNDLE_VERSION</code>, <code>REPORT_BUNDLE_FILENAME</code>, <code>MIN_QUARTO_VERSION</code>, <code>SUPPORTED_REPORT_FORMATS</code>, <code>REPORT_SECTION_IDS</code>, <code>ACADEMIC_REPORT_SECTION_IDS</code>, <code>REPORT_AUDIENCE_PRESETS</code>, <code>REPORT_TEMPLATE_NAMES</code>, <code>build_report_bundle</code>, <code>write_report_bundle</code>, <code>load_report_bundle</code>, <code>render_report</code>, <code>render_report_bundle</code>, <code>copy_report_template</code>, <code>find_quarto</code>, <code>quarto_version</code></td>
 <td><a href="../../guides/reporting.html">Reporting guide</a>, <a href="../../how-to/reports.html">Reports how-to</a></td>
-<td>Ch 13</td>
+<td>Ch 13, 15</td>
 <td><code>report</code>, <code>export</code></td>
 <td>Direct: metadata report fields, Export report dialog (formats/template/audience/branding/progress/links), shared Model structure DAG section/assets in HTML/PDF/DOCX and packages; hybrid advanced options</td>
-<td>Mixed: normal reports/direct metadata fields; executable/CSL/custom sections/advanced model-DAG config hybrid (<code>G11</code>)</td>
+<td>Mixed: normal reports/direct metadata fields verified in Ch 15; executable/CSL/custom sections/advanced model-DAG config hybrid (<code>G11</code>)</td>
 </tr>
 <tr>
 <td><strong>Visualization</strong>: <code>PlotTheme</code>, <code>PlotConfig</code>, <code>VisualizationConfig</code>, <code>DEFAULT_PALETTE</code>, <code>DEFAULT_THEME</code>, <code>plot_histogram</code>, <code>plot_density</code>, <code>plot_cdf</code>, <code>plot_exceedance</code>, <code>plot_ccdf</code>, <code>plot_box</code>, <code>plot_violin</code>, <code>plot_pie</code>, <code>plot_bar</code>, <code>plot_scatter</code>, <code>plot_tornado</code>, <code>tornado_chart</code>, <code>plot_result</code>, <code>build_chart_spec</code>, <code>chart_spec</code>, <code>render_chart_spec</code>, <code>save_figure</code>, <code>close_figure</code></td>
 <td><a href="../../guides/visualization.html">Visualization guide</a></td>
-<td>Planned Ch 12</td>
+<td>Ch 12, 15</td>
 <td><code>report</code> figures only (plot creation is Python API)</td>
 <td>Direct: dashboard charts and PNG/CSV downloads; hybrid advanced plot types/themes</td>
-<td>Mixed: dashboard direct; extended visualization hybrid Python</td>
+<td>Mixed: dashboard charts/direct exports verified in Ch 15; extended visualization hybrid Python (<code>G8</code>)</td>
 </tr>
 <tr>
 <td><strong>Benchmarks</strong>: <code>benchmark_parallel_execution</code>, <code>benchmark_parallel_suite</code>, <code>build_benchmark_models</code>, <code>estimate_result_memory_bytes</code></td>
@@ -3517,10 +3546,10 @@
 <tr>
 <td><strong>Validation and exceptions</strong>: <code>ValidationIssue</code>, <code>ValidationReport</code>, <code>SkriskError</code>, <code>ModelValidationError</code>, <code>CycleError</code>, <code>InvalidParameterError</code>, <code>UnknownDistributionError</code>, <code>UnknownOperationError</code>, <code>ExpressionError</code>, <code>ExpressionSyntaxError</code>, <code>UnsafeExpressionError</code>, <code>UnknownVariableError</code>, <code>SerializationError</code>, <code>ModelSchemaError</code>, <code>ReplayMismatchError</code>, <code>SimulationCancelled</code></td>
 <td><a href="../../guides/model-files.html">Model files guide</a></td>
-<td>Planned Ch 3, 11, 15</td>
+<td>Ch 3, 11, 15</td>
 <td>All commands: validation errors, JSON errors and exit codes</td>
 <td>Direct: validation panels, formula/correlation errors and notifications</td>
-<td>Planned; error behavior verified throughout</td>
+<td>Delivered; Ch 15 checklist covers formula, scenario, correlation, run-block, report and path errors</td>
 </tr>
 <tr>
 <td><strong>Legacy compatibility</strong>: <code>RiskProject</code></td>
@@ -3552,7 +3581,7 @@
 </tr>
 <tr>
 <td><strong>Run, summary, dashboard and saved-run services</strong>: <code>RunArtifacts</code>, <code>RunProgressSnapshot</code>, <code>RunProgressTracker</code>, <code>RunWorkspaceEntry</code>, <code>ResultSummary</code>, <code>ResultChart</code>, <code>ResultDashboard</code>, <code>DashboardExportArtifacts</code>, <code>run_model_file</code>, <code>summarize_result</code>, <code>build_result_chart</code>, <code>build_result_dashboard</code>, <code>export_result_dashboard</code>, <code>result_dashboard_csv</code>, <code>open_run_artifacts</code>, <code>list_workspace_runs</code></td>
-<td>Ch 6, 8, 9, 12</td>
+<td>Ch 6, 8, 9, 12, 15</td>
 <td><code>run</code>, <code>report</code>, <code>export</code></td>
 <td>Direct: Run page, Results dashboard, saved runs, CSV/PNG downloads and dashboard export</td>
 </tr>
@@ -3564,7 +3593,7 @@
 </tr>
 <tr>
 <td><strong>Report export and reproducibility package services</strong>: <code>REPORT_EXPORT_FORMATS</code>, <code>report_branding_preset</code>, <code>report_export_options</code>, <code>render_run_report</code>, <code>run_export</code>, <code>run_report</code></td>
-<td>Ch 13, 14</td>
+<td>Ch 13–15</td>
 <td><code>report</code>, <code>export</code></td>
 <td>Direct: Export page and report dialog; hybrid for advanced CLI options</td>
 </tr>
@@ -3585,7 +3614,7 @@
 <td><code>DEFAULT_UI_HOST</code>, <code>DEFAULT_UI_PORT</code>, <code>UiBindingError</code>, <code>UiDependencyError</code>, <code>build_ui</code>, <code>ensure_available</code>, <code>is_available</code>, <code>is_loopback_host</code>, <code>launch_ui</code>, <code>resolve_bind_address</code></td>
 <td>Ch 15</td>
 <td><code>skrisk ui</code> options and shell launch</td>
-<td>Planned Workbench chapter; native-window/HTTP binding and security tests remain in UI/CLI suites</td>
+<td>Delivered Ch 15; native-window/HTTP binding and workspace-confinement/security verified by UI/CLI/E2E tests</td>
 </tr>
 </tbody>
 </table>
@@ -3698,7 +3727,7 @@
 <td><code>--host</code>, <code>--port</code>, <code>--allow-remote</code>, <code>--workspace</code>, <code>--show/--no-show</code>, <code>--reload/--no-reload</code>, <code>--native/--no-native</code>, <code>--window-size</code></td>
 <td>Ch 15</td>
 <td>Python <code>launch_ui</code>/<code>build_ui</code>; Workbench shell itself</td>
-<td>Direct; native window documented and tested via CLI/UI tests</td>
+<td>Delivered; Ch 15 documents launch/native/security and tests cover CLI/UI paths</td>
 </tr>
 </tbody>
 </table>
@@ -3718,43 +3747,43 @@
 <td><strong>Shell / Home</strong></td>
 <td>Navigation (Home, Model, Run, Results, Export), workspace/model/latest-run cards, workflow shortcuts, dark-mode toggle, skip link, footer, brand logo/favicon</td>
 <td>Ch 0, 15</td>
-<td>Direct: home/shell; existing tests + Ch 15 accessibility check</td>
+<td>Direct; Ch 15 accessibility/skip-link/focus checks and browser E2E coverage</td>
 </tr>
 <tr>
 <td><strong>Model — workspace files</strong></td>
 <td>Recent models list, model path, <strong>Open model</strong>, <strong>Validate</strong>, workspace-relative path confinement/errors</td>
 <td>Ch 1, 11, 15</td>
-<td>Direct author/open/validate; planned/verified in UI tests</td>
+<td>Direct; Ch 15 walkthrough and UI/E2E tests verify confinement/errors</td>
 </tr>
 <tr>
 <td><strong>Model — templates</strong></td>
 <td>Reference templates cards, metadata tags/outputs, <strong>Open project</strong> (<code>projects/&lt;key&gt;.yaml</code>), <strong>Use template</strong> unsaved draft, overwrite/error handling</td>
 <td>Ch 2–4, 15</td>
-<td>Direct; templates seed starter/galleries; existing template tests</td>
+<td>Direct; Ch 15 verifies gallery/starter/project flow and tests cover templates</td>
 </tr>
 <tr>
 <td><strong>Model — upload</strong></td>
 <td>Import from upload (<code>.yaml</code>/<code>.yml</code>, max 10 MiB, in-memory validate, dirty draft, explicit save)</td>
 <td>Ch 1, 15</td>
-<td>Direct upload YAML models only; data fitting upload separate</td>
+<td>Direct upload YAML models only; Ch 15 checklist verifies no-write import; data fitting upload separate</td>
 </tr>
 <tr>
 <td><strong>Model — metadata editor and settings</strong></td>
 <td>Title, description, authors, assumptions, citations, organization, prepared-for, units; default seed/nsim/sampler; validate, save, discard, export YAML; save path/overwrite; duplicate path</td>
 <td>Ch 1, 6, 11, 13, 15</td>
-<td>Direct; validates settings and preserves unknown metadata/settings/scenarios</td>
+<td>Direct; Ch 15 walkthrough covers fields, dirty guard, duplicate/export and settings validation</td>
 </tr>
 <tr>
 <td><strong>Model — structure editor</strong></td>
 <td>Add/select/clear node; name/type/description; input values; distribution parameters/truncation/preview; formula/expression validation and variable picker; operation catalog/input mapping/rowwise; output mode; save/delete node; undo/redo; keyboard shortcuts</td>
-<td>Ch 1–4, 16</td>
-<td>Direct authoring for registered node types; custom callable definitions hybrid</td>
+<td>Ch 1–4, 15–16</td>
+<td>Direct authoring for registered node types; Ch 15 verifies edit/validation/preview/undo/redo; custom callable definitions hybrid (<code>G5</code>)</td>
 </tr>
 <tr>
 <td><strong>Model — scenario editor</strong></td>
 <td>List select/edit, new/delete scenario; name, description, non-negative weight; JSON/YAML input, distribution and settings override mappings; validation errors; undo/redo</td>
 <td>Ch 10, 15</td>
-<td>Direct declared scenarios; advanced sweeps hybrid (<code>G3</code>)</td>
+<td>Direct declared scenarios; Ch 15 walkthrough verifies edit/validation/undo; advanced sweeps hybrid (<code>G3</code>)</td>
 </tr>
 <tr>
 <td><strong>Model — DAG preview</strong></td>
@@ -3766,85 +3795,85 @@
 <td><strong>Model — validation panel</strong></td>
 <td>Valid/invalid status, issue count, severity/node/path/message, inline validation, dirty state, unsaved changes confirmation</td>
 <td>Ch 3, 11, 15</td>
-<td>Direct; planned/direct</td>
+<td>Direct; Ch 15 checklist covers invalid model/formula/path error feedback and dirty guards</td>
 </tr>
 <tr>
 <td><strong>Model — fitting wizard</strong></td>
 <td>Upload CSV/TSV/TXT/XLSX/XLSM, target column, candidates, MLE/moments, seed, AD Monte Carlo samples, run fit, ranked table, <strong>Use fit</strong> to create node</td>
-<td>Ch 7</td>
-<td>Direct; Python <code>fit_distributions</code> equivalent</td>
+<td>Ch 7, 15</td>
+<td>Direct; Ch 15 verifies Riverbend fixture upload/ranking/node creation; Python <code>fit_distributions</code> equivalent</td>
 </tr>
 <tr>
 <td><strong>Model — correlation matrix editor</strong></td>
 <td>Select distribution nodes, add/new group, symmetric upper-triangle cells, fixed diagonal, validation/PSD warnings, heatmap, save/remove groups, undoable</td>
-<td>Ch 5</td>
-<td>Direct; Python <code>set_correlations</code> equivalent</td>
+<td>Ch 5, 15</td>
+<td>Direct; Ch 15 verifies Riverbend group/warnings/heatmap; Python <code>set_correlations</code> equivalent</td>
 </tr>
 <tr>
 <td><strong>Run — controls</strong></td>
 <td>Model path, output directory, seed, simulations, sampler, chunk size, workers, optional outputs, validation gate, <strong>Run simulation</strong>, <strong>Cancel simulation</strong>; prefilled from opened model defaults</td>
 <td>Ch 1, 6, 15</td>
-<td>Direct including workers and model-default prefill</td>
+<td>Direct; Ch 15 walkthrough verifies prefill/workers/validation gate</td>
 </tr>
 <tr>
 <td><strong>Run — progress/results</strong></td>
 <td>Live progress bar/status with <code>aria-live</code>, cancellation, result checksum/simulations/sampling/output dir/model hash, summary table, open Results dashboard</td>
 <td>Ch 6, 8, 15</td>
-<td>Direct; planned/direct</td>
+<td>Direct; Ch 15 verifies progress/cancel/checksum parity and saved artifacts</td>
 </tr>
 <tr>
 <td><strong>Results — saved runs</strong></td>
 <td>List saved manifests, path input, <strong>Open saved run</strong>, status, checksum/model hash/summary restoration, reopen without rerun</td>
 <td>Ch 8, 14, 15</td>
-<td>Direct; planned/direct</td>
+<td>Direct; Ch 15 walkthrough and tests verify reopen without rerun/manifest mutation</td>
 </tr>
 <tr>
 <td><strong>Results — dashboard controls</strong></td>
 <td>Output, distribution chart kind, exceedance threshold, stoplight thresholds, dashboard export directory, <strong>Export dashboard CSV/PNG</strong>, <strong>Download summary CSV</strong>, <strong>Download chart PNG</strong>, status</td>
 <td>Ch 8, 9, 12, 15</td>
-<td>Direct; additional formats/plots hybrid</td>
+<td>Direct; Ch 15 verifies downloads/export and files; additional formats/plots hybrid (<code>G8</code>/<code>G9</code>)</td>
 </tr>
 <tr>
 <td><strong>Results — dashboard views</strong></td>
 <td>Summary/uncertainty/convergence charts, distribution charts, risk/stoplight tables, sensitivity/tornado tables, scenario comparison table/chart</td>
 <td>Ch 8, 9, 10, 12, 15</td>
-<td>Direct local/tornado/scenario run; Sobol/calibration absent</td>
+<td>Direct local/tornado/scenario run; Ch 15 walkthrough covers all panels; Sobol/calibration hybrid absent</td>
 </tr>
 <tr>
 <td><strong>Results — scenario comparison</strong></td>
 <td>Scenario model path, <strong>Run scenario comparison</strong>, status, summary table/chart; declared scenarios authored in Model workspace or YAML/Python</td>
-<td>Ch 10</td>
-<td>Direct authoring in Model workspace + direct comparison in Results; sweeps hybrid (<code>G3</code>)</td>
+<td>Ch 10, 15</td>
+<td>Direct authoring in Model workspace + direct comparison in Results verified in Ch 15; sweeps hybrid (<code>G3</code>)</td>
 </tr>
 <tr>
 <td><strong>Report export dialog</strong></td>
 <td>Output directory, template (report/academic), audience, branding preset/custom brand YAML, HTML/PDF/DOCX formats, Quarto executable, overwrite/keep source, render/cancel, progress/status, errors, generated file/report JSON links</td>
-<td>Ch 13</td>
-<td>Direct for normal reports; advanced CSL/executable/custom sections hybrid CLI/Python</td>
+<td>Ch 13, 15</td>
+<td>Direct for normal reports; Ch 15 walkthrough covers branding/template/audience/progress/error/links; advanced CSL/executable/custom sections hybrid CLI/Python (<code>G11</code>)</td>
 </tr>
 <tr>
 <td><strong>Export — reproducibility package</strong></td>
 <td>Model path, archive path, include Quarto report, overwrite existing archive, <strong>Export package</strong>, archive summary/warnings</td>
-<td>Ch 14</td>
-<td>Direct basic package; advanced packaging flags/replay hybrid</td>
+<td>Ch 14, 15</td>
+<td>Direct basic package and access/verify/replay handoff documented in Ch 15; advanced packaging flags/replay hybrid (<code>G10</code>/<code>G15</code>)</td>
 </tr>
 <tr>
 <td><strong>Export — report card</strong></td>
 <td>Same report export dialog from Export page</td>
-<td>Ch 13</td>
-<td>Direct; planned/direct</td>
+<td>Ch 13, 15</td>
+<td>Direct; Ch 15 checklist covers missing-run error state</td>
 </tr>
 <tr>
 <td><strong>Accessibility / native / security</strong></td>
 <td>Skip link, focus-visible outlines, reduced-motion CSS, labels/aria-live, contrast, dark-toggle name, workspace confinement, localhost default/no-auth warning, native window <code>--native/--window-size</code></td>
 <td>Ch 15</td>
-<td>Direct shell checks; native launch is CLI-hosted</td>
+<td>Delivered; Ch 15 manual checklist plus UI/E2E/CLI tests cover accessibility, confinement, localhost/no-auth guard and native option/pywebview guidance</td>
 </tr>
 <tr>
 <td><strong>CLI/Workbench parity surface</strong></td>
 <td>Model settings defaults, declared scenarios, workers control, core report metadata fields delivered direct; custom callables, Sobol/calibration panels, sweeps, advanced reports/exports/replay stay documented hybrid</td>
 <td>Ch 10, 13–16</td>
-<td>See <a href="workbench-parity-audit.html">Workbench parity audit</a> — P7-08 controls delivered; remaining gaps classified as Hybrid</td>
+<td>See <a href="workbench-parity-audit.html">Workbench parity audit</a> — P7-08 controls delivered and P7-09 Ch 15 walkthrough verified; remaining gaps classified as Hybrid</td>
 </tr>
 </tbody>
 </table>
@@ -3916,14 +3945,14 @@ authoring guide's environment table.</p>
 <td>NiceGUI Workbench (<code>skrisk ui</code>) and UI fixture tests</td>
 <td>Ch 15</td>
 <td><code>skrisk ui</code>; Workbench itself</td>
-<td>Existing/planned; optional local-first app</td>
+<td>Delivered; Ch 15 full local-first Workbench walkthrough and screenshots</td>
 </tr>
 <tr>
 <td><code>e2e</code></td>
 <td>Selenium/NiceGUI Screen browser tests with Chrome/Chromium</td>
 <td>Verification/Ch 15</td>
 <td><code>tests/e2e</code> + CI <code>e2e</code> job</td>
-<td>Existing/planned; browser/tool availability documented</td>
+<td>Delivered; Ch 15 tutorial workflow and accessibility/browser tests</td>
 </tr>
 <tr>
 <td>External Quarto/Typst CLI</td>

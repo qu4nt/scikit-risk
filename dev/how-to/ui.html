@@ -407,6 +407,8 @@
       
         
       
+        
+      
     
     
     
@@ -850,6 +852,33 @@
     
   
   14. Reproducibility and package verification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/coffee-cart/15-workbench-walkthrough.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Full Workbench walkthrough
 
     
   </span>
@@ -3593,7 +3622,10 @@ distributions, risk/stoplight, sensitivity/tornado and scenario comparison);
 reopening saved runs; and exporting reproducibility packages or dashboard
 CSV/PNG artifacts. The UI is an optional extra and delegates all model,
 simulation, analytics, chart, persistence and export work to the shared
-application service layer in <code>skrisk.services</code>.</p>
+application service layer in <code>skrisk.services</code>. For a complete click-by-click
+tour of every page, control, error state, accessibility check and security
+boundary using the Riverbend Coffee model, see
+<a href="../tutorials/coffee-cart/15-workbench-walkthrough.html">Chapter 15: Full Workbench walkthrough</a>.</p>
 <h2 id="install-and-launch">Install and launch<a class="headerlink" href="#install-and-launch" title="Permanent link">&para;</a></h2>
 <p>Install the optional UI dependencies into the project environment:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
@@ -4183,10 +4215,18 @@ metadata validation and round-trips, and report-rendering option/error
 handling.</p>
 <p>Browser end-to-end tests live in <code>tests/e2e</code> and use NiceGUI's Selenium
 <code>screen</code> fixture to drive the complete Miller workflow (model project, run,
-dashboard analysis, report export dialog and accessibility checks) plus the
+dashboard analysis, report export dialog and accessibility checks), the
 authoring-parity path (report metadata, model settings, declared scenario
-authoring/validation, saved YAML round-trip and workers). Install the optional
-browser tooling with <code>uv sync --extra ui --extra e2e</code> and run:</p>
+authoring/validation, saved YAML round-trip and workers), and the full
+Riverbend Coffee chapter 15 tutorial walkthrough (templates, metadata/settings/
+scenarios, node/distribution/formula editing and validation, DAG preview,
+fitting/correlation editors, path-confinement errors, workers/progress/cancel,
+results/dashboard/CSV-PNG/scenario comparison, report dialog error/links,
+package export and saved-run reopen). The NiceGUI user tests cover the same
+tutorial workflow at the service/component level, and the CLI/service suites
+verify localhost/no-auth binding refusal, <code>--allow-remote</code>, native-window
+options, loopback guards and actionable <code>pywebview</code> guidance. Install the
+optional browser tooling with <code>uv sync --extra ui --extra e2e</code> and run:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/e2e<span class="w"> </span>-q
 </code></pre></div>
 <p>The CI <code>e2e</code> job runs them on Ubuntu with Google Chrome; they can also be run

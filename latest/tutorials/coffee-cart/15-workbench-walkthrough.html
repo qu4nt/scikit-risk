@@ -1,0 +1,5634 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Monte Carlo probabilistic modeling and risk analysis in Python.">
+      
+      
+        <meta name="author" content="qu4nt">
+      
+      
+        <link rel="canonical" href="https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/15-workbench-walkthrough.html">
+      
+      
+      
+        <link rel="describedby" href="../../llms.txt">
+        
+          <link rel="alternate" type="text/markdown" href="./15-workbench-walkthrough.md">
+        
+      
+      
+        <link rel="prev" href="./14-reproducibility.html">
+      
+      
+        <link rel="next" href="../authoring-guide.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>15. Full Workbench walkthrough - scikit-risk</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+        <script src="https://unpkg.com/iframe-worker/shim" type="text/javascript"></script>
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../index.html" title="scikit-risk" class="md-header__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            scikit-risk
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              15. Full Workbench walkthrough
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../index.html" title="scikit-risk" class="md-nav__button md-logo" aria-label="scikit-risk" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    scikit-risk
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qu4nt/scikit-risk" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    qu4nt/scikit-risk
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flagship: Riverbend Coffee
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Flagship: Riverbend Coffee
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./00-how-to-use.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0. How to use this tutorial
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./01-problem-and-baseline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Problem and deterministic baseline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./02-distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. First uncertainty: distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./03-formulas-and-capacity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Safe formulas and capacity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./04-rowwise-festival.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Festival contract with row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./05-correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./06-sampling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Sampling, convergence and performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./07-fitting-calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Data, fitting and calibration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./08-risk-stoplight.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Risk and stoplight analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./09-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./10-scenarios-sweeps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Scenarios, weights and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./11-yaml-cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. YAML, CLI and data formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./12-visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Visualization and result exports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./13-reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Reports, branding and academic mode
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./14-reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Reproducibility and package verification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Full Workbench walkthrough
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="15-workbench-walkthrough.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Full Workbench walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-workbench-is-a-local-first-service-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The Workbench is a local-first service client
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accessibility-and-keyboard-expectations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Accessibility and keyboard expectations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security-and-workspace-confinement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Security and workspace confinement
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deterministic-comparison-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Deterministic comparison model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compare-the-workbench-run-with-the-code-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compare the Workbench run with the code path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-the-workbench-package-without-the-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verify the Workbench package without the UI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it from YAML and the CLI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#launch-options-and-local-first-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Launch options and local-first security
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validate-run-and-verify-from-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validate, run and verify from the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-launch-the-workbench-and-choose-the-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Launch the Workbench and choose the workspace
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-home-navigation-and-shell-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Home, navigation and shell checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-model-workspace-template-gallery-and-starter-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Model workspace, template gallery and starter flow
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-metadata-editor-model-settings-and-scenario-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Metadata editor, model settings and scenario editor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-model-structure-editor-distribution-preview-validation-undoredo-and-dag-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Model structure editor, distribution preview, validation, undo/redo and DAG preview
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-fitting-wizard-and-correlation-matrix-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Fitting wizard and correlation matrix editor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-save-open-duplicate-export-yaml-and-path-confinement-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Save, open, duplicate, export YAML and path confinement errors
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-run-page-model-defaults-workers-progress-and-cancellation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Run page: model defaults, workers, progress and cancellation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-results-dashboard-saved-run-reopen-analysis-and-csvpng-exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Results dashboard: saved-run reopen, analysis and CSV/PNG exports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10-report-export-dialog-htmlpdfdocx-branding-template-audience-progress-errors-and-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. Report export dialog: HTML/PDF/DOCX, branding, template, audience, progress, errors and links
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#11-reproducibility-package-export-access-and-replay-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        11. Reproducibility package export, access and replay checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-accessibility-keyboard-navigation-and-native-window-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        12. Accessibility, keyboard navigation and native-window verification
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-local-first-security-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        13. Local-first security model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-manual-ui-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        14. Manual UI checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-home-after-the-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        15. Home after the workflow
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoring-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorial verification
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorial verification
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/feature-matrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Capability matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/workbench-parity-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your first model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../distributions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI and output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How-to guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/fitting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fit distributions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/ui.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Launch the local UI workbench
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build reproducibility packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate from RiskProject
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/migrating-from-riskproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RiskProject migration walkthrough
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report bundle and Quarto details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reproducibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run manifest and replay details
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Portable model files and JSON Schema
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-dag.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model DAG representation and renderers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/data-import-export.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data import and result export
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/correlated-inputs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlated inputs (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sensitivity-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sensitivity analysis (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sampling-and-global-sensitivity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sampling and global Sobol (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scenarios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scenarios and sweeps (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/risk-metrics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Risk metrics (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/summary-statistics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Summary and convergence (details)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/visualization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/calibration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Calibration and backtesting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rowwise-operations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Row-wise operations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parallel-execution.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel and chunked execution
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/public-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Public API and versioning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Theory and methods
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Theory and methods
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/monte-carlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo simulation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/rng-streams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deterministic RNG streams
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/copulas-correlation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Correlations and copulas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/var-cvar.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VaR and CVaR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/sobol.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Global Sobol sensitivity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/convergence.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Convergence diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  References
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Examples
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gallery and downloads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retirement-planning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Investing for Retirement (textbook §16.6)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/selling-condos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Selling Condos at Blackstone Development (textbook §16.9)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/march-madness.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  March Madness (textbook §16.11)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adr/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0001-core-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0001 Core architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0002-deterministic-rng.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0002 Deterministic RNG
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0003-model-format-and-expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0003 Model format and expressions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0004-api-and-deprecation-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0004 API and deprecation policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0005-docs-and-reporting-toolchain.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0005 Docs and reporting toolchain
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0006-development-tooling.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0006 Development tooling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0007-ui-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0007 UI architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0008-dag-canvas-spike.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0008 DAG canvas spike
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../es/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Español
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Español
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/ejemplos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ejemplos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/instalacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instalación
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo contribuir
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/funcionamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cómo funciona
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../es/montecarlo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Monte Carlo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/qu4nt/scikit-risk" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-will-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What you will build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Learning goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory in context
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Theory in context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-workbench-is-a-local-first-service-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The Workbench is a local-first service client
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accessibility-and-keyboard-expectations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Accessibility and keyboard expectations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security-and-workspace-confinement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Security and workspace confinement
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deterministic-comparison-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Deterministic comparison model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-the-model-node-by-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change the model, node by node
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in Python
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in Python">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compare-the-workbench-run-with-the-code-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compare the Workbench run with the code path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-the-workbench-package-without-the-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verify the Workbench package without the UI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-from-yaml-and-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it from YAML and the CLI
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it from YAML and the CLI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#launch-options-and-local-first-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Launch options and local-first security
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validate-run-and-verify-from-the-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validate, run and verify from the CLI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-it-in-the-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build it in the Workbench
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build it in the Workbench">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-launch-the-workbench-and-choose-the-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Launch the Workbench and choose the workspace
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-home-navigation-and-shell-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Home, navigation and shell checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-model-workspace-template-gallery-and-starter-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Model workspace, template gallery and starter flow
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-metadata-editor-model-settings-and-scenario-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Metadata editor, model settings and scenario editor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-model-structure-editor-distribution-preview-validation-undoredo-and-dag-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Model structure editor, distribution preview, validation, undo/redo and DAG preview
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-fitting-wizard-and-correlation-matrix-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Fitting wizard and correlation matrix editor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-save-open-duplicate-export-yaml-and-path-confinement-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Save, open, duplicate, export YAML and path confinement errors
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-run-page-model-defaults-workers-progress-and-cancellation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Run page: model defaults, workers, progress and cancellation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-results-dashboard-saved-run-reopen-analysis-and-csvpng-exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Results dashboard: saved-run reopen, analysis and CSV/PNG exports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10-report-export-dialog-htmlpdfdocx-branding-template-audience-progress-errors-and-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. Report export dialog: HTML/PDF/DOCX, branding, template, audience, progress, errors and links
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#11-reproducibility-package-export-access-and-replay-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        11. Reproducibility package export, access and replay checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-accessibility-keyboard-navigation-and-native-window-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        12. Accessibility, keyboard navigation and native-window verification
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-local-first-security-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        13. Local-first security model
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-manual-ui-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        14. Manual UI checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-home-after-the-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        15. Home after the workflow
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-and-interpret-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it and interpret the result
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Run it and interpret the result">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpretation-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interpretation checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Common pitfalls
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises-and-further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises and further reading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../index.html" class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Tutorials
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="./index.html" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Flagship: Riverbend Coffee
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="chapter-15-full-workbench-walkthrough">Chapter 15: Full Workbench walkthrough<a class="headerlink" href="#chapter-15-full-workbench-walkthrough" title="Permanent link">&para;</a></h1>
+<p>The Python, YAML/CLI and Workbench paths in this tutorial share one service
+layer, so the same Riverbend Coffee model can be opened, inspected, simulated,
+analyzed, reported and packaged without leaving the browser. This chapter is
+the graphical counterpart to chapters 1–14: you will walk through every
+Workbench page with the final model, check what the interface does (and does
+not) author directly, compare its model hash and result checksum with the code
+path, and verify the accessibility, native-window and local-first security
+boundaries that make the graphical workflow trustworthy.</p>
+<p>The Workbench is designed for a local, trusted user on a single workstation or
+classroom laptop. It binds to <code>127.0.0.1</code> by default, has no authentication,
+confines every path to the chosen workspace and delegates all simulation and
+analysis work to <code>skrisk.services</code>. This chapter uses the final 31-node
+Riverbend Coffee model without changing its graph:</p>
+<ul>
+<li>model hash:
+  <code>1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7</code>;</li>
+<li>reference result checksum for <code>seed=42</code>, <code>nsim=4096</code>, Latin Hypercube:
+  <code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code>.</li>
+</ul>
+<h2 id="what-you-will-build">What you will build<a class="headerlink" href="#what-you-will-build" title="Permanent link">&para;</a></h2>
+<p>Using the consolidated Riverbend Coffee model (no graph changes), you will:</p>
+<ul>
+<li>launch the Workbench with explicit localhost, port, workspace and optional
+  native-window options;</li>
+<li>tour <strong>Home</strong> and <strong>Model workspace</strong>: template gallery and starter flow,
+  recent workspace models, upload/import behavior, metadata and model-settings
+  editors, declared-scenario editor, node/distribution/formula/operation
+  editor, validation feedback, variable picker, undo/redo and the read-only DAG
+  preview;</li>
+<li>use the fitting wizard with the Riverbend demand fixture and inspect the
+  correlation matrix editor and heatmap;</li>
+<li>save, duplicate, export and reopen YAML models, and reproduce workspace
+  confinement errors for unsafe paths;</li>
+<li>run the final model with live progress, cancellation and parallel workers,
+  then compare the Workbench manifest's model hash and result checksum with
+  the Python and CLI paths on the same platform;</li>
+<li>reopen a saved run and explore convergence, exceedance/distribution charts,
+  risk/stoplight tables, sensitivity/tornado views, scenario comparison and
+  CSV/PNG dashboard exports;</li>
+<li>render HTML/PDF/DOCX reports from the <strong>Export Quarto report</strong> dialog with
+  template, audience, branding, progress, error and generated-link states;</li>
+<li>export a reproducibility package from the <strong>Export</strong> page and verify,
+  extract and replay it with the documented CLI/Python hybrid steps; and</li>
+<li>complete a manual UI checklist covering every page, control, error state,
+  keyboard/accessibility check, native-window note and security expectation.</li>
+</ul>
+<h2 id="learning-goals">Learning goals<a class="headerlink" href="#learning-goals" title="Permanent link">&para;</a></h2>
+<p>By the end of this chapter you will be able to:</p>
+<ul>
+<li>navigate the Workbench's page model (Home, Model, Run, Results, Export) and
+  predict which actions write files and which stay in memory;</li>
+<li>author metadata, model defaults, scenarios, nodes, distributions, formulas,
+  operations and correlations in the Workbench, and recognize the validation
+  messages that prevent invalid edits;</li>
+<li>run, cancel and reopen simulations while distinguishing portable model
+  identity from same-platform result checksums;</li>
+<li>interpret every Results dashboard panel and export the tables/charts you
+  need for a report or handover;</li>
+<li>render and inspect a branded report and a reproducibility package from the
+  Workbench, then verify both with the shared service/CLI/Python layer; and</li>
+<li>verify local-first security, workspace confinement, accessibility and the
+  optional native-window launch contract without mistaking the browser UI for
+  a multi-user authenticated service.</li>
+</ul>
+<h2 id="theory-in-context">Theory in context<a class="headerlink" href="#theory-in-context" title="Permanent link">&para;</a></h2>
+<h3 id="the-workbench-is-a-local-first-service-client">The Workbench is a local-first service client<a class="headerlink" href="#the-workbench-is-a-local-first-service-client" title="Permanent link">&para;</a></h3>
+<p>The NiceGUI application is a presentation layer over the same APIs used by
+Python and the CLI. Buttons call <code>ApplicationService</code> methods; model parsing,
+validation, simulation, analytics, chart/CSV generation, report rendering and
+package export all happen in <code>skrisk.services</code>, not in JavaScript. This is why
+the Workbench's <strong>Model hash</strong> card, <strong>Result checksum</strong> card, report bundle and
+reproducibility manifest agree with the code path.</p>
+<p>The page model mirrors the workflow:</p>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Main purpose</th>
+<th>Typical direct actions</th>
+<th>Read/write boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Home</strong></td>
+<td>Workspace and session status</td>
+<td>Open workflow shortcuts, preview current model and latest run checksum</td>
+<td>Read-only summary</td>
+</tr>
+<tr>
+<td><strong>Model</strong></td>
+<td>Model workspace and authoring</td>
+<td>Open/validate models, use templates, edit metadata/settings/scenarios/nodes/distributions/formulas/operations/correlations, fit data, save/duplicate/export YAML</td>
+<td>Only explicit <strong>Save model</strong>, <strong>Duplicate model</strong> and template <strong>Open project</strong> write files</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td>Execute a simulation</td>
+<td>Set seed/<code>nsim</code>/sampler/chunk/workers/outputs, validate and run, watch progress, cancel, open dashboard</td>
+<td>Writes run artifacts only after a completed run</td>
+</tr>
+<tr>
+<td><strong>Results</strong></td>
+<td>Reopen and analyze saved runs</td>
+<td>Open saved run, switch output/chart/thresholds, inspect tables/charts, compare scenarios, download CSV/PNG, export report</td>
+<td>Reopening does not rerun or modify the manifest; exports write only inside the workspace</td>
+</tr>
+<tr>
+<td><strong>Export</strong></td>
+<td>Package and report handover</td>
+<td>Export reproducibility archive, open the report dialog</td>
+<td>Paths confined to the workspace; existing archive protected unless overwrite is checked</td>
+</tr>
+</tbody>
+</table>
+<p>The interface deliberately documents hybrid boundaries. Direct controls cover
+model settings, core report metadata, declared scenarios, run workers, normal
+reports, dashboard charts/exports and basic packaging. Advanced capabilities
+stay Python/YAML/CLI workflows and are reloaded/verified in the Workbench:
+parameter sweeps (<code>G3</code>), custom callables (<code>G5</code>), global Sobol (<code>G6</code>),
+calibration/backtesting (<code>G7</code>), extended visualization types/themes (<code>G8</code>),
+Excel/Parquet and result formats (<code>G9</code>), package extraction/verification/replay
+(<code>G10</code>), executable academic mode/CSL/custom sections (<code>G11</code>), schema/migration
+helpers (<code>G14</code>), and external input/lockfile/advanced package options (<code>G15</code>).</p>
+<h3 id="accessibility-and-keyboard-expectations">Accessibility and keyboard expectations<a class="headerlink" href="#accessibility-and-keyboard-expectations" title="Permanent link">&para;</a></h3>
+<p>Accessibility is not an afterthought in a desktop-style workbench:</p>
+<ul>
+<li>a <strong>Skip to main content</strong> link is the first keyboard focus target;</li>
+<li>every visible control has a label or accessible name (including uploads and
+  the dark-mode toggle);</li>
+<li><strong>Tab</strong> moves through native focusable controls, while <strong>Enter/Space</strong>
+  activates focused buttons and DAG graph nodes;</li>
+<li>structural editing supports <strong>Ctrl+Z</strong>, <strong>Ctrl+Shift+Z</strong> and <strong>Ctrl+Y</strong>
+  undo/redo;</li>
+<li>progress, saved-run, dashboard and report status labels use polite live
+  regions, and warnings/errors combine icon/colour with text;</li>
+<li>focus-visible outlines, WCAG AA contrast and <code>prefers-reduced-motion</code> support
+  are covered by the stylesheet and browser checks.</li>
+</ul>
+<h3 id="security-and-workspace-confinement">Security and workspace confinement<a class="headerlink" href="#security-and-workspace-confinement" title="Permanent link">&para;</a></h3>
+<p>The threat model is a single trusted local user, not a hosted multi-tenant
+web app. The server binds to <code>127.0.0.1</code> by default and has <strong>no
+authentication</strong>. Non-loopback hosts are refused unless <code>--allow-remote</code> is
+passed explicitly, and the CLI prints a warning when it is. Every model,
+upload, run, report, dashboard-export and archive path must resolve inside the
+workspace root; URLs, control characters, <code>..</code> traversal, escaping symlinks,
+unexpected model suffixes and oversized files are rejected before I/O.
+Uploads are read and validated in memory and written only by an explicit
+save/duplicate/open-project action. The UI has no telemetry or cloud storage;
+local Quarto/Typst CLIs are invoked only for report rendering, and generated
+report links are single-use routes.</p>
+<h3 id="deterministic-comparison-model">Deterministic comparison model<a class="headerlink" href="#deterministic-comparison-model" title="Permanent link">&para;</a></h3>
+<p>There are three distinct identities to keep separate:</p>
+<ol>
+<li><strong>model hash</strong> — canonical portable model content (graph, metadata,
+   settings, scenarios, report settings); unchanged by simulation settings
+   applied at run time;</li>
+<li><strong>result checksum</strong> — deterministic simulation identity for a given model,
+   seed, <code>nsim</code>, sampler and random-stream scheme; chunk size and worker count
+   do not change it, but floating-point differences across platforms/BLAS can;</li>
+<li><strong>artifact checksum</strong> — SHA-256 of a particular archive/report file, which
+   is environment/artifact specific.</li>
+</ol>
+<p>Compare the Workbench manifest to a Python/CLI run on the same machine for the
+exact result checksum, and use the model hash for portable identity. This is
+the same cross-platform-safe rule used by the tutorial checkpoints and tests.</p>
+<h2 id="change-the-model-node-by-node">Change the model, node by node<a class="headerlink" href="#change-the-model-node-by-node" title="Permanent link">&para;</a></h2>
+<p>No nodes, edges, parameters, correlations, scenarios or settings change in
+chapter 15. The model is the consolidated final reference model from chapter
+11. The DAG is unchanged:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Model DAG: Riverbend Coffee: second cart and festival contract
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>31 nodes · 35 edges · valid (0 errors · 0 warnings)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Diff against previous model: unchanged from chapter 14 (0 added, 0 removed, 0 changed nodes or edges).
+</code></pre></div>
+<p>See
+<a href="../../assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg"><code>dag-step-11-yaml-cli.svg</code></a>.
+Chapter 15 adds verification, reporting and packaging practice around the
+same graph rather than new model nodes. In the Workbench the DAG preview must
+show <code>31 nodes · 35 edges · 0 error(s) · 0 warning(s)</code> and the model details
+card must show the model hash
+<code>1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7</code>.</p>
+<h2 id="build-it-in-python">Build it in Python<a class="headerlink" href="#build-it-in-python" title="Permanent link">&para;</a></h2>
+<h3 id="compare-the-workbench-run-with-the-code-path">Compare the Workbench run with the code path<a class="headerlink" href="#compare-the-workbench-run-with-the-code-path" title="Permanent link">&para;</a></h3>
+<p>After you run the model in the Workbench to <code>runs/final</code> (section 8 below),
+compare the saved manifest with a Python run. The model hash is portable; the
+result checksum assertion is same-platform safe because both runs use the same
+machine/math libraries:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span><span class="p">,</span> <span class="n">replay_manifest</span><span class="p">,</span> <span class="n">verify_result_against_manifest</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="s2">"examples/models/riverbend_coffee.yaml"</span><span class="p">)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">workbench_manifest</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">Path</span><span class="p">(</span><span class="s2">"runs/final/manifest.json"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">python_result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">nsim</span><span class="o">=</span><span class="mi">4_096</span><span class="p">,</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">sampling</span><span class="o">=</span><span class="s2">"latin_hypercube"</span><span class="p">,</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">chunk_size</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="n">workers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p">)</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="k">assert</span> <span class="n">model</span><span class="o">.</span><span class="n">model_hash</span> <span class="o">==</span> <span class="p">(</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    <span class="s2">"1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="p">)</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="k">assert</span> <span class="n">workbench_manifest</span><span class="p">[</span><span class="s2">"model_hash"</span><span class="p">]</span> <span class="o">==</span> <span class="n">model</span><span class="o">.</span><span class="n">model_hash</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="k">assert</span> <span class="n">workbench_manifest</span><span class="p">[</span><span class="s2">"seed"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">42</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="k">assert</span> <span class="n">workbench_manifest</span><span class="p">[</span><span class="s2">"nsim"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">4_096</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="k">assert</span> <span class="n">workbench_manifest</span><span class="p">[</span><span class="s2">"sampling_method"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"latin_hypercube"</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="k">assert</span> <span class="n">workbench_manifest</span><span class="p">[</span><span class="s2">"chunking"</span><span class="p">][</span><span class="s2">"workers"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">2</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="c1"># Same-platform result identity: Workbench, Python, chunked and parallel runs</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="c1"># all use the same arithmetic on this machine.</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="k">assert</span> <span class="n">workbench_manifest</span><span class="p">[</span><span class="s2">"result_checksum"</span><span class="p">]</span> <span class="o">==</span> <span class="n">python_result</span><span class="o">.</span><span class="n">result_checksum</span>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="k">assert</span> <span class="p">(</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>    <span class="n">model</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>        <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">nsim</span><span class="o">=</span><span class="mi">4_096</span><span class="p">,</span> <span class="n">sampling</span><span class="o">=</span><span class="s2">"latin_hypercube"</span><span class="p">,</span> <span class="n">chunk_size</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="mi">1</span>
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>    <span class="p">)</span><span class="o">.</span><span class="n">result_checksum</span>
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>    <span class="o">==</span> <span class="n">python_result</span><span class="o">.</span><span class="n">result_checksum</span>
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="p">)</span>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="n">verification</span> <span class="o">=</span> <span class="n">verify_result_against_manifest</span><span class="p">(</span>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>    <span class="n">workbench_manifest</span><span class="p">,</span> <span class="n">python_result</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span>
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="p">)</span>
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="k">assert</span> <span class="n">verification</span><span class="o">.</span><span class="n">verified</span> <span class="ow">is</span> <span class="kc">True</span>
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a><span class="n">replayed</span> <span class="o">=</span> <span class="n">replay_manifest</span><span class="p">(</span>
+<a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a>    <span class="s2">"runs/final/manifest.json"</span><span class="p">,</span>
+<a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a>    <span class="n">model_path</span><span class="o">=</span><span class="s2">"examples/models/riverbend_coffee.yaml"</span><span class="p">,</span>
+<a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a><span class="p">)</span>
+<a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a><span class="k">assert</span> <span class="n">replayed</span><span class="o">.</span><span class="n">replay_verification</span><span class="o">.</span><span class="n">verified</span> <span class="ow">is</span> <span class="kc">True</span>
+</code></pre></div>
+<p>On the Linux reference environment the result checksum is
+<code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code>. On
+another OS/BLAS stack the last bits of vectorized results can differ, so run
+the comparison on your own machine instead of hard-coding that value across
+platforms; the model hash remains portable.</p>
+<h3 id="verify-the-workbench-package-without-the-ui">Verify the Workbench package without the UI<a class="headerlink" href="#verify-the-workbench-package-without-the-ui" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">skrisk</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">extract_reproducibility_package</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">replay_manifest</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">verify_reproducibility_package</span><span class="p">,</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">archive</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"exports/riverbend-step-15.zip"</span><span class="p">)</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="n">verification</span> <span class="o">=</span> <span class="n">verify_reproducibility_package</span><span class="p">(</span><span class="n">archive</span><span class="p">)</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="k">assert</span> <span class="n">verification</span><span class="p">[</span><span class="s2">"valid"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">True</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="k">assert</span> <span class="n">verification</span><span class="p">[</span><span class="s2">"errors"</span><span class="p">]</span> <span class="o">==</span> <span class="p">[]</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="n">extracted</span> <span class="o">=</span> <span class="n">extract_reproducibility_package</span><span class="p">(</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    <span class="n">archive</span><span class="p">,</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    <span class="s2">"/tmp/riverbend-workbench-package"</span><span class="p">,</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="p">)</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="n">replayed</span> <span class="o">=</span> <span class="n">replay_manifest</span><span class="p">(</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    <span class="n">extracted</span> <span class="o">/</span> <span class="s2">"manifest"</span> <span class="o">/</span> <span class="s2">"run-manifest.json"</span><span class="p">,</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    <span class="n">strict_environment</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="p">)</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="k">assert</span> <span class="n">replayed</span><span class="o">.</span><span class="n">replay_verification</span><span class="o">.</span><span class="n">verified</span> <span class="ow">is</span> <span class="kc">True</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="k">assert</span> <span class="n">replayed</span><span class="o">.</span><span class="n">replay_verification</span><span class="o">.</span><span class="n">model_hash_matches</span> <span class="ow">is</span> <span class="kc">True</span>
+</code></pre></div>
+<p>A fast package exported from the Workbench <strong>without</strong> <strong>Include Quarto
+report</strong> contains 31 members (model, manifest, environment, results, citations
+and handover README). Checking the report option adds rendered report members
+and takes longer; strict-environment replay requires a matching recorded
+environment and is explained in chapter 14.</p>
+<h2 id="build-it-from-yaml-and-the-cli">Build it from YAML and the CLI<a class="headerlink" href="#build-it-from-yaml-and-the-cli" title="Permanent link">&para;</a></h2>
+<h3 id="launch-options-and-local-first-security">Launch options and local-first security<a class="headerlink" href="#launch-options-and-local-first-security" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Core UI extra and the default localhost-only launch</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--extra<span class="w"> </span>ui
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui<span class="w"> </span>--workspace<span class="w"> </span>.
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># Explicit localhost/port or headless browser tab</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">9123</span><span class="w"> </span>--no-show
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c1"># Refused: non-loopback binding requires explicit opt-in</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="c1"># Explicit remote opt-in prints a no-authentication warning; trusted networks only</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--allow-remote<span class="w"> </span>--port<span class="w"> </span><span class="m">9123</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="c1"># Optional native desktop window (requires pywebview and a loopback host)</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>uv<span class="w"> </span>add<span class="w"> </span>pywebview
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>ui<span class="w"> </span>--native<span class="w"> </span>--window-size<span class="w"> </span>1280x800
+</code></pre></div>
+<p>The Python entry point is
+<code>skrisk.ui.launch_ui(native=True, window_size=(1280, 800), workspace_root=".")</code>.
+<code>--window-size WIDTHxHEIGHT</code> implies <code>--native</code>. If <code>pywebview</code> is missing the
+launch fails with actionable install guidance rather than an opaque import
+error, and native mode refuses non-loopback hosts.</p>
+<h3 id="validate-run-and-verify-from-the-cli">Validate, run and verify from the CLI<a class="headerlink" href="#validate-run-and-verify-from-the-cli" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>validate<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span>--json
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>run<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>--output<span class="w"> </span>/tmp/riverbend-cli<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--nsim<span class="w"> </span><span class="m">4096</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>--sampler<span class="w"> </span>latin_hypercube<span class="w"> </span>--chunk-size<span class="w"> </span><span class="m">256</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">2</span><span class="w"> </span>--json
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span>/tmp/riverbend-cli/manifest.json<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span>--model<span class="w"> </span>examples/models/riverbend_coffee.yaml<span class="w"> </span>--json
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="c1"># Package exported from the Workbench Export page (fast, no report)</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>unzip<span class="w"> </span>-l<span class="w"> </span>exports/riverbend-step-15.zip
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>rm<span class="w"> </span>-rf<span class="w"> </span>/tmp/riverbend-workbench-package
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>unzip<span class="w"> </span>exports/riverbend-step-15.zip<span class="w"> </span>-d<span class="w"> </span>/tmp/riverbend-workbench-package
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>/tmp/riverbend-workbench-package<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span>checksums.sha256<span class="o">)</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>uv<span class="w"> </span>run<span class="w"> </span>skrisk<span class="w"> </span>replay<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">  </span>/tmp/riverbend-workbench-package/manifest/run-manifest.json<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">  </span>--strict-environment<span class="w"> </span>--json
+</code></pre></div>
+<p><code>skrisk validate --json</code> reports <code>valid: true</code> and the same model hash.
+<code>skrisk run</code> and <code>skrisk replay</code> compare the same-platform result checksum and
+return <code>verified: true</code>. On Windows replace the <code>unzip</code>/<code>sha256sum</code> commands
+with the Python <code>verify_reproducibility_package</code>/<code>extract_reproducibility_package</code>
+snippet above or use <code>tar</code>/PowerShell equivalents. <code>--no-report</code> packaging,
+archive formats, lockfile/input-file options, and strict replay remain
+CLI/Python hybrid workflows (<code>G10</code>/<code>G15</code>); the Workbench directly exports the
+basic workspace-confined archive and reopens saved runs.</p>
+<h2 id="build-it-in-the-workbench">Build it in the Workbench<a class="headerlink" href="#build-it-in-the-workbench" title="Permanent link">&para;</a></h2>
+<p>The screenshots below were captured from the running NiceGUI Workbench in a
+light-theme desktop viewport. Every control name matches the label shown on
+screen; captions point out the state to expect.</p>
+<h3 id="1-launch-the-workbench-and-choose-the-workspace">1. Launch the Workbench and choose the workspace<a class="headerlink" href="#1-launch-the-workbench-and-choose-the-workspace" title="Permanent link">&para;</a></h3>
+<ol>
+<li>From the repository root run <code>uv sync --locked --extra ui</code>, then
+   <code>uv run skrisk ui --workspace .</code>. The CLI prints
+   <code>Starting scikit-risk UI at http://127.0.0.1:8080 (workspace: &lt;resolved path&gt;)</code>
+   and opens your default browser tab. Use <code>--no-show</code> in a headless session
+   or use <code>--port 9123</code> if port 8080 is busy. Stop the server with <code>Ctrl+C</code>.</li>
+<li>Confirm the browser title/header reads <strong>scikit-risk</strong> / <strong>Monte Carlo
+   workbench</strong>, the footer says <strong>Local-first workbench · data stays in your
+   workspace · server binds to 127.0.0.1 by default</strong>, and the page shows the
+   <strong>Monte Carlo workbench</strong> heading.</li>
+<li>The page shows stat cards <strong>Workspace</strong>, <strong>Current model</strong> and <strong>Latest
+   run</strong>, followed by <strong>Workflow</strong> shortcut cards <strong>Model</strong>, <strong>Run</strong>, <strong>Results</strong>
+   and <strong>Export</strong> with <strong>Open model</strong>, <strong>Open run</strong>, <strong>Open results</strong> and
+   <strong>Open export</strong> buttons. Initially the current model is <strong>No model opened</strong>
+   and the latest run is <strong>No run yet</strong>.</li>
+<li>For the optional native desktop window, install <code>pywebview</code>
+   (<code>uv add pywebview</code>) and run <code>uv run skrisk ui --native --window-size 1280x800</code>
+   (or <code>skrisk ui --window-size 1280x800</code>). It still starts the localhost
+   server, requires a loopback host, and uses the same workspace/security
+   rules as browser mode. If <code>pywebview</code> is absent, the CLI explains how to
+   install it.</li>
+</ol>
+<p><img alt="Workbench Home page showing workspace current model latest run cards and workflow shortcuts" src="../../assets/tutorials/coffee-cart/workbench-home-step-15.png" /></p>
+<p><em>Figure 15.1 — The Workbench Home page immediately after launch with a clean
+workspace. The left navigation reaches Home, Model, Run, Results and Export;
+the header has the brand logo and accessible dark-mode toggle; the footer
+states the local-first default.</em></p>
+<h3 id="2-home-navigation-and-shell-checks">2. Home, navigation and shell checks<a class="headerlink" href="#2-home-navigation-and-shell-checks" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Click each left-navigation button to confirm the active page highlight and
+  the matching page heading (<strong>Home</strong>, <strong>Model workspace</strong>, <strong>Run simulation</strong>,
+  <strong>Results dashboard</strong>, <strong>Export reproducibility package</strong>).</li>
+<li>The <strong>Toggle dark mode</strong> button has an accessible name and switches the
+  theme; the logo keeps its aspect ratio and alternative text. Press
+  <strong>Tab</strong> from the browser chrome or reload the page: <strong>Skip to main content</strong>
+  becomes the first visible focus target and jumps to <code>#main-content</code>.</li>
+<li>The <strong>Workspace</strong> card always shows the resolved workspace root; the
+  <strong>Current model</strong> card shows the opened model title or filename; the
+  <strong>Latest run</strong> card shows the result checksum after a run. The after-run Home
+  state is shown in Figure 15.32.</li>
+</ul>
+<h3 id="3-model-workspace-template-gallery-and-starter-flow">3. Model workspace, template gallery and starter flow<a class="headerlink" href="#3-model-workspace-template-gallery-and-starter-flow" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Click <strong>Model</strong> in the left navigation. The <strong>Workspace files</strong> card has
+   <strong>Model path</strong>, <strong>Open model</strong>, <strong>Validate</strong> and a <strong>Recent models</strong> list.
+   The <strong>Reference templates</strong> gallery appears below it; each card displays
+   the title, category, description, tags, output names, node count and
+   default <code>nsim</code>, plus <strong>Open project</strong> and <strong>Use template</strong> actions.</li>
+<li>Inspect the gallery. The Riverbend Coffee card is titled <strong>Riverbend
+   Coffee: second cart and festival contract</strong>, category <strong>Flagship tutorial</strong>,
+   key <code>riverbend_coffee</code>, with tags <code>tutorial</code>, <code>coffee</code>, <code>correlations</code>,
+   <code>calibration</code>, <code>scenarios</code>, <code>31 nodes</code>, <code>5 output(s)</code> and <code>nsim 4096</code>.
+   <strong>Open project</strong> writes <code>projects/riverbend_coffee.yaml</code> inside the
+   workspace, opens it in the editor and prefills the Run page; <strong>Use
+   template</strong> loads the model as an unsaved draft. Try the <strong>Starter model</strong>
+   card's <strong>Use template</strong> action to see <strong>Created starter draft (unsaved)</strong>
+   with three nodes and one <code>revenue</code> output; do not save over the reference
+   model.</li>
+<li>The <strong>Import from upload</strong> control accepts <code>.yaml</code>/<code>.yml</code> files up to
+   10 MiB, validates them in memory and loads valid files as unsaved drafts.
+   Invalid YAML/models show a <strong>Validation error</strong> or issue list and are never
+   written until you explicitly save.</li>
+<li>For exact hash comparison, enter
+   <code>examples/models/riverbend_coffee.yaml</code> in <strong>Model path</strong> and click
+   <strong>Open model</strong> (use <strong>Open project</strong> on the template card if you prefer a
+   workspace copy under <code>projects/</code>). The page reports <strong>Opened
+   riverbend_coffee.yaml</strong>, the details card shows <strong>Model hash:
+   1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7</strong>,
+   five outputs and <code>31 nodes</code>, and the validation panel shows <strong>Valid
+   model</strong>, <code>0 error(s) · 0 warning(s)</code>, <strong>No validation errors or
+   warnings.</strong></li>
+</ol>
+<p><img alt="Workbench template gallery with Riverbend Coffee flagship card and Open project action" src="../../assets/tutorials/coffee-cart/workbench-template-gallery-step-15.png" /></p>
+<p><em>Figure 15.2 — The template gallery lists the starter and reference models.
+The Riverbend Coffee card exposes <strong>Open project</strong> (workspace copy) and <strong>Use
+template</strong> (unsaved draft).</em></p>
+<p><img alt="Workbench Model workspace with final Riverbend Coffee model showing model hash and Valid model panel" src="../../assets/tutorials/coffee-cart/workbench-model-workspace-step-15.png" /></p>
+<p><em>Figure 15.3 — Opening <code>examples/models/riverbend_coffee.yaml</code> shows the
+canonical model hash, five outputs, 31 nodes and a clean validation panel.</em></p>
+<h3 id="4-metadata-editor-model-settings-and-scenario-editor">4. Metadata editor, model settings and scenario editor<a class="headerlink" href="#4-metadata-editor-model-settings-and-scenario-editor" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Scroll to <strong>Metadata editor</strong>. It exposes <strong>Title</strong>, <strong>Description</strong>,
+   <strong>Authors (one per line)</strong>, <strong>Assumptions (one per line)</strong>, <strong>Citations
+   (one per line)</strong>, <strong>Organization</strong>, <strong>Prepared for</strong> and <strong>Units (one
+   node=unit per line)</strong>. Riverbend's organization is
+   <code>scikit-risk tutorials</code>, its units map every output to a unit such as
+   <code>total_profit=USD</code>, and its assumptions/citations explain the model.</li>
+<li>Edit a field such as <strong>Prepared for</strong> to <code>Lending committee</code>. The header
+   badge switches to <strong>Unsaved changes</strong> and navigation away asks <strong>Unsaved
+   changes</strong> / <strong>Discard changes</strong> confirmation. Edits stay in memory until
+   you click <strong>Validate model</strong> and <strong>Save model</strong>; <strong>Discard changes</strong>
+   reverts the draft, <strong>Export YAML</strong> downloads the edited YAML without writing
+   a file, and <strong>Duplicate model</strong> copies the model to <strong>Duplicate to path</strong>.
+   Use <strong>Save path (workspace-relative)</strong> and <strong>Overwrite existing target file</strong>
+   to control explicit saves; only these explicit actions and template <strong>Open
+   project</strong> write model files.</li>
+<li>Inspect <strong>Model settings</strong>: <strong>Default seed (integer or quoted string)</strong> is
+   <code>42</code>, <strong>Default simulations</strong> is <code>4096</code>, and <strong>Default sampler</strong> is
+   <strong>Latin Hypercube</strong>. Invalid settings (empty seed, non-positive
+   simulations, unknown sampler) are rejected with validation errors before
+   save. These defaults are saved in YAML and prefill the Run page; the Run
+   page can still override them per run.</li>
+<li>Scroll to <strong>Scenario editor</strong>. <strong>Declared scenarios</strong> lists <code>base</code> (weight
+   2), <code>second_cart</code>, <code>festival_low_quote</code>, <code>festival_premium_quote</code> and
+   <code>rainy_season</code> with their descriptions and override counts. Click <strong>Edit</strong>
+   on <code>festival_low_quote</code>; the form shows <strong>Scenario name</strong>, <strong>Scenario
+   description</strong>, <strong>Scenario weight</strong>, <strong>Input overrides (JSON/YAML mapping)</strong>
+   (<code>{"festival_quote": 3800.0}</code>), <strong>Distribution overrides (JSON/YAML
+   mapping)</strong> and <strong>Settings overrides (JSON/YAML mapping)</strong>. <strong>New scenario</strong>,
+   <strong>Save scenario</strong> and <strong>Delete scenario</strong> edit scenarios with validation
+   and undo/redo support; malformed or invalid overrides produce inline
+   errors and <strong>Scenario validation failed</strong>. Saved scenarios are compared on
+   the Results dashboard; parameter sweeps remain a Python/CLI hybrid (<code>G3</code>).</li>
+</ol>
+<p><img alt="Workbench Metadata editor showing Riverbend title description authors assumptions and citations" src="../../assets/tutorials/coffee-cart/workbench-metadata-editor-step-15.png" /></p>
+<p><em>Figure 15.4 — The metadata editor preserves Riverbend's title, description,
+authors, assumptions and citations while exposing report fields and explicit
+save/discard/export/duplicate actions.</em></p>
+<p><img alt="Workbench report metadata fields Organization Prepared for Units and Model settings defaults" src="../../assets/tutorials/coffee-cart/workbench-report-metadata-step-15.png" /></p>
+<p><em>Figure 15.5 — Core report metadata <strong>Organization</strong>, <strong>Prepared for</strong> and
+<strong>Units</strong> plus the <strong>Model settings</strong> defaults (<code>seed=42</code>, <code>nsim=4096</code>,
+<strong>Latin Hypercube</strong>) that prefill Run and report bundles.</em></p>
+<p><img alt="Workbench Model settings and save duplicate export controls with structural toolbar" src="../../assets/tutorials/coffee-cart/workbench-model-settings-step-15.png" /></p>
+<p><em>Figure 15.6 — <strong>Model settings</strong>, <strong>Validate model</strong>, <strong>Save model</strong>,
+<strong>Discard changes</strong>, <strong>Export YAML</strong>, <strong>Duplicate model</strong> and the structural
+<strong>Undo</strong>/<strong>Redo</strong> toolbar. Only explicit actions write workspace files.</em></p>
+<p><img alt="Workbench Scenario editor with festival_low_quote overrides loaded" src="../../assets/tutorials/coffee-cart/workbench-scenario-editor-step-15.png" /></p>
+<p><em>Figure 15.7 — The <strong>Scenario editor</strong> lists the five declared Riverbend
+scenarios and edits name, weight, description and override mappings; the
+selected <code>festival_low_quote</code> scenario overrides <code>festival_quote</code> to 3800.</em></p>
+<h3 id="5-model-structure-editor-distribution-preview-validation-undoredo-and-dag-preview">5. Model structure editor, distribution preview, validation, undo/redo and DAG preview<a class="headerlink" href="#5-model-structure-editor-distribution-preview-validation-undoredo-and-dag-preview" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Scroll to <strong>Model structure editor</strong>. The toolbar has <strong>Undo</strong>, <strong>Redo</strong>,
+   a history status (<strong>No structural edits yet</strong>), <strong>Add node</strong>, <strong>Clear form</strong>
+   and the keyboard-shortcut hint
+   <code>Keyboard shortcuts: Ctrl+Z undo · Ctrl+Shift+Z / Ctrl+Y redo · Tab moves
+   between controls · Enter/Space activates focused buttons and graph nodes.</code>
+   Every structural edit snapshots the model in a bounded undo history;
+   <strong>Ctrl+Z</strong>/<strong>Ctrl+Shift+Z</strong>/<strong>Ctrl+Y</strong> work while focus is outside a text
+   input. <strong>Clear form</strong> clears the node editor without deleting a node.</li>
+<li>Scroll to <strong>DAG preview</strong>. Its summary reads
+   <code>31 nodes · 35 edges · 0 error(s) · 0 warning(s)</code>. The legend shows
+   <strong>Input</strong>, <strong>Distribution</strong>, <strong>Formula</strong>, <strong>Operation</strong>, <strong>Output</strong> and
+   <strong>Missing</strong> shapes/colours; clicking a node (or focusing it with <strong>Tab</strong> and
+   pressing <strong>Enter/Space</strong>) selects it into <strong>Node editor</strong>. <strong>Download DAG
+   SVG</strong> and <strong>Download DAG PNG</strong> export the same shared layered layout,
+   shapes, badges and validation styling used by the CLI and reports. The
+   edge list beneath the graph lists all 35 edges in <code>source → target</code> form.</li>
+<li>Under <strong>Nodes</strong>, click <code>total_profit · output</code>. In <strong>Node editor</strong> confirm
+   <strong>Node name</strong> = <code>total_profit</code>, <strong>Node type</strong> = <strong>Output</strong>, <strong>Description</strong>
+   = Combined monthly cart and festival profit (USD), <strong>Output definition</strong> =
+   <strong>Expression formula</strong>, and <strong>Expression</strong> =
+   <code>cart_operating_profit + festival_profit</code>. The <strong>Variable picker (click to
+   insert)</strong> lists clickable non-output node names (<code>open_days</code>,
+   <code>price_per_cup</code>, <code>cart_operating_profit</code>, <code>festival_profit</code>, ...); clicking a
+   variable appends it to the expression. The inline preview reads <strong>Formula
+   valid · variables: cart_operating_profit, festival_profit</strong>. Edit the
+   expression temporarily to add <code>+ missing_node</code>: the preview immediately
+   reports <strong>Formula error [unknown_variable]: Formula variable 'missing_node'
+   at position 43 references unknown node 'missing_node'.</strong> and <strong>Save node</strong>
+   would mark the model invalid; <strong>Discard changes</strong> (or reload) restores the
+   final model. Other errors include <code>expression_syntax_error</code>,
+   <code>unsafe_expression</code> and dependency cycles.</li>
+<li>Click <code>daily_demand_base · distribution</code>. <strong>Node type</strong> = <strong>Distribution</strong>,
+   <strong>Distribution type</strong> = <code>normal</code>, parameters <code>mu=58.389156731192166</code>,
+   <code>sigma=9.753544706881303</code>, <strong>Lower truncation (optional)</strong> = <code>25.0</code>,
+   <strong>Upper truncation (optional)</strong> = <code>95.0</code>. The <strong>Distribution picker
+   preview (PDF / PMF and CDF)</strong> shows <strong>Valid normal distribution ·
+   mean=58.4 · std=9.728 · truncated</strong> with live PDF/PMF and CDF curves;
+   invalid parameters or truncation bounds show <code>Distribution error: ...</code> and
+   withhold the chart. Every built-in distribution family is available from
+   <strong>Distribution type</strong>; discrete/categorical families use integer support or
+   label categories and hide unsupported numeric truncation controls.</li>
+<li>Inspect an operation node such as <code>festival_competing_bids</code>: choose <strong>Node
+   type</strong> = <strong>Operation (registered)</strong>, inspect <strong>Operation</strong> and the mapped
+   input node fields and <strong>Rowwise (evaluate once per observation)</strong> checkbox.
+   To author from scratch use <strong>Add node</strong>, choose a node type, complete the
+   type-specific fields (input values accept JSON/YAML scalars/lists/mappings;
+   formulas use the variable picker/mapping; operations map inputs) and click
+   <strong>Save node</strong>. <strong>Delete node</strong> removes the selected node, intentionally
+   leaving dependent references invalid so the validation panel and graph can
+   show actionable errors. Use <strong>Undo</strong> to restore a deleted node.</li>
+</ol>
+<p><img alt="Workbench Node editor for total_profit with expression variable picker and Formula valid feedback" src="../../assets/tutorials/coffee-cart/workbench-node-editor-step-15.png" /></p>
+<p><em>Figure 15.8 — The <strong>Node editor</strong> for output <code>total_profit</code>: expression
+<code>cart_operating_profit + festival_profit</code>, clickable variable picker, optional
+variable mapping, rowwise checkbox and inline <strong>Formula valid</strong> feedback.</em></p>
+<p><img alt="Workbench Distribution picker and live PDF/CDF preview for truncated normal demand" src="../../assets/tutorials/coffee-cart/workbench-distribution-preview-step-15.png" /></p>
+<p><em>Figure 15.9 — Selecting <code>daily_demand_base</code> shows registry-fed parameters,
+truncation bounds <code>[25, 95]</code>, <strong>Valid normal distribution</strong> summary and live
+PDF/CDF preview without writing any files.</em></p>
+<p><img alt="Workbench Node editor showing Formula error unknown_variable for missing_node" src="../../assets/tutorials/coffee-cart/workbench-formula-error-step-15.png" /></p>
+<p><em>Figure 15.10 — Inline formula validation rejects an unknown variable before
+saving, naming the issue code, variable, position and node.</em></p>
+<p><img alt="Workbench DAG preview with 31 nodes 35 edges legend and Download DAG SVG/PNG actions" src="../../assets/tutorials/coffee-cart/workbench-dag-preview-step-15.png" /></p>
+<p><em>Figure 15.11 — The shared read-only DAG preview validates 31 nodes and 35
+edges, highlights node kinds and errors with shapes/badges as well as colour,
+and offers <strong>Download DAG SVG</strong>/<strong>Download DAG PNG</strong>.</em></p>
+<h3 id="6-fitting-wizard-and-correlation-matrix-editor">6. Fitting wizard and correlation matrix editor<a class="headerlink" href="#6-fitting-wizard-and-correlation-matrix-editor" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Scroll to <strong>Fitting wizard</strong>. Under <strong>Upload sample data (.csv/.tsv/.xlsx)</strong>
+   upload <code>examples/tutorials/coffee_cart/data/riverbend_demand_train_2024.csv</code>.
+   The summary reads <code>Uploaded riverbend_demand_train_2024.csv · 313 rows ·
+   columns: date, normalized_cups</code>. The upload stays in memory and does not
+   create a workspace file. Keep the default candidates <code>normal</code>, <code>lognormal</code>,
+   <code>gamma</code>, <code>weibull</code>, <code>exponential</code>, <strong>Fitting method</strong> = <strong>Maximum likelihood
+   (MLE)</strong>, <strong>Seed</strong> = <code>42</code> (or the model's record), <strong>AD Monte Carlo samples</strong>
+   = <code>99</code> (or <code>0</code> for a faster fit), <strong>Column (optional)</strong> = <code>normalized_cups</code>
+   and <strong>New distribution node name</strong> = <code>fitted_normal</code>. Click <strong>Run fit</strong>.</li>
+<li>The ranked table shows <strong>Fitted 5 candidate(s) to 313 observations · best:
+   normal</strong>, <strong>Best fit: normal · AIC 2318.052 · BIC 2325.545</strong>, and rows with
+   parameters, AIC/BIC, KS/AD p-values and warnings. Click <strong>Use normal fit</strong> to
+   create a distribution node in the current draft; it is saved only if you
+   explicitly <strong>Save model</strong>. Invalid datasets, missing columns and failed
+   candidates show notifications and inline status errors.</li>
+<li>Scroll to <strong>Correlation matrix editor</strong>. <strong>Existing correlation groups</strong>
+   shows <code>correlation[0]: daily_demand_base, rainy_days, spoilage_rate</code> with
+   target correlations <code>-0.35</code>, <code>0.15</code>, <code>0.20</code>; click <strong>Edit</strong> to load it. The
+   <strong>Distribution nodes</strong> selector, symmetric matrix (diagonal fixed at 1),
+   <strong>Apply correlation group</strong>, <strong>Remove correlation group</strong> and <strong>New
+   correlation group</strong> controls validate at least two distinct nodes,
+   symmetry, unit diagonal, entries in <code>[-1, 1]</code> and positive semidefiniteness.
+   The page reports <strong>Valid correlation matrix · min eigenvalue 0.5216</strong>,
+   together with the warning that discrete <code>rainy_days</code> uses Iman-Conover rank
+   adjustment and achieved Spearman correlations may differ due to ties. The
+   live <strong>Target Spearman correlation heatmap</strong> mirrors the matrix. Invalid
+   edits show <code>Error: ...</code> and disable apply; <strong>Apply correlation group</strong>
+   records an undoable structural edit.</li>
+</ol>
+<p><img alt="Workbench Fitting wizard with Riverbend demand CSV ranked candidates and best normal fit" src="../../assets/tutorials/coffee-cart/workbench-fitting-wizard-step-15.png" /></p>
+<p><em>Figure 15.12 — The fitting wizard reads the 313-row Riverbend training
+fixture in memory, ranks five candidates and chooses <code>normal</code> as best by
+AIC/BIC; <strong>Use normal fit</strong> creates the distribution node.</em></p>
+<p><img alt="Workbench Correlation matrix editor with Riverbend group validation warning and heatmap" src="../../assets/tutorials/coffee-cart/workbench-correlation-editor-step-15.png" /></p>
+<p><em>Figure 15.13 — The correlation editor validates the three-node Riverbend
+group (minimum eigenvalue 0.5216), explains the discrete-marginal Iman-Conover
+warning and draws the target Spearman heatmap.</em></p>
+<h3 id="7-save-open-duplicate-export-yaml-and-path-confinement-errors">7. Save, open, duplicate, export YAML and path confinement errors<a class="headerlink" href="#7-save-open-duplicate-export-yaml-and-path-confinement-errors" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Use <strong>Save path (workspace-relative)</strong> + <strong>Save model</strong> to write an
+   explicit workspace copy, or <strong>Duplicate to path</strong> + <strong>Duplicate model</strong> to
+   copy it (for example <code>riverbend_coffee-copy.yaml</code>). <strong>Export YAML</strong> downloads
+   the current draft in canonical YAML without writing a file. If a file
+   exists, <strong>Overwrite existing target file</strong> must be checked; otherwise the
+   save/duplicate action is refused.</li>
+<li>Open an existing workspace model with <strong>Model path</strong> + <strong>Open model</strong> (or
+   click a <strong>Recent models</strong> entry). A missing/invalid YAML shows a
+   <strong>Validation error</strong>/issue list; an invalid model still displays the DAG and
+   validation errors but the Run page blocks execution.</li>
+<li>Test workspace confinement: enter <code>../outside.yaml</code> in <strong>Model path</strong> and
+   click <strong>Open model</strong>. Nothing outside the workspace is read or written; a
+   red notification appears:
+   <code>Error: Unsafe path '../outside.yaml': '..' traversal components are not allowed.</code>
+   The same confinement applies to absolute paths, <code>file://</code>/<code>http://</code> URLs,
+   control characters, escaping symlinks and unexpected model suffixes. Keep
+   paths workspace-relative.</li>
+</ol>
+<p><img alt="Workbench path confinement error for ../outside.yaml model path" src="../../assets/tutorials/coffee-cart/workbench-path-confinement-error-step-15.png" /></p>
+<p><em>Figure 15.14 — Opening <code>../outside.yaml</code> is rejected before I/O with an
+explicit workspace-confinement error; the model editor remains unchanged.</em></p>
+<h3 id="8-run-page-model-defaults-workers-progress-and-cancellation">8. Run page: model defaults, workers, progress and cancellation<a class="headerlink" href="#8-run-page-model-defaults-workers-progress-and-cancellation" title="Permanent link">&para;</a></h3>
+<ol>
+<li>With the final model open, click <strong>Run</strong> in the left navigation. Because
+   the model is open/saved, the controls prefill from its settings: <strong>Model
+   path</strong> = <code>examples/models/riverbend_coffee.yaml</code>, <strong>Seed</strong> = <code>42</code>,
+   <strong>Simulations</strong> = <code>4096</code>, <strong>Sampler</strong> = <strong>Latin Hypercube</strong> (the UI label
+   maps to <code>latin_hypercube</code>), <strong>Chunk size</strong> = <code>100</code> default and <strong>Workers</strong>
+   = <code>1</code> default. Set <strong>Output directory</strong> = <code>runs/final</code>, <strong>Chunk size</strong> =
+   <code>256</code> and <strong>Workers</strong> = <code>2</code>; leave <strong>Outputs (optional)</strong> empty to summarize
+   all five outputs. The helper text explains that smaller chunks give more
+   frequent progress updates and that workers run independent chunks while
+   preserving the deterministic result checksum.</li>
+<li>First observe progress/cancellation safely: set <strong>Output directory</strong> =
+   <code>runs/cancelled-progress</code>, <strong>Simulations</strong> = <code>20000</code>, <strong>Chunk size</strong> = <code>100</code>
+   and click <strong>Run simulation</strong>. The button disables, <strong>Cancel simulation</strong>
+   enables, and the live status (polite <code>aria-live</code>) reports stage, completed/
+   total observations, percentage and chunk message (for example
+   <code>Running · 2000/20000 observations · 10% · Running 2000/20000 observations...</code>).
+   Click <strong>Cancel simulation</strong>; the next chunk boundary stops the engine with
+   <code>Simulation cancelled · Simulation cancelled after ... observations.</code>, a
+   warning notification appears, no manifest is written for the cancelled run,
+   and <strong>Run simulation</strong> is re-enabled.</li>
+<li>Restore the final settings (<strong>Output directory</strong> = <code>runs/final</code>, <strong>Seed</strong> =
+   <code>42</code>, <strong>Simulations</strong> = <code>4096</code>, <strong>Sampler</strong> = <strong>Latin Hypercube</strong>, <strong>Chunk
+   size</strong> = <code>256</code>, <strong>Workers</strong> = <code>2</code>) and click <strong>Run simulation</strong>. Wait for
+   <code>Completed · 4096/4096 observations · 100% · Simulation completed.</code> The
+   result cards show <strong>Result checksum</strong> =
+   <code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code>
+   (Linux reference; compare same-platform), <strong>Simulations</strong> = <code>4096</code>,
+   <strong>Sampling</strong> = <code>latin_hypercube</code>, output directory <code>runs/final</code>, model hash
+   <code>1aa852e4...ba7</code>, <code>seed 42 · workers 2</code>, and a <strong>Summary</strong> table. The saved
+   directory contains <code>manifest.json</code>, <code>results.json</code>, <code>summary.csv</code>,
+   <code>samples.csv</code> and <code>all_samples.csv</code> inside the workspace.</li>
+<li>Invalid models are blocked before the worker starts: the validation panel
+   shows errors and a notification says <strong>Cannot run an invalid model. Fix the
+   validation errors first.</strong> Invalid <code>workers</code>/chunk/simulations values show
+   errors instead of launching. Click <strong>Open results dashboard</strong> to continue.</li>
+</ol>
+<p><img alt="Workbench Run page prefilled with Riverbend model seed 42 nsim 4096 Latin Hypercube chunk 256 workers 2" src="../../assets/tutorials/coffee-cart/workbench-run-controls-step-15.png" /></p>
+<p><em>Figure 15.15 — The Run page prefills model defaults; set <code>runs/final</code>, chunk
+<code>256</code> and <strong>Workers</strong> <code>2</code> for the final deterministic run.</em></p>
+<p><img alt="Workbench Run simulation in progress showing 2000 of 20000 observations with Cancel simulation enabled" src="../../assets/tutorials/coffee-cart/workbench-run-progress-step-15.png" /></p>
+<p><em>Figure 15.16 — A running simulation shows chunk-level progress and enables
+<strong>Cancel simulation</strong>; the event loop remains responsive while the worker
+runs.</em></p>
+<p><img alt="Workbench Run simulation cancelled at a chunk boundary with warning status" src="../../assets/tutorials/coffee-cart/workbench-run-cancelled-step-15.png" /></p>
+<p><em>Figure 15.17 — Cancelling stops at the next chunk boundary, reports the
+completed/total observations and writes no run manifest.</em></p>
+<p><img alt="Workbench Run page completed result checksum model hash workers and summary table" src="../../assets/tutorials/coffee-cart/workbench-run-result-step-15.png" /></p>
+<p><em>Figure 15.18 — The completed Riverbend run displays the exact result
+checksum, <code>4096</code> simulations, <code>latin_hypercube</code>, model hash, <code>seed 42 ·
+workers 2</code> and summary table; these values match the Python/CLI run on the
+same platform.</em></p>
+<h3 id="9-results-dashboard-saved-run-reopen-analysis-and-csvpng-exports">9. Results dashboard: saved-run reopen, analysis and CSV/PNG exports<a class="headerlink" href="#9-results-dashboard-saved-run-reopen-analysis-and-csvpng-exports" title="Permanent link">&para;</a></h3>
+<ol>
+<li>On <strong>Results</strong> the <strong>Saved runs</strong> card lists workspace manifests discovered
+   under <code>runs/</code>, <code>exports/</code> and similar workspace directories. Enter
+   <code>runs/final</code> in <strong>Run directory (workspace-relative)</strong> and click <strong>Open
+   saved run</strong> (or click the <code>runs/final</code> entry in the list). The status reads
+   <strong>Opened saved run: runs/final</strong>, the dashboard restores the summary,
+   model hash and result checksum without re-running or rewriting the
+   manifest, and the <strong>Model version</strong>/path line confirms
+   <code>examples/models/riverbend_coffee.yaml</code>.</li>
+<li>In <strong>Dashboard controls</strong>, select <strong>Output</strong> = <code>total_profit</code>, <strong>Distribution
+   chart</strong> = <code>Exceedance (CCDF)</code>, enter <strong>Exceedance threshold (optional)</strong> =
+   <code>2000</code>, and <strong>Stoplight thresholds (comma-separated, optional)</strong> = <code>0, 2000</code>.
+   The status changes to <strong>Dashboard ready.</strong> and the view updates off the
+   event loop. Confirm:</li>
+<li><strong>Summary statistics with uncertainty diagnostics</strong>: <code>total_profit</code> mean
+     <code>2060.409...</code>, P05 <code>-156.916...</code>, P95 <code>3887.059...</code>, <strong>Converged</strong> <code>true</code>;</li>
+<li><strong>Convergence view</strong>: <code>Convergence for total_profit: converged=Yes ·
+     ESS=3832 · relative CI half-width=0.03246 · tolerance=0.1</code> with the
+     running-mean and batch-means chart;</li>
+<li><strong>Distribution charts</strong>: caption <code>exceedance chart for total_profit
+     (threshold 2000)</code> and chart annotation
+     <code>P(X &gt; 2000) = 0.5325</code>;</li>
+<li><strong>Risk metrics and stoplight</strong>: the dashboard uses <code>risk_tail="upper"</code> by
+     default, so <code>total_profit</code> shows upper-tail VaR <code>3887.059...</code>; with
+     thresholds <code>0, 2000</code> the stoplight table shows <code>Green</code> below 0
+     (<code>0.06665</code>), <code>Yellow</code> from 0 to 2000 (<code>0.40088</code>) and <code>Red</code> above 2000
+     (<code>0.53247</code>). Lower-tail VaR/CVaR and stoplight bands from chapter 8 are
+     available through the Python/CLI <code>tail="lower"</code> hybrid path (<code>G6</code>/CLI);</li>
+<li><strong>Sensitivity drivers and tornado</strong>: <code>daily_demand_base</code> leads with
+     Spearman <code>0.472</code>, <code>festival_num_competitors</code> <code>-0.270</code>, <code>rainy_days</code>
+     <code>-0.248</code>, <code>variable_cost_per_cup</code> <code>-0.157</code>, <code>festival_delivery_cost</code>
+     <code>-0.094</code>, <code>spoilage_rate</code> <code>-0.023</code>; the tornado rows show low/high
+     outputs and swings (for example <code>daily_demand_base</code> low <code>717.99</code>, high
+     <code>2722.10</code>, swing <code>2004.11</code>). Global Sobol indices remain a CLI/Python
+     hybrid (<code>G6</code>) because they require extra model evaluations.</li>
+<li><strong>Download summary CSV</strong> downloads <code>dashboard-summary.csv</code>; <strong>Download chart
+   PNG</strong> downloads <code>exceedance-total_profit.png</code> (the chart filename pattern is
+   <code>&lt;kind&gt;-&lt;node&gt;.png</code>). Enter <strong>Dashboard export directory</strong> (default
+   <code>runs/final/dashboard-export</code>) and click <strong>Export dashboard CSV/PNG</strong>; the
+   status reports <code>Exported 6 dashboard files to runs/final/dashboard-export</code>
+   and lists <code>dashboard-summary.csv</code>, <code>dashboard-risk-metrics.csv</code>,
+   <code>dashboard-stoplight.csv</code>, <code>dashboard-sensitivity.csv</code>,
+   <code>dashboard-tornado.csv</code> and <code>dashboard-exceedance-total_profit.png</code> with
+   sizes. All paths stay inside the workspace.</li>
+<li>Scroll to <strong>Scenario comparison</strong>. The <strong>Scenario model path</strong> defaults to
+   the model linked to the saved run (<code>examples/models/riverbend_coffee.yaml</code>
+   when you opened that path). Click <strong>Run scenario comparison</strong>; it uses the
+   run's seed/<code>nsim</code>/sampler and, after a few seconds, reports <strong>Compared 5
+   scenario(s).</strong> with a table covering <code>base</code>, <code>second_cart</code>,
+   <code>festival_low_quote</code>, <code>festival_premium_quote</code> and <code>rainy_season</code> across the
+   five outputs, plus <strong>Scenario comparison — mean output</strong> bars. The base
+   <code>total_profit</code> mean agrees with <code>2060.41</code>, <code>second_cart</code> with <code>-411.13</code> and
+   <code>festival_low_quote</code> with <code>2472.10</code> from chapter 10. Parameter sweeps stay
+   a Python/CLI hybrid (<code>G3</code>); the linked model must exist in the workspace and
+   match the saved run's model hash.</li>
+</ol>
+<p><img alt="Workbench Results page with saved run reopened dashboard controls and model hash/result checksum" src="../../assets/tutorials/coffee-cart/workbench-saved-run-reopen-step-15.png" /></p>
+<p><em>Figure 15.19 — Opening <code>runs/final</code> from <strong>Saved runs</strong> restores the saved
+run and dashboard without re-running the simulation; the status and model
+version/checksum remain visible.</em></p>
+<p><img alt="Workbench Results dashboard summary table convergence chart and exceedance distribution chart" src="../../assets/tutorials/coffee-cart/workbench-results-dashboard-step-15.png" /></p>
+<p><em>Figure 15.20 — With <strong>Output</strong> = <code>total_profit</code>, <strong>Distribution chart</strong> =
+<strong>Exceedance (CCDF)</strong> and threshold <code>2000</code>, the dashboard shows summary
+statistics, convergence diagnostics and the exceedance chart annotated
+<code>P(X &gt; 2000) = 0.5325</code>.</em></p>
+<p><img alt="Workbench convergence view for total_profit showing converged Yes ESS 3832 and running-mean chart" src="../../assets/tutorials/coffee-cart/workbench-convergence-step-15.png" /></p>
+<p><em>Figure 15.21 — The convergence view reports <code>converged=Yes</code>, ESS <code>3832</code> and
+relative CI half-width <code>0.03246</code>, with running-mean and batch-means series.</em></p>
+<p><img alt="Workbench exceedance chart for total_profit with threshold 2000 and risk metrics panel" src="../../assets/tutorials/coffee-cart/workbench-distribution-chart-step-15.png" /></p>
+<p><em>Figure 15.22 — The selected distribution chart matches the chapter 12
+exceedance curve and sits above the risk/stoplight tables.</em></p>
+<p><img alt="Workbench risk metrics and stoplight tables for thresholds 0 and 2000" src="../../assets/tutorials/coffee-cart/workbench-risk-stoplight-step-15.png" /></p>
+<p><em>Figure 15.23 — The risk/stoplight section shows upper-tail metrics and
+Green/Yellow/Red bands for thresholds <code>0</code> and <code>2000</code>; the <code>total_profit</code>
+sensitivity table follows below.</em></p>
+<p><img alt="Workbench sensitivity drivers and tornado tables showing daily_demand_base leading driver" src="../../assets/tutorials/coffee-cart/workbench-sensitivity-tornado-step-15.png" /></p>
+<p><em>Figure 15.24 — Local sensitivity drivers and tornado rows for <code>total_profit</code>,
+led by demand, competitor count and rainy days.</em></p>
+<p><img alt="Workbench tornado chart for total_profit with scenario comparison panel below" src="../../assets/tutorials/coffee-cart/workbench-tornado-step-15.png" /></p>
+<p><em>Figure 15.25 — The tornado chart plots low/high quantile outputs for each
+factor; the Scenario comparison card is immediately below it.</em></p>
+<p><img alt="Workbench dashboard export result listing six CSV/PNG files in runs/final/dashboard-export" src="../../assets/tutorials/coffee-cart/workbench-dashboard-export-step-15.png" /></p>
+<p><em>Figure 15.26 — <strong>Export dashboard CSV/PNG</strong> writes six files inside the
+workspace export directory and lists them with sizes; individual CSV/PNG
+download buttons remain available.</em></p>
+<p><img alt="Workbench scenario comparison showing five declared scenarios table and mean output chart" src="../../assets/tutorials/coffee-cart/workbench-scenario-comparison-step-15.png" /></p>
+<p><em>Figure 15.27 — <strong>Run scenario comparison</strong> reports <strong>Compared 5 scenario(s).</strong>
+with the declared-scenario table and mean-output chart.</em></p>
+<h3 id="10-report-export-dialog-htmlpdfdocx-branding-template-audience-progress-errors-and-links">10. Report export dialog: HTML/PDF/DOCX, branding, template, audience, progress, errors and links<a class="headerlink" href="#10-report-export-dialog-htmlpdfdocx-branding-template-audience-progress-errors-and-links" title="Permanent link">&para;</a></h3>
+<ol>
+<li>From <strong>Dashboard controls</strong> (or the <strong>Export</strong> page after opening a run),
+   click <strong>Export report</strong>. The <strong>Export Quarto report</strong> dialog shows the
+   source line <code>Source model: examples/models/riverbend_coffee.yaml · seed 42 ·
+   nsim 4096 · latin_hypercube</code> and the controls <strong>Report output directory</strong>,
+   <strong>Report template</strong> (<strong>Consulting report</strong> or <strong>Academic manuscript</strong>),
+   <strong>Report audience</strong> (<strong>Consulting</strong>, <strong>Technical</strong> or <strong>Academic</strong>),
+   <strong>Branding preset</strong> (<strong>Model metadata and report settings</strong>, <strong>Consulting
+   (red and slate)</strong>, <strong>Corporate (blue and teal)</strong>, <strong>Academic (slate and
+   violet)</strong>), <strong>Brand YAML file (optional, workspace-relative)</strong>,
+   <strong>Quarto executable (optional)</strong>, formats <strong>HTML</strong>, <strong>PDF</strong>, <strong>DOCX</strong>,
+   <strong>Overwrite existing report directory</strong>, <strong>Keep Quarto source files</strong>,
+   <strong>Render report</strong> and <strong>Close</strong>.</li>
+<li>Set <strong>Report output directory</strong> = <code>exports/ui-report</code>, keep <strong>Consulting
+   report</strong>/<strong>Consulting</strong>, keep the default branding preset (or use the
+   Riverbend brand file <code>examples/tutorials/coffee_cart/branding/riverbend-brand.yml</code>),
+   check <strong>PDF</strong> and <strong>DOCX</strong> in addition to <strong>HTML</strong>, and optionally check
+   <strong>Keep Quarto source files</strong>. Click <strong>Render report</strong>. The progress bar and
+   polite status label report stages such as preparing/building the bundle,
+   rendering each format and publishing; the button disables while rendering.</li>
+<li>Test the error state first: set <strong>Quarto executable (optional)</strong> to
+   <code>missing-quarto-cli</code> and click <strong>Render report</strong>. The dialog reports
+   <strong>Report export failed: The 'quarto' CLI was not found (missing-quarto-cli).</strong>
+   with installation guidance and writes no partial report directory. Clear the
+   field and render again with Quarto (and Typst for PDF) installed. On success
+   the status reads <code>Report ready · docx, html, pdf · exports/ui-report</code>, the
+   dialog lists <strong>Generated report files</strong> links for <code>report.docx</code>,
+   <code>report.html</code> and <code>report.pdf</code> with sizes and workspace-relative paths, and
+   shows <code>Report bundle: exports/ui-report/report.json</code>. The bundle records the
+   run manifest/model hash/result checksum and Model structure DAG assets.
+   Report links are single-use; re-render to regenerate links after opening
+   them. Executable academic mode, CSL, custom section lists and custom
+   template directories remain CLI/Python hybrid options (<code>G11</code>).</li>
+</ol>
+<p><img alt="Workbench Export Quarto report dialog with consulting template branding file HTML PDF DOCX and progress controls" src="../../assets/tutorials/coffee-cart/workbench-report-dialog-step-15.png" /></p>
+<p><em>Figure 15.28 — The report dialog is populated for a branded Riverbend
+consulting report with HTML, PDF and DOCX formats and Quarto source kept.</em></p>
+<p><img alt="Workbench report export missing Quarto error with actionable installation guidance" src="../../assets/tutorials/coffee-cart/workbench-report-error-step-15.png" /></p>
+<p><em>Figure 15.29 — A missing Quarto executable produces an actionable error and
+writes no partial report.</em></p>
+<p><img alt="Workbench report ready state with HTML PDF DOCX generated file links and report bundle path" src="../../assets/tutorials/coffee-cart/workbench-report-ready-step-15.png" /></p>
+<p><em>Figure 15.30 — After a successful render the dialog lists all three
+generated files with sizes, workspace-relative paths and the report bundle
+<code>report.json</code>.</em></p>
+<h3 id="11-reproducibility-package-export-access-and-replay-checks">11. Reproducibility package export, access and replay checks<a class="headerlink" href="#11-reproducibility-package-export-access-and-replay-checks" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Click <strong>Export</strong> in the left navigation. The <strong>Export reproducibility
+   package</strong> page has <strong>Model path</strong>, <strong>Archive path</strong>, <strong>Include Quarto
+   report</strong>, <strong>Overwrite existing archive</strong>, <strong>Export package</strong> and a result
+   card. Enter <strong>Model path</strong> = <code>examples/models/riverbend_coffee.yaml</code>,
+   <strong>Archive path</strong> = <code>exports/riverbend-step-15.zip</code>, leave <strong>Include Quarto
+   report</strong> unchecked for a fast package (check it when Quarto/Typst are
+   available and you want the report embedded), and click <strong>Export package</strong>.
+   The card shows the archive path, <code>31 files · format zip</code> and any warnings
+   (for example skipped secret-looking or oversized input copies). Existing
+   archives are protected unless <strong>Overwrite existing archive</strong> is checked.</li>
+<li>The archive is written only inside the workspace. Access its contents as a
+   normal ZIP file (<code>unzip -l exports/riverbend-step-15.zip</code> or Python
+   <code>zipfile</code>), extract it to a fresh directory, inspect <code>README.md</code>,
+   <code>package-manifest.json</code>, <code>checksums.sha256</code>, <code>CITATION.cff</code>, <code>CITATION.bib</code>,
+   <code>citations.json</code>, <code>model/model.yaml</code>, <code>manifest/run-manifest.json</code> and
+   <code>results/</code>, and run the checksum/replay commands from the CLI section:
+   <code>sha256sum -c checksums.sha256</code> and <code>skrisk replay .../manifest/run-manifest.json</code>.
+   The package report is not rendered when <strong>Include Quarto report</strong> is
+   unchecked; the committed full package in chapter 14 shows the
+   report-included layout. The Workbench does not embed extract/verify/replay
+   buttons; those verification steps are the documented CLI/Python hybrid
+   (<code>G10</code>/<code>G15</code>).</li>
+</ol>
+<p><img alt="Workbench Export page after packaging Riverbend Coffee model showing archive path 31 files format zip" src="../../assets/tutorials/coffee-cart/workbench-export-package-step-15.png" /></p>
+<p><em>Figure 15.31 — The fast Workbench package contains <code>31 files</code> in <code>zip</code>
+format; the Export page also exposes the shared <strong>Export report</strong> dialog.</em></p>
+<h3 id="12-accessibility-keyboard-navigation-and-native-window-verification">12. Accessibility, keyboard navigation and native-window verification<a class="headerlink" href="#12-accessibility-keyboard-navigation-and-native-window-verification" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Reload any page, press <strong>Tab</strong> once and confirm <strong>Skip to main content</strong>
+  appears and receives focus; press <strong>Enter</strong> to jump to the main region.
+  Continue tabbing: navigation, buttons, inputs, selects, checkboxes, dark-mode
+  toggle, DAG nodes and DAG download actions are reachable, and the focused
+  control shows a visible focus outline.</li>
+<li>On <strong>Model</strong>, focus a DAG node and press <strong>Enter/Space</strong> to select it;
+  perform a structural edit (for example delete then undo a node) to confirm
+  <strong>Undo</strong>/<strong>Redo</strong>, <strong>Ctrl+Z</strong> and <strong>Ctrl+Shift+Z</strong> restore the model and
+  graph state. Navigate with an unsaved edit to confirm the <strong>Unsaved
+  changes</strong> dialog has <strong>Cancel</strong> and <strong>Discard changes</strong> actions.</li>
+<li>On <strong>Run</strong>, start a short run and observe the progress label live-region
+  announcement; on <strong>Results</strong> and the report dialog confirm status labels and
+  error messages combine text/icon with colour. The stylesheet includes
+  focus-visible outlines, <code>prefers-reduced-motion</code> support and WCAG AA
+  contrast; the logo keeps its aspect ratio and <code>scikit-risk logo</code> alt text.</li>
+<li>Native-window check on a workstation with <code>pywebview</code> installed: run
+  <code>uv run skrisk ui --native --window-size 1280x800</code>; confirm the desktop
+  window opens the same localhost UI, all controls/workspace confinement work,
+  and closing the window shuts down the server. Without <code>pywebview</code>, confirm
+  the actionable install guidance; with <code>--host 0.0.0.0</code>, confirm native mode
+  is refused because it requires a loopback host. In headless CI these launch
+  paths are verified by CLI/service tests (parameter parsing, pywebview
+  guidance, loopback/remote binding guards) rather than opening a desktop
+  window.</li>
+</ul>
+<h3 id="13-local-first-security-model">13. Local-first security model<a class="headerlink" href="#13-local-first-security-model" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Bind policy:</strong> default <code>127.0.0.1</code>; non-loopback hosts require explicit
+  <code>--allow-remote</code> and print a warning; native mode requires loopback. There
+  is <strong>no authentication</strong>; treat the port as a local trusted-user service and
+  never expose it on a public interface.</li>
+<li><strong>Workspace confinement:</strong> every model path, upload target, saved run,
+  report directory, dashboard export directory, brand file and archive path is
+  resolved by the shared service layer inside <code>--workspace</code>. Traversal (<code>..</code>),
+  URLs, control characters, escaping symlinks, wrong suffixes and oversized
+  files are rejected before I/O.</li>
+<li><strong>Explicit writes:</strong> opening, importing, validating, exporting YAML
+  (download) and template <strong>Use template</strong> do not write model files; only
+  explicit <strong>Save model</strong>, <strong>Duplicate model</strong>, template <strong>Open project</strong>,
+  completed runs, report render, dashboard export and package export write
+  inside the workspace. Uploads stay in memory until saved.</li>
+<li><strong>Local data and links:</strong> no telemetry, cloud storage or external service
+  calls; only local Quarto/Typst CLIs for reports. Report download links are
+  unguessable single-use routes, NiceGUI state lives under <code>.nicegui/</code>, and
+  generated <code>runs/</code>, <code>exports/</code>, <code>out/</code> and local scenario copies are ignored
+  by git.</li>
+<li><strong>Secrets:</strong> keep credentials, tokens and personal data out of metadata,
+  seeds, brand files, filenames and uploaded YAML; manifests/packages sanitize
+  commands and skip secret-looking input copies, but they are not encryption.</li>
+</ul>
+<h3 id="14-manual-ui-checklist">14. Manual UI checklist<a class="headerlink" href="#14-manual-ui-checklist" title="Permanent link">&para;</a></h3>
+<p>Use this checklist after any UI or service change; automated NiceGUI user and
+browser E2E tests cover the same paths where possible (unit/CLI tests cover
+native option parsing, binding guards and pywebview guidance).</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Action</th>
+<th>Expected result / pass criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Launch</td>
+<td><code>uv run skrisk ui --no-show --port &lt;free&gt;</code></td>
+<td>Server starts on <code>127.0.0.1</code>, index title contains <code>scikit-risk</code>/<code>Monte Carlo workbench</code>; Ctrl+C exits cleanly.</td>
+</tr>
+<tr>
+<td>Launch</td>
+<td><code>skrisk ui --host 0.0.0.0</code></td>
+<td>Refused with exit/usage error and guidance to add <code>--allow-remote</code>; no server binds.</td>
+</tr>
+<tr>
+<td>Launch</td>
+<td><code>skrisk ui --host 0.0.0.0 --allow-remote</code></td>
+<td>Starts only with explicit opt-in and prints a no-authentication warning.</td>
+</tr>
+<tr>
+<td>Launch</td>
+<td><code>skrisk ui --workspace DIR</code></td>
+<td>Workspace card shows resolved <code>DIR</code>; all relative paths resolve inside it.</td>
+</tr>
+<tr>
+<td>Native</td>
+<td><code>skrisk ui --native --window-size 1280x800</code> without/with pywebview</td>
+<td>Missing pywebview shows actionable guidance; with pywebview opens same UI in a loopback native window; bad size rejected; remote host refused.</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>Tab from page start</td>
+<td><strong>Skip to main content</strong> is first focus target; Enter moves to main content.</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>Focus controls/buttons</td>
+<td>Visible focus outline; labels/accessible names on inputs, uploads and <strong>Toggle dark mode</strong>; logo alt/aspect ratio retained.</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>Toggle dark mode and navigate all pages</td>
+<td>Theme switches; each nav button highlights active page and shows matching heading; footer states local-first default.</td>
+</tr>
+<tr>
+<td>Home</td>
+<td>Clean workspace</td>
+<td>Shows <strong>Workspace</strong>, <strong>No model opened</strong>, <strong>No run yet</strong>, workflow shortcuts.</td>
+</tr>
+<tr>
+<td>Home</td>
+<td>After a run</td>
+<td>Shows current model title and latest result checksum; shortcuts navigate to Model/Run/Results/Export.</td>
+</tr>
+<tr>
+<td>Model files</td>
+<td>Open valid <code>examples/models/riverbend_coffee.yaml</code></td>
+<td><strong>Valid model</strong>, model hash <code>1aa852...ba7</code>, 31 nodes/35 edges, five outputs, recent entry added.</td>
+</tr>
+<tr>
+<td>Model files</td>
+<td>Open invalid YAML / invalid parameter model</td>
+<td>Validation error panel with issue code/node/path; notification; Run blocked.</td>
+</tr>
+<tr>
+<td>Model files</td>
+<td>Open <code>../outside.yaml</code></td>
+<td>Red error: unsafe path traversal not allowed; no external file read/write.</td>
+</tr>
+<tr>
+<td>Model files</td>
+<td>Validate button</td>
+<td>Refreshes validation panel for current path/draft; safe path errors shown.</td>
+</tr>
+<tr>
+<td>Model files</td>
+<td>Template <strong>Open project</strong> / <strong>Use template</strong></td>
+<td>Open project writes <code>projects/&lt;key&gt;.yaml</code> and opens/prefills Run; Use template creates unsaved draft, no write.</td>
+</tr>
+<tr>
+<td>Model files</td>
+<td>Upload valid/invalid <code>.yaml</code></td>
+<td>Valid imported as unsaved draft (no file written); invalid shows error/validation; wrong suffix/oversize rejected.</td>
+</tr>
+<tr>
+<td>Metadata</td>
+<td>Edit fields then navigate away</td>
+<td><strong>Unsaved changes</strong> badge and confirmation dialog; Cancel keeps edits, Discard reverts/leaves.</td>
+</tr>
+<tr>
+<td>Metadata</td>
+<td>Edit title/organization/prepared-for/units + <strong>Save model</strong></td>
+<td>Fields persist in YAML/report bundle; units table shown in reports; explicit save honors overwrite checkbox.</td>
+</tr>
+<tr>
+<td>Metadata</td>
+<td><strong>Duplicate model</strong> / <strong>Export YAML</strong> / <strong>Discard changes</strong></td>
+<td>Duplicate writes workspace copy; Export YAML downloads without writing; Discard restores persisted draft.</td>
+</tr>
+<tr>
+<td>Model settings</td>
+<td>Inspect/edit seed/nsim/sampler</td>
+<td>Riverbend shows <code>42</code>/<code>4096</code>/Latin Hypercube; empty/non-positive/unknown validation errors; saved defaults prefill Run.</td>
+</tr>
+<tr>
+<td>Scenarios</td>
+<td>Select Edit on <code>festival_low_quote</code>; New/Save/Delete</td>
+<td>Five declared scenarios listed; override mappings display; invalid name/JSON/unknown node produces inline errors/notification; valid changes mark dirty and undoable.</td>
+</tr>
+<tr>
+<td>Structure</td>
+<td>Select <code>total_profit</code> output node</td>
+<td>Node form shows expression, variable picker, mapping, rowwise checkbox, <strong>Formula valid</strong>; clicking variable inserts name.</td>
+</tr>
+<tr>
+<td>Structure</td>
+<td>Enter unknown variable / syntax / unsafe formula / cycle</td>
+<td>Inline <strong>Formula error [code]</strong> appears before save; Save marks model <strong>Invalid model</strong> and DAG node/edge error; fixing recovers.</td>
+</tr>
+<tr>
+<td>Structure</td>
+<td>Select <code>daily_demand_base</code> distribution</td>
+<td>Type normal, mu/sigma, truncation <code>[25, 95]</code>, valid preview PDF/CDF; invalid params/truncation show <strong>Distribution error</strong> and hide chart.</td>
+</tr>
+<tr>
+<td>Structure</td>
+<td>Add/rename/delete input/distribution/formula/operation/output nodes</td>
+<td>Forms validate required fields/dependencies/operation mappings; Delete leaves dependents visibly invalid; Save node updates DAG/validation.</td>
+</tr>
+<tr>
+<td>Structure</td>
+<td>Undo/Redo buttons and Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y</td>
+<td>Structural snapshots restore model/DAG/validation; history status updates; shortcuts ignored while typing in inputs.</td>
+</tr>
+<tr>
+<td>DAG preview</td>
+<td>Click/focus node, inspect legend/edges</td>
+<td>Node selects into editor; 31 nodes/35 edges summary; badges/shapes use text/shape not colour alone; <strong>Download DAG SVG/PNG</strong> downloads assets.</td>
+</tr>
+<tr>
+<td>Fitting</td>
+<td>Upload Riverbend training CSV; Run fit</td>
+<td>Summary 313 rows/columns; 5 ranked candidates, best normal AIC 2318.052/BIC 2325.545; <strong>Use normal fit</strong> creates node; no upload file written; invalid upload shows error.</td>
+</tr>
+<tr>
+<td>Correlations</td>
+<td>Edit existing group; invalid matrix; Apply/Remove/New</td>
+<td>Existing group loads with matrix/heatmap; invalid membership/duplicate/asymmetry/range/PSD shows errors and disables apply; valid shows min eigenvalue and Iman-Conover warning; save/remove undoable.</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>Open saved model then navigate Run</td>
+<td>Model path/seed/nsim/sampler prefilled from model; overrides possible; output/chunk/workers fields labelled.</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>Run invalid model or bad workers/chunk/nsim</td>
+<td>Validation panel + notification <strong>Cannot run an invalid model</strong>; bad positive-integer/numeric input errors; no worker launch.</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>Start slow run and Cancel simulation</td>
+<td>Live progress text/bar/aria-live updates, Cancel enables; cancellation stops at next chunk, warning status/notification, no manifest, Run re-enables.</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>Run final model <code>runs/final</code>, seed 42, 4096 LHS, chunk 256, workers 2</td>
+<td>Completed 4096/4096; checksum/model hash/workers/summary match Python/CLI same-platform; manifest/results/summary/samples/all_samples files exist.</td>
+</tr>
+<tr>
+<td>Results</td>
+<td>Open saved run <code>runs/final</code></td>
+<td>Status <strong>Opened saved run: runs/final</strong>; summary/model hash/checksum restored without rerun or manifest modification.</td>
+</tr>
+<tr>
+<td>Results</td>
+<td>Set <code>total_profit</code>, Exceedance (CCDF), threshold 2000, stoplights <code>0, 2000</code></td>
+<td>Caption <code>exceedance chart for total_profit (threshold 2000)</code>; annotation <code>P(X &gt; 2000) = 0.5325</code>; convergence converged Yes ESS 3832; risk/stoplight thresholds <code>0, 2000</code> bands shown.</td>
+</tr>
+<tr>
+<td>Results</td>
+<td>Inspect sensitivity/tornado/scenario comparison</td>
+<td>Daily demand leads local/tornado rankings; <strong>Run scenario comparison</strong> reports <strong>Compared 5 scenario(s).</strong> with table/chart; bad linked model path/hash shows an error notification.</td>
+</tr>
+<tr>
+<td>Results</td>
+<td>Download summary CSV/chart PNG; Export dashboard CSV/PNG</td>
+<td>Downloads produce valid CSV/PNG; export writes six named files inside chosen workspace directory and lists sizes/status.</td>
+</tr>
+<tr>
+<td>Report dialog</td>
+<td>Open from Results with no run (Export page)</td>
+<td>Error notification asks to run/open a saved run first; dialog does not open without a run.</td>
+</tr>
+<tr>
+<td>Report dialog</td>
+<td>Clear all formats / render</td>
+<td>Error <strong>Select at least one report format</strong>; status/error shown; no partial output.</td>
+</tr>
+<tr>
+<td>Report dialog</td>
+<td>Missing Quarto path / valid Quarto + Typst</td>
+<td>Missing executable shows actionable <strong>Report export failed</strong> guidance, no partial directory; valid render shows progress stages and <strong>Report ready</strong> links for HTML/PDF/DOCX + <code>report.json</code>; overwrite/keep-source/paths respected.</td>
+</tr>
+<tr>
+<td>Export page</td>
+<td>Export fast package <code>exports/riverbend-step-15.zip</code></td>
+<td>Card shows archive path, 31 files, format zip; overwrite unchecked protects existing archive; unsafe archive model path rejected; include-report missing Quarto shows error.</td>
+</tr>
+<tr>
+<td>Export page</td>
+<td>Extract/verify/replay archive via CLI/Python</td>
+<td><code>verify_reproducibility_package</code> valid, checksums pass, extracted manifest replays verified with matching model hash/result checksum same-platform.</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Try URLs/control chars/traversal/escaping symlink in model/save/duplicate/report/dashboard/export/brand paths</td>
+<td>Every entry rejects with error notification; nothing created outside workspace; reports/archives stay inside workspace.</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Inspect app/network</td>
+<td>Default localhost bind; no auth; no telemetry/external calls; local Quarto/Typst only when rendering reports; single-use report link routes.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="15-home-after-the-workflow">15. Home after the workflow<a class="headerlink" href="#15-home-after-the-workflow" title="Permanent link">&para;</a></h3>
+<p>Return to <strong>Home</strong> after the run: the current model card shows
+<strong>Riverbend Coffee: second cart and festival contract</strong> and the latest run
+card shows the result checksum, confirming that state is shared across pages
+inside the local session.</p>
+<p><img alt="Workbench Home page after the Riverbend run showing current model and latest result checksum" src="../../assets/tutorials/coffee-cart/workbench-home-after-run-step-15.png" /></p>
+<p><em>Figure 15.32 — Home after opening the model, running it and reopening the
+saved run: current model title and latest result checksum are visible above the
+workflow shortcuts.</em></p>
+<h2 id="run-it-and-interpret-the-result">Run it and interpret the result<a class="headerlink" href="#run-it-and-interpret-the-result" title="Permanent link">&para;</a></h2>
+<p>Apply the final <code>seed=42</code>, <code>nsim=4096</code>, Latin Hypercube configuration and
+compare every path:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Model identity / graph</th>
+<th>Result identity</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python <code>reference_model.py</code></td>
+<td>31 nodes, 35 edges, valid; hash <code>1aa852e4...ba7</code></td>
+<td><code>ea12d60f...27fb</code> on Linux reference</td>
+<td>Canonical model hash is portable; compare checksum same-platform</td>
+</tr>
+<tr>
+<td>YAML <code>examples/models/riverbend_coffee.yaml</code> / <code>step-11-yaml-cli.yaml</code></td>
+<td>Byte-identical YAML, same hash</td>
+<td>Same as Python on same platform</td>
+<td><code>validate</code>, <code>run</code>, <code>replay</code> agree</td>
+</tr>
+<tr>
+<td>CLI <code>skrisk run ... --seed 42 --nsim 4096 --sampler latin_hypercube --chunk-size 256 --workers 2 --json</code></td>
+<td>Same hash</td>
+<td>Same checksum on same platform</td>
+<td>Manifest records chunk/workers; workers/chunk do not change checksum</td>
+</tr>
+<tr>
+<td>Workbench <strong>Run</strong> page with same settings</td>
+<td>Model hash card <code>1aa852e4...ba7</code>, <code>workers 2</code></td>
+<td>Result checksum card <code>ea12d60f...27fb</code> (Linux reference)</td>
+<td><code>runs/final/manifest.json</code> matches Python <code>verify_result_against_manifest</code></td>
+</tr>
+<tr>
+<td>Workbench <strong>Export</strong> package + CLI/Python replay</td>
+<td>Package model <code>model/model.yaml</code> same hash</td>
+<td>Extracted manifest replay matches recorded/same-platform checksum</td>
+<td>Fast package 31 members; strict environment depends on recorded environment</td>
+</tr>
+</tbody>
+</table>
+<p>Key Riverbend results to expect in the Workbench and reports:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Expected value</th>
+<th>Where to see it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nodes / edges / validation</td>
+<td>31 / 35 / valid, 0 errors, 0 warnings</td>
+<td>Model details, validation panel, DAG preview</td>
+</tr>
+<tr>
+<td>Model hash</td>
+<td><code>1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7</code></td>
+<td>Model details, Run result, Results dashboard, report/package</td>
+</tr>
+<tr>
+<td>Result checksum (seed 42, LHS, <code>nsim=4096</code>, Linux reference)</td>
+<td><code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code></td>
+<td>Run result, Results dashboard, manifest, package</td>
+</tr>
+<tr>
+<td>Total profit mean / P05 / P95</td>
+<td><code>2060.41</code> / <code>-156.92</code> / <code>3887.06</code></td>
+<td>Results summary, Python/CLI</td>
+</tr>
+<tr>
+<td>Probability of profit / target &gt; 2000</td>
+<td><code>0.9333</code> / <code>0.5325</code></td>
+<td>Summary/risk/stoplight, exceedance annotation</td>
+</tr>
+<tr>
+<td>Convergence for <code>total_profit</code></td>
+<td>converged Yes, ESS <code>3832</code>, relative CI half-width <code>0.03246</code></td>
+<td>Results convergence view</td>
+</tr>
+<tr>
+<td>Upper-tail VaR/CVaR at 95%</td>
+<td><code>3887.06</code> / <code>4077.57</code></td>
+<td>Results risk table (<code>risk_tail="upper"</code> default)</td>
+</tr>
+<tr>
+<td>Stoplight thresholds <code>0, 2000</code> (upper tail)</td>
+<td>Green <code>6.665%</code>, Yellow <code>40.088%</code>, Red <code>53.247%</code></td>
+<td>Results stoplight table; lower-tail bands are chapter 8/CLI <code>tail="lower"</code></td>
+</tr>
+<tr>
+<td>Fast package</td>
+<td>31 files, format zip, <code>valid=True</code></td>
+<td>Export card, CLI/Python verification, extracted replay</td>
+</tr>
+<tr>
+<td>Report outputs</td>
+<td><code>report.html</code>, <code>report.pdf</code>, <code>report.docx</code>, <code>report.json</code> + source</td>
+<td>Report dialog links, <code>exports/ui-report/</code>, CLI/Python report bundle</td>
+</tr>
+</tbody>
+</table>
+<h3 id="interpretation-checklist">Interpretation checklist<a class="headerlink" href="#interpretation-checklist" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Verify the model hash in the Workbench details card matches the canonical
+  YAML/Python hash before trusting any run result; the metadata/report/settings
+  fields affect the model hash even though they do not change the graph.</li>
+<li>Compare the Workbench result checksum with a same-platform Python/CLI run and
+  replay; do not expect a hard-coded Linux checksum to match across different
+  operating systems/BLAS stacks. Chunk/worker changes must preserve the
+  checksum; seed/<code>nsim</code>/sampler/model changes must not.</li>
+<li>Check the saved run directory contains <code>manifest.json</code>, <code>results.json</code>,
+  <code>summary.csv</code>, <code>samples.csv</code> and <code>all_samples.csv</code>, and that reopening it on
+  Results does not modify the manifest or rerun the simulation.</li>
+<li>Read the dashboard's default upper-tail risk/stoplight tables carefully and
+  distinguish them from the lower-tail VaR/CVaR/stoplight numbers in chapter 8;
+  use the CLI/Python <code>tail="lower"</code> path when your decision question is about
+  the left tail.</li>
+<li>Confirm CSV/PNG downloads and dashboard export files match the selected
+  output/chart/thresholds and that all paths remain inside the workspace.</li>
+<li>Inspect the report dialog's generated links, report bundle and model structure
+  assets; rerender to refresh single-use links instead of bookmarking them.</li>
+<li>Verify the exported package with <code>verify_reproducibility_package</code>, extract it
+  to a fresh directory, run <code>sha256sum -c checksums.sha256</code> and replay the
+  manifest; treat advanced package options/strict-environment audits as
+  CLI/Python handoffs (<code>G10</code>/<code>G15</code>).</li>
+<li>Complete keyboard, focus, live-region, contrast and workspace-confinement
+  checks from the manual UI checklist; do not expose the no-auth server beyond
+  localhost without explicit <code>--allow-remote</code> on a trusted network.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint<a class="headerlink" href="#checkpoint" title="Permanent link">&para;</a></h2>
+<p><strong>Python checkpoint</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py"><code>step-14-reproducibility.py</code></a>
+(reuses chapter 11 model; verifies manifest/replay and package workflow)<br />
+<strong>Portable model YAML</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/checkpoints/step-11-yaml-cli.yaml"><code>step-11-yaml-cli.yaml</code></a><br />
+<strong>Reference definition and gallery copy</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reference_model.py"><code>reference_model.py</code></a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml"><code>examples/models/riverbend_coffee.yaml</code></a><br />
+<strong>Report / package artifacts</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/tree/main/examples/tutorials/coffee_cart/reports">reports</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/coffee_cart/reproducibility/riverbend-coffee-reproducibility.zip">committed reproducibility package</a><br />
+<strong>Workbench</strong>:
+<a href="../../assets/tutorials/coffee-cart/workbench-home-step-15.png">Home</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-template-gallery-step-15.png">template gallery</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-model-workspace-step-15.png">final model</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-dag-preview-step-15.png">DAG preview</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-run-result-step-15.png">run result</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-results-dashboard-step-15.png">dashboard</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-report-ready-step-15.png">report ready</a> ·
+<a href="../../assets/tutorials/coffee-cart/workbench-export-package-step-15.png">package export</a><br />
+<strong>DAG assets</strong>:
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg">final SVG</a> ·
+<a href="https://github.com/qu4nt/scikit-risk/blob/main/docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli-diff.svg">diff SVG</a></p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model DAG / validation</td>
+<td>31 nodes · 35 edges · 0 errors · 0 warnings</td>
+</tr>
+<tr>
+<td>Model hash</td>
+<td><code>1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7</code></td>
+</tr>
+<tr>
+<td>Result checksum (seed 42, LHS, <code>nsim=4096</code>, Linux reference)</td>
+<td><code>ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb</code></td>
+</tr>
+<tr>
+<td>Workbench manifest vs Python</td>
+<td>Same model hash; same result checksum on same platform; <code>verify_result_against_manifest</code> verified</td>
+</tr>
+<tr>
+<td>Workbench report</td>
+<td>HTML/PDF/DOCX + <code>report.json</code>, generated links, progress/error states, branding/template/audience</td>
+</tr>
+<tr>
+<td>Workbench package</td>
+<td>31 files fast zip (no report), path-confined, <code>verify_reproducibility_package</code> valid, extracted replay verified</td>
+</tr>
+<tr>
+<td>Accessibility / native / security</td>
+<td>Skip link/focus/labels/live regions/contrast checked; native options/pywebview guidance/loopback verified; traversal/URLs/control chars/escaping paths rejected; localhost/no-auth documented</td>
+</tr>
+<tr>
+<td>Manual checklist</td>
+<td>Every page/control/error state checked</td>
+</tr>
+</tbody>
+</table>
+<p>Verify from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/reference_model.py<span class="w"> </span>--check
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/generate_tutorial_artifacts.py<span class="w"> </span>--check
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/unit/test_docs.py<span class="w"> </span>tests/unit/test_tutorial_coffee_cart.py<span class="w"> </span>-q
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/ui<span class="w"> </span>-q
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/e2e<span class="w"> </span>-q
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Model hash: 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Result checksum: ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>Workbench package: 31 files · format zip · valid=True · replay verified=True
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>Manual UI checklist: complete
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">Checksums and platforms</p>
+<p>The model hash is canonical and portable. The result checksum shown for
+Workbench/Python/CLI is the Linux reference value; on another platform
+compare the Workbench manifest, CLI replay and Python run on that platform
+and record any environment/checksum difference rather than editing a
+manifest. Archive file hashes and report sizes are artifact-specific.</p>
+</div>
+<h2 id="common-pitfalls">Common pitfalls<a class="headerlink" href="#common-pitfalls" title="Permanent link">&para;</a></h2>
+<p>Common misinterpretations and recovery:</p>
+<ul>
+<li><strong>Browser tab does not open or port 8080 is busy.</strong> Use <code>--no-show</code> headless
+  and <code>--port &lt;free&gt;</code>; open the printed localhost URL manually. Stop the server
+  with <code>Ctrl+C</code>; an old server on the port explains a stale page.</li>
+<li><strong>Native window launch fails.</strong> <code>--native</code>/<code>--window-size</code> requires
+  <code>pywebview</code> and a loopback host. Run <code>uv add pywebview</code>; do not combine
+  native mode with <code>--host 0.0.0.0</code>. Closing the native window shuts down the
+  local server.</li>
+<li><strong><code>--host 0.0.0.0</code> is refused or warns about authentication.</strong> That is the
+  local-first guard: remote binding needs explicit <code>--allow-remote</code> and is only
+  for trusted networks; the app has no login/authentication.</li>
+<li><strong>A model path fails with an unsafe-path error.</strong> Enter a workspace-relative
+  path (<code>examples/models/riverbend_coffee.yaml</code>), not <code>../</code>, an absolute path,
+  URL, control-character path or symlink escaping the workspace. Paths are
+  confined to <code>--workspace</code>.</li>
+<li><strong>Edits appear lost or a navigation dialog appears.</strong> Metadata, settings,
+  scenarios, node edits and uploads stay in memory until explicit <strong>Save
+  model</strong>/<strong>Duplicate model</strong>/<strong>Open project</strong>; use <strong>Discard changes</strong> or
+  <strong>Cancel</strong> deliberately. Reopening the persisted model reverts unsaved
+  drafts.</li>
+<li><strong>Run uses a different model than the editor draft.</strong> The Run page executes
+  the persisted workspace path shown in <strong>Model path</strong>; save your edits first
+  and check the model hash on the result card/manifest.</li>
+<li><strong>Changing chunk size or workers changes the checksum.</strong> It should not: both
+  are execution-design settings and preserve the deterministic checksum.
+  Changing model/seed/<code>nsim</code>/sampler does change it; cross-platform last-bit
+  differences can also change it—compare same-platform runs/model hash.</li>
+<li><strong>Scenario comparison errors about the linked model.</strong> <strong>Scenario model
+  path</strong> must point to a workspace model with the same model hash as the saved
+  run; open the saved run and matching model (for example
+  <code>examples/models/riverbend_coffee.yaml</code> or <code>projects/riverbend_coffee.yaml</code>).
+  Advanced parameter sweeps are not a Workbench control (<code>G3</code>).</li>
+<li><strong>Running <code>Run simulation</code> on an invalid draft.</strong> The validation gate blocks
+  the run and shows errors in the panel; fix the formula/node/correlation and
+  save before running. Cancelling a run stops at the chunk boundary and writes
+  no manifest; run again for a saved artifact.</li>
+<li><strong>Report export fails or links stop working.</strong> Install Quarto (and Typst or
+  LaTeX for PDF) or set <strong>Quarto executable</strong>; missing tools write no partial
+  directory and show install guidance. Report links are single-use—rerender to
+  regenerate links. Advanced executable/CSL/custom templates remain CLI/Python
+  (<code>G11</code>).</li>
+<li><strong>Package has fewer files than expected or replay reports a mismatch.</strong>
+  <strong>Include Quarto report</strong> is opt-in; a fast package has 31 members. Advanced
+  archive formats/<code>--no-report</code>/lockfile/input options are CLI/Python
+  (<code>G15</code>); Workbench has no verify/extract/replay button (<code>G10</code>). Verify with
+  <code>verify_reproducibility_package</code>, extract and replay; never edit a manifest
+  checksum. Strict-environment replay may fail on a different OS/lockfile;
+  model hashes remain portable.</li>
+<li><strong>Dashboard risk shows positive VaR/upper-tail bands.</strong> The dashboard
+  defaults to <code>risk_tail="upper"</code> (Green below the lower threshold, Red above
+  the upper threshold). For lower-tail VaR/CVaR and chapter 8 stoplight bands,
+  use the Python/CLI <code>tail="lower"</code> path; global Sobol and calibration remain
+  hybrid (<code>G6</code>/<code>G7</code>).</li>
+<li><strong>Results lists a report directory under Saved runs.</strong> Saved-run discovery
+  scans workspace <code>manifest.json</code> files, including report/package source
+  copies; choose the intended run entry (<code>runs/final</code>) or type the run
+  directory explicitly. Report/package paths remain confined to the workspace.</li>
+<li><strong>Secrets or external files in the workspace.</strong> Never store credentials in
+  metadata, seeds, brand files or filenames; secret-looking input files are
+  skipped from packages, not encrypted. The Workbench is a local trusted-user
+  tool, not a sandbox or multiuser server.</li>
+</ul>
+<h2 id="exercises-and-further-reading">Exercises and further reading<a class="headerlink" href="#exercises-and-further-reading" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Rebuild a small model through forms.</strong> Click <strong>Model → Starter model → Use
+   template</strong>, inspect the three nodes, add/rename a formula and an output
+   with the variable picker, exercise a validation error and undo/redo, then
+   save it as <code>projects/my-workbench-model.yaml</code> and run it. Confirm the
+   checksum repeats with <code>chunk_size=32</code> and <code>workers=2</code>.</li>
+<li><strong>Break and repair a correlation matrix.</strong> In the correlation editor change
+   one target correlation to an invalid/impossible combination, observe the
+   error and disabled apply, then restore the Riverbend values and confirm the
+   minimum eigenvalue/heatmap. Save the model and verify the hash is back to
+   <code>1aa852...ba7</code> without saving accidental changes.</li>
+<li><strong>Cancel, rerun and reopen.</strong> Run Riverbend with a large <code>nsim</code> and small
+   chunk, cancel mid-run, confirm no manifest appears, then run the final
+   configuration to <code>runs/final</code>, reopen it on Results, export the dashboard
+   CSV/PNG and compare the summary CSV with Python <code>result_dashboard_csv</code>.</li>
+<li><strong>Report and package handover.</strong> Render HTML/PDF/DOCX from the dialog with
+   the Riverbend brand file, inspect the generated links and <code>report.json</code>,
+   export the package without a report, then extract/verify/replay it with the
+   CLI/Python commands and explain which steps were direct UI and which were
+   hybrid.</li>
+<li><strong>Accessibility and security audit.</strong> Complete the manual UI checklist with
+   keyboard only (Tab/Enter/Space, Undo/Redo shortcuts, skip link, focus
+   outlines, live-region status), then test traversal/URL/symlink/oversize
+   path errors and confirm nothing is written outside the workspace. If
+   <code>pywebview</code> is available, repeat the workflow in <code>--native --window-size
+   1280x800</code> and verify loopback-only behavior.</li>
+</ol>
+<p>Further reading:</p>
+<ul>
+<li><a href="../../how-to/ui.html">Launch the local UI workbench</a></li>
+<li><a href="../verification/workbench-parity-audit.html">Workbench parity audit</a></li>
+<li><a href="../verification/feature-matrix.html">Tutorial capability matrix</a></li>
+<li><a href="13-reporting.html">Reports, branding and academic mode</a></li>
+<li><a href="14-reproducibility.html">Reproducibility and package verification</a></li>
+<li><a href="../../adr/0007-ui-architecture.html">ADR 0007: UI architecture</a></li>
+<li><a href="../../adr/0008-dag-canvas-spike.html">ADR 0008: DAG canvas spike</a></li>
+<li><a href="index.html">Return to the tutorial overview</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./14-reproducibility.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: 14. Reproducibility and package verification">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                14. Reproducibility and package verification
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../authoring-guide.html" class="md-footer__link md-footer__link--next" aria-label="Next: Authoring guide">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Authoring guide
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2026 qu4nt
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

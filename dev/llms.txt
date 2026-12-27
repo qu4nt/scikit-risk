@@ -23,6 +23,7 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 - [12\. Visualization and result exports](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/12-visualization.md>)
 - [13\. Reports, branding and academic mode](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/13-reporting.md>)
 - [14\. Reproducibility and package verification](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/14-reproducibility.md>)
+- [15\. Full Workbench walkthrough](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/15-workbench-walkthrough.md>)
 - [Tutorial overview](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.md>)
 - [Correlated inputs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/correlations.md>)
 - [Distributions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/distributions.md>)

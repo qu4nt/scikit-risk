@@ -568,7 +568,7 @@ def test_ui_architecture_adr_and_workbench_docs():
     assert "e2e:" in ci_workflow
 
 
-def test_coffee_cart_chapters_0_to_14_assets_links_and_checkpoints():
+def test_coffee_cart_chapters_0_to_15_assets_links_and_checkpoints():
     config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
     nav_sources = set(_nav_entries(config["project"]["nav"]))
     chapter_dir = DOCS / "tutorials" / "coffee-cart"
@@ -588,6 +588,7 @@ def test_coffee_cart_chapters_0_to_14_assets_links_and_checkpoints():
         "12-visualization.md",
         "13-reporting.md",
         "14-reproducibility.md",
+        "15-workbench-walkthrough.md",
     )
     chapter_assets = {
         "01-problem-and-baseline.md": (
@@ -644,6 +645,10 @@ def test_coffee_cart_chapters_0_to_14_assets_links_and_checkpoints():
         ),
         "14-reproducibility.md": (
             "workbench-export-package-step-14.png",
+            "step-11-yaml-cli",
+        ),
+        "15-workbench-walkthrough.md": (
+            "workbench-home-step-15.png",
             "step-11-yaml-cli",
         ),
     }
@@ -749,6 +754,34 @@ def test_coffee_cart_chapters_0_to_14_assets_links_and_checkpoints():
             "reproducibility package",
             "CITATION.cff",
         ),
+        "15-workbench-walkthrough.md": (
+            "localhost",
+            "no authentication",
+            "native window",
+            "Model settings",
+            "Scenario editor",
+            "DAG preview",
+            "variable picker",
+            "Undo",
+            "fitting wizard",
+            "correlation matrix editor",
+            "path confinement",
+            "Workers",
+            "Cancel simulation",
+            "Saved runs",
+            "Risk metrics and stoplight",
+            "Sensitivity drivers and tornado",
+            "Scenario comparison",
+            "Export Quarto report",
+            "Report ready",
+            "Export package",
+            "Skip to main content",
+            "manual UI checklist",
+            "Model hash",
+            "Result checksum",
+            "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7",
+            "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb",
+        ),
     }
     for filename, tokens in chapter_tokens.items():
         text = (chapter_dir / filename).read_text(encoding="utf-8")
@@ -758,9 +791,9 @@ def test_coffee_cart_chapters_0_to_14_assets_links_and_checkpoints():
     flagship = (chapter_dir / "index.md").read_text(encoding="utf-8")
     for filename in chapters:
         assert f"({filename})" in flagship, filename
-    assert "Chapters 0-14 are now available" in flagship
+    assert "Chapters 0-15 are now available" in flagship
     tutorials_index = (DOCS / "tutorials" / "index.md").read_text(encoding="utf-8")
-    assert "Chapters 0–14 are available now." in tutorials_index
+    assert "Chapters 0–15 are available now." in tutorials_index
 
     checkpoint_dir = (
         REPO_ROOT / "examples" / "tutorials" / "coffee_cart" / "checkpoints"
@@ -830,3 +863,67 @@ def test_coffee_cart_chapters_0_to_14_assets_links_and_checkpoints():
     assert (
         REPO_ROOT / "examples" / "tutorials" / "coffee_cart" / "README.md"
     ).is_file()
+
+
+def test_coffee_cart_chapter_15_workbench_walkthrough_coverage():
+    chapter = (
+        DOCS / "tutorials" / "coffee-cart" / "15-workbench-walkthrough.md"
+    ).read_text(encoding="utf-8")
+    screenshots = (
+        "workbench-home-step-15.png",
+        "workbench-template-gallery-step-15.png",
+        "workbench-model-workspace-step-15.png",
+        "workbench-metadata-editor-step-15.png",
+        "workbench-report-metadata-step-15.png",
+        "workbench-model-settings-step-15.png",
+        "workbench-scenario-editor-step-15.png",
+        "workbench-node-editor-step-15.png",
+        "workbench-distribution-preview-step-15.png",
+        "workbench-formula-error-step-15.png",
+        "workbench-dag-preview-step-15.png",
+        "workbench-fitting-wizard-step-15.png",
+        "workbench-correlation-editor-step-15.png",
+        "workbench-path-confinement-error-step-15.png",
+        "workbench-run-controls-step-15.png",
+        "workbench-run-progress-step-15.png",
+        "workbench-run-cancelled-step-15.png",
+        "workbench-run-result-step-15.png",
+        "workbench-saved-run-reopen-step-15.png",
+        "workbench-results-dashboard-step-15.png",
+        "workbench-convergence-step-15.png",
+        "workbench-distribution-chart-step-15.png",
+        "workbench-risk-stoplight-step-15.png",
+        "workbench-sensitivity-tornado-step-15.png",
+        "workbench-tornado-step-15.png",
+        "workbench-dashboard-export-step-15.png",
+        "workbench-scenario-comparison-step-15.png",
+        "workbench-report-dialog-step-15.png",
+        "workbench-report-error-step-15.png",
+        "workbench-report-ready-step-15.png",
+        "workbench-export-package-step-15.png",
+        "workbench-home-after-run-step-15.png",
+    )
+    for name in screenshots:
+        assert name in chapter, name
+        assert (DOCS / "assets" / "tutorials" / "coffee-cart" / name).is_file(), name
+    for expected in (
+        "uv sync --locked --extra ui",
+        "uv run skrisk ui --workspace .",
+        "--allow-remote",
+        "--native",
+        "--window-size",
+        "pywebview",
+        "127.0.0.1",
+        "Unsafe path '../outside.yaml'",
+        "31 nodes",
+        "35 edges",
+        "ea12d60f1b58d319023bc6186a2bed810af62e22a19f073e0c9e8e112f7927fb",
+        "P(X > 2000) = 0.5325",
+        "Compared 5 scenario(s).",
+        "Report export failed",
+        "31 files · format zip",
+        "sha256sum -c checksums.sha256",
+        "manual UI checklist",
+        "cross-platform",
+    ):
+        assert expected in chapter, expected

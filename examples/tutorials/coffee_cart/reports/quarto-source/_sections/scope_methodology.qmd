@@ -1,0 +1,20 @@
+# Scope and methodology
+
+This report covers the scope and simulated results of Riverbend Coffee: second cart and festival contract, focusing on lost_sales_cups, spoilage_cups, is_profitable, monthly_profit, total_profit. Consolidated Riverbend Coffee flagship model with fitted weather-normalized demand, correlated inputs, capacity, spoilage, festival competition, risk/sensitivity analysis and declared strategy scenarios.
+
+## Methodology
+
+The analysis uses 4096 simulated observations generated with latin_hypercube sampling (seed 42, RNG scheme version 1). 1 configured correlation group(s) are included in the simulation. Risk metrics are evaluated on the lower tail at 90%, 95% confidence.
+
+| Setting | Value |
+| --- | --- |
+| Model hash | 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7 |
+| Simulations (nsim) | 4096 |
+| Seed | 42 |
+| Sampling method | latin_hypercube |
+| RNG scheme version | 1 |
+| Correlation groups | 1 |
+| Risk tail | lower |
+| Risk confidence levels | 90%, 95% |
+
+: Simulation and analysis configuration. Source: Run manifest, report configuration and model definition. {#tbl-methodology}

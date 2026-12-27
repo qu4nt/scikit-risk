@@ -1,0 +1,31 @@
+# Assumptions and limitations
+
+## Assumptions
+
+- The cart operates 26 selling days per month (closed Mondays).
+- Rainy days follow Binomial(26, 0.22); each reduces effective demand to 75%.
+- The one-cart setup can serve at most 62 cups on each open day.
+- Variable cost per cup is Triangular(1.35, 1.65, 2.05).
+- Spoilage rate is Beta(2, 18) truncated to [0.02, 0.16].
+- Festival competitor count is Binomial(4, 0.50).
+- Daily demand, rainy days and spoilage follow target Spearman correlations of -0.35, 0.15 and 0.20.
+- Correlations use a Gaussian copula for continuous marginals and Iman-Conover rank adjustment for discrete rainy days.
+- Correlations are unconditional and each distribution belongs to one correlation group.
+- Training data are the 2024 synthetic open-day records; 2025 is held out for calibration evaluation.
+- Derived 2024 training and 2025 holdout normalized-demand fixtures come from the synthetic sales CSV.
+- Weather- and weekend-normalized daily demand is fitted by MLE; Normal(58.39, 9.75) wins by AIC.
+- Fitted demand parameters are frozen from 2024 and truncated to [25, 95] cups/day.
+- The consolidated reference default is Latin Hypercube sampling with 4,096 observations and seed 42.
+- Declared scenarios compare the base cart, a second cart, low and premium festival quotes, and a rainier season.
+- Shared seeds use common random numbers across scenarios; weights form a deterministic mixture.
+- Competitor quotes are triangular multipliers of the 3,800 USD reference bid.
+- Riverbend quotes 4,200 USD, pays 450 USD to prepare the quote, and wins only if its quote is lowest.
+- Festival delivery cost is Triangular(1,500, 1,900, 2,500) USD when the contract is won.
+- Monthly fixed cost is 3,600 USD and menu price is 5.25 USD per cup.
+
+## Limitations
+
+*No limitations were specified in the model/report metadata.*
+
+
+*Source: Model and report metadata.*

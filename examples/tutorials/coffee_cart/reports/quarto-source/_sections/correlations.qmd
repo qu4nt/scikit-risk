@@ -1,0 +1,20 @@
+# Correlations
+
+## Correlation group 1
+
+| Node | daily_demand_base | rainy_days | spoilage_rate |
+| --- | --- | --- | --- |
+| daily_demand_base | 1 | -0.35 | 0.15 |
+| rainy_days | -0.35 | 1 | 0.2 |
+| spoilage_rate | 0.15 | 0.2 | 1 |
+
+: Configured target Spearman correlation matrix. Source: Model correlation configuration. {#tbl-correlations-1}
+
+
+## Correlation diagnostics
+
+| Nodes | Sampler | Max absolute error |
+| --- | --- | --- |
+| daily_demand_base, rainy_days, spoilage_rate | gaussian_copula+iman_conover | 0.022669262 |
+
+: Achieved versus target correlation diagnostics. Source: SimulationResult correlation diagnostics. {#tbl-correlation-diagnostics}

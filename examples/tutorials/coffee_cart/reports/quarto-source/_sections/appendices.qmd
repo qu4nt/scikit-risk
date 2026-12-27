@@ -1,0 +1,96 @@
+# Appendices
+
+## Appendix A — Execution environment
+
+- Python: CPython 3.15.3
+- Platform: Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44
+
+| Package | Version |
+| --- | --- |
+| PyYAML | 6.0.5 |
+| SnakeMD | 2.4.1 |
+| jsonschema | 4.26.0 |
+| matplotlib | 3.11.2 |
+| networkx | 3.7 |
+| numpy | 2.5.5 |
+| pandas | 3.1.2 |
+| scikit-risk | 0.1.0 |
+| scipy | 1.18.1 |
+| seaborn | 0.13.2 |
+
+: Recorded Python package versions. Source: Run manifest environment snapshot. {#tbl-environment-packages}
+
+
+## Appendix B — Simulation configuration
+
+| Setting | Value |
+| --- | --- |
+| chunk_count | 1 |
+| chunk_size | 4096 |
+| correlation_diagnostics | sampler=gaussian_copula+iman_conover, sampling_method=latin_hypercube, target_type=spearman, groups=nodes=daily_demand_base; rainy_days; spoilage_rate, method=gaussian_copula+iman_conover, target_type=spearman, target=1; -0.35; 0.15; -0.35; 1; 0.2; 0.15; 0.2; 1, achieved=1; -0.35781929; 0.15597083; -0.35781929; 1; 0.17733074; 0.15597083; 0.17733074; 1, max_abs_error=0.022669262 |
+| correlation_sampler | gaussian_copula+iman_conover |
+| correlation_sampling_method | latin_hypercube |
+| effective_workers | 1 |
+| memory_limit_bytes | — |
+| nsim | 4096 |
+| parallel_execution | false |
+| requested_chunk_size | — |
+| rng_scheme_version | 1 |
+| sampling | method=latin_hypercube, stratified=true, randomized=true |
+| sampling_method | latin_hypercube |
+| seed | 42 |
+| worker_start_method | — |
+| workers | 1 |
+
+: Recorded simulation run configuration. Source: Run manifest run_config. {#tbl-run-config}
+
+
+## Appendix C — Model node inventory
+
+| Node | Type | Distribution / expression / operation | Inputs | Description |
+| --- | --- | --- | --- | --- |
+| open_days | input | — | — | Selling days in a month (closed Mondays) |
+| price_per_cup | input | — | — | Menu price per cup (USD) |
+| monthly_fixed_cost | input | — | — | Monthly fixed cost (USD) |
+| rain_demand_factor | input | — | — | Demand multiplier on a rainy open day |
+| daily_capacity_cups | input | — | — | Maximum cups the one-cart setup can serve per day |
+| festival_quote | input | — | — | Riverbend Coffee festival catering quote (USD) |
+| festival_base_bid | input | — | — | Reference festival quote used to scale competitors (USD) |
+| festival_competitor_multipliers | input | — | — | Triangular multipliers for competing festival quotes |
+| festival_quote_prep_cost | input | — | — | Cost paid to prepare and submit the festival quote (USD) |
+| daily_demand_base | distribution | normal | — | Fitted weather-neutral daily demand, truncated to plausible range |
+| rainy_days | distribution | binomial | — | Number of rainy open days in the month |
+| variable_cost_per_cup | distribution | triangular | — | Contracted supplier cost per cup (USD) |
+| spoilage_rate | distribution | beta | — | Share of purchased cups spoiled before sale, correlated with demand and weather |
+| festival_num_competitors | distribution | binomial | — | Number of competing festival vendors |
+| festival_delivery_cost | distribution | triangular | — | Cost to deliver the festival contract if won (USD) |
+| effective_selling_days | operation | open_days - (1 - rain_demand_factor) * rainy_days | open_days=open_days, rain_demand_factor=rain_demand_factor, rainy_days=rainy_days | Rain-adjusted equivalent selling days |
+| potential_cups | operation | daily_demand_base * effective_selling_days | daily_demand_base=daily_demand_base, effective_selling_days=effective_selling_days | Monthly demand before capacity limits (cups) |
+| monthly_capacity_cups | operation | daily_capacity_cups * open_days | daily_capacity_cups=daily_capacity_cups, open_days=open_days | Monthly serving capacity (cups) |
+| served_cups | operation | min(potential_cups, monthly_capacity_cups) | potential_cups=potential_cups, monthly_capacity_cups=monthly_capacity_cups | Cups actually served after capacity limits |
+| purchased_cups | operation | served_cups / (1 - spoilage_rate) | served_cups=served_cups, spoilage_rate=spoilage_rate | Cups purchased to deliver served cups after spoilage |
+| monthly_revenue | operation | served_cups * price_per_cup | served_cups=served_cups, price_per_cup=price_per_cup | Monthly beverage revenue (USD) |
+| monthly_variable_cost | operation | purchased_cups * variable_cost_per_cup | purchased_cups=purchased_cups, variable_cost_per_cup=variable_cost_per_cup | Monthly ingredient and cup cost (USD) |
+| cart_operating_profit | operation | monthly_revenue - monthly_variable_cost - monthly_fixed_cost | monthly_revenue=monthly_revenue, monthly_variable_cost=monthly_variable_cost, monthly_fixed_cost=monthly_fixed_cost | Monthly operating profit before festival contract (USD) |
+| festival_profit | operation | where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost | festival_win=festival_win, festival_quote=festival_quote, festival_delivery_cost=festival_delivery_cost, festival_quote_prep_cost=festival_quote_prep_cost | Festival contribution after delivery and quote preparation costs (USD) |
+| festival_competing_bids | operation | competing_bids | param_competitors=festival_competitor_multipliers, num_competitors=festival_num_competitors, base_bid=festival_base_bid | Ragged array of competing festival quotes per observation (USD) |
+| festival_win | operation | beats_competing_bids | competing_bids=festival_competing_bids, my_bid=festival_quote | True when Riverbend's festival quote beats every competitor |
+| lost_sales_cups | output | max(potential_cups - monthly_capacity_cups, 0) | potential_cups=potential_cups, monthly_capacity_cups=monthly_capacity_cups | Demand that cannot be served because capacity is full |
+| spoilage_cups | output | purchased_cups - served_cups | purchased_cups=purchased_cups, served_cups=served_cups | Cups spoiled before sale |
+| is_profitable | output | cart_operating_profit > 0 | cart_operating_profit=cart_operating_profit | Indicator that monthly cart profit is positive |
+| monthly_profit | output | cart_operating_profit | cart_operating_profit=cart_operating_profit | Monthly cart operating profit excluding festival contract (USD) |
+| total_profit | output | cart_operating_profit + festival_profit | cart_operating_profit=cart_operating_profit, festival_profit=festival_profit | Combined monthly cart and festival profit (USD) |
+
+: Model node inventory. Source: Model definition and SimulationResult node metadata. {#tbl-node-inventory}
+
+
+## Appendix D — Contact and report information
+
+| Field | Value |
+| --- | --- |
+| Organization | scikit-risk tutorials |
+| Website | https://github.com/qu4nt/scikit-risk |
+| Footer | Riverbend Coffee flagship tutorial — generated with scikit-risk. |
+| Classification | Tutorial reference |
+
+: Branding contact and footer information. Source: Report branding configuration. {#tbl-contact}

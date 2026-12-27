@@ -1,0 +1,17 @@
+# Executive summary
+
+Consolidated Riverbend Coffee flagship model with fitted weather-normalized demand, correlated inputs, capacity, spoilage, festival competition, risk/sensitivity analysis and declared strategy scenarios.
+
+| Output | Mean | Mean CI lower | Mean CI upper | Median | P05 | P95 | VaR (95%) | CVaR (95%) | Converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| total_profit | 2060.4094 | 2017.9119 | 2102.9068 | 2192.2465 | -156.91611 | 3887.0594 | -156.91611 | -596.04442 | true |
+
+: Executive summary of output results. Source: SimulationResult summary, risk metrics and run manifest. {#tbl-executive-summary}
+
+## Key findings
+
+- **total_profit**: mean 2060.4094 (CI 2017.9119 to 2102.9068), median 2192.2465, P05–P95 range -156.91611 to 3887.0594.
+- **total_profit tail risk**: VaR at 95% is -156.91611 and CVaR is -596.04442.
+- **Convergence**: 1 of 1 output(s) satisfied the configured convergence tolerance.
+- **Leading sensitivity driver**: daily_demand_base has Spearman correlation 0.47235793 with total_profit.
+- **Scenario comparison**: 5 precomputed scenario(s) included (base, festival_low_quote, festival_premium_quote, rainy_season, second_cart).

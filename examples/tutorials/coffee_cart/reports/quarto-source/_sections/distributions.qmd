@@ -1,0 +1,31 @@
+# Model specification
+
+## Inputs
+
+| Node | Value | Description |
+| --- | --- | --- |
+| open_days | 26 | Selling days in a month (closed Mondays) |
+| price_per_cup | 5.25 | Menu price per cup (USD) |
+| monthly_fixed_cost | 3600 | Monthly fixed cost (USD) |
+| rain_demand_factor | 0.75 | Demand multiplier on a rainy open day |
+| daily_capacity_cups | 62 | Maximum cups the one-cart setup can serve per day |
+| festival_quote | 4200 | Riverbend Coffee festival catering quote (USD) |
+| festival_base_bid | 3800 | Reference festival quote used to scale competitors (USD) |
+| festival_competitor_multipliers | left=0.95, mode=1.15, right=1.45 | Triangular multipliers for competing festival quotes |
+| festival_quote_prep_cost | 450 | Cost paid to prepare and submit the festival quote (USD) |
+
+: Deterministic model inputs. Source: Model metadata and SimulationResult node metadata. {#tbl-inputs}
+
+
+## Distributions
+
+| Node | Distribution | Parameters | Truncation | Description |
+| --- | --- | --- | --- | --- |
+| daily_demand_base | normal | mu=58.389157, sigma=9.7535447 | lower=25, upper=95 | Fitted weather-neutral daily demand, truncated to plausible range |
+| rainy_days | binomial | n=26, p=0.22 | lower=—, upper=— | Number of rainy open days in the month |
+| variable_cost_per_cup | triangular | left=1.35, mode=1.65, right=2.05 | lower=—, upper=— | Contracted supplier cost per cup (USD) |
+| spoilage_rate | beta | alpha=2, beta=18 | lower=0.02, upper=0.16 | Share of purchased cups spoiled before sale, correlated with demand and weather |
+| festival_num_competitors | binomial | n=4, p=0.5 | lower=—, upper=— | Number of competing festival vendors |
+| festival_delivery_cost | triangular | left=1500, mode=1900, right=2500 | lower=—, upper=— | Cost to deliver the festival contract if won (USD) |
+
+: Stochastic model distributions. Source: Model definition and SimulationResult node metadata. {#tbl-distributions}

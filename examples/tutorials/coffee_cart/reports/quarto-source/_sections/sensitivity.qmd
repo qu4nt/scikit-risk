@@ -1,0 +1,19 @@
+# Sensitivity and tornado
+
+## Sensitivity measures
+
+| Factor | Output | Role | Spearman | Pearson | SRC | Variance contribution | Conditional swing | R² |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| daily_demand_base | total_profit | random | 0.47235793 | 0.46816313 | 0.46644297 | 0.2183714 | 2004.1132 | 0.33944868 |
+| rainy_days | total_profit | random | -0.24768491 | -0.24819814 | -0.059249869 | 0.014705707 | -1019.1451 | 0.33944868 |
+| variable_cost_per_cup | total_profit | random | -0.1569911 | -0.15055443 | -0.15354803 | 0.023117336 | -622.16068 | 0.33944868 |
+| spoilage_rate | total_profit | random | -0.023014143 | -0.01909851 | -0.081340092 | 0.0015534746 | -61.869177 | 0.33944868 |
+| festival_num_competitors | total_profit | random | -0.26979391 | -0.27348667 | -0.2708467 | 0.074072962 | -859.75008 | 0.33944868 |
+| festival_delivery_cost | total_profit | random | -0.093652245 | -0.080195741 | -0.095114771 | 0.0076277996 | -353.62986 | 0.33944868 |
+
+: Local sensitivity measures for model factors. Source: SensitivityResult derived from SimulationResult samples. {#tbl-sensitivity}
+
+
+## Tornado charts
+
+![Sensitivity tornado chart for 'total_profit'. Source: SensitivityResult from SimulationResult values.](figures/total_profit_tornado.png){#fig-total_profit_tornado fig-alt="Sensitivity tornado chart for 'total_profit'." width=90%}

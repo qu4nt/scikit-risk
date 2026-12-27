@@ -1,0 +1,84 @@
+# Model structure
+
+The Model DAG below shows the structure and dependency flow of Riverbend Coffee: second cart and festival contract.
+
+![Model DAG for Riverbend Coffee: second cart and festival contract: 31 nodes and 35 edges. Source: Model definition and shared skrisk.dag renderer.](model_dag.svg){#fig-model_dag fig-alt="Directed acyclic graph for Riverbend Coffee: second cart and festival contract with 31 nodes (6 distribution, 9 formula, 9 input, 2 operation, 5 output) and 35 edges; validation state: valid. Node kinds use distinct shapes and colors with labels for inputs, distributions, formulas, operations, outputs, row-wise flags, validation badges and edge labels." width=90%}
+
+## DAG legend
+
+| Element | Visual encoding |
+| --- | --- |
+| Input | rectangle (blue) |
+| Distribution | hexagon (purple) |
+| Formula | parallelogram (teal) |
+| Operation | rounded rectangle (indigo) |
+| Output | stadium (orange) |
+| Missing reference | dashed rectangle (red) |
+| Row-wise | badge on node |
+| Output | badge on node |
+| Error | badge on node |
+| Warning | badge on node |
+| Invalid / cycle edge | dashed red arrow |
+
+: Model DAG visual language legend. Source: Shared skrisk.dag node, badge and edge vocabulary. {#tbl-model-dag-legend}
+
+
+## Model structure summary
+
+The model contains **31** nodes and **35** edges. Outputs: `lost_sales_cups`, `spoilage_cups`, `is_profitable`, `monthly_profit`, `total_profit`. Validation state: valid.
+
+| Node type | Count |
+| --- | --- |
+| distribution | 6 |
+| formula | 9 |
+| input | 9 |
+| operation | 2 |
+| output | 5 |
+
+: Model node type counts. Source: Model definition and shared skrisk.dag payload. {#tbl-model-dag-summary}
+
+
+## Model structure table
+
+| Node | Type | Parameters / expression / operation | Inputs | Row-wise | Description |
+| --- | --- | --- | --- | --- | --- |
+| open_days | input | value=26 | — | false | Selling days in a month (closed Mondays) |
+| price_per_cup | input | value=5.25 | — | false | Menu price per cup (USD) |
+| monthly_fixed_cost | input | value=3600 | — | false | Monthly fixed cost (USD) |
+| rain_demand_factor | input | value=0.75 | — | false | Demand multiplier on a rainy open day |
+| daily_capacity_cups | input | value=62 | — | false | Maximum cups the one-cart setup can serve per day |
+| festival_quote | input | value=4200 | — | false | Riverbend Coffee festival catering quote (USD) |
+| festival_base_bid | input | value=3800 | — | false | Reference festival quote used to scale competitors (USD) |
+| festival_competitor_multipliers | input | value=left=0.95, mode=1.15, right=1.45 | — | false | Triangular multipliers for competing festival quotes |
+| festival_quote_prep_cost | input | value=450 | — | false | Cost paid to prepare and submit the festival quote (USD) |
+| daily_demand_base | distribution | normal(mu=58.389157, sigma=9.7535447) truncated lower=25, upper=95 | — | false | Fitted weather-neutral daily demand, truncated to plausible range |
+| rainy_days | distribution | binomial(n=26, p=0.22) | — | false | Number of rainy open days in the month |
+| variable_cost_per_cup | distribution | triangular(left=1.35, mode=1.65, right=2.05) | — | false | Contracted supplier cost per cup (USD) |
+| spoilage_rate | distribution | beta(alpha=2, beta=18) truncated lower=0.02, upper=0.16 | — | false | Share of purchased cups spoiled before sale, correlated with demand and weather |
+| festival_num_competitors | distribution | binomial(n=4, p=0.5) | — | false | Number of competing festival vendors |
+| festival_delivery_cost | distribution | triangular(left=1500, mode=1900, right=2500) | — | false | Cost to deliver the festival contract if won (USD) |
+| effective_selling_days | operation | open_days - (1 - rain_demand_factor) * rainy_days | open_days=open_days, rain_demand_factor=rain_demand_factor, rainy_days=rainy_days | false | Rain-adjusted equivalent selling days |
+| potential_cups | operation | daily_demand_base * effective_selling_days | daily_demand_base=daily_demand_base, effective_selling_days=effective_selling_days | false | Monthly demand before capacity limits (cups) |
+| monthly_capacity_cups | operation | daily_capacity_cups * open_days | daily_capacity_cups=daily_capacity_cups, open_days=open_days | false | Monthly serving capacity (cups) |
+| served_cups | operation | min(potential_cups, monthly_capacity_cups) | potential_cups=potential_cups, monthly_capacity_cups=monthly_capacity_cups | false | Cups actually served after capacity limits |
+| purchased_cups | operation | served_cups / (1 - spoilage_rate) | served_cups=served_cups, spoilage_rate=spoilage_rate | false | Cups purchased to deliver served cups after spoilage |
+| monthly_revenue | operation | served_cups * price_per_cup | served_cups=served_cups, price_per_cup=price_per_cup | false | Monthly beverage revenue (USD) |
+| monthly_variable_cost | operation | purchased_cups * variable_cost_per_cup | purchased_cups=purchased_cups, variable_cost_per_cup=variable_cost_per_cup | false | Monthly ingredient and cup cost (USD) |
+| cart_operating_profit | operation | monthly_revenue - monthly_variable_cost - monthly_fixed_cost | monthly_revenue=monthly_revenue, monthly_variable_cost=monthly_variable_cost, monthly_fixed_cost=monthly_fixed_cost | false | Monthly operating profit before festival contract (USD) |
+| festival_profit | operation | where(festival_win, festival_quote - festival_delivery_cost, 0) - festival_quote_prep_cost | festival_win=festival_win, festival_quote=festival_quote, festival_delivery_cost=festival_delivery_cost, festival_quote_prep_cost=festival_quote_prep_cost | false | Festival contribution after delivery and quote preparation costs (USD) |
+| festival_competing_bids | operation | competing_bids | param_competitors=festival_competitor_multipliers, num_competitors=festival_num_competitors, base_bid=festival_base_bid | true | Ragged array of competing festival quotes per observation (USD) |
+| festival_win | operation | beats_competing_bids | competing_bids=festival_competing_bids, my_bid=festival_quote | true | True when Riverbend's festival quote beats every competitor |
+| lost_sales_cups | output | max(potential_cups - monthly_capacity_cups, 0) | potential_cups=potential_cups, monthly_capacity_cups=monthly_capacity_cups | false | Demand that cannot be served because capacity is full |
+| spoilage_cups | output | purchased_cups - served_cups | purchased_cups=purchased_cups, served_cups=served_cups | false | Cups spoiled before sale |
+| is_profitable | output | cart_operating_profit > 0 | cart_operating_profit=cart_operating_profit | false | Indicator that monthly cart profit is positive |
+| monthly_profit | output | cart_operating_profit | cart_operating_profit=cart_operating_profit | false | Monthly cart operating profit excluding festival contract (USD) |
+| total_profit | output | cart_operating_profit + festival_profit | cart_operating_profit=cart_operating_profit, festival_profit=festival_profit | false | Combined monthly cart and festival profit (USD) |
+
+: Model structure and node inventory for Riverbend Coffee: second cart and festival contract. Source: Model definition, SimulationResult node metadata and shared skrisk.dag payload. {#tbl-model-structure}
+
+
+## Diagram provenance
+
+Generated deterministically from model 1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7 (format version 1) using the shared skrisk.dag layered layout and renderers.
+
+*Source: Model definition and shared skrisk.dag renderer.*

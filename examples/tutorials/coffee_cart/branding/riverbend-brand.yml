@@ -1,0 +1,30 @@
+meta:
+  name: Riverbend Coffee
+color:
+  palette:
+    primary: "#6f4e37"
+    secondary: "#c58b4e"
+    accent: "#2f4f3a"
+    muted: "#7a7264"
+  primary: "#6f4e37"
+  secondary: "#c58b4e"
+  tertiary: "#2f4f3a"
+  link: "#6f4e37"
+typography:
+  base:
+    family: Source Sans Pro
+    size: 11pt
+    line-height: 1.45
+  headings:
+    family: Source Sans Pro
+    color: "#2f4f3a"
+    weight: 800
+report:
+  logo: logo.png
+  logo_alt: scikit-risk logo
+  logo_width: "20%"
+  classification: Tutorial reference
+  footer: Riverbend Coffee flagship tutorial — generated with scikit-risk.
+  contact:
+    organization: scikit-risk tutorials
+    website: https://github.com/qu4nt/scikit-risk

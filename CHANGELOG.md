@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Closed the Workbench authoring parity gaps required by the flagship
+  tutorials (P7-08, #135): Model workspace **Model settings** for default seed,
+  `nsim` and sampler with validation and Run-page prefill; metadata editor
+  fields for `organization`, `prepared_for` and `units` (plus schema/report
+  support for `prepared_for`); **Scenario editor** to create/edit/rename/delete
+  validated declared scenarios with descriptions, non-negative weights and
+  input/distribution/settings override mappings in undo/redo history; and the
+  Run page **Workers** control wired to `ApplicationService.run_model` with
+  positive-integer validation, manifest recording and deterministic checksum
+  parity. Added shared service APIs and tests for model settings, scenario
+  authoring and extended metadata; updated the parity audit, capability matrix,
+  UI guide, affected tutorial hybrid notes and Workbench screenshots; and added
+  NiceGUI user plus browser E2E coverage for the parity paths.
 - Authored the Riverbend Coffee flagship tutorial chapters 11-14 (P7-07):
   consolidated final Python/YAML reference model and template-gallery entry;
   portable YAML/JSON Schema/CLI workflow with exit codes, JSON automation,

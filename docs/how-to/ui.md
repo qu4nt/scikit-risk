@@ -1,10 +1,12 @@
 # Launch the local UI workbench
 
 `skrisk ui` starts a local-first [NiceGUI](https://nicegui.io/) application
-shell for opening and validating models, running cancellable simulations with
-live progress, exploring interactive results dashboards (convergence,
-distributions, risk/stoplight, sensitivity/tornado and scenario comparison),
-reopening saved runs and exporting reproducibility packages or dashboard
+shell for opening and validating models; editing metadata, model settings,
+nodes, distributions, formulas, operations, correlations and declared
+scenarios; running cancellable simulations with live progress and optional
+parallel workers; exploring interactive results dashboards (convergence,
+distributions, risk/stoplight, sensitivity/tornado and scenario comparison);
+reopening saved runs; and exporting reproducibility packages or dashboard
 CSV/PNG artifacts. The UI is an optional extra and delegates all model,
 simulation, analytics, chart, persistence and export work to the shared
 application service layer in `skrisk.services`.
@@ -82,37 +84,48 @@ API also accepts `launch_ui(native=True, window_size=(1280, 800))`.
   shortcuts.
 - **Model workspace** — browse recent YAML models in the workspace, browse the
   reference **template gallery** and open a model as a new workspace project,
-  create a draft from the starter or reference templates, open a workspace-relative or
-  uploaded YAML model, edit metadata and build/edit the model DAG through
-  forms. The metadata editor covers title, description, authors, assumptions
-  and citations while preserving nodes, settings, scenarios and any other
-  metadata keys on save. The **Model structure editor** adds, renames,
-  configures and removes input, distribution, formula, registered-operation
-  and output nodes, including formula validation, variable picking,
-  dependency configuration, distribution parameter previews,
+  create a draft from the starter or reference templates, open a
+  workspace-relative or uploaded YAML model, edit metadata/settings and
+  build/edit the model DAG and declared scenarios through forms. The metadata
+  editor covers title, description, authors, assumptions, citations,
+  organization, prepared-for and node units while preserving nodes, settings,
+  scenarios and any other metadata keys on save. The compact **Model settings**
+  section edits default seed, simulations (`nsim`) and sampler with validation;
+  the Run page prefills from those saved defaults. The **Model structure
+  editor** adds, renames, configures and removes input, distribution, formula,
+  registered-operation and output nodes, including formula validation, variable
+  picking, dependency configuration, distribution parameter previews,
   cycle/invalid-edge feedback, undo/redo and a read-only auto-layout DAG
-  preview. The **Fitting wizard** fits uploaded CSV/TSV/XLSX sample data and
-  creates distribution nodes; the **Correlation matrix editor** edits validated
-  Spearman correlation groups with a heatmap preview. Use **Validate model** to refresh the
-  node/path-level validation panel, **Save model** to write the YAML file
-  explicitly, **Duplicate model** to copy it to another workspace path,
-  **Export YAML** to download it in the browser, or **Discard changes** to
-  revert edits. Creating, opening, importing and export-download actions do
-  not write model files; only explicit Save and Duplicate actions write
-  inside the workspace. Unsaved changes are marked in the editor and guarded
-  by a confirmation dialog before replacing the current draft or leaving the
-  workspace page.
+  preview. The **Scenario editor** lists, creates, edits, renames and deletes
+  named declared scenarios with descriptions, non-negative weights and
+  JSON/YAML input, distribution and settings override mappings; saves validate
+  against the model and participate in undo/redo. The **Fitting wizard** fits
+  uploaded CSV/TSV/XLSX sample data and creates distribution nodes; the
+  **Correlation matrix editor** edits validated Spearman correlation groups
+  with a heatmap preview. Use **Validate model** to refresh the node/path-level
+  validation panel, **Save model** to write the YAML file explicitly,
+  **Duplicate model** to copy it to another workspace path, **Export YAML** to
+  download it in the browser, or **Discard changes** to revert edits. Creating,
+  opening, importing and export-download actions do not write model files; only
+  explicit Save and Duplicate actions write inside the workspace. Unsaved
+  changes are marked in the editor and guarded by a confirmation dialog before
+  replacing the current draft or leaving the workspace page.
 - **Run** — choose model path, workspace-relative output directory, seed,
   simulation count, sampler (`monte_carlo`, `latin_hypercube`, `sobol` or
-  `halton`), optional output subset and chunk size. The model is validated
+  `halton`), optional output subset, chunk size and optional parallel
+  **Workers** (positive integer; prefilled from the opened model's `workers`
+  default). When a model is opened in the Model workspace, the Run page also
+  prefills its saved default seed, `nsim` and sampler. The model is validated
   before running: invalid models show the validation panel with node/path
   errors and the run is blocked. Valid runs execute in a background worker so
   the event loop stays responsive, update a live progress bar/status, and can
   be stopped with **Cancel simulation** at the next chunk boundary. Completed
   runs persist `manifest.json`, `results.json`, `summary.csv`, `samples.csv`
   and `all_samples.csv` inside the output directory and show the result
-  checksum, model hash/version, seed, sampler and summary table in place, with
-  a shortcut to the results dashboard.
+  checksum, model hash/version, seed, sampler/workers and summary table in
+  place, with a shortcut to the results dashboard. Workers > 1 run independent
+  chunks in parallel and preserve the same deterministic result checksum as a
+  single-process run.
 - **Results** — reopen a previous saved run from the workspace list or by
   path, then explore the interactive dashboard: summary statistics with
   uncertainty/convergence diagnostics, convergence charts, distribution
@@ -156,6 +169,9 @@ The gallery discovers portable YAML models under `examples/models/` through
   discounted warranty profit and conditional formulas.
 - **Correlated Demand and Cost Model** — truncated marginals, rank correlation,
   formulas and declared scenarios.
+- **Riverbend Coffee: second cart and festival contract** — the flagship
+  tutorial's consolidated 31-node model with calibration, correlations,
+  scenarios, citations and report settings.
 
 ![Template gallery with reference models and Open project actions](../assets/ui/template-gallery.png)
 
@@ -177,7 +193,7 @@ notification. Model/path/parameter errors are shown in the validation panel
 and as error notifications, and the Run button is re-enabled after completion,
 failure or cancellation.
 
-![Run simulation page with background progress and Cancel simulation control](../assets/ui/run-progress.png)
+![Run simulation page with background progress, Workers control and Cancel simulation control](../assets/ui/run-progress.png)
 
 ### Results dashboard, saved runs and exports
 
@@ -210,7 +226,10 @@ The Results page is backed by deterministic service payloads:
   event loop, so switching views keeps the UI responsive.
 - **Scenario comparison** runs the model's declared scenarios from the model
   version linked to the run, using the run seed/sampler and rendering a
-  scenario summary table and mean-output bar chart.
+  scenario summary table and mean-output bar chart. Declared scenarios can be
+  authored in the Model workspace **Scenario editor** or in YAML/Python; the
+  linked model path must contain the same model hash as the saved run. Advanced
+  parameter sweeps remain a Python/CLI hybrid (`G3`).
 - **Download summary CSV** and **Download chart PNG** use
   `result_dashboard_csv` and `build_result_chart`; **Export dashboard CSV/PNG**
   writes `dashboard-summary.csv`, `dashboard-risk-metrics.csv`,
@@ -270,18 +289,52 @@ can be rendered from the CLI with `skrisk report`.
   workspace path.
 - **Import from upload** — browser uploads accept `.yaml`/`.yml` files up to
   10 MiB, validate them in memory and load valid models as unsaved drafts.
-- **Metadata editor** — edits title, description, authors, assumptions and
-  citations. Saving validates the updated model against the schema and writes
-  it atomically, preserving nodes, distributions, settings, scenarios and other
-  metadata fields.
+- **Metadata editor** — edits title, description, authors, assumptions,
+  citations, organization, prepared-for and node units (newline-separated
+  `node=unit` lines). Saving validates the updated model against the schema
+  and writes it atomically, preserving nodes, distributions, settings,
+  scenarios and other metadata fields. Organization and prepared-for flow into
+  report bundles and cover metadata; units flow into report tables.
+- **Model settings** — edits **Default seed** (integer or quoted string),
+  **Default simulations** (`nsim`) and **Default sampler** (`monte_carlo`,
+  `latin_hypercube`, `sobol` or `halton`). These defaults are written when you
+  validate or save the model, prefill the Run page, and are copied into run
+  manifests and reports. Validation reports actionable errors for empty or
+  non-portable seeds, non-positive `nsim` and unknown samplers before the model
+  can be saved/exported.
+- **Scenario editor** — lists declared scenarios with their weights and
+  override counts, and provides **New scenario**, **Edit**, **Save scenario**
+  and **Delete scenario** actions. The form edits scenario name, description,
+  non-negative weight, input overrides (`{"node": value}`), distribution
+  overrides (`{"node": {"parameter": value}}`) and settings overrides
+  (`{"seed": ..., "nsim": ..., "sampling": ...}`) as JSON/YAML mappings. Empty
+  mapping fields mean no override for that category. Saves validate the
+  scenario against the model (unknown input/distribution nodes, bad parameters,
+  invalid settings, duplicate names and malformed mappings produce inline
+  errors and notifications) and are recorded in the structural undo/redo
+  history. The saved YAML `scenarios` section can then be run in the Results
+  dashboard; advanced sweeps remain Python/CLI (`G3`).
 - **Validation panel** — shows valid/invalid status, issue counts and each
   error/warning with severity, code, node, document path and actionable message.
   Invalid YAML syntax and model errors are clearly surfaced.
-- **Unsaved changes** — the editor marks dirty metadata, structural edits or
-  unsaved drafts and asks for confirmation before replacing/leaving the
-  current model.
+- **Unsaved changes** — the editor marks dirty metadata, settings, scenarios,
+  structural edits or unsaved drafts and asks for confirmation before
+  replacing/leaving the current model.
 - **Duplicate model** and **Export YAML** — duplicate to another workspace file
   or download the edited YAML without writing outside explicit actions.
+
+![Model workspace report metadata fields and default simulation settings](../assets/ui/model-settings.png)
+
+*Figure — The Model workspace metadata editor includes core report fields
+(Organization, Prepared for, Units) alongside the compact **Model settings**
+section for default seed, simulations and sampler; edits validate before save
+and remain confined to the workspace.*
+
+![Model workspace declared scenario editor with override mapping fields](../assets/ui/scenario-editor.png)
+
+*Figure — The **Scenario editor** lists declared scenarios and edits name,
+description, non-negative weight and optional input, distribution and settings
+override mappings; invalid scenarios show inline errors before save.*
 
 ### Model structure editor
 
@@ -385,6 +438,26 @@ group into the current model through the service layer (undoable like other
 structural edits), existing groups can be edited or removed, and saved models
 serialize the correlation groups in YAML.
 
+### Remaining hybrid authoring bridges and reload verification
+
+The P7-08 controls cover model settings, core report metadata, declared
+scenarios and run workers directly. The following workflows intentionally keep
+Python/YAML/CLI authoring (parity audit `G3`-`G15`) with an explicit Workbench
+reload/verification path:
+
+| Bridge | Author outside the Workbench | Reload and verify in Workbench |
+| --- | --- | --- |
+| `G3` parameter sweeps | Author/run a sweep in Python (`model.run_scenario_sweep(...)`) or CLI (`uv run skrisk scenarios model.yaml --seed 42 --nsim 1024 --json`); convert chosen sweep points into scenario declarations in YAML or the **Scenario editor**. | Open the saved model with **Open model**, confirm the **Scenario editor** lists the sweep scenarios and **Valid model**, run it on **Run**, then use **Results → Scenario comparison**; verify the scenario model hash matches the saved run and compare the expected summary/mean-output chart. |
+| `G5` custom Python operations/distributions | Register custom callables with `@skrisk.operation`/`register_operation` or `register_distribution` in the Python process that launches the UI; author the model in Python/YAML. | Launch the Workbench from that process (`skrisk.ui.launch_ui(...)` or `build_ui(...)`), open/reload the YAML model, confirm **Valid model**, inspect the operation in the node editor/formula dependencies, and verify the DAG preview shows the expected node/edge. |
+| `G6` global Sobol sensitivity | Run CLI `uv run skrisk sensitivity model.yaml --node total_profit --method sobol --nsim 256 --output out/sobol --json` or Python `model.sobol_indices(...)`; save the exported table/JSON. | Open/reload the model in the Workbench, run or open the matching saved run, and use the Results dashboard local/tornado tables as the direct view; verify the run model hash matches the model used for the Sobol CLI command and attach/compare the exported Sobol table. |
+| `G7` calibration/backtesting | Run Python `compare_simulated_observed(...)` (PIT/CRPS/KS/AD/calibration) and export a table/figure; optionally attach it to a report. | Open/reload the fitted model in the Workbench, validate it, run it and confirm the saved manifest/model hash; document that calibration diagnostics remain Python artifacts rather than a dashboard panel. |
+| `G8` extended visualization | Create box/violin/pie/bar/scatter/density/custom-theme/chart-spec figures in Python with explicit `save_path` and `export_results`; optionally add the PNG/CSV to a report. | Open the committed chart PNG/CSV alongside the Workbench Results dashboard; verify the dashboard's core distribution/convergence/tornado chart uses the same saved run checksum and model hash. |
+| `G9` Excel/Parquet and result formats | `uv sync --extra excel --extra parquet`; use Python `load_excel`/`export_results(..., formats=("parquet",))` or CLI CSV/TSV/JSON fitting; save fitted/portable YAML or CSV/PNG outputs. | Reload the resulting YAML model with **Open model**, verify **Valid model** and node parameters, run/analyze it on **Run/Results**, and verify the dashboard/exported CSV/PNG matches the exported tabular result and saved-run checksum. |
+| `G10` replay and package verification | Use CLI `uv run skrisk export model.yaml --output package.zip --seed 42 --nsim 4096 --json`, or export from the Workbench **Export** page and then extract with `unzip package.zip -d package`, verify `sha256sum -c package/checksums.sha256` and `uv run skrisk replay package/manifest/run-manifest.json --strict-environment --json`. | Exporting a basic archive is direct on the **Export** page; after export, verify the archive path/member count in the archive card, then run the CLI/Python verification commands and confirm `verified: true`, matching model hash and result checksum. |
+| `G11` advanced report options | Use CLI/Python for executable academic mode (`--execute` after `uv sync --extra execute`), CSL (`--csl`), custom templates (`--template`), explicit `--sections` and programmatic `branding`/`scenarios` overrides; see the reporting guide and committed report source. | Normal reports render directly from the Workbench **Export report** dialog. Reopen the generated `report.json`/HTML/PDF/DOCX links, verify the report contract model hash/result checksum and model-DAG section, and compare with the CLI `skrisk report` output. |
+| `G14` schema inspection and migration | Run `uv run skrisk schema --output /tmp/model-v1.schema.json` or Python `model_schema()`/`migrate_model_data(...)` and write migrated YAML explicitly. | Reload the migrated YAML with **Open model**, confirm the validation panel shows **Valid model** with 0 errors/warnings, and export/save canonical YAML to verify the model hash. |
+| `G15` external input files, lockfile and advanced package options | Author external data references, `input_data_files`/`--input-files`, `--lockfile`, `--no-report`, archive format and input-size limits in YAML/Python/CLI. | Open/reload the YAML model in the Workbench, verify validation and any recorded input hashes, run it, and verify the saved manifest inputs/results; inspect package export warnings/member list in the **Export** card and verify checksums/replay with the CLI. |
+
 ## Branding and logo
 
 The GUI uses the scikit-risk logo (`skrisk/ui/logo.png`, the same asset staged
@@ -418,6 +491,9 @@ The workbench applies accessibility checks across the complete workflow:
 The NiceGUI screen E2E suite checks the complete Miller workflow, focus/tab
 order, labelled controls, accessible names, logo aspect ratio, brand palette
 and focus-visible styling in a real browser where the tooling is available.
+It also exercises the P7-08 authoring parity path: report metadata fields,
+model settings, declared scenario creation/validation, saved YAML round-trip
+and the Run page **Workers** control with manifest verification.
 
 ## Local-first security model
 
@@ -452,8 +528,9 @@ outcome is recorded in [ADR 0008](../adr/0008-dag-canvas-spike.md). The
 `list_workspace_runs`, `open_run_artifacts`, `build_result_dashboard`,
 `build_result_chart`, `result_dashboard_csv`, `export_result_dashboard`,
 `create_template_project`, `render_run_report`, `report_export_options`,
-`report_branding_preset`, and the model-editor services such as
-`add_model_node`, `replace_model_node`,
+`report_branding_preset`, `model_settings_fields`, `update_model_settings`,
+`list_model_scenarios`, `set_model_scenario`, `remove_model_scenario`, and the
+model-editor services such as `add_model_node`, `replace_model_node`,
 `rename_model_node`, `remove_model_node`, `validate_formula_expression`,
 `build_model_dag`/`render_model_dag` (and the backward-compatible
 `build_model_graph` alias) and `ModelEditHistory`) is shared by the CLI and UI. The
@@ -493,16 +570,22 @@ validation, undo/redo including keyboard shortcuts, graph node selection via
 the custom component event, building the full Miller model structure through
 forms, configuring and previewing all built-in distributions with invalid
 parameter/truncation feedback, CSV/XLSX fitting wizard uploads/ranking/node
-creation and off-loop execution, and correlation matrix validation, heatmap
-updates, save/edit/remove flows. Service-layer tests cover deterministic
-dashboard records matching the core analytics APIs, chart/CSV exports,
-saved-run round-trips with checksum restoration, progress snapshots,
-cancellation, template projects and report-rendering option/error handling.
+creation and off-loop execution, correlation matrix validation, heatmap
+updates, save/edit/remove flows, model settings and report metadata editing,
+declared-scenario create/edit/rename/delete validation and undo/redo, DAG
+download parity, and Run workers validation/determinism. Service-layer tests
+cover deterministic dashboard records matching the core analytics APIs,
+chart/CSV exports, saved-run round-trips with checksum restoration, progress
+snapshots, cancellation, template projects, model settings/scenario/report
+metadata validation and round-trips, and report-rendering option/error
+handling.
 
 Browser end-to-end tests live in `tests/e2e` and use NiceGUI's Selenium
 `screen` fixture to drive the complete Miller workflow (model project, run,
-dashboard analysis, report export dialog and accessibility checks). Install
-the optional browser tooling with `uv sync --extra ui --extra e2e` and run:
+dashboard analysis, report export dialog and accessibility checks) plus the
+authoring-parity path (report metadata, model settings, declared scenario
+authoring/validation, saved YAML round-trip and workers). Install the optional
+browser tooling with `uv sync --extra ui --extra e2e` and run:
 
 ```bash
 uv run pytest tests/e2e -q

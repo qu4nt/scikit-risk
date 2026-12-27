@@ -7,10 +7,12 @@ honest: every tutorial step must either be authorable in the Workbench or
 explicitly use a documented hybrid handoff.
 
 **Audit scope:** metadata/node/distribution/formula/operation/correlation/
-fitting/run/results/report/export workflows as of the current `v0.7.0` UI,
-including the P7-08 tutorial-parity controls (model settings, declared
-scenario authoring, core report metadata fields and run workers). Remaining
-advanced capabilities are explicitly classified as hybrid bridges.
+fitting/run/results/report/export workflows as of the current UI, including
+the P7-08 tutorial-parity controls (model settings, declared scenario
+authoring, core report metadata fields and run workers) and the P7-09
+chapter 15 full Workbench walkthrough (screenshots, manual UI checklist and
+tutorial workflow tests). Remaining advanced capabilities are explicitly
+classified as hybrid bridges.
 
 ## Disposition legend
 
@@ -106,6 +108,36 @@ the [Workbench guide](../../how-to/ui.md#remaining-hybrid-authoring-bridges-and-
 
 - G13 shared DAG renderer/export/diff, delivered by the DAG visualization
   issues (P7-02/P7-03/P7-04), not P7-08.
+
+## P7-09 chapter 15 walkthrough verification
+
+**Delivered walkthrough (Issue #136):** the flagship
+[Chapter 15: Full Workbench walkthrough](../../tutorials/coffee-cart/15-workbench-walkthrough.md)
+turns the direct/hybrid disposition above into click-by-click steps with
+current screenshots for every page and control: launch/options
+(`--workspace`, localhost, `--allow-remote`, `--native`/`--window-size`),
+Home, template gallery/starter/project flow, metadata/model-settings/scenario
+editors, node/distribution/formula/operation editing and validation, variable
+picker, DAG preview and downloads, undo/redo, fitting wizard, correlation
+matrix editor/heatmap, save/open/duplicate/export YAML and path-confinement
+errors, Run defaults/workers/progress/cancellation, Results saved-run
+reopen/convergence/distribution/risk-stoplight/sensitivity-tornado/scenario
+comparison/CSV-PNG exports, report dialog HTML/PDF/DOCX branding/template/
+audience/progress/errors/links, and reproducibility package export plus
+access/verify/replay hybrid checks. It compares model graph/model hash and
+same-platform result checksums between code and Workbench paths and includes a
+manual UI checklist for every page, control and error state.
+
+**Verification:** NiceGUI user tests cover the Riverbend tutorial workflow
+(template project, node/distribution/scenario/correlation/fitting controls,
+run workers/manifest/checksum, dashboard controls/exports/scenario comparison,
+report dialog, package export, saved-run reopen and workspace confinement);
+Selenium browser E2E tests cover the click-by-click tutorial workflow plus
+accessibility labels/focus/contrast; CLI/service tests cover localhost/remote
+binding refusal, `--allow-remote`, native options, window-size validation and
+actionable pywebview guidance. No new parity gap was introduced by the
+walkthrough; the remaining hybrid recipes stay as documented in the
+[Workbench guide](../../how-to/ui.md#remaining-hybrid-authoring-bridges-and-reload-verification).
 
 ## Tutorial authoring rules derived from this audit
 

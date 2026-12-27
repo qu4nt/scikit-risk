@@ -9,7 +9,10 @@ distributions, risk/stoplight, sensitivity/tornado and scenario comparison);
 reopening saved runs; and exporting reproducibility packages or dashboard
 CSV/PNG artifacts. The UI is an optional extra and delegates all model,
 simulation, analytics, chart, persistence and export work to the shared
-application service layer in `skrisk.services`.
+application service layer in `skrisk.services`. For a complete click-by-click
+tour of every page, control, error state, accessibility check and security
+boundary using the Riverbend Coffee model, see
+[Chapter 15: Full Workbench walkthrough](../tutorials/coffee-cart/15-workbench-walkthrough.md).
 
 ## Install and launch
 
@@ -582,10 +585,18 @@ handling.
 
 Browser end-to-end tests live in `tests/e2e` and use NiceGUI's Selenium
 `screen` fixture to drive the complete Miller workflow (model project, run,
-dashboard analysis, report export dialog and accessibility checks) plus the
+dashboard analysis, report export dialog and accessibility checks), the
 authoring-parity path (report metadata, model settings, declared scenario
-authoring/validation, saved YAML round-trip and workers). Install the optional
-browser tooling with `uv sync --extra ui --extra e2e` and run:
+authoring/validation, saved YAML round-trip and workers), and the full
+Riverbend Coffee chapter 15 tutorial walkthrough (templates, metadata/settings/
+scenarios, node/distribution/formula editing and validation, DAG preview,
+fitting/correlation editors, path-confinement errors, workers/progress/cancel,
+results/dashboard/CSV-PNG/scenario comparison, report dialog error/links,
+package export and saved-run reopen). The NiceGUI user tests cover the same
+tutorial workflow at the service/component level, and the CLI/service suites
+verify localhost/no-auth binding refusal, `--allow-remote`, native-window
+options, loopback guards and actionable `pywebview` guidance. Install the
+optional browser tooling with `uv sync --extra ui --extra e2e` and run:
 
 ```bash
 uv run pytest tests/e2e -q

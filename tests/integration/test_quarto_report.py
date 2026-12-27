@@ -19,6 +19,7 @@ from skrisk.reporting import (
     REPORT_BUNDLE_VERSION,
     build_report_bundle,
     copy_report_template,
+    load_report_bundle,
     render_report,
     render_report_bundle,
 )
@@ -523,6 +524,80 @@ def test_cli_report_renders_formats_and_bundle_input(tmp_path, monkeypatch):
     selected_html = (second_output / "report.html").read_text(encoding="utf-8")
     assert "Assumptions and limitations" not in selected_html
     assert "Summary statistics" in selected_html
+
+
+def test_coffee_cart_committed_bundle_rerenders_with_brand_logo(tmp_path):
+    _require_quarto()
+    repo_root = Path(__file__).resolve().parents[2]
+    bundle_path = (
+        repo_root / "examples" / "tutorials" / "coffee_cart" / "reports" / "report.json"
+    )
+    bundle = load_report_bundle(bundle_path)
+    artifacts = render_report_bundle(
+        bundle,
+        tmp_path / "riverbend-html",
+        formats=("html",),
+        overwrite=True,
+    )
+    assert artifacts.rendered["html"] == tmp_path / "riverbend-html" / "report.html"
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    for expected in (
+        "Riverbend Coffee: second cart and festival contract",
+        "Executive summary",
+        "Model structure",
+        "Scenario comparison",
+        "Tutorial reference",
+    ):
+        assert expected in html
+    assert (tmp_path / "riverbend-html" / "branding" / "logo.png").is_file() or (
+        tmp_path / "riverbend-html" / "logo.png"
+    ).is_file()
+
+
+def test_coffee_cart_academic_manuscript_html_with_bibliography(tmp_path):
+    _require_quarto()
+    repo_root = Path(__file__).resolve().parents[2]
+    model_path = repo_root / "examples" / "models" / "riverbend_coffee.yaml"
+    model = load_model(model_path)
+    result = model.run(seed=42, nsim=1_024)
+    artifacts = render_report(
+        model,
+        result,
+        tmp_path / "riverbend-academic",
+        audience="academic",
+        template="academic",
+        formats=("html",),
+        brand_file=repo_root
+        / "examples"
+        / "tutorials"
+        / "coffee_cart"
+        / "branding"
+        / "riverbend-brand.yml",
+        bibliography=repo_root
+        / "examples"
+        / "tutorials"
+        / "coffee_cart"
+        / "references.bib",
+        confidence_levels=(0.90, 0.95),
+        risk_tail="lower",
+        stoplight_thresholds=(0.0, 2_000.0),
+        stoplight_tail="lower",
+        outputs=["total_profit"],
+        overwrite=True,
+    )
+    html = artifacts.rendered["html"].read_text(encoding="utf-8")
+    for expected in (
+        "Introduction",
+        "Methods",
+        "Model structure",
+        "Results",
+        "Discussion",
+        "Conclusions",
+        "References",
+        "Albright",
+        "Riverbend Coffee",
+    ):
+        assert expected in html, expected
 
 
 def test_quarto_report_custom_template_and_brand_file(tmp_path):

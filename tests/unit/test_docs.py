@@ -558,7 +558,7 @@ def test_ui_architecture_adr_and_workbench_docs():
     assert "e2e:" in ci_workflow
 
 
-def test_coffee_cart_chapters_0_to_10_assets_links_and_checkpoints():
+def test_coffee_cart_chapters_0_to_14_assets_links_and_checkpoints():
     config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
     nav_sources = set(_nav_entries(config["project"]["nav"]))
     chapter_dir = DOCS / "tutorials" / "coffee-cart"
@@ -574,6 +574,10 @@ def test_coffee_cart_chapters_0_to_10_assets_links_and_checkpoints():
         "08-risk-stoplight.md",
         "09-sensitivity.md",
         "10-scenarios-sweeps.md",
+        "11-yaml-cli.md",
+        "12-visualization.md",
+        "13-reporting.md",
+        "14-reproducibility.md",
     )
     chapter_assets = {
         "01-problem-and-baseline.md": (
@@ -615,6 +619,22 @@ def test_coffee_cart_chapters_0_to_10_assets_links_and_checkpoints():
         "10-scenarios-sweeps.md": (
             "workbench-scenarios-step-10.png",
             "step-10-scenarios",
+        ),
+        "11-yaml-cli.md": (
+            "workbench-final-model-step-11.png",
+            "step-11-yaml-cli",
+        ),
+        "12-visualization.md": (
+            "workbench-dashboard-step-12.png",
+            "step-11-yaml-cli",
+        ),
+        "13-reporting.md": (
+            "workbench-report-export-step-13.png",
+            "step-11-yaml-cli",
+        ),
+        "14-reproducibility.md": (
+            "workbench-export-package-step-14.png",
+            "step-11-yaml-cli",
         ),
     }
     for filename in chapters:
@@ -694,6 +714,31 @@ def test_coffee_cart_chapters_0_to_10_assets_links_and_checkpoints():
             "festival_quote=3800",
             "hybrid",
         ),
+        "11-yaml-cli.md": (
+            "JSON Schema",
+            "skrisk schema",
+            "byte-identical",
+            "riverbend_coffee",
+            "hybrid",
+        ),
+        "12-visualization.md": (
+            "chart_spec",
+            "exceedance",
+            "Parquet",
+            "Workbench",
+        ),
+        "13-reporting.md": (
+            "report-bundle",
+            "branding",
+            "Quarto",
+            "academic",
+        ),
+        "14-reproducibility.md": (
+            "manifest",
+            "replay",
+            "reproducibility package",
+            "CITATION.cff",
+        ),
     }
     for filename, tokens in chapter_tokens.items():
         text = (chapter_dir / filename).read_text(encoding="utf-8")
@@ -703,9 +748,9 @@ def test_coffee_cart_chapters_0_to_10_assets_links_and_checkpoints():
     flagship = (chapter_dir / "index.md").read_text(encoding="utf-8")
     for filename in chapters:
         assert f"({filename})" in flagship, filename
-    assert "Chapters 0-10 are now available" in flagship
+    assert "Chapters 0-14 are now available" in flagship
     tutorials_index = (DOCS / "tutorials" / "index.md").read_text(encoding="utf-8")
-    assert "Chapters 0–10 are available now." in tutorials_index
+    assert "Chapters 0–14 are available now." in tutorials_index
 
     checkpoint_dir = (
         REPO_ROOT / "examples" / "tutorials" / "coffee_cart" / "checkpoints"
@@ -723,9 +768,46 @@ def test_coffee_cart_chapters_0_to_10_assets_links_and_checkpoints():
         "step-08-risk",
         "step-09-sensitivity",
         "step-10-scenarios",
+        "step-11-yaml-cli",
     ):
         assert (checkpoint_dir / f"{slug}.py").is_file(), slug
         assert (checkpoint_dir / f"{slug}.yaml").is_file(), slug
+    for slug in (
+        "step-12-visualization",
+        "step-13-reporting",
+        "step-14-reproducibility",
+    ):
+        assert (checkpoint_dir / f"{slug}.py").is_file(), slug
+    tutorial_root = REPO_ROOT / "examples" / "tutorials" / "coffee_cart"
+    for relative in (
+        "reference_model.py",
+        "references.bib",
+        "reference-metadata.json",
+        "branding/riverbend-brand.yml",
+        "branding/logo.png",
+        "reports/report.html",
+        "reports/report.pdf",
+        "reports/report.docx",
+        "reports/report.json",
+        "reports/model_dag.svg",
+        "reports/model_dag.png",
+        "reproducibility/riverbend-coffee-reproducibility.zip",
+        "artifacts/visualization/chart-specs.json",
+        "artifacts/visualization/csv/summary.csv",
+        "artifacts/visualization/dashboard/dashboard-summary.csv",
+    ):
+        assert (tutorial_root / relative).is_file(), relative
+    assert (REPO_ROOT / "examples" / "models" / "riverbend_coffee.yaml").is_file()
+    for asset in (
+        "docs/assets/tutorials/coffee-cart/dag-step-11-yaml-cli.svg",
+        "docs/assets/tutorials/coffee-cart/workbench-template-gallery-step-11.png",
+        "docs/assets/tutorials/coffee-cart/workbench-final-model-step-11.png",
+        "docs/assets/tutorials/coffee-cart/workbench-dashboard-step-12.png",
+        "docs/assets/tutorials/coffee-cart/workbench-report-export-step-13.png",
+        "docs/assets/tutorials/coffee-cart/workbench-export-package-step-14.png",
+        "docs/assets/tutorials/coffee-cart/report-preview-step-13.png",
+    ):
+        assert (REPO_ROOT / asset).is_file(), asset
     for filename in (
         "generate_riverbend_sales.py",
         "riverbend_sales.csv",

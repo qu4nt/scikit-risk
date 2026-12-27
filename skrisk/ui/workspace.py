@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import numbers
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -16,12 +16,20 @@ from ..services import (
     ModelEditHistory,
     format_model_node_value,
     metadata_editor_fields,
+    model_settings_fields,
     parse_model_node_value,
 )
 from .branding import UI_CHART_PALETTE
 from .dag_canvas import DagCanvas
 
 __all__ = ["build_model_workspace", "render_validation_panel"]
+
+_SAMPLER_LABELS = {
+    "monte_carlo": "Monte Carlo",
+    "latin_hypercube": "Latin Hypercube",
+    "sobol": "Sobol (QMC)",
+    "halton": "Halton (QMC)",
+}
 
 _METADATA_FIELD_NAMES = (
     "title",
@@ -122,6 +130,9 @@ def build_model_workspace(
         "matrix": [],
         "updating": False,
         "touched": False,
+    }
+    scenario_state: dict[str, Any] = {
+        "original_name": None,
     }
 
     def _graph_select_handler(name: str) -> None:
@@ -295,6 +306,63 @@ def build_model_workspace(
                 .mark("metadata-citations")
                 .on_value_change(lambda _event: on_editor_change())
             )
+            with ui.row().classes("w-full gap-4 flex-wrap items-start mt-1"):
+                organization_input = (
+                    ui.input("Organization", value="")
+                    .props("outlined dense")
+                    .classes("grow min-w-64")
+                    .mark("metadata-organization")
+                    .on_value_change(lambda _event: on_editor_change())
+                )
+                prepared_for_input = (
+                    ui.input("Prepared for", value="")
+                    .props("outlined dense")
+                    .classes("grow min-w-64")
+                    .mark("metadata-prepared-for")
+                    .on_value_change(lambda _event: on_editor_change())
+                )
+            units_input = (
+                ui.textarea("Units (one node=unit per line)", value="")
+                .props("outlined autogrow")
+                .classes("w-full")
+                .mark("metadata-units")
+                .on_value_change(lambda _event: on_editor_change())
+            )
+            ui.separator()
+            ui.label("Model settings").classes("text-lg font-semibold mt-2")
+            with ui.row().classes("w-full gap-4 flex-wrap items-start"):
+                default_seed_input = (
+                    ui.input("Default seed (integer or quoted string)", value="42")
+                    .props("outlined dense")
+                    .classes("grow min-w-44")
+                    .mark("model-seed")
+                    .on_value_change(lambda _event: on_editor_change())
+                )
+                default_nsim_input = (
+                    ui.input("Default simulations", value="1000")
+                    .props("outlined dense")
+                    .classes("grow min-w-36")
+                    .mark("model-nsim")
+                    .on_value_change(lambda _event: on_editor_change())
+                )
+                default_sampler_select = (
+                    ui.select(
+                        {
+                            name: _SAMPLER_LABELS.get(name, name)
+                            for name in state.service.sampling_methods()
+                        },
+                        label="Default sampler",
+                        value="monte_carlo",
+                    )
+                    .props("outlined dense")
+                    .classes("grow min-w-48")
+                    .mark("model-sampler")
+                    .on_value_change(lambda _event: on_editor_change())
+                )
+            ui.label(
+                "Model defaults are validated and written when you validate or save. "
+                "The Run page prefills from them and can override per run."
+            ).classes("text-xs text-slate-500")
             with ui.row().classes("gap-2 mt-2 flex-wrap"):
                 ui.button(
                     "Validate model",
@@ -484,6 +552,97 @@ def build_model_workspace(
                     )
 
     with ui.card().classes("skrisk-card w-full"):
+        ui.label("Scenario editor").classes("text-xl font-semibold")
+        ui.label(
+            "Create, edit and remove declared scenarios with input, distribution "
+            "and run-setting overrides, descriptions and weights. Advanced "
+            "parameter sweeps remain a Python/CLI workflow."
+        ).classes("text-sm text-slate-500")
+        with ui.row().classes("w-full gap-4 items-start flex-wrap mt-2"):
+            with ui.column().classes("grow min-w-72"):
+                ui.label("Declared scenarios").classes("text-sm font-semibold")
+                scenario_list_container = (
+                    ui.column().classes("w-full gap-1").mark("scenario-list")
+                )
+                ui.button(
+                    "New scenario",
+                    icon="add",
+                    on_click=lambda: new_scenario_handler(),
+                ).props("flat").mark("new-scenario")
+                ui.label(
+                    "Saved scenarios are written to the model's scenarios section "
+                    "and can be compared on the Results dashboard after a run."
+                ).classes("text-xs text-slate-500")
+            with ui.column().classes("grow min-w-96"):
+                scenario_status_label = (
+                    ui.label("Select a scenario or click New scenario.")
+                    .classes("text-xs text-slate-500")
+                    .props('aria-live="polite"')
+                    .mark("scenario-form-status")
+                )
+                scenario_name_input = (
+                    ui.input("Scenario name", value="")
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("scenario-name")
+                )
+                scenario_description_input = (
+                    ui.input("Scenario description", value="")
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("scenario-description")
+                )
+                scenario_weight_input = (
+                    ui.number(
+                        "Scenario weight",
+                        value=1.0,
+                        min=0.0,
+                        step=0.1,
+                        precision=4,
+                    )
+                    .props("outlined dense")
+                    .classes("w-full")
+                    .mark("scenario-weight")
+                )
+                scenario_inputs_input = (
+                    ui.textarea("Input overrides (JSON/YAML mapping)", value="")
+                    .props("outlined autogrow")
+                    .classes("w-full")
+                    .mark("scenario-inputs")
+                )
+                scenario_distributions_input = (
+                    ui.textarea("Distribution overrides (JSON/YAML mapping)", value="")
+                    .props("outlined autogrow")
+                    .classes("w-full")
+                    .mark("scenario-distributions")
+                )
+                scenario_settings_input = (
+                    ui.textarea("Settings overrides (JSON/YAML mapping)", value="")
+                    .props("outlined autogrow")
+                    .classes("w-full")
+                    .mark("scenario-settings")
+                )
+                ui.label(
+                    "Use input node names and values, distribution node names with "
+                    "partial parameter mappings, and optional seed/nsim/sampling "
+                    "settings. Leave a field empty for no override."
+                ).classes("text-xs text-slate-500")
+                scenario_validation_container = (
+                    ui.column().classes("w-full gap-1").mark("scenario-validation")
+                )
+                with ui.row().classes("gap-2 mt-2 flex-wrap"):
+                    ui.button(
+                        "Save scenario",
+                        icon="save",
+                        on_click=lambda: save_scenario_handler(),
+                    ).mark("save-scenario")
+                    ui.button(
+                        "Delete scenario",
+                        icon="delete",
+                        on_click=lambda: delete_scenario_handler(),
+                    ).props("outline color=negative").mark("delete-scenario")
+
+    with ui.card().classes("skrisk-card w-full"):
         ui.label("Fitting wizard").classes("text-xl font-semibold")
         ui.label(
             "Upload CSV/TSV/XLSX sample data, rank candidate distributions by "
@@ -644,6 +803,12 @@ def build_model_workspace(
             "authors": str(authors_input.value or ""),
             "assumptions": str(assumptions_input.value or ""),
             "citations": str(citations_input.value or ""),
+            "organization": str(organization_input.value or ""),
+            "prepared_for": str(prepared_for_input.value or ""),
+            "units": str(units_input.value or ""),
+            "seed": str(default_seed_input.value or ""),
+            "nsim": str(default_nsim_input.value or ""),
+            "sampling": str(default_sampler_select.value or "monte_carlo"),
         }
 
     def _set_fields(values: dict[str, str]) -> None:
@@ -653,7 +818,46 @@ def build_model_workspace(
         authors_input.value = values.get("authors", "")
         assumptions_input.value = values.get("assumptions", "")
         citations_input.value = values.get("citations", "")
+        organization_input.value = values.get("organization", "")
+        prepared_for_input.value = values.get("prepared_for", "")
+        units_input.value = values.get("units", "")
+        default_seed_input.value = values.get("seed", "42")
+        default_nsim_input.value = values.get("nsim", "1000")
+        default_sampler_select.value = values.get("sampling", "monte_carlo")
         updating["active"] = False
+
+    def _editor_snapshot_fields(document: Any) -> dict[str, str]:
+        return {
+            **metadata_editor_fields(document.metadata),
+            **model_settings_fields(document.model),
+        }
+
+    def _apply_fields_to_model(model: Any, fields: Mapping[str, str]) -> Any:
+        updated = state.service.update_model_metadata(
+            model,
+            title=fields.get("title", ""),
+            description=fields.get("description", ""),
+            authors=fields.get("authors", ""),
+            assumptions=fields.get("assumptions", ""),
+            citations=fields.get("citations", ""),
+            organization=fields.get("organization", ""),
+            prepared_for=fields.get("prepared_for", ""),
+            units=fields.get("units", ""),
+        )
+        seed_text = str(fields.get("seed", "")).strip()
+        nsim_text = str(fields.get("nsim", "")).strip()
+        if not seed_text:
+            raise InvalidParameterError("Default seed must not be empty.")
+        if not nsim_text:
+            raise InvalidParameterError("Default simulations must not be empty.")
+        seed_value = parse_model_node_value(seed_text)
+        nsim_value = parse_model_node_value(nsim_text)
+        return state.service.update_model_settings(
+            updated,
+            seed=seed_value,
+            nsim=nsim_value,
+            sampling=fields.get("sampling", "monte_carlo"),
+        )
 
     def _update_dirty_badge() -> None:
         if state.open_document is None:
@@ -713,7 +917,7 @@ def build_model_workspace(
         state.persisted_path = document.path if persisted else None
         state.editor_dirty = not persisted
         state.structure_dirty = False
-        state.editor_snapshot = metadata_editor_fields(document.metadata)
+        state.editor_snapshot = _editor_snapshot_fields(document)
         state.editor_values = dict(state.editor_snapshot)
         state.last_validation = document.validation
         state.editor_model = document.model.clone()
@@ -723,6 +927,7 @@ def build_model_workspace(
         correlation_state["nodes"] = []
         correlation_state["matrix"] = []
         correlation_state["touched"] = False
+        scenario_state["original_name"] = None
         source = _relative_path(document.path)
         state.last_validation_source = source
         _set_fields(state.editor_values)
@@ -741,6 +946,7 @@ def build_model_workspace(
             source=source,
         )
         clear_form_handler(update_status=False)
+        _clear_scenario_form()
         refresh_structure_views(repopulate_selected=True)
 
     def _edited_model_from_fields() -> Any:
@@ -753,14 +959,7 @@ def build_model_workspace(
             state.editor_model = state.open_document.model.clone()
         fields = _fields()
         state.editor_values = fields
-        edited = state.service.update_model_metadata(
-            state.editor_model,
-            title=fields["title"],
-            description=fields["description"],
-            authors=fields["authors"],
-            assumptions=fields["assumptions"],
-            citations=fields["citations"],
-        )
+        edited = _apply_fields_to_model(state.editor_model, fields)
         state.editor_model = edited
         if state.edit_history is not None:
             state.edit_history.replace_current(edited)
@@ -904,19 +1103,10 @@ def build_model_workspace(
     def discard_handler() -> None:
         if state.open_document is None:
             return
-        snapshot = state.editor_snapshot or metadata_editor_fields(
-            state.open_document.metadata
-        )
+        snapshot = state.editor_snapshot or _editor_snapshot_fields(state.open_document)
         state.editor_values = dict(snapshot)
         _set_fields(snapshot)
-        baseline = state.service.update_model_metadata(
-            state.open_document.model,
-            title=snapshot["title"],
-            description=snapshot["description"],
-            authors=snapshot["authors"],
-            assumptions=snapshot["assumptions"],
-            citations=snapshot["citations"],
-        )
+        baseline = _apply_fields_to_model(state.open_document.model, snapshot)
         state.editor_model = baseline
         state.edit_history = ModelEditHistory(baseline)
         state.selected_node = None
@@ -924,6 +1114,8 @@ def build_model_workspace(
         correlation_state["nodes"] = []
         correlation_state["matrix"] = []
         correlation_state["touched"] = False
+        scenario_state["original_name"] = None
+        _clear_scenario_form()
         state.structure_dirty = False
         state.last_validation = state.open_document.validation
         state.last_validation_source = _relative_path(state.open_document.path)
@@ -2097,14 +2289,7 @@ def build_model_workspace(
 
     def _restore_history_model(restored: Any) -> None:
         fields = _fields()
-        model = state.service.update_model_metadata(
-            restored,
-            title=fields["title"],
-            description=fields["description"],
-            authors=fields["authors"],
-            assumptions=fields["assumptions"],
-            citations=fields["citations"],
-        )
+        model = _apply_fields_to_model(restored, fields)
         assert state.edit_history is not None
         state.edit_history.replace_current(model)
         state.editor_model = model
@@ -2162,6 +2347,233 @@ def build_model_workspace(
         elif key == "y":
             redo_handler()
 
+    def _parse_scenario_mapping_text(text: str, label: str) -> dict[str, Any]:
+        raw = str(text or "").strip()
+        if not raw:
+            return {}
+        value = parse_model_node_value(raw)
+        if not isinstance(value, Mapping):
+            raise InvalidParameterError(
+                f'{label} must be a YAML/JSON mapping (for example {{"node": value}}).'
+            )
+        return {str(key): item for key, item in value.items()}
+
+    def _scenario_mapping_text(value: Mapping[str, Any] | None) -> str:
+        return format_model_node_value(dict(value)) if value else ""
+
+    def _clear_scenario_validation() -> None:
+        scenario_validation_container.clear()
+
+    def _set_scenario_validation_errors(messages: Iterable[str]) -> None:
+        scenario_validation_container.clear()
+        with scenario_validation_container:
+            for message in messages:
+                ui.label(f"Error: {message}").classes("text-xs text-red-700")
+
+    def _clear_scenario_form() -> None:
+        scenario_state["original_name"] = None
+        scenario_name_input.value = ""
+        scenario_description_input.value = ""
+        scenario_weight_input.value = 1.0
+        scenario_inputs_input.value = ""
+        scenario_distributions_input.value = ""
+        scenario_settings_input.value = ""
+        scenario_status_label.set_text("Select a scenario or click New scenario.")
+        _clear_scenario_validation()
+
+    def _populate_scenario_form(view: Any) -> None:
+        scenario_state["original_name"] = view.name
+        scenario_name_input.value = view.name
+        scenario_description_input.value = view.description
+        scenario_weight_input.value = float(view.weight)
+        scenario_inputs_input.value = _scenario_mapping_text(view.inputs)
+        scenario_distributions_input.value = _scenario_mapping_text(view.distributions)
+        scenario_settings_input.value = _scenario_mapping_text(view.settings)
+        scenario_status_label.set_text(f"Editing scenario: {view.name}")
+        _clear_scenario_validation()
+
+    def _render_scenario_list() -> None:
+        scenario_list_container.clear()
+        model = _editor_model_or_none()
+        try:
+            views = (
+                state.service.list_model_scenarios(model) if model is not None else ()
+            )
+        except Exception as exc:  # noqa: BLE001 - UI boundary rendering
+            with scenario_list_container:
+                ui.label(f"Could not read scenarios: {exc}").classes(
+                    "text-xs text-red-700"
+                )
+            return
+        with scenario_list_container:
+            if not views:
+                ui.label("No declared scenarios yet.").classes("text-xs text-slate-500")
+                return
+            for view in views:
+                overrides: list[str] = []
+                if view.inputs:
+                    overrides.append(f"{len(view.inputs)} input(s)")
+                if view.distributions:
+                    overrides.append(f"{len(view.distributions)} distribution(s)")
+                if view.settings:
+                    overrides.append(f"{len(view.settings)} setting(s)")
+                summary = f"{view.name} · weight {view.weight:g}"
+                if view.description:
+                    summary += f" — {view.description}"
+                if overrides:
+                    summary += f" · {', '.join(overrides)}"
+                with ui.row().classes("w-full items-center justify-between gap-2"):
+                    ui.label(summary).classes("text-xs skrisk-mono break-all").mark(
+                        f"scenario-summary-{view.index}"
+                    )
+                    ui.button(
+                        "Edit",
+                        icon="edit",
+                        on_click=lambda index=view.index: load_scenario_handler(index),
+                    ).props("flat dense").mark(f"scenario-select-{view.index}")
+
+    def _find_scenario_view(name: str) -> Any | None:
+        model = _editor_model_or_none()
+        if model is None:
+            return None
+        views = state.service.list_model_scenarios(model)
+        return next((view for view in views if view.name == name), None)
+
+    def refresh_scenario_ui() -> None:
+        model = _editor_model_or_none()
+        if model is None:
+            scenario_state["original_name"] = None
+            _render_scenario_list()
+            return
+        try:
+            views = state.service.list_model_scenarios(model)
+        except Exception as exc:  # noqa: BLE001 - inline validation feedback
+            scenario_list_container.clear()
+            with scenario_list_container:
+                ui.label(f"Could not read scenarios: {exc}").classes(
+                    "text-xs text-red-700"
+                )
+            return
+        original = scenario_state.get("original_name")
+        if original is not None and not any(view.name == original for view in views):
+            scenario_state["original_name"] = None
+            scenario_name_input.value = ""
+            scenario_description_input.value = ""
+            scenario_weight_input.value = 1.0
+            scenario_inputs_input.value = ""
+            scenario_distributions_input.value = ""
+            scenario_settings_input.value = ""
+            scenario_status_label.set_text("Select a scenario or click New scenario.")
+            _clear_scenario_validation()
+        _render_scenario_list()
+
+    def new_scenario_handler() -> None:
+        _clear_scenario_form()
+        scenario_status_label.set_text("New scenario (unsaved)")
+        scenario_name_input.value = ""
+
+    def load_scenario_handler(index: int) -> None:
+        model = _editor_model_or_none()
+        if model is None:
+            return
+        views = state.service.list_model_scenarios(model)
+        selected = next((view for view in views if view.index == index), None)
+        if selected is None:
+            return
+        _populate_scenario_form(selected)
+
+    def save_scenario_handler() -> None:
+        try:
+            current = _edited_model_from_fields()
+            name = str(scenario_name_input.value or "").strip()
+            description = str(scenario_description_input.value or "").strip()
+            weight_raw = scenario_weight_input.value
+            if weight_raw is None:
+                raise InvalidParameterError("Scenario weight must be a finite number.")
+            try:
+                weight = float(weight_raw)
+            except (TypeError, ValueError) as exc:
+                raise InvalidParameterError(
+                    "Scenario weight must be a finite non-negative number."
+                ) from exc
+            if not math.isfinite(weight) or weight < 0:
+                raise InvalidParameterError(
+                    "Scenario weight must be a finite non-negative number."
+                )
+            inputs = _parse_scenario_mapping_text(
+                str(scenario_inputs_input.value or ""),
+                "Input overrides",
+            )
+            distributions = _parse_scenario_mapping_text(
+                str(scenario_distributions_input.value or ""),
+                "Distribution overrides",
+            )
+            settings = _parse_scenario_mapping_text(
+                str(scenario_settings_input.value or ""),
+                "Settings overrides",
+            )
+            original = scenario_state.get("original_name")
+            updated = state.service.set_model_scenario(
+                current,
+                name=name,
+                description=description,
+                weight=weight,
+                inputs=inputs,
+                distributions=distributions,
+                settings=settings,
+                original_name=original,
+            )
+            if state.edit_history is None:
+                state.edit_history = ModelEditHistory(current)
+            label = (
+                f"Update scenario {original!r}"
+                if original is not None
+                else f"Add scenario {name!r}"
+            )
+            state.edit_history.apply(updated, label=label)
+            state.editor_model = state.edit_history.current or updated
+            saved_name = name
+            scenario_state["original_name"] = saved_name
+            state.structure_dirty = True
+            state.editor_dirty = True
+            refresh_structure_views(repopulate_selected=True)
+            saved_view = _find_scenario_view(saved_name)
+            if saved_view is not None:
+                _populate_scenario_form(saved_view)
+            _update_dirty_badge()
+            notify_success(state, f"Saved scenario {saved_name!r}")
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            scenario_status_label.set_text("Scenario validation failed")
+            _set_scenario_validation_errors((str(exc),))
+            notify_error(state, exc)
+
+    def delete_scenario_handler() -> None:
+        original = scenario_state.get("original_name")
+        if not original:
+            notify_error(
+                state,
+                InvalidParameterError("Load an existing scenario before deleting."),
+            )
+            return
+        try:
+            current = _edited_model_from_fields()
+            updated = state.service.remove_model_scenario(current, original)
+            if state.edit_history is None:
+                state.edit_history = ModelEditHistory(current)
+            state.edit_history.apply(updated, label=f"Remove scenario {original!r}")
+            state.editor_model = state.edit_history.current or updated
+            scenario_state["original_name"] = None
+            state.structure_dirty = True
+            state.editor_dirty = True
+            _clear_scenario_form()
+            refresh_structure_views(repopulate_selected=True)
+            _update_dirty_badge()
+            notify_success(state, f"Removed scenario {original!r}")
+        except Exception as exc:  # noqa: BLE001 - UI boundary notification
+            scenario_status_label.set_text("Scenario validation failed")
+            _set_scenario_validation_errors((str(exc),))
+            notify_error(state, exc)
+
     def refresh_structure_views(*, repopulate_selected: bool = True) -> None:
         history = state.edit_history
         undo_button.set_enabled(bool(history is not None and history.can_undo))
@@ -2199,6 +2611,7 @@ def build_model_workspace(
                 selected_node="",
             )
             refresh_correlation_ui()
+            refresh_scenario_ui()
             return
         report = None
         try:
@@ -2276,6 +2689,7 @@ def build_model_workspace(
                 button.mark(f"node-select-{node.name}")
         _render_model_details(state.open_document)
         refresh_correlation_ui()
+        refresh_scenario_ui()
         if repopulate_selected:
             if state.selected_node is not None and state.selected_node in model:
                 _populate_node_form(
@@ -2977,11 +3391,9 @@ def build_model_workspace(
     refresh_recent_models()
     refresh_templates()
     if state.open_document is not None:
-        fields = state.editor_values or metadata_editor_fields(
-            state.open_document.metadata
-        )
-        state.editor_snapshot = state.editor_snapshot or metadata_editor_fields(
-            state.open_document.metadata
+        fields = state.editor_values or _editor_snapshot_fields(state.open_document)
+        state.editor_snapshot = state.editor_snapshot or _editor_snapshot_fields(
+            state.open_document
         )
         state.editor_values = dict(fields)
         _set_fields(fields)

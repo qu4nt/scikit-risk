@@ -204,9 +204,12 @@ assert workbench_manifest["chunking"]["workers"] == 2
 # Same-platform result identity: Workbench, Python, chunked and parallel runs
 # all use the same arithmetic on this machine.
 assert workbench_manifest["result_checksum"] == python_result.result_checksum
-assert model.run(
-    seed=42, nsim=4_096, sampling="latin_hypercube", chunk_size=64, workers=1
-).result_checksum == python_result.result_checksum
+assert (
+    model.run(
+        seed=42, nsim=4_096, sampling="latin_hypercube", chunk_size=64, workers=1
+    ).result_checksum
+    == python_result.result_checksum
+)
 
 verification = verify_result_against_manifest(
     workbench_manifest, python_result, model=model

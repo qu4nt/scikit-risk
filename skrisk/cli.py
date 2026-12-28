@@ -36,6 +36,7 @@ from rich.table import Table
 
 from . import __version__
 from .exceptions import InvalidParameterError, ModelSchemaError, ReplayMismatchError
+from .mcp_server import DEFAULT_MAX_NSIM, serve
 from .reproducibility import replay_manifest
 from .schema import MODEL_FORMAT_VERSION, model_schema, model_schema_json
 from .services import (
@@ -388,6 +389,40 @@ def ui_command(
     except Exception as exc:
         if isinstance(exc, typer.Exit):
             raise
+        _fail(str(exc), exit_code=EXIT_ERROR)
+
+
+@app.command("mcp")
+def mcp_command(
+    workspace: Path | None = typer.Option(
+        None,
+        "--workspace",
+        help=(
+            "Existing directory confining model and run paths "
+            "(default: current working directory)."
+        ),
+    ),
+    max_nsim: int = typer.Option(
+        DEFAULT_MAX_NSIM,
+        "--max-nsim",
+        min=1,
+        help=(
+            "Maximum simulations per tool call; scenario comparisons count the "
+            "total across scenarios."
+        ),
+    ),
+) -> None:
+    """Serve a workspace to AI clients over the Model Context Protocol (stdio).
+
+    Requires the optional MCP extra installed with ``uv sync --extra mcp``. The
+    client starts this command and exchanges protocol messages over
+    stdin/stdout, so nothing else is printed to stdout.
+    """
+    try:
+        serve(workspace, max_nsim=max_nsim)
+    except KeyboardInterrupt:
+        raise typer.Exit(code=EXIT_OK) from None
+    except Exception as exc:
         _fail(str(exc), exit_code=EXIT_ERROR)
 
 

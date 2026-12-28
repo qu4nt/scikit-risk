@@ -85,6 +85,7 @@ nav = [
     { "Row-wise operations" = "guides/rowwise-operations.md" },
     { "Parallel and chunked execution" = "guides/parallel-execution.md" },
     { "Command-line interface" = "guides/cli.md" },
+    { "MCP server for AI clients" = "guides/mcp.md" },
     { "Public API and versioning" = "guides/public-api.md" },
   ] },
   { "Theory and methods" = [

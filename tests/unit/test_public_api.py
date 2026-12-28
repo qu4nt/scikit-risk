@@ -34,6 +34,7 @@ PUBLIC_MODULES = (
     "exceptions",
     "expressions",
     "fit",
+    "mcp_server",
     "model",
     "operations",
     "reporting",

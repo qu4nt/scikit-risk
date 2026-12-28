@@ -35,6 +35,7 @@ uv add "scikit-risk[report]"    # legacy SnakeMD reporter (deprecated)
 uv add "scikit-risk[excel]"     # XLSX reading with openpyxl
 uv add "scikit-risk[parquet]"   # Parquet result export with pyarrow
 uv add "scikit-risk[jupyter]"   # JupyterLab
+uv add "scikit-risk[mcp]"       # MCP server for AI clients (skrisk mcp)
 # Quarto reports use the external Quarto CLI (>=1.6, https://quarto.org/docs/get-started/);
 # PDF default Typst engine also needs https://github.com/typst/typst/releases.
 # Neither Quarto nor Typst is a uv-managed Python package.

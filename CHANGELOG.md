@@ -21,6 +21,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added appendices and labs (P7-10, #137): a distribution zoo covering all 17
+  registered distributions with parameters, moments, truncation, plots,
+  serialization and use cases; a safe expressions and operations lab covering
+  all 25 registered operations, every safe operator/function/constant, mapped
+  inputs, vectorized vs row-wise semantics and common errors; an extensions lab
+  using `register_distribution`, `register_operation`/`OperationSpec` and a
+  custom row-wise callable with deterministic injected `rng`, including
+  Python/YAML registration caveats and pre-1.0 plugin limits; a CLI cookbook for
+  all commands, JSON/exit codes, artifacts, replay and bounded report/export
+  workflows; and a legacy `RiskProject` migration lab with deprecation-warning
+  capture, before/after exercise and unsupported-conversion checks. Added five
+  standalone deterministic checkpoints under
+  `examples/tutorials/appendices/checkpoints/`, appendix navigation and LLM
+  docs sections, coverage/parity links, inbound tutorial/guide/API links, and
+  docs plus checkpoint/behavior/determinism tests.
 - Authored the Riverbend Coffee flagship tutorial chapter 15 (P7-09, #136): a
   complete screenshot-rich Workbench walkthrough covering launch/options
   (localhost, workspace, optional native window), Home/Model/template

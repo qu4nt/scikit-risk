@@ -283,6 +283,13 @@ The built-in operation registry includes `competing_bids` and
 `beats_competing_bids` support for the row-wise Miller reference file. Custom
 operations must be registered with `@skrisk.operation` (or
 `register_operation`) before loading a model file that references them.
+Custom distributions registered with `register_distribution` follow the same
+in-process rule: YAML stores only the type/operation names, never Python code,
+so a fresh process reports `unknown_distribution`/`unknown_operation` until the
+extension module is imported. See the [extensions lab](../tutorials/appendices/extensions-lab.md)
+for a runnable custom distribution, operation and row-wise `rng` example, and
+the [CLI cookbook](../tutorials/appendices/cli-cookbook.md) for validation and
+schema automation.
 
 ## Run manifests and replay
 

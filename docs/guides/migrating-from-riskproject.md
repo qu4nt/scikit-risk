@@ -2,7 +2,9 @@
 
 `RiskProject` is a deprecated compatibility shim. It remains available for
 existing code, but every construction emits a `DeprecationWarning` naming the
-replacement and the removal target:
+replacement and the removal target. For a runnable before/after exercise with
+warning capture, behavior checks and checkpoint assertions, work through the
+[RiskProject migration lab](../tutorials/appendices/riskproject-migration-lab.md).
 
 ```text
 RiskProject is deprecated and will be removed no earlier than v1.0.0;

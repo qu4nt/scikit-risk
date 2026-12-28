@@ -149,6 +149,27 @@ def _select_option(screen, label: str, option_text: str) -> None:
     raise AssertionError(f"Select {label!r} -> {option_text!r} not found")
 
 
+def _scenario_chart_ready(screen) -> bool:
+    return bool(
+        screen.selenium.execute_script(
+            """
+            const heading = Array.from(document.querySelectorAll('*')).find(
+                (el) => el.children.length === 0
+                    && (el.textContent || '').trim() === 'Scenario comparison'
+            );
+            if (!heading) return false;
+            const card = heading.closest('.skrisk-card') || heading.closest('.q-card');
+            if (!card) return false;
+            return Array.from(card.querySelectorAll('.nicegui-echart')).some((chart) => {
+                const rendered = chart.querySelector('canvas, svg');
+                const bounds = chart.getBoundingClientRect();
+                return Boolean(rendered) && bounds.width > 0 && bounds.height > 0;
+            });
+            """
+        )
+    )
+
+
 def _scroll_to(screen, text: str, offset: int = -40) -> None:
     ok = screen.selenium.execute_script(
         """
@@ -579,10 +600,11 @@ def test_riverbend_tutorial_workbench_e2e(screen, tmp_path, monkeypatch):
         timeout=120,
         label="scenario comparison",
     )
-    assert screen._shows(
-        "Scenario comparison — mean output"
-    ) or screen.selenium.execute_script(
-        "return document.querySelectorAll('.echarts').length >= 2;"
+    _wait_until(
+        screen,
+        lambda: _scenario_chart_ready(screen),
+        timeout=120,
+        label="scenario comparison chart",
     )
 
     # Report export dialog: branded fields, missing-Quarto error, links/ready.

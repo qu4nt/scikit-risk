@@ -289,10 +289,10 @@ variable to `1` in the dedicated job so a missing required extra cannot pass:
 | Excel extra | `uv sync --locked --extra excel` | `SKRISK_REQUIRE_EXCEL=1` | optional-extras matrix |
 | Parquet extra | `uv sync --locked --extra parquet` | `SKRISK_REQUIRE_PARQUET=1` | optional-extras matrix |
 | Execute extra | `uv sync --locked --extra report --extra execute` | `SKRISK_REQUIRE_EXECUTE=1` | optional-extras matrix and report job |
-| Reports | Quarto/Typst plus `--extra report` | `SKRISK_REQUIRE_QUARTO=1`, `SKRISK_REQUIRE_TYPST=1` | report job (`tests/tutorials/test_reporting.py`) |
+| Reports | Quarto/Typst plus `--extra report` | `SKRISK_REQUIRE_QUARTO=1`, `SKRISK_REQUIRE_TYPST=1` | report job (`tests/tutorials/test_tutorial_reporting.py`) |
 | Workbench UI | `uv sync --locked --extra ui` | `SKRISK_REQUIRE_UI=1` | `tests/ui/test_ui_tutorial_walkthrough.py` and `tests/e2e/test_riverbend_tutorial_e2e.py` |
 
-The report job also runs `tests/tutorials/test_reporting.py`,
+The report job also runs `tests/tutorials/test_tutorial_reporting.py`,
 `scripts/generate_tutorial_dags.py --check` and
 `scripts/generate_tutorial_artifacts.py --check` with Quarto, Typst and the
 `execute` extra installed.

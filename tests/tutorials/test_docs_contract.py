@@ -364,7 +364,7 @@ def test_tutorial_verification_commands_and_ci_gates_are_documented():
         "SKRISK_REQUIRE_UI",
         "tests/ui/test_ui_tutorial_walkthrough.py",
         "tests/e2e/test_riverbend_tutorial_e2e.py",
-        "tests/tutorials/test_reporting.py",
+        "tests/tutorials/test_tutorial_reporting.py",
         "tests/tutorials/test_optional_extras.py",
     ):
         assert token in docs_text, token
@@ -378,7 +378,7 @@ def test_tutorial_verification_commands_and_ci_gates_are_documented():
         "scripts/generate_tutorial_artifacts.py --check",
         "tests/ui/test_ui_tutorial_walkthrough.py",
         "tests/e2e/test_riverbend_tutorial_e2e.py",
-        "tests/tutorials/test_reporting.py",
+        "tests/tutorials/test_tutorial_reporting.py",
         "tests/tutorials/test_optional_extras.py",
         "SKRISK_REQUIRE_PLOT",
         "SKRISK_REQUIRE_EXCEL",

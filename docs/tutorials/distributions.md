@@ -131,6 +131,11 @@ message.
 
 ## Next steps
 
+- [Appendix A: Distribution zoo lab](appendices/distribution-lab.md): all 17
+  built-in distributions with parameters, moments, truncation, plots and use
+  cases.
+- [Appendix C: Extensions lab](appendices/extensions-lab.md): register a custom
+  distribution class and inspect YAML registration caveats.
 - [Correlated inputs](correlations.md): declare a target correlation matrix.
 - [Fit distributions](../how-to/fitting.md): estimate parameters from data.
 - [Theory: Monte Carlo](../theory/monte-carlo.md): sampling and estimator

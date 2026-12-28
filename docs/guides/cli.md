@@ -28,6 +28,8 @@ uv run skrisk ui   # after: uv sync --extra ui
 The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`, `export`)
 reuse the Python API implementations through `skrisk.services` and support the
 same consistent flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
+For complete recipes, JSON payload examples, exit-code assertions and a
+runnable checkpoint, see the [CLI cookbook appendix](../tutorials/appendices/cli-cookbook.md).
 
 Every command supports `--json` where meaningful for scripts, CI and
 consulting pipelines. JSON mode writes strict JSON to stdout and suppresses

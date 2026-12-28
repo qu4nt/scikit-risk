@@ -3,6 +3,8 @@
 The complete migration reference—including behavior differences, removals and
 a full before/after Miller bidding walkthrough—is in
 [Migrating from RiskProject (reference guide)](../guides/migrating-from-riskproject.md).
+For a hands-on exercise with a runnable checkpoint, see the
+[RiskProject migration lab](../tutorials/appendices/riskproject-migration-lab.md).
 This how-to summarizes the steps for moving an existing model.
 
 ## 1. Identify the legacy pieces

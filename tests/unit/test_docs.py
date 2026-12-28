@@ -215,6 +215,7 @@ def test_tutorial_architecture_flagship_outline_and_authoring_guide():
     llm_sections = config["project"]["plugins"]["llmstxt"]["sections"]["Tutorials"]
     assert "tutorials/coffee-cart/*.md" in llm_sections
     assert "tutorials/verification/*.md" in llm_sections
+    assert "tutorials/appendices/*.md" in llm_sections
 
     flagship = (DOCS / "tutorials" / "coffee-cart" / "index.md").read_text(
         encoding="utf-8"
@@ -791,9 +792,9 @@ def test_coffee_cart_chapters_0_to_15_assets_links_and_checkpoints():
     flagship = (chapter_dir / "index.md").read_text(encoding="utf-8")
     for filename in chapters:
         assert f"({filename})" in flagship, filename
-    assert "Chapters 0-15 are now available" in flagship
+    assert "Chapters 0-15 and the appendix labs are now available" in flagship
     tutorials_index = (DOCS / "tutorials" / "index.md").read_text(encoding="utf-8")
-    assert "Chapters 0–15 are available now." in tutorials_index
+    assert "Chapters 0–15 and the appendix labs are available now." in tutorials_index
 
     checkpoint_dir = (
         REPO_ROOT / "examples" / "tutorials" / "coffee_cart" / "checkpoints"
@@ -927,3 +928,276 @@ def test_coffee_cart_chapter_15_workbench_walkthrough_coverage():
         "cross-platform",
     ):
         assert expected in chapter, expected
+
+
+def test_appendices_and_labs_document_every_builtin_and_link_references():
+    config = tomllib.loads((REPO_ROOT / "zensical.toml").read_text(encoding="utf-8"))
+    nav_sources = set(_nav_entries(config["project"]["nav"]))
+    appendix_dir = DOCS / "tutorials" / "appendices"
+    pages = {
+        "index.md": "Appendices and labs",
+        "distribution-lab.md": "Appendix A: Distribution zoo lab",
+        "expressions-operations-lab.md": "Appendix B: Safe expressions and operations lab",
+        "extensions-lab.md": "Appendix C: Extensions lab",
+        "cli-cookbook.md": "Appendix D: CLI cookbook",
+        "riskproject-migration-lab.md": "Appendix E: RiskProject migration lab",
+    }
+    for filename, title in pages.items():
+        source = f"tutorials/appendices/{filename}"
+        assert source in nav_sources, source
+        path = appendix_dir / filename
+        assert path.is_file(), source
+        text = path.read_text(encoding="utf-8")
+        assert text.startswith(f"# {title}\n"), filename
+        assert "## Checkpoint" in text, filename
+        if filename != "index.md":
+            assert "## What you will build" in text, filename
+            assert "## Learning goals" in text, filename
+            assert "## Theory in context" in text, filename
+            assert "## Common pitfalls" in text, filename
+            assert "## Exercises and further reading" in text, filename
+        assert "../../api.md" in text, filename
+        assert "../../theory/" in text, filename
+        assert "../../guides/" in text, filename
+        assert "examples/tutorials/appendices/checkpoints/lab-" in text, filename
+
+    index = (appendix_dir / "index.md").read_text(encoding="utf-8")
+    for filename in pages:
+        if filename != "index.md":
+            assert f"({filename})" in index, filename
+
+    distribution_lab = (appendix_dir / "distribution-lab.md").read_text(
+        encoding="utf-8"
+    )
+    registry_names = {
+        "normal": "Normal",
+        "uniform": "Uniform",
+        "triangular": "Triangular",
+        "pert": "PERT",
+        "lognormal": "Lognormal",
+        "beta": "Beta",
+        "gamma": "Gamma",
+        "weibull": "Weibull",
+        "exponential": "Exponential",
+        "binomial": "Binomial",
+        "poisson": "Poisson",
+        "negative_binomial": "NegativeBinomial",
+        "geometric": "Geometric",
+        "discrete": "DiscreteValues",
+        "categorical": "Categorical",
+        "empirical": "Empirical",
+        "histogram": "Histogram",
+    }
+    for registry_name, class_name in registry_names.items():
+        assert registry_name in distribution_lab, registry_name
+        assert f"`{class_name}`" in distribution_lab, class_name
+    for token in (
+        "parameters",
+        "moments",
+        "truncation",
+        "plot_histogram",
+        "plot_pie",
+        "InvalidParameterError",
+        "inverse_cdf_sampling",
+        "use case",
+        "distribution_from_dict",
+        "list-distributions",
+    ):
+        assert token.lower() in distribution_lab.lower(), token
+
+    expressions_lab = (appendix_dir / "expressions-operations-lab.md").read_text(
+        encoding="utf-8"
+    )
+    operations = {
+        "competing_bids",
+        "beats_competing_bids",
+        "add",
+        "subtract",
+        "multiply",
+        "divide",
+        "power",
+        "abs",
+        "sqrt",
+        "exp",
+        "log",
+        "floor",
+        "minimum",
+        "maximum",
+        "min",
+        "max",
+        "sum",
+        "mean",
+        "clip",
+        "where",
+        "negate",
+        "ceil",
+        "round",
+        "npv",
+        "irr",
+    }
+    for operation_name in operations:
+        assert f"`{operation_name}`" in expressions_lab, operation_name
+    safe_functions = (
+        "abs",
+        "sqrt",
+        "exp",
+        "expm1",
+        "log",
+        "log1p",
+        "log10",
+        "log2",
+        "sin",
+        "cos",
+        "tan",
+        "arcsin",
+        "arccos",
+        "arctan",
+        "asin",
+        "acos",
+        "atan",
+        "arctan2",
+        "atan2",
+        "sinh",
+        "cosh",
+        "tanh",
+        "floor",
+        "ceil",
+        "trunc",
+        "round",
+        "minimum",
+        "maximum",
+        "min",
+        "max",
+        "clip",
+        "clamp",
+        "where",
+        "ifelse",
+        "select",
+        "isnan",
+        "isfinite",
+        "isinf",
+        "sign",
+        "power",
+        "pow",
+        "mod",
+        "logical_and",
+        "logical_or",
+        "logical_not",
+        "npv",
+        "irr",
+    )
+    for function_name in safe_functions:
+        assert f"`{function_name}`" in expressions_lab, function_name
+    for token in (
+        "//",
+        "%",
+        "**",
+        "==",
+        "!=",
+        "<=",
+        ">=",
+        "`and`",
+        "`or`",
+        "`not`",
+        "`pi`",
+        "`e`",
+        "`tau`",
+        "`inf`",
+        "`nan`",
+        "`true`",
+        "`false`",
+        "`none`",
+        "ExpressionSyntaxError",
+        "UnsafeExpressionError",
+        "UnknownVariableError",
+        "ExpressionError",
+        "rowwise=True",
+        "observation_rng",
+        "mapped inputs",
+    ):
+        assert token.lower() in expressions_lab.lower(), token
+
+    extensions_lab = (appendix_dir / "extensions-lab.md").read_text(encoding="utf-8")
+    for token in (
+        "register_distribution",
+        "register_operation",
+        "@operation",
+        "OperationSpec",
+        "inverse_cdf_sampling",
+        "replace=True",
+        "SerializationError",
+        "unknown_distribution",
+        "unknown_operation",
+        "observation_rng",
+        "rowwise=True",
+        "pre-1.0",
+        "entry points",
+        "Workbench",
+        "hybrid",
+        "YAML",
+    ):
+        assert token.lower() in extensions_lab.lower(), token
+
+    cli_cookbook = (appendix_dir / "cli-cookbook.md").read_text(encoding="utf-8")
+    commands = (
+        "ui",
+        "init",
+        "validate",
+        "graph",
+        "list-distributions",
+        "run",
+        "report",
+        "export",
+        "sensitivity",
+        "fit",
+        "scenarios",
+        "compare",
+        "schema",
+        "replay",
+    )
+    for command in commands:
+        assert f"`{command}`" in cli_cookbook, command
+    for token in (
+        "--json",
+        "exit code `2`",
+        "exit code `1`",
+        "manifest.json",
+        "results.json",
+        "summary.csv",
+        "samples.csv",
+        "all_samples.csv",
+        "sensitivity.json",
+        "sensitivity.csv",
+        "fit.json",
+        "fit.csv",
+        "scenarios.json",
+        "scenarios.csv",
+        "report.json",
+        "Quarto",
+        "verify_reproducibility_package",
+        "skrisk.cli.main",
+        "skrisk.services",
+    ):
+        assert token in cli_cookbook, token
+
+    migration_lab = (appendix_dir / "riskproject-migration-lab.md").read_text(
+        encoding="utf-8"
+    )
+    for token in (
+        "RiskProject",
+        "DeprecationWarning",
+        "to_model",
+        "ModelValidationError",
+        "v1.0.0",
+        "add_decision",
+        "generate_histogram",
+        "generate_piechart",
+        "generate_report",
+        "decision node",
+        "subclass method",
+        "positional distribution parameters",
+        "observation_rng",
+        "Workbench",
+        "hybrid",
+    ):
+        assert token.lower() in migration_lab.lower(), token

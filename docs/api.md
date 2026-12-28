@@ -8,7 +8,11 @@ documented in [Public API and versioning](guides/public-api.md).
 
 The deprecated legacy graph API (`RiskProject`) is summarized at the end and
 covered in detail by the
-[RiskProject migration guide](guides/migrating-from-riskproject.md).
+[RiskProject migration guide](guides/migrating-from-riskproject.md) and
+[RiskProject migration lab](tutorials/appendices/riskproject-migration-lab.md).
+For runnable examples covering every distribution, safe expression and
+operation, custom registration and the CLI, see the
+[appendices and labs](tutorials/appendices/index.md).
 
 ## Core model and simulation
 

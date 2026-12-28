@@ -7,19 +7,22 @@ the NiceGUI Workbench.
 
 !!! info "Curriculum status"
 
-    Chapters 0-15 are now available: start with [Chapter 0: How to use this
-    tutorial](00-how-to-use.md), then build the deterministic baseline,
-    distributions, capacity formulas, row-wise festival contract, correlated
-    inputs, sampling/convergence workflow, fitted and calibrated demand
-    distribution, lower-tail risk/stoplight analysis, sensitivity analysis,
-    declared scenario/sweep comparison, portable YAML/CLI workflow,
-    headless visualizations and exports, branded Quarto reports, a
-    verified reproducibility package and the complete local-first Workbench
-    walkthrough using the links in the roadmap below.
-    Each chapter links its standalone Python/YAML checkpoints, DAG diagrams,
-    charts, reports or package artifacts and Workbench screenshots plus
-    verification commands. Remaining chapters will link their checkpoints and
-    assets here as they are published.
+    Chapters 0-15 and the appendix labs are now available: start with
+    [Chapter 0: How to use this tutorial](00-how-to-use.md), then build the
+    deterministic baseline, distributions, capacity formulas, row-wise
+    festival contract, correlated inputs, sampling/convergence workflow,
+    fitted and calibrated demand distribution, lower-tail risk/stoplight
+    analysis, sensitivity analysis, declared scenario/sweep comparison,
+    portable YAML/CLI workflow, headless visualizations and exports, branded
+    Quarto reports, a verified reproducibility package and the complete
+    local-first Workbench walkthrough using the links in the roadmap below.
+    The linked [appendices and labs](../appendices/index.md) complete coverage
+    of every distribution, safe expression and operation, custom extensions,
+    the CLI cookbook and legacy `RiskProject` migration. Each chapter links
+    its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or
+    package artifacts and Workbench screenshots plus verification commands.
+    Remaining chapters will link their checkpoints and assets here as they are
+    published.
 
 ## The problem statement
 
@@ -173,7 +176,7 @@ typing and running the examples.
 | 13 | [Reports, branding and academic mode](13-reporting.md) | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Committed Riverbend HTML/PDF/DOCX report, brand YAML, DAG section, bibliography, academic/executable mode; Workbench export dialog | 35 min |
 | 14 | [Reproducibility and package verification](14-reproducibility.md) | Manifests, model/result checksums, environment snapshots, strict replay, archive safety/citations | Manifest/replay, tamper rejection, committed reproducibility package export/extract/verify and citation metadata; Workbench export path | 25 min |
 | 15 | [Full Workbench walkthrough](15-workbench-walkthrough.md) | Local-first security, workspace confinement, accessibility, native window, UI mental model | Rebuild final model in Workbench, run/analyze, compare scenarios, export report/package, compare results with code path | 35 min |
-| 16 | Extending and migrating | Registry hooks, custom operations/distributions, safe-expression limits, vectorization trade-offs, `RiskProject` migration | Distribution zoo, custom rowwise operation, migration lab and pre-1.0 extension limits | 25 min |
+| 16 | [Extending and migrating](../appendices/index.md) | Registry hooks, custom operations/distributions, safe-expression limits, vectorization trade-offs, `RiskProject` migration | [Distribution zoo](../appendices/distribution-lab.md), [expressions/operations](../appendices/expressions-operations-lab.md), [custom rowwise extension lab](../appendices/extensions-lab.md), [CLI cookbook](../appendices/cli-cookbook.md), [migration lab](../appendices/riskproject-migration-lab.md) and pre-1.0 extension limits | 25 min |
 
 !!! tip "DAG-first learning"
 

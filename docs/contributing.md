@@ -76,7 +76,7 @@ required tool fails clearly. The gates are `SKRISK_REQUIRE_PLOT`,
 `SKRISK_REQUIRE_EXCEL`, `SKRISK_REQUIRE_PARQUET`, `SKRISK_REQUIRE_EXECUTE`,
 `SKRISK_REQUIRE_QUARTO`, `SKRISK_REQUIRE_TYPST` and `SKRISK_REQUIRE_UI`.
 Dedicated CI paths cover the base/plot/UI/CLI tutorial profiles, the
-Quarto/Typst `report` job (including `tests/tutorials/test_reporting.py` and
+Quarto/Typst `report` job (including `tests/tutorials/test_tutorial_reporting.py` and
 DAG/artifact checks), Workbench user and browser E2E tutorial flows
 (`tests/ui/test_ui_tutorial_walkthrough.py` and
 `tests/e2e/test_riverbend_tutorial_e2e.py`) and the optional extras matrix

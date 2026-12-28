@@ -219,7 +219,7 @@ jobs:
           SKRISK_REQUIRE_TYPST: "1"
           SKRISK_REQUIRE_EXECUTE: "1"
         run: >-
-          uv run pytest tests/tutorials/test_reporting.py
+          uv run pytest tests/tutorials/test_tutorial_reporting.py
           tests/tutorials/test_dag_assets.py
           tests/tutorials/test_optional_extras.py::test_execute_extra_renders_executable_tutorial_manuscript
           -q

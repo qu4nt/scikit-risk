@@ -71,7 +71,7 @@ guidance: `--extra plot`, `--extra excel`, `--extra parquet`, `--extra execute`,
 `SKRISK_REQUIRE_PLOT`, `SKRISK_REQUIRE_EXCEL`, `SKRISK_REQUIRE_PARQUET`,
 `SKRISK_REQUIRE_EXECUTE`, `SKRISK_REQUIRE_QUARTO`, `SKRISK_REQUIRE_TYPST` and
 `SKRISK_REQUIRE_UI` gates turn missing optional tools into failures. The
-Quarto/Typst report job also runs `tests/tutorials/test_reporting.py`,
+Quarto/Typst report job also runs `tests/tutorials/test_tutorial_reporting.py`,
 `scripts/generate_tutorial_dags.py --check` and
 `scripts/generate_tutorial_artifacts.py --check`; the Workbench user and
 browser flows are tested in `tests/ui/test_ui_tutorial_walkthrough.py` and

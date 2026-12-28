@@ -60,8 +60,27 @@ tutorial coverage change.
 
 Tutorial docs tests check navigation, required outline sections, capability
 matrix coverage of every public API/CLI/UI feature and explicit hybrid
-dispositions. Full checkpoint execution, YAML parity, DAG snapshot and UI/E2E
-tutorial tests are added by the follow-up tutorial test-suite work.
+dispositions. The acceptance suite in `tests/tutorials/` executes every
+flagship and appendix checkpoint, verifies Python/YAML parity, DAG snapshots and
+`--diff-from` assets, CLI examples, report/DAG output and tutorial docs lint
+(code-fence syntax, links, images/alt text, chapter checklist markers, expected
+checkpoint files and stale asset/checkpoint references). Run it locally with:
+
+```bash
+uv run pytest tests/tutorials
+```
+
+Optional extras are explicit. Local runs skip a missing optional tool with
+install guidance; CI sets the matching `SKRISK_REQUIRE_*` gate so a missing
+required tool fails clearly. The gates are `SKRISK_REQUIRE_PLOT`,
+`SKRISK_REQUIRE_EXCEL`, `SKRISK_REQUIRE_PARQUET`, `SKRISK_REQUIRE_EXECUTE`,
+`SKRISK_REQUIRE_QUARTO`, `SKRISK_REQUIRE_TYPST` and `SKRISK_REQUIRE_UI`.
+Dedicated CI paths cover the base/plot/UI/CLI tutorial profiles, the
+Quarto/Typst `report` job (including `tests/tutorials/test_reporting.py` and
+DAG/artifact checks), Workbench user and browser E2E tutorial flows
+(`tests/ui/test_ui_tutorial_walkthrough.py` and
+`tests/e2e/test_riverbend_tutorial_e2e.py`) and the optional extras matrix
+(`tests/tutorials/test_optional_extras.py`).
 
 ## Search, offline use and `llms.txt`
 
@@ -210,4 +229,10 @@ uv run zensical build --strict
 
 The deployment workflow repeats the strict build before uploading `site/`.
 Broken internal links, invalid plugin configuration, missing nav files and
-warnings fail the build.
+warnings fail the build. The `test`/tutorial CI jobs additionally run the
+tutorial docs lint in `tests/tutorials/test_docs_contract.py`, which checks
+fenced code-block syntax, relative and GitHub links, image alt text, chapter
+checklist markers, expected checkpoint files and stale DAG/screenshot/asset
+references. The main CI workflow also triggers on published releases so the
+tutorial checkpoint, report/DAG, Workbench user/E2E and optional-extras jobs
+run for release validation as well as pull requests.

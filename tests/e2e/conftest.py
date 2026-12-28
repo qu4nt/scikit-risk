@@ -43,6 +43,12 @@ def desktop_viewport(screen):
 def pytest_collection_modifyitems(config, items):  # noqa: ARG001
     if _browser_available():
         return
+    if os.environ.get("SKRISK_REQUIRE_E2E") == "1":
+        pytest.exit(
+            "SKRISK_REQUIRE_E2E=1 but Chrome/Chromium is not installed; "
+            "install a browser for the CI e2e job.",
+            returncode=1,
+        )
     skip = pytest.mark.skip(
         reason=(
             "Chrome/Chromium is not installed; E2E browser tests run in the "

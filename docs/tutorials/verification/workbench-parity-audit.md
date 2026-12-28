@@ -163,7 +163,7 @@ story:
   differences, runs the before/after exercise and verifies supported and
   unsupported `to_model()` conversions.
 
-**Verification:** `tests/unit/test_tutorial_appendices.py` executes the five
+**Verification:** `tests/tutorials/test_appendices.py` executes the five
 deterministic checkpoints
 (`examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py`
 through `lab-05-riskproject-migration.py`) in temporary working directories,
@@ -173,6 +173,26 @@ all built-in distributions/operations/safe functions and required documentation
 links. No new parity gap was introduced: custom Python authoring remains the
 explicit G5 hybrid bridge, and Workbench paths for the labs are documented as
 direct distribution/formula/CLI loading where available.
+
+## P7-11 tutorial acceptance and CI verification
+
+**Delivered acceptance suite (Issue #138):** `tests/tutorials/` is the
+one-command local verification suite (`uv run pytest tests/tutorials`). It runs
+every flagship checkpoint script and portable YAML checkpoint with deterministic
+result/checksum and documented numeric-invariant assertions, executes all
+appendix lab checkpoints, exercises the flagship CLI/JSON workflow, generates
+and verifies SVG/Mermaid/terminal DAG snapshots plus `--diff-from` highlights,
+checks committed screenshots/charts/report/DAG artifacts and lints tutorial
+Markdown code fences, links, images/alt text, chapter checklist markers,
+expected checkpoint files and stale asset/checkpoint references.
+
+CI in `.github/workflows/ci.yml` runs the tutorial checkpoint profiles (base,
+plot, UI and CLI), report/DAG/artifact checks on the Quarto/Typst report job,
+the Workbench user flow in `tests/ui/test_ui_tutorial_walkthrough.py`, the
+browser flow in `tests/e2e/test_riverbend_tutorial_e2e.py`, and optional
+`execute`/Excel/Parquet jobs with explicit `SKRISK_REQUIRE_*` failure gates.
+Local runs skip a missing optional tool with install guidance; CI jobs require
+their installed path so optional-tool skips cannot hide a missing job step.
 
 ## Tutorial authoring rules derived from this audit
 

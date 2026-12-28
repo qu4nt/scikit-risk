@@ -54,6 +54,24 @@ Planned companion capstones reuse the flagship structure for distinct domains:
 | [Scenarios and sweeps](scenarios.md) | Compare named strategies, weighted mixtures and parameter sweeps. | 12 min |
 | [CLI and output](cli-ui.md) | Run the full workflow from `skrisk`, use JSON automation and explicit output directories. | 10 min |
 
+## Verify tutorials locally
+
+Run the full tutorial acceptance suite (checkpoints, YAML parity, DAG
+snapshots, CLI examples, report/DAG checks and docs lint) with one command:
+
+```bash
+uv sync --locked --group dev
+uv run pytest tests/tutorials
+```
+
+Optional extras use explicit gates: install the extra you need
+(`--extra plot`, `--extra excel`, `--extra parquet`, `--extra execute`,
+`--extra report` or `--extra ui`) and set the matching `SKRISK_REQUIRE_*`
+variable when a missing tool should fail instead of skip. CI runs the base,
+plot, report, Workbench user, browser E2E and optional-extras paths; see the
+[tutorial authoring guide](authoring-guide.md#optional-extras-in-tests-and-ci)
+and [documentation contributing guide](../contributing.md) for the full matrix.
+
 ## Where to go next
 
 - **How-to guides** answer specific questions such as fitting a distribution,

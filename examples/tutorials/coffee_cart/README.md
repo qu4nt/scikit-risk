@@ -57,7 +57,28 @@ template gallery.
 
 ## Verify checkpoints
 
-Run the setup check and each model checkpoint from the repository root:
+Run the complete local acceptance suite (all checkpoints, YAML parity, DAG
+snapshots, CLI examples, report/DAG checks and tutorial docs lint) with one
+command from the repository root:
+
+```bash
+uv run pytest tests/tutorials
+```
+
+Optional extras are exercised when installed and otherwise print explicit skip
+guidance: `--extra plot`, `--extra excel`, `--extra parquet`, `--extra execute`,
+`--extra report` + Quarto/Typst and `--extra ui`. In CI the matching
+`SKRISK_REQUIRE_PLOT`, `SKRISK_REQUIRE_EXCEL`, `SKRISK_REQUIRE_PARQUET`,
+`SKRISK_REQUIRE_EXECUTE`, `SKRISK_REQUIRE_QUARTO`, `SKRISK_REQUIRE_TYPST` and
+`SKRISK_REQUIRE_UI` gates turn missing optional tools into failures. The
+Quarto/Typst report job also runs `tests/tutorials/test_reporting.py`,
+`scripts/generate_tutorial_dags.py --check` and
+`scripts/generate_tutorial_artifacts.py --check`; the Workbench user and
+browser flows are tested in `tests/ui/test_ui_tutorial_walkthrough.py` and
+`tests/e2e/test_riverbend_tutorial_e2e.py`.
+
+Run the setup check and each model checkpoint individually from the repository
+root:
 
 ```bash
 uv run python examples/tutorials/coffee_cart/checkpoints/step-00-setup.py

@@ -17,7 +17,7 @@ import re
 import shutil
 import threading
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -51,8 +51,11 @@ DEFAULT_MAX_NSIM = 100_000
 _MAX_CATEGORIES = 50
 _MAX_LISTED_MODELS = 50
 _MAX_MODEL_TEXT_BYTES = 256 * 1024
+_MAX_MODEL_FILE_BYTES = 10 * 1024 * 1024
 # Every model file declares this key; other YAML in the workspace is not exposed.
-_MODEL_MARKER = re.compile(r"^format_version\s*:", re.MULTILINE)
+_MODEL_MARKER = re.compile(
+    r"""(?:^\ufeff?|[{,]\s*)["']?format_version["']?\s*:""", re.MULTILINE
+)
 
 _MCP_GUIDANCE = (
     "The MCP SDK is required for `skrisk mcp`. Install the optional MCP extra "
@@ -143,7 +146,8 @@ def _claimed_run_directory(
 ) -> Iterator[Path]:
     """Yield an empty directory for one run, undoing its creation on failure.
 
-    Callers must serialize claims; only directories created here are removed.
+    Callers must serialize claims. Directories created here are removed; one that
+    already existed is emptied but kept.
     """
     if output_dir is not None:
         target = service.resolve_path(output_dir)
@@ -159,6 +163,7 @@ def _claimed_run_directory(
         while (target := parent / f"{stem}-{index:03d}").exists():
             index += 1
     missing = [item for item in (target, *target.parents) if not item.exists()]
+    existed_empty = target not in missing
     created: list[Path] = []
     try:
         for directory in reversed(missing):
@@ -166,14 +171,22 @@ def _claimed_run_directory(
             created.append(directory)
         yield target
     except BaseException:
-        if target in created:
-            # This call created the directory, so any partial artifacts are its own.
-            shutil.rmtree(target)
-            created.remove(target)
-        for directory in reversed(created):
-            if any(directory.iterdir()):
-                break
-            directory.rmdir()
+        # Best effort: a cleanup failure must not hide the original error.
+        with suppress(OSError):
+            if target in created:
+                shutil.rmtree(target)
+                created.remove(target)
+            elif existed_empty and target.is_dir():
+                # It was empty when claimed, so its content belongs to this run.
+                for item in target.iterdir():
+                    if item.is_dir() and not item.is_symlink():
+                        shutil.rmtree(item)
+                    else:
+                        item.unlink()
+            for directory in reversed(created):
+                if any(directory.iterdir()):
+                    break
+                directory.rmdir()
         raise
 
 
@@ -257,6 +270,23 @@ def create_server(
                 "--max-nsim."
             )
 
+    def read_model_text(path: str, max_bytes: int) -> tuple[Path, str]:
+        """Read a model file, refusing other YAML before any parser quotes it."""
+        source = service.resolve_path(
+            path,
+            must_exist=True,
+            expect="file",
+            allowed_suffixes=(".yaml", ".yml"),
+            max_bytes=max_bytes,
+        )
+        text = source.read_text(encoding="utf-8")
+        if _MODEL_MARKER.search(text) is None:
+            raise InvalidParameterError(
+                f"{path!r} is not a scikit-risk model: it does not declare "
+                "format_version."
+            )
+        return source, text
+
     def run_files(artifacts: RunArtifacts) -> dict[str, str]:
         paths = {
             "manifest": artifacts.manifest_path,
@@ -324,19 +354,7 @@ def create_server(
         with overwrite=true. Invalid models can be read in order to repair them.
         """
         with tool_errors():
-            source = service.resolve_path(
-                path,
-                must_exist=True,
-                expect="file",
-                allowed_suffixes=(".yaml", ".yml"),
-                max_bytes=_MAX_MODEL_TEXT_BYTES,
-            )
-            text = source.read_text(encoding="utf-8")
-            if _MODEL_MARKER.search(text) is None:
-                raise InvalidParameterError(
-                    f"{path!r} is not a scikit-risk model: it does not declare "
-                    "format_version."
-                )
+            source, text = read_model_text(path, _MAX_MODEL_TEXT_BYTES)
             report = service.validate_model_text(text)
             return {
                 "path": relative(source),
@@ -409,6 +427,7 @@ def create_server(
         with tool_errors():
             # Hold the lock from the limit check on: the service reads the file again.
             with write_lock:
+                read_model_text(path, _MAX_MODEL_FILE_BYTES)
                 model = service.open_model(path).model
                 check_budget(model.nsim if nsim is None else nsim)
                 with _claimed_run_directory(service, path, output_dir) as target:
@@ -498,6 +517,7 @@ def create_server(
         """
         with tool_errors():
             with write_lock:
+                read_model_text(path, _MAX_MODEL_FILE_BYTES)
                 model = service.open_model(path).model
                 selected = model.declared_scenarios if scenarios is None else scenarios
                 if selected:

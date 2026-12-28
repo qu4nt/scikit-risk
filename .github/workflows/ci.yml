@@ -263,7 +263,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [lint, test, build, docs, report, ui, e2e]
+    needs: [lint, test, build, docs, report, ui, mcp, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Verify all required jobs succeeded

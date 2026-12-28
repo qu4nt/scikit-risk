@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import pytest
+import yaml
 from skrisk.cli import app
 from skrisk.services import ApplicationService
 from typer.testing import CliRunner
@@ -474,6 +475,11 @@ async def test_run_that_fails_while_writing_leaves_no_partial_run(
     assert "No space" in await call_error(server, "run_model", path="m.yaml")
     assert [path.name for path in workspace.iterdir()] == ["m.yaml"]
 
+    # A directory that already existed is kept, without the partial artifacts.
+    (workspace / "mine").mkdir()
+    await call_error(server, "run_model", path="m.yaml", output_dir="mine")
+    assert list((workspace / "mine").iterdir()) == []
+
 
 def test_incompatible_sdk_reports_install_guidance(workspace, monkeypatch):
     monkeypatch.setitem(sys.modules, "mcp.server", None)
@@ -535,3 +541,46 @@ async def test_read_model_only_exposes_model_files_in_the_workspace(workspace):
     assert "not a scikit-risk model" in message
     assert secret not in message
     await call_error(server, "read_model", path="huge.yaml")
+
+
+@pytest.mark.parametrize("tool", ["read_model", "run_model", "compare_scenarios"])
+@pytest.mark.parametrize(
+    "text",
+    ["s3cr3t: 1\ns3cr3t: 2\n", "a: !s3cr3t 1\n", "a: *s3cr3t\n", "a: s3cr3t\n"],
+)
+async def test_errors_never_quote_yaml_files_that_are_not_models(workspace, tool, text):
+    (workspace / "app.yaml").write_text(text, encoding="utf-8")
+    message = await call_error(create_server(workspace), tool, path="app.yaml")
+    assert "not a scikit-risk model" in message
+    assert "s3cr3t" not in message
+
+
+@pytest.mark.parametrize("style", ["quoted", "json", "bom"])
+async def test_model_marker_accepts_equivalent_yaml_styles(workspace, style):
+    text = {
+        "quoted": MODEL_YAML.replace("format_version", '"format_version"'),
+        "json": json.dumps(yaml.safe_load(MODEL_YAML), indent=2),
+        "bom": "\ufeff" + MODEL_YAML,
+    }[style]
+    (workspace / "m.yaml").write_text(text, encoding="utf-8")
+    server = create_server(workspace)
+    assert (await call(server, "read_model", path="m.yaml"))["valid"] is True
+    assert (await call(server, "run_model", path="m.yaml", nsim=50))["nsim"] == 50
+
+
+async def test_failed_claim_keeps_a_run_created_by_another_process(
+    workspace, monkeypatch
+):
+    (workspace / "m.yaml").write_text(MODEL_YAML, encoding="utf-8")
+    server = create_server(workspace)
+    real_mkdir = Path.mkdir
+
+    def mkdir_after_other_process(self, *args, **kwargs):
+        if self.name == "m-001" and not self.exists():
+            real_mkdir(self)
+            (self / "other.json").write_text("{}", encoding="utf-8")
+        return real_mkdir(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", mkdir_after_other_process)
+    await call_error(server, "run_model", path="m.yaml", nsim=50)
+    assert (workspace / "runs" / "m-001" / "other.json").is_file()

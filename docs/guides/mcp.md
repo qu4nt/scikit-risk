@@ -162,8 +162,8 @@ The server also exposes these resources:
 ## Limits and safety
 
 - Every path is confined to the workspace. Paths that leave it are rejected.
-- `read_model` returns only files that declare `format_version`, so other YAML
-  files in the workspace, such as application settings, are not sent to the
+- Tools open only files that declare `format_version`, so the content of other
+  YAML files in the workspace, such as application settings, is not sent to the
   client. `list_models` does show their paths.
 - Formulas use the safe expression language; models cannot run Python code.
 - `--max-nsim` limits simulations per tool call (default 100,000). Scenario

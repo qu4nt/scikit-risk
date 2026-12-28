@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -11,7 +12,18 @@ from pathlib import Path
 import pytest
 from skrisk import load_model, verify_reproducibility_package
 
-pytest.importorskip("nicegui")
+if importlib.util.find_spec("nicegui") is None:
+    if os.environ.get("SKRISK_REQUIRE_UI") == "1":
+        pytest.exit(
+            "SKRISK_REQUIRE_UI=1 but NiceGUI is not installed; "
+            "run `uv sync --locked --extra ui`.",
+            returncode=1,
+        )
+    pytest.skip(
+        "NiceGUI extra is not installed; run `uv sync --locked --extra ui`. "
+        "Set SKRISK_REQUIRE_UI=1 to require it.",
+        allow_module_level=True,
+    )
 
 from nicegui.elements.upload_files import SmallFileUpload  # noqa: E402
 from nicegui.testing import User  # noqa: E402

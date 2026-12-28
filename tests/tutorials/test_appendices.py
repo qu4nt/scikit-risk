@@ -1,13 +1,14 @@
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from skrisk import available_distributions, available_operations
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-APPENDIX_ROOT = REPO_ROOT / "examples" / "tutorials" / "appendices"
-CHECKPOINTS = APPENDIX_ROOT / "checkpoints"
-DOCS_APPENDICES = REPO_ROOT / "docs" / "tutorials" / "appendices"
+from support import APPENDIX_CHECKPOINTS as APPENDIX_CHECKPOINT_DIR
+from support import APPENDIX_DOCS as DOCS_APPENDICES
+from support import APPENDIX_ROOT
 
 APPENDIX_CHECKPOINTS = {
     "lab-01-distribution-zoo.py": (
@@ -151,8 +152,16 @@ def test_appendices_checkpoints_are_standalone_deterministic_and_clean(tmp_path)
     assert EXPECTED_OPERATIONS <= set(available_operations())
     assert (APPENDIX_ROOT / "README.md").is_file()
 
+    if (
+        os.environ.get("SKRISK_REQUIRE_QUARTO") == "1"
+        and shutil.which("quarto") is None
+    ):
+        pytest.fail(
+            "SKRISK_REQUIRE_QUARTO=1 but the Quarto CLI is not installed.",
+            pytrace=False,
+        )
     for script_name, (doc_name, tokens) in APPENDIX_CHECKPOINTS.items():
-        script = CHECKPOINTS / script_name
+        script = APPENDIX_CHECKPOINT_DIR / script_name
         assert script.is_file(), script_name
         doc_path = DOCS_APPENDICES / doc_name
         assert doc_path.is_file(), doc_name
@@ -170,6 +179,10 @@ def test_appendices_checkpoints_are_standalone_deterministic_and_clean(tmp_path)
             report_skipped = (
                 "skrisk report HTML: skipped (Quarto unavailable)" in first.stdout
             )
+            if shutil.which("quarto") is None:
+                assert report_skipped, first.stdout
+            else:
+                assert report_rendered, first.stdout
             assert report_rendered is not report_skipped, first.stdout
         assert list(cwd.iterdir()) == [], script_name
 
@@ -195,7 +208,7 @@ def test_appendices_docs_cover_every_registered_builtin_and_operation():
 
     for script_name in APPENDIX_CHECKPOINTS:
         assert script_name in index, script_name
-        assert (CHECKPOINTS / script_name).is_file(), script_name
+        assert (APPENDIX_CHECKPOINT_DIR / script_name).is_file(), script_name
 
 
 def test_lab03_extension_registration_and_yaml_caveats_are_documented():

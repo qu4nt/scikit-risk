@@ -1,25 +1,21 @@
 import csv
 import hashlib
+import importlib.util
 import json
 import runpy
-import struct
 import subprocess
 import sys
 import zipfile
-from pathlib import Path
 
 import numpy as np
-import pytest
 from pypdf import PdfReader
 from skrisk import (
     compare_simulated_observed,
     dumps_model,
-    export_results,
     extract_reproducibility_package,
-    load_csv,
-    load_excel,
     load_model,
     replay_manifest,
+    validate_model_file,
     verify_reproducibility_package,
 )
 from skrisk.exceptions import SimulationCancelled
@@ -29,12 +25,13 @@ from skrisk.reporting import (
     load_report_bundle,
 )
 from skrisk.services import list_model_templates, validate_model_object
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-TUTORIAL_ROOT = REPO_ROOT / "examples" / "tutorials" / "coffee_cart"
-CHECKPOINTS = TUTORIAL_ROOT / "checkpoints"
-DATA = TUTORIAL_ROOT / "data"
-DAG_ASSETS = REPO_ROOT / "docs" / "assets" / "tutorials" / "coffee-cart"
+from support import (
+    CHECKPOINTS,
+    DATA,
+    MODEL_HASH,
+    REPO_ROOT,
+    TUTORIAL_ROOT,
+)
 
 CHECKPOINT_SPECS = {
     "step-01-baseline": {
@@ -84,6 +81,33 @@ CHECKPOINT_SPECS = {
 }
 
 SCRIPT_OUTPUT_TOKENS = {
+    "step-01-baseline": (
+        "Monthly revenue: 8,190.00",
+        "Monthly variable cost: 2,574.00",
+        "Monthly profit: 2,016.00",
+    ),
+    "step-02-distributions": (
+        "Expected monthly profit: 1,434.90",
+        "Median monthly profit: 1,416.75",
+        "Probability of profit: 94.8%",
+        "Expected cups sold: 1,474.9",
+        "Expected rainy days: 5.62",
+    ),
+    "step-03-capacity": (
+        "Expected monthly profit: 1,280.94",
+        "Median monthly profit: 1,407.82",
+        "Probability of profit: 94.8%",
+        "Expected served cups: 1,429.8",
+        "Expected lost sales: 45.2 cups",
+        "Expected spoilage: 131.0 cups",
+    ),
+    "step-04-festival": (
+        "Expected monthly cart profit: 1,280.94",
+        "Festival win probability: 61.1%",
+        "Expected festival contribution: 917.15",
+        "Expected total profit: 2,198.09",
+        "P(total profit > 0): 95.1%",
+    ),
     "step-05-correlations": (
         "Correlation method:",
         "Achieved Spearman matrix:",
@@ -251,10 +275,13 @@ def test_coffee_cart_python_and_yaml_checkpoints_match(tmp_path):
 
         python_report = validate_model_object(python_model)
         yaml_report = validate_model_object(yaml_model)
+        schema_report = validate_model_file(yaml_path)
         assert python_report.is_valid, [str(issue) for issue in python_report.errors]
         assert python_report.warnings == []
         assert yaml_report.is_valid, [str(issue) for issue in yaml_report.errors]
         assert yaml_report.warnings == []
+        assert schema_report.is_valid, [str(issue) for issue in schema_report.errors]
+        assert schema_report.warnings == []
 
         assert len(python_model.node_names) == expected["nodes"]
         assert python_model.model_hash == expected["model_hash"]
@@ -282,6 +309,19 @@ def test_coffee_cart_python_and_yaml_checkpoints_match(tmp_path):
         assert "Model hash:" in completed.stdout
         for token in SCRIPT_OUTPUT_TOKENS.get(slug, ()):
             assert token in completed.stdout, (slug, token)
+        if slug == "step-11-yaml-cli":
+            if importlib.util.find_spec("openpyxl") is None:
+                assert "XLSX load: skipped (install 'uv sync --extra excel'" in (
+                    completed.stdout
+                )
+            else:
+                assert "XLSX load: 626 rows" in completed.stdout
+            if importlib.util.find_spec("pyarrow") is None:
+                assert "Parquet export: skipped (install 'uv sync --extra parquet'" in (
+                    completed.stdout
+                )
+            else:
+                assert "Parquet export: 4 files" in completed.stdout
         assert list(tmp_path.iterdir()) == []
 
 
@@ -601,7 +641,7 @@ def test_coffee_cart_final_reference_model_and_template_gallery():
     model = namespace["build_model"]()
     gallery_yaml = REPO_ROOT / "examples" / "models" / "riverbend_coffee.yaml"
     checkpoint_yaml = CHECKPOINTS / "step-11-yaml-cli.yaml"
-    expected_hash = "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"
+    expected_hash = MODEL_HASH
     assert model.model_hash == expected_hash
     gallery_model = load_model(gallery_yaml)
     checkpoint_model = load_model(checkpoint_yaml)
@@ -709,7 +749,7 @@ def test_coffee_cart_committed_report_and_reproducibility_artifacts(tmp_path):
     assert metadata["kind"] == "skrisk.tutorial-artifacts"
     assert metadata["format_version"] == 1
     assert metadata["slug"] == "coffee-cart"
-    model_hash = "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"
+    model_hash = MODEL_HASH
     result_checksum = metadata["model"]["result_checksum"]
     assert isinstance(result_checksum, str) and len(result_checksum) == 64
     int(result_checksum, 16)
@@ -871,294 +911,3 @@ def test_coffee_cart_artifact_generator_check_passes():
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert "Verified tutorial artifacts" in completed.stdout
     assert "Model hash: 1aa852e4" in completed.stdout
-
-
-def test_coffee_cart_cli_json_workflow_exit_codes_and_artifacts(tmp_path):
-    model_path = REPO_ROOT / "examples" / "models" / "riverbend_coffee.yaml"
-    model_hash = "1aa852e4b760c674c6320c34560553edf9b9faa8a3eff9cda6c2e804ead91ba7"
-
-    def run_cli(*args: str, cwd: Path = tmp_path):
-        return subprocess.run(
-            [sys.executable, "-m", "skrisk", *args],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-
-    valid = run_cli("validate", str(model_path), "--json")
-    assert valid.returncode == 0, valid.stdout + valid.stderr
-    assert json.loads(valid.stdout)["valid"] is True
-
-    invalid_path = tmp_path / "invalid.yaml"
-    invalid_path.write_text("format_version: 1\nunknown_key: true\n", encoding="utf-8")
-    invalid = run_cli("validate", str(invalid_path), "--json")
-    assert invalid.returncode == 1
-    invalid_payload = json.loads(invalid.stdout)
-    assert invalid_payload["valid"] is False
-    assert invalid_payload["errors"][0]["code"] == "schema_validation"
-
-    usage = run_cli("run", str(model_path))
-    assert usage.returncode == 2
-
-    schema = run_cli("schema", "--json")
-    assert schema.returncode == 0, schema.stderr
-    assert json.loads(schema.stdout)["type"] == "object"
-
-    graph = run_cli("graph", str(model_path), "--json")
-    assert graph.returncode == 0, graph.stderr
-    graph_payload = json.loads(graph.stdout)
-    assert graph_payload["status"] == "ok"
-    assert graph_payload["node_count"] == 31
-    assert graph_payload["edge_count"] == 35
-
-    run_dir = tmp_path / "cli-run"
-    run_completed = run_cli(
-        "run",
-        str(model_path),
-        "--output",
-        str(run_dir),
-        "--seed",
-        "42",
-        "--nsim",
-        "128",
-        "--sampler",
-        "latin_hypercube",
-        "--json",
-    )
-    assert run_completed.returncode == 0, run_completed.stdout + run_completed.stderr
-    run_payload = json.loads(run_completed.stdout)
-    expected_result = load_model(model_path).run(
-        seed=42, nsim=128, sampling="latin_hypercube"
-    )
-    assert run_payload["model_hash"] == model_hash
-    assert run_payload["result_checksum"] == expected_result.result_checksum
-    assert {
-        "manifest.json",
-        "results.json",
-        "summary.csv",
-        "samples.csv",
-    } <= {path.name for path in run_dir.iterdir()}
-
-    replay = run_cli(
-        "replay",
-        str(run_dir / "manifest.json"),
-        "--model",
-        str(model_path),
-        "--json",
-    )
-    assert replay.returncode == 0, replay.stdout + replay.stderr
-    replay_payload = json.loads(replay.stdout)
-    assert replay_payload["verified"] is True
-    assert replay_payload["model_hash_matches"] is True
-    assert replay_payload["result_checksum_matches"] is True
-
-    export_path = tmp_path / "tutorial-package.tar.gz"
-    export = run_cli(
-        "export",
-        str(model_path),
-        "--output",
-        str(export_path),
-        "--seed",
-        "42",
-        "--nsim",
-        "128",
-        "--no-report",
-        "--archive-format",
-        "tar.gz",
-        "--overwrite",
-        "--json",
-        cwd=REPO_ROOT,
-    )
-    assert export.returncode == 0, export.stdout + export.stderr
-    export_payload = json.loads(export.stdout)
-    assert export_payload["status"] == "ok"
-    assert export_payload["archive_format"] == "tar.gz"
-    assert export_payload["model"] == str(model_path)
-    assert export_payload["package_manifest"]["model"]["hash"] == model_hash
-    assert export_payload["package_manifest"]["report"]["included"] is False
-    assert export_path.is_file()
-    assert verify_reproducibility_package(export_path)["valid"] is True
-
-
-def test_coffee_cart_optional_excel_path(tmp_path):
-    pytest.importorskip("openpyxl")
-    loaded = load_csv(
-        DATA / "riverbend_sales.csv",
-        required_columns=("date", "cups_sold", "weather", "is_weekend"),
-    )
-    xlsx_path = tmp_path / "sales.xlsx"
-    loaded.data.to_excel(xlsx_path, index=False, sheet_name="sales")
-    loaded_xlsx = load_excel(
-        xlsx_path,
-        sheet_name="sales",
-        required_columns=("cups_sold", "weather"),
-        dtypes={"cups_sold": "float64"},
-    )
-    assert loaded_xlsx.rows == 626
-    assert loaded_xlsx.format == "xlsx"
-    completed = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "skrisk",
-            "fit",
-            str(xlsx_path),
-            "--column",
-            "cups_sold",
-            "--candidates",
-            "normal",
-            "--method",
-            "mle",
-            "--seed",
-            "42",
-            "--n-mc-samples",
-            "0",
-            "--json",
-        ],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert completed.returncode == 0, completed.stdout + completed.stderr
-    payload = json.loads(completed.stdout)
-    assert payload["best"]["distribution"] == "normal"
-
-
-def test_coffee_cart_optional_parquet_export(tmp_path):
-    pytest.importorskip("pyarrow")
-    model = load_model(REPO_ROOT / "examples" / "models" / "riverbend_coffee.yaml")
-    result = model.run(seed=42, nsim=128)
-    artifacts = export_results(
-        result,
-        tmp_path / "parquet",
-        formats=("parquet",),
-        nodes=["total_profit"],
-        include_samples=True,
-        include_summary=True,
-        include_risk_metrics=True,
-        include_metadata=True,
-        include_manifest=False,
-        confidence_levels=(0.90, 0.95),
-        tail="lower",
-        overwrite=True,
-    )
-    assert {"samples.parquet", "summary.parquet", "risk_metrics.parquet"} <= set(
-        artifacts.files
-    )
-    import pandas as pd
-
-    samples = pd.read_parquet(artifacts.files["samples.parquet"])
-    summary = pd.read_parquet(artifacts.files["summary.parquet"])
-    risk = pd.read_parquet(artifacts.files["risk_metrics.parquet"])
-    assert len(samples) == 128
-    assert list(samples.columns) == ["total_profit"]
-    assert float(summary.iloc[0]["mean"]) == pytest.approx(
-        float(result["total_profit"].mean())
-    )
-    assert float(risk.iloc[0]["var_95"]) == pytest.approx(
-        result.risk_metrics(
-            nodes=["total_profit"], confidence_levels=(0.95,), tail="lower"
-        )["total_profit"].var_at(0.95)
-    )
-
-
-def test_coffee_cart_dag_assets_are_current_and_screenshots_exist():
-    script = REPO_ROOT / "scripts" / "generate_tutorial_dags.py"
-    namespace = runpy.run_path(str(script))
-    generated = namespace["generate_tutorial_dags"](
-        checkpoints_dir=CHECKPOINTS,
-        output_dir=DAG_ASSETS,
-        formats=["svg", "mermaid", "unicode"],
-        include_diff=True,
-        check=True,
-    )
-    names = {path.name for path in generated}
-    for slug in CHECKPOINT_SPECS:
-        assert f"dag-{slug}.svg" in names
-        assert f"dag-{slug}.mmd" in names
-        assert f"dag-{slug}.txt" in names
-    for slug in list(CHECKPOINT_SPECS)[1:]:
-        assert f"dag-{slug}-diff.svg" in names
-        assert f"dag-{slug}-diff.txt" in names
-
-    screenshots = [
-        *(f"workbench-model-step-0{step}.png" for step in range(1, 5)),
-        "workbench-correlation-step-05.png",
-        "workbench-convergence-step-06.png",
-        "workbench-fitting-step-07.png",
-        "workbench-risk-step-08.png",
-        "workbench-sensitivity-step-09.png",
-        "workbench-scenarios-step-10.png",
-        "workbench-scenario-editor-step-10.png",
-        "workbench-template-gallery-step-11.png",
-        "workbench-final-model-step-11.png",
-        "workbench-dashboard-step-12.png",
-        "workbench-report-export-step-13.png",
-        "workbench-export-package-step-14.png",
-        "workbench-home-step-15.png",
-        "workbench-home-after-run-step-15.png",
-        "workbench-template-gallery-step-15.png",
-        "workbench-model-workspace-step-15.png",
-        "workbench-metadata-editor-step-15.png",
-        "workbench-report-metadata-step-15.png",
-        "workbench-model-settings-step-15.png",
-        "workbench-scenario-editor-step-15.png",
-        "workbench-node-editor-step-15.png",
-        "workbench-distribution-preview-step-15.png",
-        "workbench-formula-error-step-15.png",
-        "workbench-dag-preview-step-15.png",
-        "workbench-fitting-wizard-step-15.png",
-        "workbench-correlation-editor-step-15.png",
-        "workbench-path-confinement-error-step-15.png",
-        "workbench-run-controls-step-15.png",
-        "workbench-run-progress-step-15.png",
-        "workbench-run-cancelled-step-15.png",
-        "workbench-run-result-step-15.png",
-        "workbench-saved-run-reopen-step-15.png",
-        "workbench-results-dashboard-step-15.png",
-        "workbench-convergence-step-15.png",
-        "workbench-distribution-chart-step-15.png",
-        "workbench-risk-stoplight-step-15.png",
-        "workbench-sensitivity-tornado-step-15.png",
-        "workbench-tornado-step-15.png",
-        "workbench-dashboard-export-step-15.png",
-        "workbench-scenario-comparison-step-15.png",
-        "workbench-report-dialog-step-15.png",
-        "workbench-report-error-step-15.png",
-        "workbench-report-ready-step-15.png",
-        "workbench-export-package-step-15.png",
-    ]
-    for filename in screenshots:
-        screenshot = DAG_ASSETS / filename
-        assert screenshot.is_file(), screenshot
-        data = screenshot.read_bytes()
-        assert data[:8] == b"\x89PNG\r\n\x1a\n"
-        width, height = struct.unpack(">II", data[16:24])
-        assert width >= 1280
-        assert height >= 760
-        assert len(data) > 20_000
-
-    charts = [
-        "chart-step-05-correlation-heatmap.png",
-        "chart-step-06-convergence.png",
-        "chart-step-07-pit.png",
-        "chart-step-07-calibration.png",
-        "chart-step-08-profit-histogram.png",
-        "chart-step-09-tornado.png",
-        "chart-step-10-scenario-cdf.png",
-        "chart-step-10-sweep-cdf.png",
-        "chart-step-12-histogram.png",
-        "chart-step-12-cdf.png",
-        "chart-step-12-exceedance.png",
-        "chart-step-12-tornado.png",
-        "chart-step-12-scatter.png",
-        "report-preview-step-13.png",
-    ]
-    for filename in charts:
-        chart = DAG_ASSETS / filename
-        assert chart.is_file(), chart
-        data = chart.read_bytes()
-        assert data[:8] == b"\x89PNG\r\n\x1a\n"
-        assert len(data) > 10_000

@@ -275,21 +275,65 @@ Before considering a chapter complete:
       docs/tutorial tests cover its assets and claims.
 - [ ] Optional extras/tool requirements are stated and CI paths are recorded.
 
-## Documentation test plan
+### Optional extras in tests and CI
 
-Until the tutorial acceptance suite lands, docs tests enforce the contract:
+The tutorial suite keeps optional-tool skips explicit. By default a missing
+optional package or external CLI skips with the exact install command and the
+environment variable that makes it a hard failure. CI sets the matching gate
+variable to `1` in the dedicated job so a missing required extra cannot pass:
 
-1. Every page added to `zensical.toml` navigation exists and strict Zensical
-   build passes.
-2. The flagship landing page contains the problem statement, audience,
-   learning outcomes and chapter roadmap with time estimates.
-3. This guide contains the chapter template, conventions and checklist.
-4. The capability matrix contains every top-level public API name, every
+| Capability | Install command | Required-test gate | CI path |
+| --- | --- | --- | --- |
+| Base/CLI checkpoints | `uv sync --locked` | base suite | `tests/tutorials` base profile and `test` matrix |
+| Plot extra | `uv sync --locked --extra plot` | `SKRISK_REQUIRE_PLOT=1` | tutorials plot profile |
+| Excel extra | `uv sync --locked --extra excel` | `SKRISK_REQUIRE_EXCEL=1` | optional-extras matrix |
+| Parquet extra | `uv sync --locked --extra parquet` | `SKRISK_REQUIRE_PARQUET=1` | optional-extras matrix |
+| Execute extra | `uv sync --locked --extra report --extra execute` | `SKRISK_REQUIRE_EXECUTE=1` | optional-extras matrix and report job |
+| Reports | Quarto/Typst plus `--extra report` | `SKRISK_REQUIRE_QUARTO=1`, `SKRISK_REQUIRE_TYPST=1` | report job (`tests/tutorials/test_reporting.py`) |
+| Workbench UI | `uv sync --locked --extra ui` | `SKRISK_REQUIRE_UI=1` | `tests/ui/test_ui_tutorial_walkthrough.py` and `tests/e2e/test_riverbend_tutorial_e2e.py` |
+
+The report job also runs `tests/tutorials/test_reporting.py`,
+`scripts/generate_tutorial_dags.py --check` and
+`scripts/generate_tutorial_artifacts.py --check` with Quarto, Typst and the
+`execute` extra installed.
+
+## Documentation test plan and acceptance suite
+
+The tutorial acceptance suite lives in `tests/tutorials/` and executes the
+contract end to end. Run the one-command local verification from the repository
+root after syncing the development dependencies:
+
+```bash
+uv sync --locked --group dev
+uv run pytest tests/tutorials
+```
+
+Optional extras are installed on demand (see the table above). For example:
+
+```bash
+uv sync --locked --extra plot --extra excel --extra parquet --extra execute --extra report --extra ui
+SKRISK_REQUIRE_PLOT=1 SKRISK_REQUIRE_EXCEL=1 SKRISK_REQUIRE_PARQUET=1 SKRISK_REQUIRE_EXECUTE=1 SKRISK_REQUIRE_QUARTO=1 SKRISK_REQUIRE_TYPST=1 SKRISK_REQUIRE_UI=1 uv run pytest tests/tutorials
+```
+
+The suite verifies:
+1. Every flagship Python checkpoint and portable YAML checkpoint is valid,
+   deterministic and matches its documented invariants/checksum behavior, and
+   every appendix lab checkpoint runs in temporary working directories.
+2. DAG snapshots (SVG, Mermaid and terminal text plus `--diff-from` variants)
+   match `scripts/generate_tutorial_dags.py --check`; committed screenshots,
+   charts and report artifacts exist and have valid metadata.
+3. Tutorial Markdown code fences have language tags and valid Python/JSON/YAML/
+   Bash/CSS syntax; relative links, GitHub source links, images and alt text
+   resolve; chapter checklist headings/markers and expected checkpoint files are
+   present with no missing or stale references.
+4. CLI examples, YAML/Python parity, report bundle/DAG output, Workbench user
+   and browser E2E tutorial flows, and optional-tool failure/skip behavior are
+   covered in CI and by the local command above.
+5. Every page added to `zensical.toml` navigation exists and strict Zensical
+   build passes; the flagship landing page contains the problem statement,
+   audience, learning outcomes and chapter roadmap with time estimates; this
+   guide contains the chapter template, conventions and checklist.
+6. The capability matrix contains every top-level public API name, every
    shared service/UI public name, every CLI command and every Workbench page/
-   control group.
-5. Every identified Workbench gap appears in the parity audit with an explicit
-   `Implement` or `Hybrid` disposition.
-6. Outdated statements such as the CLI tutorial claiming there is no GUI are
-   removed, and tutorial pages link to the Workbench guide.
-7. Tutorial checkpoint and verdict tests (follow-up issues) execute code/YAML
-   checkpoints, verify DAG assets and test Workbench tutorial flows.
+   control group; every identified Workbench gap appears in the parity audit
+   with an explicit `Implement` or `Hybrid` disposition.

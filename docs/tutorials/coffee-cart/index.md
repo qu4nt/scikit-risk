@@ -21,8 +21,8 @@ the NiceGUI Workbench.
     the CLI cookbook and legacy `RiskProject` migration. Each chapter links
     its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or
     package artifacts and Workbench screenshots plus verification commands.
-    Remaining chapters will link their checkpoints and assets here as they are
-    published.
+    All chapters and appendix labs link their checkpoints, DAG assets, charts,
+    reports, packages and verification commands.
 
 ## The problem statement
 
@@ -217,6 +217,17 @@ short educational notes and DAG diagrams covering Poisson monthly demand and
 large discrete tournament simulations.
 
 ## Verification and authoring references
+
+Run the complete flagship and appendix acceptance suite (checkpoints, YAML
+parity, DAG snapshots, CLI examples, report/DAG checks and docs lint) locally:
+
+```bash
+uv sync --locked --group dev
+uv run pytest tests/tutorials
+```
+
+Optional extras and their explicit `SKRISK_REQUIRE_*` CI gates are documented
+in the [authoring guide](../authoring-guide.md#optional-extras-in-tests-and-ci).
 
 - [Tutorial authoring guide and chapter checklist](../authoring-guide.md) —
   voice, chapter template, code/checkpoint/screenshot/DAG/equation/callout

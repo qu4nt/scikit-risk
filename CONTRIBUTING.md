@@ -66,6 +66,9 @@ documentation site under `docs/`. The standard commands are:
 # Tests (with coverage report)
 uv run pytest
 
+# One-command tutorial acceptance suite (checkpoints, YAML parity, DAGs, docs lint)
+uv run pytest tests/tutorials
+
 # Lint and formatting checks
 uv run ruff check .
 uv run ruff format --check .
@@ -85,12 +88,18 @@ uv build
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push to `main` and on pull requests.
-It uses the committed `uv.lock` with `--locked` installs and provides required
-checks for:
+`.github/workflows/ci.yml` runs on every push to `main`, pull requests,
+published releases and manual dispatches. It uses the committed `uv.lock` with
+`--locked` installs and provides required checks for:
 
 - **Lint and format:** `uv lock --check`, `ruff check` and `ruff format --check`.
 - **Tests:** pytest on Python 3.11–3.15 (Ubuntu) plus a Windows smoke job.
+- **Tutorial checkpoints and docs lint:** base/plot/UI/CLI tutorial profiles
+  run `tests/tutorials`, Workbench user and browser E2E tutorial flows, and the
+  Quarto/Typst report job runs tutorial report/DAG/artifact checks.
+- **Optional extras:** an explicit-gate matrix covers `execute`, Excel and
+  Parquet extras; missing optional tools skip locally with install guidance and
+  fail in CI when the matching `SKRISK_REQUIRE_*` gate is set.
 - **Build package:** builds sdist/wheel and verifies installing and importing the
   wheel in a clean environment.
 - **Documentation (Zensical):** syncs the `docs` group and runs

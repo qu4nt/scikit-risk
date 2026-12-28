@@ -1084,9 +1084,9 @@ Verify from the repository root:
 uv run python examples/tutorials/coffee_cart/reference_model.py --check
 uv run python examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py
 uv run python scripts/generate_tutorial_artifacts.py --check
-uv run pytest tests/unit/test_docs.py tests/unit/test_tutorial_coffee_cart.py -q
-uv run pytest tests/ui -q
-uv run pytest tests/e2e -q
+uv run pytest tests/tutorials -q
+uv run pytest tests/ui/test_ui_tutorial_walkthrough.py -q
+uv run pytest tests/e2e/test_riverbend_tutorial_e2e.py -q
 ```
 
 ```text

@@ -140,6 +140,9 @@ async def test_report_export_dialog_renders_formats_and_links(user: User, monkey
         "report-render",
     ):
         assert user.find(marker).elements, marker
+    progress_props = _element(user, "report-progress-status").props
+    assert progress_props.get("id") == "report-progress-status"
+    assert progress_props.get("aria-live") == "polite"
     template_options = _element(user, "report-template").props.get("options") or []
     assert {item["label"] for item in template_options} == {
         "Consulting report",

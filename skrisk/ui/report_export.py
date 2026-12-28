@@ -371,7 +371,7 @@ def build_report_export_dialog(
                 status_label = (
                     ui.label("Ready to render report.")
                     .classes("text-xs text-slate-600")
-                    .props('aria-live="polite"')
+                    .props('aria-live="polite" id=report-progress-status')
                     .mark("report-progress-status")
                 )
             result_container = (

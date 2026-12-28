@@ -17,9 +17,11 @@ import re
 import shutil
 import threading
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
+
+import yaml
 
 from . import __version__
 from .exceptions import InvalidParameterError, SkriskError
@@ -50,12 +52,11 @@ __all__ = [
 DEFAULT_MAX_NSIM = 100_000
 _MAX_CATEGORIES = 50
 _MAX_LISTED_MODELS = 50
+# Text returned to the client is limited more tightly than files that are only run.
 _MAX_MODEL_TEXT_BYTES = 256 * 1024
 _MAX_MODEL_FILE_BYTES = 10 * 1024 * 1024
-# Every model file declares this key; other YAML in the workspace is not exposed.
-_MODEL_MARKER = re.compile(
-    r"""(?:^\ufeff?|[{,]\s*)["']?format_version["']?\s*:""", re.MULTILINE
-)
+# Only for text that is not valid YAML; see _declares_model.
+_BROKEN_MODEL_MARKER = re.compile(r"^\ufeff?format_version\s*:", re.MULTILINE)
 
 _MCP_GUIDANCE = (
     "The MCP SDK is required for `skrisk mcp`. Install the optional MCP extra "
@@ -146,8 +147,8 @@ def _claimed_run_directory(
 ) -> Iterator[Path]:
     """Yield an empty directory for one run, undoing its creation on failure.
 
-    Callers must serialize claims. Directories created here are removed; one that
-    already existed is emptied but kept.
+    Callers must serialize claims. Only directories created here are removed:
+    others may write to one that already existed, so its content is kept.
     """
     if output_dir is not None:
         target = service.resolve_path(output_dir)
@@ -163,31 +164,43 @@ def _claimed_run_directory(
         while (target := parent / f"{stem}-{index:03d}").exists():
             index += 1
     missing = [item for item in (target, *target.parents) if not item.exists()]
-    existed_empty = target not in missing
     created: list[Path] = []
     try:
         for directory in reversed(missing):
             directory.mkdir()
             created.append(directory)
         yield target
-    except BaseException:
-        # Best effort: a cleanup failure must not hide the original error.
-        with suppress(OSError):
+    except BaseException as exc:
+        # A cleanup failure must not hide the original error.
+        try:
             if target in created:
                 shutil.rmtree(target)
                 created.remove(target)
-            elif existed_empty and target.is_dir():
-                # It was empty when claimed, so its content belongs to this run.
-                for item in target.iterdir():
-                    if item.is_dir() and not item.is_symlink():
-                        shutil.rmtree(item)
-                    else:
-                        item.unlink()
+            elif target.is_dir() and any(target.iterdir()):
+                exc.add_note(
+                    f"Nothing was deleted from {target.name!r}, which may contain "
+                    "partial files from this run."
+                )
             for directory in reversed(created):
                 if any(directory.iterdir()):
                     break
                 directory.rmdir()
+        except OSError as cleanup_error:
+            exc.add_note(f"Partial files could not be removed: {cleanup_error}")
         raise
+
+
+def _declares_model(text: str) -> bool:
+    """Return whether format_version is a top-level key of the YAML document."""
+    try:
+        # Composing builds no objects, so unknown tags and duplicate keys are fine.
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
+    except (yaml.YAMLError, RecursionError):
+        # Models with syntax errors can still be read in order to repair them.
+        return _BROKEN_MODEL_MARKER.search(text) is not None
+    return isinstance(root, yaml.MappingNode) and any(
+        key.value == "format_version" for key, _ in root.value
+    )
 
 
 def create_server(
@@ -257,7 +270,9 @@ def create_server(
             RuntimeError,
             OSError,
         ) as exc:
-            raise ToolError(str(exc) or type(exc).__name__) from exc
+            message = str(exc) or type(exc).__name__
+            notes = getattr(exc, "__notes__", [])
+            raise ToolError(" ".join([message, *notes])) from exc
 
     def relative(path: Path) -> str:
         return path.resolve().relative_to(service.workspace_root).as_posix()
@@ -280,7 +295,7 @@ def create_server(
             max_bytes=max_bytes,
         )
         text = source.read_text(encoding="utf-8")
-        if _MODEL_MARKER.search(text) is None:
+        if not _declares_model(text):
             raise InvalidParameterError(
                 f"{path!r} is not a scikit-risk model: it does not declare "
                 "format_version."

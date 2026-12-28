@@ -162,9 +162,12 @@ The server also exposes these resources:
 ## Limits and safety
 
 - Every path is confined to the workspace. Paths that leave it are rejected.
-- Tools open only files that declare `format_version`, so the content of other
-  YAML files in the workspace, such as application settings, is not sent to the
-  client. `list_models` does show their paths.
+- Tools open only files with `format_version` as a top-level key, so the content
+  of other YAML files in the workspace, such as application settings, is not sent
+  to the client. `list_models` does show their paths.
+- A failed run removes the directories it created. If `output_dir` already
+  existed, nothing in it is deleted and the error says that partial files may
+  remain.
 - Formulas use the safe expression language; models cannot run Python code.
 - `--max-nsim` limits simulations per tool call (default 100,000). Scenario
   comparisons count the total across scenarios. There is no time limit, so lower

@@ -4,6 +4,7 @@ import asyncio
 import json
 import shutil
 import sys
+import textwrap
 import time
 from pathlib import Path
 
@@ -475,10 +476,18 @@ async def test_run_that_fails_while_writing_leaves_no_partial_run(
     assert "No space" in await call_error(server, "run_model", path="m.yaml")
     assert [path.name for path in workspace.iterdir()] == ["m.yaml"]
 
-    # A directory that already existed is kept, without the partial artifacts.
+    # Others may write to a directory that already existed, so nothing is deleted.
     (workspace / "mine").mkdir()
-    await call_error(server, "run_model", path="m.yaml", output_dir="mine")
-    assert list((workspace / "mine").iterdir()) == []
+
+    def write_then_fail(*args, **kwargs):
+        (workspace / "mine" / "theirs.txt").write_text("keep", encoding="utf-8")
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(ApplicationService, "run_model", write_then_fail)
+    message = await call_error(server, "run_model", path="m.yaml", output_dir="mine")
+    assert "No space" in message
+    assert "partial files" in message
+    assert (workspace / "mine" / "theirs.txt").read_text(encoding="utf-8") == "keep"
 
 
 def test_incompatible_sdk_reports_install_guidance(workspace, monkeypatch):
@@ -546,7 +555,19 @@ async def test_read_model_only_exposes_model_files_in_the_workspace(workspace):
 @pytest.mark.parametrize("tool", ["read_model", "run_model", "compare_scenarios"])
 @pytest.mark.parametrize(
     "text",
-    ["s3cr3t: 1\ns3cr3t: 2\n", "a: !s3cr3t 1\n", "a: *s3cr3t\n", "a: s3cr3t\n"],
+    [
+        "s3cr3t: 1\ns3cr3t: 2\n",
+        "a: !s3cr3t 1\n",
+        "a: *s3cr3t\n",
+        "a: s3cr3t\n",
+        "plugin: {format_version: 1}\npassword: s3cr3t\n",
+        "plugin:\n  format_version: 1\npassword: s3cr3t\n",
+        "# {format_version: 1}\npassword: s3cr3t\n",
+        "note: |\n  a\n  format_version: 1\npassword: s3cr3t\n",
+        "- format_version: 1\n- s3cr3t\n",
+        "plugin: {format_version: 1}\npassword: *s3cr3t\n",
+        "",
+    ],
 )
 async def test_errors_never_quote_yaml_files_that_are_not_models(workspace, tool, text):
     (workspace / "app.yaml").write_text(text, encoding="utf-8")
@@ -555,12 +576,13 @@ async def test_errors_never_quote_yaml_files_that_are_not_models(workspace, tool
     assert "s3cr3t" not in message
 
 
-@pytest.mark.parametrize("style", ["quoted", "json", "bom"])
+@pytest.mark.parametrize("style", ["quoted", "json", "bom", "indented"])
 async def test_model_marker_accepts_equivalent_yaml_styles(workspace, style):
     text = {
         "quoted": MODEL_YAML.replace("format_version", '"format_version"'),
         "json": json.dumps(yaml.safe_load(MODEL_YAML), indent=2),
         "bom": "\ufeff" + MODEL_YAML,
+        "indented": textwrap.indent(MODEL_YAML, "  "),
     }[style]
     (workspace / "m.yaml").write_text(text, encoding="utf-8")
     server = create_server(workspace)
@@ -584,3 +606,18 @@ async def test_failed_claim_keeps_a_run_created_by_another_process(
     monkeypatch.setattr(Path, "mkdir", mkdir_after_other_process)
     await call_error(server, "run_model", path="m.yaml", nsim=50)
     assert (workspace / "runs" / "m-001" / "other.json").is_file()
+
+
+async def test_cleanup_failure_does_not_hide_the_run_error(workspace, monkeypatch):
+    (workspace / "m.yaml").write_text(MODEL_YAML, encoding="utf-8")
+
+    def fail(message):
+        def raise_error(*args, **kwargs):
+            raise OSError(message)
+
+        return raise_error
+
+    monkeypatch.setattr(ApplicationService, "run_model", fail("No space left"))
+    monkeypatch.setattr("skrisk.mcp_server.shutil.rmtree", fail("File is locked"))
+    message = await call_error(create_server(workspace), "run_model", path="m.yaml")
+    assert message.index("No space left") < message.index("File is locked")

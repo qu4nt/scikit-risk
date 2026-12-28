@@ -6,6 +6,1702 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 
 # Tutorials
 
+# Appendix D: CLI cookbook
+
+## What you will build
+
+This lab is a task-oriented cookbook for the `skrisk` command-line interface. You will initialize and validate models, render and diff DAGs, run simulations with explicit artifact directories, replay manifests, run sensitivity, fitting and scenario comparisons, print JSON Schema, export a reproducible package and render a bounded HTML report when Quarto is available. Every recipe works with `uv run skrisk` or `uv run python -m skrisk`, emits strict JSON with `--json`, uses documented exit codes and writes only to explicit output paths. The companion checkpoint is [`lab-04-cli-cookbook.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py>).
+
+## Learning goals
+
+By the end of this lab you will be able to:
+
+- look up and combine every CLI command and its important options;
+- interpret exit codes `0`, `1` and `2` and parse structured JSON successes and errors in scripts and CI;
+- predict which artifacts each command writes and why an explicit `--output` path is required;
+- run reproducible simulations and verify them with `replay`;
+- automate sensitivity, fitting, scenarios, schema and package workflows; and
+- recognize external-tool requirements (Quarto/Typst and optional extras) and the Python service layer behind the CLI.
+
+## Theory in context
+
+The CLI is a thin presentation layer over the same public services used by Python code: `skrisk.services` functions (for example `run_model_file`, `run_sensitivity_analysis`, `run_fit`, `run_scenario_comparison`, `run_report`, `render_model_graph_file` and `validate_model_path`) own model loading, validation, simulation, analytics, artifacts and output writing, while `skrisk.cli` parses options, selects human Rich or strict JSON output and maps failures to exit codes. Keeping this separation means a CLI run and a Python call produce the same model hash, result checksum, manifests and tables; the [public API guide](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>) lists the shared services and the [Monte Carlo theory page](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) and [deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>) explain why fixed seeds, samplers and chunk settings reproduce results. `replay` verifies the [manifest and result checksum contract](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>), and report/export commands stage external tools such as Quarto in temporary directories so explicit output paths remain the only write boundary.
+
+## Command map and conventions
+
+| Command | Purpose | Key options / aliases | Main artifacts or output |
+| --- | --- | --- | --- |
+| `ui` | Launch the optional local-first NiceGUI Workbench | `--host`, `--port`, `--allow-remote`, `--workspace`, `--show/--no-show`, `--reload/--no-reload`, `--native/--no-native`, `--window-size` | Local server or native window (requires `ui` extra) |
+| `init` | Scaffold a valid starter model YAML | `PATH` or `--output/-o`, `--name`, `--title`, `--force/--overwrite/-f`, `--json` | Model YAML, refused overwrite unless `--force` |
+| `validate` | Validate YAML with the safe loader/schema/model rules | `PATH`, `--json` | Validation report; exit `1` on invalid |
+| `graph` | Render or diff the model DAG | `MODEL`/`--model`, `--format`, `--output/-o`, `--diff-from`, `--title`, `--theme`, `--show-params/--no-params`, `--compact/--expand`, `--json` | Terminal/ASCII/Mermaid stdout; explicit SVG/PNG file |
+| `list-distributions` | List registered distributions | `--json` | Table or JSON catalog |
+| `run` | Load, validate and simulate a model | `MODEL`/`--model`, `--output/-o` (required), `--seed`, `--nsim`, `--sampler/--sampling`, `--manifest`, `--chunk-size`, `--workers`, `--progress/--no-progress`, `--json` | `manifest.json`, `results.json`, `summary.csv`, `samples.csv`, `all_samples.csv` |
+| `sensitivity` | Local, tornado or global Sobol sensitivity | `--output-node`/`--node`/`--target`, `--method local\|tornado\|sobol`, `--factors`, `--include-intermediate`, `--seed`, `--nsim`, `--sampler`, `--output`, `--csv`, `--json` | Table, `sensitivity.json`, `sensitivity.csv` |
+| `fit` | Fit candidate distributions to sample data | `DATA`/`--data`, `--column`, `--candidates`, `--method mle\|moments`, `--seed`, `--n-mc-samples`, `--fixed-parameters`, `--header/--no-header`, `--delimiter`, `--output`, `--csv`, `--json` | Ranked fit table, `fit.json`, `fit.csv` |
+| `scenarios` | Compare declared or external scenarios | `MODEL`/`--model`, `--scenarios`, `--seed`, `--nsim`, `--sampler`, `--chunk-size`, `--workers`, `--output`, `--manifest`, `--csv`, `--json` | `scenarios.json`, `scenarios.csv`, scenario `manifest.json` |
+| `compare` | Hidden alias of `scenarios` (kept for automation compatibility) | same options as `scenarios` | Same as `scenarios` |
+| `schema` | Print or write the versioned JSON Schema | `--version`, `--output/-o`, `--compact`, `--json` | JSON Schema text/file |
+| `replay` | Re-execute a manifest and verify hashes/checksums | `MANIFEST`, `--model`, `--strict-environment`, `--no-verify`, `--json` | Verification report; exit `1` on mismatch |
+| `report` | Run a model or load a report bundle and render with Quarto | `MODEL`/`--model` or `--bundle`, `--output/-o` (required), `--format/--formats`, `--template`, `--report-template`, `--brand`, `--csl`, `--execute/--no-execute`, `--audience`, `--sections`, `--outputs`, `--stoplight-*`, `--keep-source`, `--overwrite/--no-overwrite`, `--quarto`, `--timeout`, `--json` | `report.json`, `manifest.json`, `references.bib`, `figures/`, rendered HTML/PDF/DOCX |
+| `export` | Export a reproducibility package archive | `MODEL`/`--model`, `--output/-o` (required), `--format/--formats`, `--archive-format`, `--report-format`, `--template`, `--brand`, `--seed`, `--nsim`, `--sampler`, `--chunk-size`, `--workers`, `--report/--no-report`, `--sensitivity/--no-sensitivity`, `--figures/--no-figures`, `--model-dag/--no-model-dag`, `--samples/--no-samples`, `--input-file`, `--input-files/--no-input-files`, `--max-input-file-bytes`, `--lockfile`, `--overwrite`, `--quarto`, `--timeout`, `--json` | `.zip`, `.tar` or `.tar.gz` package plus package manifest/checksums |
+
+Global options include `--help`/`-h` and `--version`. Every command supports `--json` where meaningful; human mode prints Rich tables/progress (progress on stderr), while `--json` writes only strict JSON to stdout for scripting.
+
+### Exit codes and error payloads
+
+| Code | Meaning |
+| ---: | --- |
+| `0` | Success. |
+| `1` | Model validation, simulation, replay, schema or filesystem error. |
+| `2` | Usage error: missing/invalid required option, unknown command, conflicting arguments. |
+
+With `--json`, errors are emitted as a JSON object with `status: "error"`, `error` and optional `issues` (each with `code`, `message`, `node`, `path`, `severity`). Missing required outputs (for example `run model.yaml` without `--output`, or `report model.yaml` without `--output`) are usage errors with exit code `2`. Invalid models return exit code `1` from `validate`, with the same node/path diagnostics as `skrisk.services.validate_model_path`.
+
+## Cookbook recipes
+
+### 1\. Inspect commands and distributions
+
+```
+uv run skrisk --help
+uv run skrisk --version
+uv run skrisk list-distributions
+uv run skrisk list-distributions --json
+```
+
+The JSON catalog contains `status`, `count` and `distributions`; each entry has `name`, `kind`, `description`, `parameters` (`name`, `required`, `default`), `parameter_names` and `supports_truncation`. The [distribution zoo lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>) explains all 17 families.
+
+### 2\. Initialize and validate a model
+
+```
+uv run skrisk init out/pricing.yaml --name pricing --title "Pricing model"
+uv run skrisk init out/pricing.yaml --force --title "Pricing model v2"
+uv run skrisk validate out/pricing.yaml
+uv run skrisk validate out/pricing.yaml --json
+```
+
+`init` writes a valid starter YAML and refuses to overwrite an existing file unless `--force`/`--overwrite` is passed. The JSON success payload contains `status`, `path`, `model_hash`, `format_version` and `created`. `validate` returns exit code `0` for valid models and `1` for invalid/unreadable models; its JSON output includes `status`, `valid`, `path`, `error_count`, `warning_count`, `errors`, `warnings` and `issues`.
+
+Create a deliberately invalid model to test automation:
+
+```
+cat > out/invalid.yaml <<'EOF'
+format_version: 1
+distributions:
+  cost:
+    type: normal
+    parameters: {mu: 0, sigma: -1}
+outputs:
+  profit: {expression: cost * 2}
+EOF
+uv run skrisk validate out/invalid.yaml --json
+```
+
+### 3\. Render and diff the model DAG
+
+```
+# Friendly Unicode terminal DAG (no files written)
+uv run skrisk graph out/pricing.yaml
+
+# Machine-readable metadata/diff payload
+uv run skrisk graph out/pricing.yaml --json
+uv run skrisk graph out/pricing.yaml --diff-from out/previous.yaml --json
+
+# Explicit file outputs
+uv run skrisk graph out/pricing.yaml --format mermaid --output out/dag.mmd
+uv run skrisk graph out/pricing.yaml --format svg --output out/dag.svg \
+  --theme brand --no-params --compact
+uv run skrisk graph out/pricing.yaml --format png --output out/dag.png
+```
+
+`--format` accepts `unicode`, `ascii`, `mermaid`, `svg` and `png` (aliases `text`, `terminal`, `mmd` are accepted); if `--format` is omitted, the suffix of `--output` selects the format. Text formats stream to stdout when `--output` is omitted, and no files are written without an explicit `--output`. PNG output requires `--output` (exit code `2` otherwise). `--diff-from` annotates added, removed, changed and unchanged nodes/edges and returns a structured `diff` object with `--json`.
+
+### 4\. Run and inspect artifacts
+
+```
+uv run skrisk run out/pricing.yaml \
+  --output out/run \
+  --seed 42 \
+  --nsim 2000 \
+  --sampler latin_hypercube \
+  --chunk-size 500 \
+  --workers 2 \
+  --json
+```
+
+`--output/-o` (alias `--output-dir`) is mandatory. The command writes `manifest.json` (or `--manifest PATH`), `results.json`, `summary.csv`, `samples.csv` and `all_samples.csv` inside that directory. The JSON completion payload includes `status`, `output_dir`, artifact paths, `seed`, `nsim`, `sampling_method`, `model_hash`, `result_checksum` and output node names. The result checksum matches the Python API for the same seed, `nsim`, sampler and chunk size; see [sampling and chunking](<https://qu4nt.github.io/scikit-risk/dev/guides/parallel-execution.html>) and [reproducibility](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>).
+
+### 5\. Verify a run by replaying its manifest
+
+```
+uv run skrisk replay out/run/manifest.json
+uv run skrisk replay out/run/manifest.json --json
+uv run skrisk replay out/run/manifest.json --strict-environment --json
+```
+
+`replay` re-executes the recorded seed, simulation count, sampler and chunking settings, then verifies the model hash and per-node/overall result checksums. With `--json` the success payload includes `verified`, expected/actual model hashes and checksums, node checksum comparisons, environment diagnostics and warnings. A mismatch exits with code `1`. Use `--strict-environment` when Python/platform/package/lockfile differences must also fail the run; the [reproducibility how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.html>) explains the manifest contract. Scenario comparison manifests are not single-run manifests: replay an individual scenario manifest or use the scenario manifest for record keeping.
+
+### 6\. Analyze sensitivity
+
+```
+# Local Spearman/Pearson/SRC/variance-contribution sensitivity
+uv run skrisk sensitivity out/pricing.yaml --method local \
+  --output out/sensitivity --seed 42 --nsim 2000 --json
+
+# Quantile tornado data
+uv run skrisk sensitivity out/pricing.yaml --method tornado \
+  --seed 42 --nsim 2000 --json
+
+# Global Saltelli/Jansen Sobol indices with an explicit Sobol design
+uv run skrisk sensitivity out/pricing.yaml --method sobol \
+  --nsim 256 --seed 42 --sampler sobol --output out/sobol --json
+
+# Select factors and write an explicit CSV table
+uv run skrisk sensitivity out/pricing.yaml --factors demand,cost \
+  --include-intermediate --csv out/sensitivity.csv --json
+```
+
+`--output` writes `sensitivity.json` and `sensitivity.csv`; `--csv PATH` writes the table to an explicit file; `--output-node` defaults to the single model output. Local/tornado analysis uses the model sampler by default; Sobol uses `sobol` by default. See the [sensitivity tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/sensitivity.html>) and [global Sobol details](<https://qu4nt.github.io/scikit-risk/dev/guides/sampling-and-global-sensitivity.html>).
+
+### 7\. Fit distributions to data
+
+```
+uv run skrisk fit data/samples.csv --column value \
+  --candidates normal,uniform,lognormal --method mle \
+  --seed 42 --n-mc-samples 199 --output out/fit --json
+
+uv run skrisk fit data/samples.tsv --delimiter $'\t' --no-header \
+  --method moments --csv out/fit.csv
+```
+
+`fit` reads CSV, TSV or JSON files, supports column selection, candidate names, `mle`/`moments` estimation, deterministic Anderson-Darling Monte Carlo samples, fixed parameters as a JSON object and optional header/delimiter settings. `--output DIR` writes `fit.json` and `fit.csv`; the JSON payload includes `n_observations`, `column`, `best`, ranked `results` and `warnings`. The [fitting how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>) explains the statistics and [calibration](<https://qu4nt.github.io/scikit-risk/dev/guides/calibration.html>) covers backtesting.
+
+### 8\. Compare scenarios
+
+```
+uv run skrisk scenarios out/pricing.yaml \
+  --output out/scenarios --seed 42 --nsim 1000 --json
+
+uv run skrisk scenarios out/pricing.yaml \
+  --scenarios out/scenarios.yaml --output out/scenarios-external --json
+
+# Kept hidden alias:
+uv run compare out/pricing.yaml --json
+```
+
+Scenarios come from the model's declared `scenarios` section unless `--scenarios PATH` supplies external JSON/YAML definitions. `--output DIR` writes `scenarios.json`, `scenarios.csv` and a scenario `manifest.json`; `--manifest` and `--csv` accept explicit paths. The payload includes `scenario_names`, `weights`, `normalized_weights`, `scenarios`, `summary`, per-scenario `runs` (each with its result checksum and manifest) and files. Weights are normalized to sum to one. See the [scenarios tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/scenarios.html>) and [scenarios guide](<https://qu4nt.github.io/scikit-risk/dev/guides/scenarios.html>).
+
+### 9\. Inspect the JSON Schema
+
+```
+uv run skrisk schema --json > out/schema.json
+uv run skrisk schema --compact --output out/schema.json
+uv run skrisk schema --version 1 --output out/model-v1.schema.json
+```
+
+`schema` prints the generated JSON Schema (or writes it with `--output`); `--json` is accepted for scripting symmetry. `--version` selects a supported model format version. The portable format and migrations are documented in the [portable model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>).
+
+### 10\. Render a report (bounded by Quarto availability)
+
+```
+uv run skrisk report out/pricing.yaml \
+  --output out/report --format html --seed 42 --nsim 1000 \
+  --audience consulting --json
+```
+
+`--output/-o` is required; formats are `html` (default), `pdf`, `docx` or `all` (comma-separated lists are accepted). Reports require the external Quarto CLI (and Typst or a LaTeX engine for PDF); missing tools return actionable errors with exit code `1`. `--template DIR`, `--report-template report|academic`, `--brand FILE`, `--csl FILE`, `--audience`, `--sections`, `--outputs`, `--stoplight-thresholds` and opt-in `--execute` configure the versioned report bundle; default rendering never executes code. The report command stages Quarto in a temporary directory and writes only inside `--output`. The appendix checkpoint tests the report usage guard always and renders an HTML report only when `find_quarto()` finds Quarto; otherwise it prints explicit skip guidance. See [reports how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>), [reporting guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reporting.html>) and the [reporting chapter](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/13-reporting.html>).
+
+### 11\. Export and verify a reproducibility package
+
+```
+# Quarto-free package (useful in CI and containers without Quarto)
+uv run skrisk export out/pricing.yaml --output out/package.zip \
+  --seed 42 --nsim 1000 --no-report --json
+
+# Full package with an HTML report
+uv run skrisk export out/pricing.yaml --output out/package.zip \
+  --seed 42 --nsim 1000 --format html --overwrite --json
+```
+
+`--output/-o` is required and may be an archive path (`.zip`, `.tar`, `.tar.gz`) or a directory. The package includes `model/model.yaml`, a run manifest, environment snapshot/requirements, input-data hashes/copies, result tables/samples, README/citations and SHA-256 checksums; `--no-report` skips Quarto entirely, `--no-samples`, `--no-sensitivity`, `--no-figures`, `--no-model-dag`, `--no-input-files`, `--max-input-file-bytes`, `--lockfile` and `--input-file` bound the archive contents. The appendix checkpoint runs a Quarto-free export and verifies the archive with `verify_reproducibility_package()` (the CLI equivalent check is the package manifest and `checksums.sha256`). See the [reproducibility how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reproducibility.html>), [reproducibility guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>) and [chapter 14](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/14-reproducibility.html>).
+
+### 12\. Launch the Workbench (optional UI extra)
+
+```
+uv sync --extra ui
+uv run skrisk ui --workspace .
+uv run skrisk ui --native --window-size 1280x800
+```
+
+`ui` binds to `127.0.0.1` with no authentication by default; remote binding requires `--allow-remote` and prints a security warning. The [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) documents workspace confinement, accessibility and native-window launch. The CLI cookbook does not launch a server in automated tests; the [parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) and [chapter 15](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/15-workbench-walkthrough.html>) cover the graphical workflow.
+
+### 13\. Script the JSON output
+
+```
+import json
+import subprocess
+import sys
+
+completed = subprocess.run(
+    [
+        sys.executable,
+        "-m",
+        "skrisk",
+        "run",
+        "examples/models/riverbend_coffee.yaml",
+        "--output",
+        "out/riverbend",
+        "--seed",
+        "42",
+        "--nsim",
+        "2000",
+        "--json",
+    ],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+if completed.returncode != 0:
+    payload = json.loads(completed.stdout)
+    raise SystemExit(f"run failed: {payload['error']} (exit {completed.returncode})")
+payload = json.loads(completed.stdout)
+print(payload["result_checksum"])
+```
+
+Use `--json` for machine-readable success/error payloads and check the process exit code (`0`, `1` or `2`). In Python scripts that need the same behavior without Rich output, call the shared service functions in `skrisk.services` documented in the [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) (for example `run_model_file`, `run_sensitivity_analysis`, `run_fit`, `run_scenario_comparison`, `run_report`, `render_model_graph_file`). See the [CLI and output tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.html>) and the user [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>).
+
+## Build it in the Workbench
+
+Most CLI operations have a direct Workbench counterpart: initialize/open and validate YAML, inspect the DAG preview and downloads, run simulations with progress/cancel/workers, reopen saved runs, analyze the dashboard, compare declared scenarios, export a report and create a reproducibility package. Advanced CLI-only features include Sobol/sweeps, schema/migration helpers, strict replay verification, package extraction/verification and advanced report and export flags; the [parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) records each as a hybrid bridge with the exact CLI/Python handoff and expected result. The [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) documents all current controls.
+
+## Run it and interpret the result
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py
+```
+
+Expected tokens:
+
+```
+CLI list-distributions: 17 built-ins
+CLI init/validate/exit-code checks: True
+CLI run checksum matches Python: True
+CLI replay verified: True
+CLI graph Mermaid/SVG/PNG and diff: True
+CLI sensitivity artifacts: True
+CLI fit ranking artifacts: True
+CLI scenarios and compare alias: True
+CLI schema JSON match: True
+CLI export package verified: True
+skrisk report HTML: rendered
+CLI cookbook lab OK
+```
+
+When Quarto is not installed, the report line is `skrisk report HTML: skipped (Quarto unavailable)` instead; the report usage guard (missing `--output` returning exit code `2`) is always asserted. The checkpoint runs all commands in a temporary workspace, captures their real output streams and exit codes through `skrisk.cli.main`, keeps the current working directory empty, and removes its temporary artifacts.
+
+## Checkpoint
+
+Compare your work with [`lab-04-cli-cookbook.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py>) and run:
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py
+```
+
+The checkpoint drives the real CLI parser/dispatch through `skrisk.cli.main` in a temporary workspace, asserts JSON payloads and exit codes, compares the CLI run checksum with the Python API, verifies replay, graph exports, sensitivity/fit/scenario artifacts, schema output, a verified export package and a bounded HTML report when Quarto is available. It leaves the current working directory empty and cleans its temporary files. The reproducible simulation and convergence theory behind the artifacts is documented in [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) and [convergence diagnostics](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>).
+
+## Common pitfalls
+
+- **Omitting explicit output paths.** `run`, `report`, `export`, and every `--output` artifact directory require an explicit path; no command writes results implicitly to the working directory.
+- **Treating exit code `2` as a model error.** Missing options/unknown commands are usage errors; fix the command line. Exit code `1` indicates invalid models, failed simulations, replay mismatch or I/O/external-tool failure.
+- **Parsing Rich output.** Use `--json` in scripts; human mode prints Rich tables and progress (progress to stderr) that are meant for terminals.
+- **Assuming `compare` is documented as a primary command.** It is a hidden alias of `scenarios` retained for compatibility; prefer `scenarios`.
+- **Forgetting external tools.** `report` needs Quarto (and Typst/LaTeX for PDF); `export` needs Quarto only when a report is requested. Use `--no-report` for a Quarto-free reproducibility package.
+- **Replaying a scenario manifest as a single run.** Scenario manifests store per-scenario manifests under `runs`; replay one of them or the individual run manifest.
+- **Using `--strict-environment` casually.** It fails on Python, platform, package or lockfile differences; use it for pinned-environment verification.
+- **Assuming CLI `fit` is the same as the Workbench upload wizard.** Both use the shared fitting API, but CLI data formats and Workbench uploads differ; the [parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) explains the boundaries.
+- **Expecting the CLI to launch the UI without the extra.** `skrisk ui` requires `uv sync --extra ui` (or the equivalent optional dependency).
+
+## Exercises and further reading
+
+1. **Build a model and verify a manifest end to end.** Use `skrisk init`, edit a YAML model with a truncated distribution and a formula, run `skrisk run ... --json`, then run `skrisk replay ... --json` and confirm `verified` is true.
+2. **Diff a DAG change.** Copy a model YAML, add an input and change an output formula, render `skrisk graph new.yaml --diff-from old.yaml --json`, and report the added/changed node and edge lists.
+3. **Compare declared and external scenarios.** Add declared scenarios to a model and also write an external scenarios YAML; run both `skrisk scenarios` forms and compare the `summary` records and `normalized_weights`.
+4. **Automate fitting and sensitivity.** Run `skrisk fit` with explicit candidates, then `skrisk sensitivity --method local` and `--method sobol` with small `nsim`, parse their JSON payloads and assert that the best fit and ranked sensitivity factors are present.
+5. **Export and verify a package.** Export a model with `--no-report`, verify it with `verify_reproducibility_package()`, and list the archive members that document model provenance, environment and checksums.
+6. **Test usage errors.** Run `skrisk run model.yaml` without `--output` and an unknown command; confirm both return exit code `2` and print readable errors.
+
+Further reading:
+
+- [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>), [CLI and output tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.html>) and [CLI chapter 11](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/11-yaml-cli.html>)
+- [Portable model files](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>), [data import/export](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.html>) and [model DAG guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>)
+- [Reports how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/reports.html>), [reports chapter](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/13-reporting.html>) and [reproducibility chapter](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/14-reproducibility.html>)
+- [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) and [Workbench walkthrough chapter](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/15-workbench-walkthrough.html>)
+- [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) (`skrisk.cli`, `skrisk.services`) and [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>)
+- [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) and [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>)
+
+# Appendix A: Distribution zoo lab
+
+## What you will build
+
+In this lab you will exercise every built-in distribution in the scikit-risk registry. You will inspect its parameters and analytic moments, draw deterministic samples, apply truncation where supported, verify serialization round trips and render a headless plot for each family. By the end you will be able to choose a defensible distribution for a modeling problem, explain its parameters and units, and verify that the model uses it correctly.
+
+The companion checkpoint is [`lab-01-distribution-zoo.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py>).
+
+## Learning goals
+
+By the end of this lab you will be able to:
+
+- list all 17 registered distributions and their parameter names, required fields and truncation support;
+- state the domain, mean, variance and typical use case for each family;
+- construct distributions through classes, registry names and serialized mappings;
+- apply finite truncation to continuous distributions and explain why discrete, categorical, empirical and histogram distributions reject numeric truncation;
+- draw reproducible samples and plot a distribution with explicit output paths; and
+- verify the lab's checkpoint assertions and adapt them to your own data.
+
+## Theory in context
+
+A **probability distribution** maps each possible value of a random variable to a probability (discrete or categorical) or probability density (continuous). For a random variable \\(X\\), the expected value and variance summarize its location and spread:
+
+\\\[\\mathbb{E}\[X\] = \\mu, \\qquad \\operatorname{Var}(X) = \\mathbb{E}\[(X-\\mu)^2\] = \\sigma^2.\\\]
+
+The implementation and moment conventions are shared across all distribution classes: `mean()` returns \\(\\mu\\), `variance()` returns \\(\\sigma^2\\) and `std()` returns \\(\\sigma\\). For continuous distributions, `pdf(x)` is the probability density, `cdf(x)` is \\(F(x)=P(X\\le x)\\) and `ppf(q)` is the quantile function \\(F^{-1}(q)\\). For discrete distributions `pdf` is the probability mass function (also exposed as `pmf`). Categorical distributions use ordered labels for `cdf` and `ppf`; their moments require numeric labels. These conventions are implemented in [`skrisk.distributions`](<https://qu4nt.github.io/scikit-risk/dev/api.html>) and described in the [Monte Carlo theory page](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>).
+
+### Truncation
+
+Truncating a continuous distribution to bounds \\(\[a,b\]\\) conditions it on \\(a \\le X \\le b\\). Its density becomes
+
+\\\[f\_{\[a,b\]}(x) = \\frac{f(x)}{F(b)-F(a)}, \\qquad a \\le x \\le b,\\\]
+
+and its moments are conditional moments on that interval. scikit-risk stores truncation bounds directly on the immutable distribution specification (`lower`, `upper`) or returns a new specification with `truncated(lower=..., upper=...)`. Sampling uses inverse-CDF sampling when available and falls back to rejection sampling for custom distributions that set `inverse_cdf_sampling = False`; impossible or zero-mass intervals raise `InvalidParameterError`.
+
+### Deterministic sampling
+
+A distribution does not own a random stream. `sample(rng, size)` receives a `numpy.random.Generator`; model nodes receive deterministic per-node streams derived from the model seed and node name. This keeps the distribution specification independent of simulation orchestration and makes chapters, chunking and parallel execution reproducible. See [deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>) for the stream design.
+
+## Built-in distribution reference
+
+The registry is defined in `skrisk.distributions` and exposed by `available_distributions()`, `get_distribution()`, `distribution_from_dict()` and the CLI `skrisk list-distributions --json` (see the [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) and [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>)). The following table covers all 17 registered families.
+
+| Registry key | Class | Parameters (defaults) | Moments | Truncation | Typical use case |
+| --- | --- | --- | --- | --- | --- |
+| `normal` | `Normal` | `mu=0.0`, `sigma=1.0` | \\(\\mu\\), \\(\\sigma^2\\) | Yes | Symmetric continuous demand, measurement error or noise |
+| `uniform` | `Uniform` | `low=0.0`, `high=1.0` | \\((a+b)/2\\), \\((b-a)^2/12\\) | Yes | Bounded quantity with minimum information |
+| `triangular` | `Triangular` | `left`, `mode`, `right` | \\((a+b+c)/3\\), \\((a^2+b^2+c^2-ab-ac-bc)/18\\) | Yes | Three-point expert estimate with a clear mode |
+| `pert` | `PERT` | `minimum`, `mode`, `maximum`, `shape=4.0` | See scaled Beta formula below; PERT mean \\((m\_{\\min}+4m\_{\\text{mode}}+m\_{\\max})/6\\) at `shape=4` | Yes | Smooth project-cost or schedule estimate |
+| `lognormal` | `Lognormal` | `mu=0.0`, `sigma=1.0` for \\(\\log X\\) | \\(e^{\\mu+\\sigma^2/2}\\), \\((e^{\\sigma^2}-1)e^{2\\mu+\\sigma^2}\\) | Yes | Positive right-skewed prices, losses or severity |
+| `beta` | `Beta` | `alpha`, `beta` | \\(\\alpha/(\\alpha+\\beta)\\), \\(\\alpha\\beta/\[(\\alpha+\\beta)^2(\\alpha+\\beta+1)\]\\) | Yes | Proportion, probability or rate on \\(\[0,1\]\\) |
+| `gamma` | `Gamma` | `shape`, `scale=1.0` | \\(k\\theta\\), \\(k\\theta^2\\) | Yes | Positive waiting times or aggregate losses |
+| `weibull` | `Weibull` | `shape`, `scale=1.0` | \\(\\lambda\\Gamma(1+1/k)\\), \\(\\lambda^2\[\\Gamma(1+2/k)-\\Gamma(1+1/k)^2\]\\) | Yes | Lifetime and failure-time reliability |
+| `exponential` | `Exponential` | `scale=1.0` | \\(\\theta\\), \\(\\theta^2\\) | Yes | Memoryless inter-arrival or decay time |
+| `binomial` | `Binomial` | `n`, `p` | \\(np\\), \\(np(1-p)\\) | No | Number of successes in fixed trials |
+| `poisson` | `Poisson` | `lam` | \\(\\lambda\\), \\(\\lambda\\) | No | Event or defect count per period |
+| `negative_binomial` | `NegativeBinomial` | `n`, `p` | \\(n(1-p)/p\\), \\(n(1-p)/p^2\\) | No | Over-dispersed count data |
+| `geometric` | `Geometric` | `p` | \\(1/p\\), \\((1-p)/p^2\\) | No | Number of trials until first success (support \\(1,2,\\ldots\\)) |
+| `discrete` | `DiscreteValues` | `values`, `probabilities=None`, `normalize=False` | \\(\\sum\_i p\_i x\_i\\), \\(\\sum\_i p\_i(x\_i-\\mu)^2\\) | No | Small explicit numeric scenario table |
+| `categorical` | `Categorical` | `labels`, `probabilities=None`, `normalize=False` | Requires numeric labels; otherwise unavailable | No | Named category or mode with arbitrary hashable labels |
+| `empirical` | `Empirical` | `samples` | Sample mean and population variance with equal observation weights | No | Historical observations without distribution fitting |
+| `histogram` | `Histogram` | `bin_edges`, `probabilities=None`, `normalize=False` | Piecewise-uniform bin means and second moments | No | Binned data approximated as piecewise uniform within each bin |
+
+For `PERT`, the scaled Beta parameters are \\(\\alpha = 1 + \\text{shape}\\cdot(\\text{mode}-\\text{minimum})/(\\text{maximum}-\\text{minimum})\\) and \\(\\beta = 1 + \\text{shape}\\cdot(\\text{maximum}-\\text{mode})/(\\text{maximum}-\\text{minimum})\\), and the general mean is \\((\\text{minimum}+\\text{shape}\\cdot\\text{mode}+\\text{maximum})/(\\text{shape}+2)\\).
+
+> [!NOTE]
+>
+> **Registry names and legacy string names**
+>
+> The registry uses canonical parameter names such as `normal`'s `mu` and `sigma`, `pert`'s `minimum`/`mode`/`maximum`, and `beta`'s `alpha`/`beta`. For Python authoring, prefer passing a validated distribution object (for example `Normal(mu=100, sigma=15, lower=50)`) or calling `get_distribution("normal", {"mu": 100.0, "sigma": 15.0})` directly. Portable YAML always uses the registry's canonical parameters, as in the example below. `Model.add_distribution(name, "normal", parameters)` string form is a legacy NumPy-generator path for names shared with `SUPPORTED_DISTRIBUTIONS`, so it accepts generator parameter names such as `loc` and `scale` and normalizes them into registry parameters when serialized. Use distribution objects in Python when you want registry validation, truncation and canonical parameters without that legacy spelling; see the [migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>).
+
+## Build it in Python
+
+### Inspect the registry and construct distributions
+
+```
+from skrisk import (
+    available_distributions,
+    distribution_from_dict,
+    get_distribution,
+)
+from skrisk.services import distribution_catalog
+
+names = available_distributions()
+assert len(names) == 17
+catalog = {entry["name"]: entry for entry in distribution_catalog()}
+assert catalog["pert"]["parameter_names"] == [
+    "minimum",
+    "mode",
+    "maximum",
+    "shape",
+]
+assert catalog["normal"]["supports_truncation"] is True
+assert catalog["poisson"]["supports_truncation"] is False
+
+triangular = get_distribution(
+    "triangular",
+    {"left": 9_000, "mode": 10_000, "right": 15_000},
+)
+round_tripped = distribution_from_dict(triangular.to_dict())
+assert round_tripped == triangular
+```
+
+Every distribution class is an immutable dataclass with `parameters`, `support()`, `is_truncated`, `pdf()`, `pmf()`, `cdf()`, `ppf()`, `mean()`, `variance()`, `std()`, `sample(rng, size)`, `truncated()` and `to_dict()`. `get_distribution(name, parameters, lower=..., upper=...)` validates parameters and constructs the registered class; `distribution_from_dict()` reconstructs from the portable `{"type", "parameters", "truncation"}` form.
+
+### Moments, sampling and truncation
+
+```
+import numpy as np
+from skrisk import Beta, Normal
+
+normal = Normal(mu=100.0, sigma=15.0)
+assert normal.mean() == 100.0
+assert normal.variance() == 225.0
+
+bounded = normal.truncated(lower=80.0, upper=120.0)
+assert bounded.is_truncated
+assert bounded.support() == (80.0, 120.0)
+assert bounded.cdf(80.0) == 0.0
+assert bounded.cdf(120.0) == 1.0
+assert 80.0 <= bounded.mean() <= 120.0  # conditional moments are recomputed
+assert bounded.variance() < normal.variance()
+
+samples = bounded.sample(np.random.default_rng(42), 2_000)
+assert np.all((samples >= 80.0) & (samples <= 120.0))
+
+beta = Beta(alpha=2.0, beta=5.0, lower=0.1, upper=0.8)
+assert abs(beta.mean() - 2.0 / 7.0) < 1e-12
+assert abs(beta.variance() - 10.0 / (49.0 * 8.0)) < 1e-12
+```
+
+Continuous families support `lower`/`upper` bounds; `DiscreteDistribution` subclasses (`Binomial`, `Poisson`, `NegativeBinomial`, `Geometric`, `DiscreteValues`, `Categorical`, `Empirical`) and `Histogram` raise `InvalidParameterError` when numeric truncation is requested. Bounds must be finite and overlap the distribution support with positive probability; equal bounds or intervals with negligible mass fail validation. For a custom distribution you can set `inverse_cdf_sampling = False` to force rejection sampling when `ppf` is unavailable; see the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>).
+
+### Plots with explicit output paths
+
+Use the visualization API, a `SimulationResult` method or the checkpoint's headless helper. Every plot writes only when you pass an explicit `save_path`:
+
+```
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from skrisk import Beta, close_figure, plot_histogram, plot_pie
+
+with tempfile.TemporaryDirectory() as raw:
+    output = Path(raw)
+    beta_samples = Beta(2.0, 5.0).sample(np.random.default_rng(42), 2_000)
+    figure = plot_histogram(
+        beta_samples,
+        name="beta proportion",
+        save_path=output / "beta.png",
+    )
+    close_figure(figure)
+    assert (output / "beta.png").is_file()
+```
+
+For categorical labels use `plot_pie()` or `plot_bar()`; for continuous and numeric discrete distributions `plot_histogram()`, `plot_density()`, `plot_cdf()` and `plot_exceedance()` are available. See the [visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) and Chapter 12 of the [flagship tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/12-visualization.html>).
+
+## Build it from YAML and the CLI
+
+Inspect the registry from the terminal and read its JSON form in scripts:
+
+```
+uv run skrisk list-distributions
+uv run skrisk list-distributions --json
+uv run skrisk validate examples/models/riverbend_coffee.yaml
+```
+
+A portable distribution entry stores its registry type, parameters and optional truncation:
+
+```
+format_version: 1
+distributions:
+  demand:
+    type: normal
+    parameters:
+      mu: 100.0
+      sigma: 15.0
+    truncation:
+      lower: 50.0
+      upper: 140.0
+    description: Monthly demand, truncated to plausible range
+  channel:
+    type: discrete
+    parameters:
+      values: [0.9, 1.0, 1.1]
+      probabilities: [0.2, 0.6, 0.2]
+outputs:
+  revenue:
+    expression: demand * channel
+```
+
+`Model.add_distribution(name, distribution_object)` and `Model.add_distribution(name, "registry_name", parameters)` both serialize to this portable form (with the legacy-string nuance noted above for names such as `normal`, `lognormal`, `beta` and `weibull`). `skrisk list-distributions --json` prints `count`, `distributions` and each family's `name`, `kind`, `description`, `parameters` (with `name`, `required`, `default`), `parameter_names` and `supports_truncation`.
+
+## Build it in the Workbench
+
+The Workbench **Distribution picker and live preview** is a direct authoring path for every built-in distribution: select the distribution type, edit its parameters and truncation bounds, inspect the validation errors and preview the PDF/PMF and CDF before saving the node. The [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) documents the controls; the [parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) records that distribution authoring and preview are direct while custom Python distributions are a documented hybrid handoff. The appendix lab itself is a Python checkpoint; load `examples/models/riverbend_coffee.yaml` or the YAML written by your own model in the Workbench to inspect the same distribution parameters.
+
+## Run it and interpret the result
+
+Run the checkpoint from the repository root:
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py
+```
+
+Expected assertions and summary lines:
+
+```
+Built-in distributions covered: 17/17
+Moment checks passed: 17
+Deterministic sampling: True
+Sample checks passed: 17
+Continuous truncation checks passed: 9
+Non-truncatable families rejected: 8
+Headless plots written: 17
+Categorical string-label support: True
+Distribution zoo lab OK
+```
+
+The checkpoint verifies that:
+
+- `available_distributions()` and `distribution_catalog()` both contain the exact 17 expected families;
+- every class round-trips through `get_distribution()` and `distribution_from_dict()`;
+- analytic means, variances and standard deviations match each family's closed-form values;
+- repeating `sample()` with the same generator seed returns identical arrays, and sample means are within a generous Monte Carlo tolerance;
+- all 9 continuous families accept truncation, produce samples within bounds, normalize CDF values at the bounds and lower their variance, while all 8 remaining families reject numeric truncation;
+- all 17 families produce a non-empty headless plot; and
+- string categorical labels are preserved in sampling and support while asking for moments raises `InvalidParameterError`.
+
+## Checkpoint
+
+Compare your work with [`lab-01-distribution-zoo.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py>) and run:
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py
+```
+
+The checkpoint rewards coverage of all 17 families, analytic moments, deterministic sampling, truncation checks, plot smoke tests and registry serialization round trips. It leaves no files in the current working directory.
+
+## Common pitfalls
+
+- **Confusing scale and rate.** `Exponential(scale=5)` has mean 5; `Poisson(lam=3)` has mean and variance 3; `Gamma(shape=2, scale=3)` has mean
+- Check the parameter table and the distribution's units before typing numbers.
+- **Forgetting that `Lognormal` and `PERT` are parameterized on convenient scales.** `Lognormal(mu, sigma)` parameterizes \\(\\log X\\), not \\(X\\); `PERT` takes minimum, mode and maximum, not Beta parameters directly.
+- **Mixing string-form generator names with registry parameter names.** In Python, `Model.add_distribution("x", "normal", {"loc": 0, "scale": 1})` uses the legacy NumPy generator signature and serializes as registry parameters, while `Normal(mu=0, sigma=1)` (or YAML `type: normal, parameters: {mu: 0,   sigma: 1}`) uses registry parameters. Choose the object form for continuous families to avoid `unexpected keyword argument 'mu'` errors.
+- **Trying to truncate a discrete distribution.** Use parameters or a discrete/categorical table instead; numeric truncation raises `InvalidParameterError`.
+- **Expecting `Categorical` moments for labels such as `"low"` or `"high"`.** Sampling, PDF/CDF on labels and plots work, but `mean()` and `variance()` require numeric labels.
+- **Confusing `Histogram` with an `Empirical` sample.** `Histogram` is piecewise uniform within each bin and requires strictly increasing `bin_edges`; `Empirical` puts equal mass on each observed sample and keeps duplicate observations.
+- **Normalizing probabilities silently.** `normalize=True` emits a warning when probabilities do not sum to 1; prefer supplying normalized probabilities or use the warning deliberately.
+- **Ignoring dtype expectations.** Count distributions return integer arrays; categorical and empirical distributions preserve label/sample dtypes.
+
+## Exercises and further reading
+
+1. **Truncate a Normal and verify moments.** Construct `Normal(mu=100, sigma=15, lower=80, upper=120)`, sample 10,000 values and compare `samples.mean()` and `samples.var()` with `bounded.mean()` and `bounded.variance()`. Confirm the truncated variance is smaller than 225.
+2. **Compare `Empirical` and `Histogram`.** Use the checkpoint's observed sample or a dataset from Chapter 7, construct both families and compare their CDFs at the 10th, 50th and 90th percentiles. Explain why the histogram is smoother and why it cannot carry numeric truncation.
+3. **Build a categorical report node.** Create a model with a `Categorical` channel label, plot it with `plot_pie()`, and write down why `mean()` is unavailable. Then map the labels to numeric multipliers with `DiscreteValues` and compare the resulting revenue moments.
+4. **Inspect registry metadata.** Run `skrisk list-distributions --json` and use Python to list every family that requires at least one parameter and every family that does not support truncation.
+
+Further reading:
+
+- [Distributions tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/distributions.html>), [fitting how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>) and [calibration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/calibration.html>)
+- [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) and [deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>)
+- [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) (`skrisk.distributions`, `skrisk.visualization`, `skrisk.services`)
+- [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) and [expressions and operations lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>)
+- [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) and [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>)
+
+# Appendix B: Safe expressions and operations lab
+
+## What you will build
+
+This lab is a complete tour of the safe expression language and the operation registry. You will evaluate every safe operator, constant and whitelisted function, call all 25 registered operations, map node names to expression and operation parameters, compare vectorized and `rowwise=True` formulas, and verify the exact errors produced by invalid expressions. The companion checkpoint is [`lab-02-expressions-operations.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-02-expressions-operations.py>).
+
+## Learning goals
+
+By the end of this lab you will be able to:
+
+- write safe model formulas with arithmetic, comparisons, boolean logic, conditionals and whitelisted math/finance functions;
+- explain why Python `eval` is never used and how the AST validator rejects unsafe constructs before sampling begins;
+- call every built-in registered operation and distinguish their arity and vectorized semantics;
+- map external node names to formula variables and operation parameters;
+- choose between vectorized and row-wise evaluation and explain injected deterministic `rng` behavior; and
+- recognize and fix the common expression, mapping, arity and row-wise errors.
+
+## Theory in context
+
+A model formula is an **expression** evaluated over spreadsheet-like scalar or NumPy-array values. The engine evaluates all nodes in topological order and passes a chunk of simulation observations to vectorized nodes; formulas are therefore NumPy-aware and normally return an array of the same length as the chunk. A row-wise node is invoked once per observation with scalar or per-observation values and is the right choice for ragged arrays, Python objects, or a callable that needs a deterministic random generator.
+
+The safe expression language is deliberately smaller than Python. It is parsed with Python's `ast` module and validated by a strict walker before any node value is read. `eval` and `exec` are never called. Only the operators, constants, functions and registered operation names listed below are permitted; attribute access, subscripting, imports, lambdas, comprehensions, container literals, f-strings, assignment expressions, starred arguments and keyword unpacking are rejected with an `UnsafeExpressionError` (or `ExpressionSyntaxError`) carrying the source expression and a 1-based position. See [`skrisk.expressions`](<https://qu4nt.github.io/scikit-risk/dev/api.html>), the [row-wise operations guide](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) and the [Monte Carlo theory page](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>).
+
+### Mapped inputs and evaluation order
+
+`Model.add_formula(name, expression, incoming_nodes)` accepts either a mapping from expression variable names to model node names, for example `{"sale_price": "price", "unit_cost": "cost"}`, or a positional sequence that is zipped with the expression's referenced variables. Variables not listed in the mapping default to nodes of the same name. Expressions can only reference other non-output nodes; output nodes are terminal and cannot be inputs. Operations accept the same mapping forms, but the keys are *parameter names* of the operation (`{"a": "revenue", "b": "cost"}` for `subtract`).
+
+### Row-wise formulas and operations
+
+When `rowwise=True`, a formula expression is evaluated once per observation. Scalar inputs stay scalars and array-valued predecessors supply one element per observation, so a row-wise expression can produce a scalar array (or, for a custom callable, objects/ragged arrays). For ordinary numeric arithmetic a row-wise formula and its vectorized counterpart should produce equal values; prefer vectorized formulas unless per-observation logic or ragged data requires row-wise execution. A row-wise callable may declare a keyword-capable `rng` parameter not already supplied by its input mapping. The engine injects a fresh `numpy.random.Generator` derived from `observation_rng(seed, node_name, observation_index)`. Never use NumPy's global random state in a row-wise callable. Required `rng` parameters on a non-row-wise node fail validation with a signature mismatch message pointing to `rowwise=True`; `competing_bids` raises `InvalidParameterError` directly if called without an injected generator.
+
+## Registered operations
+
+The registry is available as `OPERATION_REGISTRY`, `available_operations()`, `get_operation(name)` and `operation_to_dict()`/`operation_from_dict()`. Each registry entry is an `OperationSpec` exposing `name`, `function`, `parameters`, `description`, `to_dict()`, `to_reference()`, `from_dict()` and callable behavior. All 25 built-in operations are listed below; custom registration is covered in the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>).
+
+| Operation | Parameters | Vectorized behavior and example |
+| --- | --- | --- |
+| `competing_bids` | `param_competitors`, `num_competitors`, `base_bid`, injected `rng` | Row-wise ragged triangular bids: `competing_bids({"left": 0.9, "mode": 1.3, "right": 1.8}, 4, 10_000, rng=rng)` |
+| `beats_competing_bids` | `competing_bids`, `my_bid` | Row-wise win indicator for the cheapest competitor bid: `beats_competing_bids([10, 12], 11) == False`; an empty bid array returns `True` |
+| `add` | `a`, `b` | Elementwise addition: `add(2, 3) == 5` |
+| `subtract` | `a`, `b` | Elementwise `a - b`: `subtract(7, 4) == 3` |
+| `multiply` | `a`, `b` | Elementwise product: `multiply(3, 4) == 12` |
+| `divide` | `a`, `b` | Elementwise true division: `divide(7, 2) == 3.5` |
+| `power` | `a`, `b` | Elementwise exponentiation: `power(2, 5) == 32` |
+| `abs` | `a` | Elementwise absolute value: `abs(-4) == 4` |
+| `sqrt` | `x` | Elementwise square root: `sqrt(9) == 3` |
+| `exp` | `x` | Elementwise exponential: `exp(0) == 1` |
+| `log` | `x`, optional `base` | Natural or base-specific logarithm: `log(100, base=10) == 2` |
+| `floor` | `x` | Elementwise floor: `floor(1.9) == 1` |
+| `ceil` | `x` | Elementwise ceiling: `ceil(1.1) == 2` |
+| `round` | `x`, optional `ndigits=0` | Elementwise rounding: `round(1.26, ndigits=1) == 1.3` |
+| `negate` | `a` | Elementwise negation: `negate(3) == -3` |
+| `minimum` | `a`, `b` | Binary elementwise minimum: `minimum(2, 5) == 2` |
+| `maximum` | `a`, `b` | Binary elementwise maximum: `maximum(2, 5) == 5` |
+| `min` | `*values` | Variadic elementwise minimum: `min(4, 2, 7) == 2` |
+| `max` | `*values` | Variadic elementwise maximum: `max(4, 2, 7) == 7` |
+| `sum` | `*values` | Variadic elementwise sum: `sum(1, 2, 3) == 6` |
+| `mean` | `*values` | Variadic elementwise arithmetic mean: `mean(2, 4, 6) == 4` |
+| `clip` | `x`, `lower`, `upper` | Clamp values: `clip(5, 0, 3) == 3` |
+| `where` | `condition`, `if_true`, `if_false` | Elementwise selection (lazy for scalar conditions): `where(True, 1, 2) == 1` |
+| `npv` | `rate`, `cash_flows` | Net present value of periodic flows; rates must be finite and greater than `-1` |
+| `irr` | `cash_flows`, optional `guess=0.1`, `tol=1e-7`, `max_iterations=100` | Internal rate of return; requires a sign change and solves `npv(rate, flows) == 0` |
+
+`competing_bids` and `beats_competing_bids` are designed for the row-wise Miller bidding workflow (Chapter 4 of the [flagship tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/04-rowwise-festival.html>)). The other built-ins work on scalars or NumPy arrays; `min`, `max`, `sum` and `mean` accept any number of positional or named arguments and raise `ValueError` when called without any. `npv` treats the last axis as periods and accepts scalar or array rates and 1-D or 2-D cash-flow arrays; `irr` returns a scalar for 1-D flows and an array for 2-D flow rows.
+
+## Safe expression grammar
+
+### Operators, constants and control flow
+
+| Category | Supported syntax | Example |
+| --- | --- | --- |
+| Arithmetic | `+`, `-`, `*`, `/`, `//`, `%`, `**` | `price * quantity + 1`, `2 ** 3`, `10 // 3`, `10 % 3` |
+| Unary | `-`, `+`, `not` | `-x`, `+x`, `not flag` |
+| Comparisons | `==`, `!=`, `<`, `<=`, `>`, `>=` | `0 <= x <= 1`, `region == "north"` |
+| Boolean | `and`, `or` | `x >= -1 and x <= 1`, `x < -1 or x > 1` |
+| Conditional | `a if condition else b` | `2 if x > 0 else -2` |
+| Function calls | Direct calls to whitelisted names only | `clip(x, 0, 100)`, `where(x > 0, 1, 0)` |
+
+Supported constants are `pi`, `e`, `tau`, `inf`, `nan`, `true`, `false` and `none`. Boolean operators and comparisons broadcast over arrays; `and`/`or` short-circuit scalar expressions. `where`, `ifelse` and `select` lazily evaluate only the selected branch for a scalar condition, so `where(False, 1 / 0, 2)` returns `2` without raising.
+
+### Whitelisted functions
+
+The following 47 function names are available in expressions (and registered operations not already in this list are also callable by their registry name, such as `add`, `subtract`, `multiply`, `divide`, `sum`, `mean` and `negate`):
+
+| Category | Functions and behavior |
+| --- | --- |
+| Powers, roots and logs | `abs`, `sqrt`, `exp`, `expm1`, `log` (optional positional/keyword `base`), `log1p`, `log10`, `log2`, `power`, `pow`, `mod`, `sign` |
+| Trigonometry and hyperbolics | `sin`, `cos`, `tan`, `arcsin`, `arccos`, `arctan`, `asin`, `acos`, `atan`, `arctan2`, `atan2`, `sinh`, `cosh`, `tanh` |
+| Rounding | `floor`, `ceil`, `trunc`, `round` (optional `ndigits`) |
+| Bounds and selection | `minimum`, `maximum`, `min`, `max`, `clip`, `clamp`, `where`, `ifelse`, `select` |
+| Predicates and logic | `isnan`, `isfinite`, `isinf`, `logical_and`, `logical_or`, `logical_not` |
+| Finance | `npv`, `irr` (write the flows into an input/variable, for example `npv(0.1, flows)`) |
+
+```
+import numpy as np
+
+from skrisk import evaluate_expression
+
+assert evaluate_expression("sqrt(9) + abs(-2)") == 5.0
+assert evaluate_expression("log(100, 10)") == 2.0
+np.testing.assert_array_equal(
+    evaluate_expression("where(x > 0, x, -x)", {"x": [-2, 3]}),
+    [-2, 3],
+)
+np.testing.assert_allclose(
+    evaluate_expression("clip(x, 0, 2)", {"x": [0.0, 1.0, 4.0]}),
+    [0.0, 1.0, 2.0],
+)
+flows = [-100.0, 30.0, 40.0, 50.0]
+rate = evaluate_expression("irr(flows)", {"flows": flows})
+assert (
+    abs(evaluate_expression("npv(rate, flows)", {"flows": flows, "rate": rate})) < 1e-8
+)
+```
+
+Expressions support list/tuple values passed from Python variables (converted to NumPy arrays), but list/tuple literals are not part of the expression grammar. To use `npv` or `irr` inside a model formula, define an input node holding a sequence of cash flows and reference it by name.
+
+## Mapped inputs and row-wise semantics
+
+```
+from skrisk import Model, Normal
+
+model = Model(seed=42, nsim=400)
+model.add_input("price", 12.5)
+model.add_input("unit_cost", 7.0)
+model.add_input("fixed_cost", 200.0)
+model.add_distribution("demand", Normal(mu=100.0, sigma=15.0, lower=50.0))
+model.add_formula("revenue", "price * demand")
+model.add_formula(
+    "unit_margin",
+    "sale_price - unit_cost",
+    {"sale_price": "price", "unit_cost": "unit_cost"},
+)
+model.add_formula("variable_cost", "unit_cost * demand")
+model.add_operation("gross_profit", "subtract", {"a": "revenue", "b": "variable_cost"})
+model.add_formula("profit", "gross_profit - fixed_cost")
+model.add_formula(
+    "rowwise_profit",
+    "clip(gross_profit - fixed_cost, 0, 1000)",
+    rowwise=True,
+)
+model.add_output_formula("final_profit", "profit")
+result = model.run()
+assert result["unit_margin"] == 5.5
+assert (
+    abs(result["rowwise_profit"][0] - max(0.0, min(1000.0, result["profit"][0])))
+    < 1e-12
+)
+```
+
+For row-wise callables, map operation parameters explicitly and mark the node with `rowwise=True`:
+
+```
+import numpy as np
+from skrisk import Model, observation_rng
+
+model = Model(seed=42, nsim=400)
+model.add_input("my_bid", 10_500.0)
+model.add_distribution("num_competitors", "binomial", {"n": 4, "p": 0.5})
+model.add_operation(
+    "bids",
+    lambda count, rng: rng.triangular(0.9, 1.3, 1.8, size=int(count)) * 10_000.0,
+    {"count": "num_competitors"},
+    rowwise=True,
+)
+model.add_operation(
+    "win",
+    "beats_competing_bids",
+    {"competing_bids": "bids", "my_bid": "my_bid"},
+    rowwise=True,
+)
+model.add_output_formula("profit", "where(win, 600, -400)")
+result = model.run(chunk_size=17)
+assert result["bids"].dtype == object
+assert np.array_equal(
+    np.array([len(item) for item in result["bids"]]),
+    result["num_competitors"],
+)
+np.testing.assert_array_equal(
+    result["bids"][0],
+    observation_rng(42, "bids", 0).triangular(
+        0.9, 1.3, 1.8, size=int(result["num_competitors"][0])
+    )
+    * 10_000.0,
+)
+```
+
+The built-in `competing_bids` operation exposes the same ragged bid generator without writing a lambda; pass `rowwise=True` and a parameter mapping. In either form, repeated runs, different chunk sizes and shorter `nsim` prefixes preserve earlier observations, while changing the seed or renaming the node creates a new stream.
+
+## Common pitfalls
+
+This error reference lists the most common expression, mapping, operation and row-wise failure modes and their fixes:
+
+| Symptom or exception | Example | Fix |
+| --- | --- | --- |
+| `ExpressionSyntaxError` with position | `"x +"` reports position 4; empty `"   "` is rejected | Fix the operator/operand or provide a non-empty expression |
+| `UnsafeExpressionError` for disallowed construct | `"x.__class__"`, `"x[0]"`, `"[1, 2]"`, `"lambda x: x"`, `"import os"`, `"eval('1')"`, `"max(*x)"`, `"max(**x)"`, `"x @ y"` | Use only whitelisted syntax; move arbitrary Python into a registered operation |
+| `UnsafeExpressionError` for unknown/disallowed function | `"open('/etc/passwd')"` lists allowed functions | Call a whitelisted function or register an operation explicitly |
+| `UnknownVariableError` with variable name and position | `"x + missing * 2"` reports `variable="missing"`, position 5 | Add the node or map the variable in `incoming_nodes` |
+| `ExpressionError` at evaluation time | `"1 / 0"` (division by zero), `"x < y"` with incomparable types, wrong arity in `sqrt(4, 2)` | Guard zero denominators with `where`, align types and pass the correct number of arguments |
+| Model validation codes | `expression_syntax_error`, `unsafe_expression`, `unknown_variable`, `invalid_operation`, `invalid_expression` | Run `model.validate()` or `skrisk validate model.yaml --json` and read the node/path issues |
+| Signature mismatch for `rng` | A required `rng` parameter on a node without `rowwise=True` | Set `rowwise=True` on that operation node |
+| Missing/extra row-wise inputs | Operation mapping does not match its function signature | Align mapping keys with parameter names; check `OperationSpec.parameters` |
+| `ValueError` from variadic operations | `min()`, `max()`, `sum()`, `mean()` called with no arguments | Supply at least one value |
+| `ValueError` from finance helpers | `npv(-1, flows)`, `npv(nan, flows)`, `irr([1, 2, 3])`, short or non-1-D flows | Use a finite rate greater than `-1` and cash flows with both signs |
+
+Model formulas are validated as soon as the model runs (and reported by `validate()` without sampling). The engine raises the most specific exception when all issues share one category (for example `ExpressionSyntaxError` or `UnsafeExpressionError`) or `ModelValidationError` containing the collected report when categories are mixed.
+
+## Run it and interpret the result
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-02-expressions-operations.py
+```
+
+Expected summary tokens:
+
+```
+Registered operations covered: 25/25
+Safe expression functions covered: 47/47
+Safe expression operators covered: True
+Expression constants covered: 8/8
+Mapped formula inputs: True
+Rowwise formula matches vectorized: True
+Rowwise built-in rng determinism: True
+Expressions and operations lab OK
+```
+
+(The script also prints the number of expression error cases checked.)
+
+## Build it from YAML and the CLI
+
+The same formulas, mappings and operations serialize into portable YAML; quote expressions and use `inputs` for mapped formula variables or operation parameters:
+
+```
+format_version: 1
+inputs:
+  price: {value: 12.5}
+  unit_cost: {value: 7.0}
+  fixed_cost: {value: 200.0}
+  base_bid: {value: 10000.0}
+  my_bid: {value: 10500.0}
+  param_competitors:
+    value: {left: 0.9, mode: 1.3, right: 1.8}
+distributions:
+  demand:
+    type: normal
+    parameters: {mu: 100.0, sigma: 15.0}
+    truncation: {lower: 50.0}
+  num_competitors:
+    type: binomial
+    parameters: {n: 4, p: 0.5}
+formulas:
+  revenue: {expression: price * demand}
+  variable_cost: {expression: unit_cost * demand}
+  profit: {expression: gross_profit - fixed_cost}
+operations:
+  gross_profit:
+    operation: subtract
+    inputs: {a: revenue, b: variable_cost}
+  competing_bids:
+    operation: competing_bids
+    inputs:
+      param_competitors: param_competitors
+      num_competitors: num_competitors
+      base_bid: base_bid
+    rowwise: true
+outputs:
+  final_profit: {expression: profit}
+```
+
+Validate and run a formula model with the CLI (see the [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) and [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>)):
+
+```
+uv run skrisk validate model.yaml --json
+uv run skrisk run model.yaml --output out/model --seed 42 --nsim 1000 --json
+```
+
+`validate` reports expression syntax, unsafe constructs and unknown variables with node names and document paths, returning exit code `1` for invalid models; a missing `--output` on `run` is a usage error with exit code `2`.
+
+## Build it in the Workbench
+
+The Workbench **Model structure editor** directly exposes formula validation, a variable picker, registered operation catalog, parameter mapping fields and a row-wise toggle; invalid expressions show the same node/path diagnostics as `validate()` and `skrisk validate`. Use the Workbench to inspect a checkpoint YAML after saving it, or author formulas and registered operations there. The Workbench cannot define new Python callables in the browser; custom registrations are a hybrid handoff covered in the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) and the [parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>).
+
+## Checkpoint
+
+Compare your work with [`lab-02-expressions-operations.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-02-expressions-operations.py>) and run:
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-02-expressions-operations.py
+```
+
+The checkpoint asserts that every operation, safe function, constant, operator family, mapped input, row-wise semantics and error category is exercised deterministically and leaves no files in the working directory.
+
+## Exercises and further reading
+
+Exercises:
+
+1. **Write a conditional formula.** Create a model with an input `x` and an output formula using `where(x > 10, "high", "low")`; verify the resulting strings and then rewrite it with the `if/else` conditional syntax.
+2. **Compare `min`/`maximum` and `clip`.** Use an array input and check the difference between `minimum(x, 5)`, `min(x, 5, 2)` and `clip(x, 2, 5)`.
+3. **Test a finance formula.** Put cash flows in an input list, compute `npv` at rate `0.1` and `irr` in output formulas, and verify that the IRR produces an NPV near zero.
+4. **Trigger and fix a signature mismatch.** Add a node that calls `competing_bids` without `rowwise=True` and inspect the validation report; then add `rowwise=True` and rerun.
+5. **Verify mapped names in YAML.** Add a formula mapping `{"revenue":    "gross_revenue"}` and confirm the serialized `formulas` entry contains `inputs: {revenue: gross_revenue}`.
+
+Further reading:
+
+- [Row-wise operations guide](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) and [festival contract chapter](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/04-rowwise-festival.html>)
+- [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) (`skrisk.expressions`, `skrisk.operations`, `skrisk.model`)
+- [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) and [deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>)
+- [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>), [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) and [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>)
+
+# Appendix C: Extensions lab
+
+## What you will build
+
+This lab extends scikit-risk with your own Python code: a custom probability distribution registered with `register_distribution`, two vectorized custom operations registered with `@operation` and `register_operation` (backed by `OperationSpec` metadata), and a row-wise operation that draws a ragged array per observation using a deterministic injected `rng`. You will serialize the extended model to portable YAML, prove that loading it requires the same registrations in the current process, and see the exact failure produced when a fresh process has not registered them. The companion checkpoint is [`lab-03-extensions.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-03-extensions.py>).
+
+## Learning goals
+
+By the end of this lab you will be able to:
+
+- implement and register a validated `Distribution` subclass, including parameters, support, truncation and serialization;
+- register operations with `@operation` or `register_operation`, inspect their `OperationSpec` metadata, and use custom operations in models and expressions;
+- write a row-wise operation that receives a deterministic per-observation `rng` and explain the `observation_rng` stream contract;
+- serialize and reload a model that references custom names in Python; and
+- explain exactly what YAML does and does not carry, why a fresh CLI/UI process must register custom code first, and what is intentionally deferred to the pre-1.0 plugin ecosystem.
+
+## Theory in context
+
+### Distribution plugins
+
+A built-in or custom distribution is an immutable specification. For a continuous distribution, implement a frozen dataclass subclass of `Distribution` with a unique `kind` string, parameter fields plus optional `lower`/`upper` fields, and three methods:
+
+| Method | Responsibility |
+| --- | --- |
+| `_validate_parameters()` | Check types, finiteness, domains and cross-field constraints; raise `InvalidParameterError` with a clear message. |
+| `_make_scipy_dist()` | Return a frozen SciPy distribution or `None` for custom sampling logic. |
+| `_base_support()` | Return the untruncated support `(lower, upper)`. |
+
+Inherited `Distribution` behavior then provides `support()`, truncation validation, conditional `pdf`/`cdf`/`ppf`, truncated or untruncated moments, deterministic `sample(rng, size)` and `to_dict()`/`distribution_from_dict()` serialization. `Distribution` subclasses inherit inverse-CDF sampling for truncated distributions by default. If a custom distribution has no usable quantile function, set `inverse_cdf_sampling = False` on the class to fall back to rejection sampling; both paths must respect the stored truncation bounds. `DiscreteDistribution` subclasses should validate discrete parameters and declare an appropriate `_sample_dtype()`; their base class rejects numeric truncation with `InvalidParameterError`. `Histogram` is a separate continuous piecewise-uniform distribution that also rejects numeric truncation.
+
+`register_distribution(name, cls=None, *, replace=False)` supports both a decorator (`@register_distribution("my_name")`) and a direct call (`register_distribution("my_name", MyDistribution)`). Registration is process-global: duplicate names raise `InvalidParameterError` unless `replace=True`, and the class must be a `Distribution` subclass. The registry key is the portable `type` name stored in YAML; the class's `kind` is used by `to_dict()`.
+
+> [!WARNING]
+>
+> **Pre-1.0 plugin limits**
+>
+> Automatic plugin discovery via Python entry points is planned for the v1.0 ecosystem milestone; it is **not** implemented in this release. There is no packaging metadata hook that auto-imports a third-party distribution or operation module. Import your module (or run its registration decorators) before calling `load_model`, `validate_model_file`, `skrisk validate/run`, or launching the Workbench. This is a deliberate pre-1.0 limitation, not a hidden environment setting.
+
+### Operation plugins and `OperationSpec`
+
+Operations are callables registered under a stable string name. Use either the `@operation` decorator in one of its forms, or the direct `register_operation(name, function, *, replace=False, description=None, parameters=None)` call. Both accept optional explicit `parameters` and `description` metadata. If `parameters` is omitted, names are inferred from the callable's signature; explicit metadata controls documentation, mapping hints and expression/UI catalogs.
+
+Every registry entry is an `OperationSpec` with:
+
+- `name` — stable registry name used in serialized models and expressions;
+- `function` — the underlying Python callable (also exposed as `__wrapped__`);
+- `parameters` — tuple of parameter names for mapping/documentation metadata;
+- `description` — human-readable summary;
+- `to_dict()`/`to_reference()`/`from_dict()` and the module helpers `operation_to_dict()`/`operation_from_dict()`;
+- callable behavior (`spec(*args, **kwargs)` delegates to `function`).
+
+`get_operation(name)` resolves a spec, `operation_name(value)` finds the registered name for a callable/spec/string, and `available_operations()` lists all names. Duplicate names are rejected unless `replace=True`. Registered operations are callable by name from model formulas and expressions (for example `add(2, 3)`), not only through `Model.add_operation()`. Keep custom operation functions at module level and deterministic; lambdas and local closures cannot be serialized by name and are unsuitable for spawn-based worker processes.
+
+### Deterministic `rng` in row-wise callables
+
+Set `rowwise=True` when a custom operation is invoked once per observation. If its signature declares a keyword-capable parameter named `rng` that is not already supplied by the input mapping, the engine constructs a fresh `numpy.random.Generator` for each observation using `observation_rng(model_seed, node_name, absolute_observation_index)`. This means:
+
+- repeated runs with the same seed are identical;
+- results are invariant to chunk size and unrelated model nodes;
+- increasing `nsim` keeps earlier observations unchanged;
+- renaming the node creates a new stream; and
+- never call NumPy's global random functions or create an unseeded generator inside the callable.
+
+For a callable named `draw_claim_amounts` used at model node `claims` with model seed `42`, observation 0 must equal `observation_rng(42, "claims", 0).gamma(...)`. The [row-wise operations guide](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) explains ragged arrays, return value shape rules and performance implications; see also [deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>).
+
+### Serialization and loading caveats
+
+scikit-risk model YAML is **data, not executable Python**. For a custom distribution or operation, the portable document records only stable names and JSON-safe parameters:
+
+```
+distributions:
+  demand:
+    type: gumbel_max
+    parameters: {location: 80.0, scale: 12.0}
+    truncation: {lower: 40.0, upper: 140.0}
+operations:
+  claims:
+    operation: draw_claim_amounts
+    inputs: {count: claim_count, severity_scale: severity_scale}
+    rowwise: true
+```
+
+The loader validates the document with the JSON Schema (custom `type` and `operation` strings are allowed by the schema) and then resolves each name through the live process registries. Consequently:
+
+| Situation | Result |
+| --- | --- |
+| Custom distribution/operation registered in this process | `dumps_model` writes names; `loads_model`/`load_model` reconstructs the model and preserves its model hash. |
+| Loading/validating that YAML in a fresh process without imports/registrations | Fails with `ModelSchemaError`/validation report issues `unknown_distribution` and `unknown_operation` (CLI exit code `1`). |
+| Serializing a model that uses an unregistered Python callable | `dumps_model`/`model_to_dict` raises `SerializationError` telling you to register it with `@operation` so it can be referenced by name in YAML. |
+| Registering before loading in the same process | Works even for distribution objects because loading calls `get_distribution()`, which resolves the registered class. |
+| Duplicate registration | Raises `InvalidParameterError`; pass `replace=True` only intentionally (it affects the whole process). |
+| Launching the Workbench or CLI process | Import/register the extension module before `skrisk run/validate/ui`; the browser cannot edit Python source. |
+
+The model hash is portable because it hashes the canonical model data (names/parameters/expressions), not Python object identities. The **behavior** of custom code is reproducible only when the same registered implementation is present. Package your extension module alongside the model and register it in your entry script or application startup; see [portable model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) and [public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>).
+
+## Build it in Python
+
+### 1\. Register a custom distribution
+
+```
+import math
+from dataclasses import dataclass
+from typing import ClassVar
+
+from scipy import stats
+
+from skrisk import Distribution, InvalidParameterError, register_distribution
+
+
+@register_distribution("gumbel_max")
+@dataclass(frozen=True)
+class GumbelMax(Distribution):
+    """Gumbel maximum distribution with location and scale."""
+
+    kind: ClassVar[str] = "gumbel_max"
+    location: float = 0.0
+    scale: float = 1.0
+    lower: float | None = None
+    upper: float | None = None
+
+    def _validate_parameters(self) -> None:
+        if not math.isfinite(float(self.location)):
+            raise InvalidParameterError("gumbel_max: location must be finite.")
+        if not math.isfinite(float(self.scale)) or float(self.scale) <= 0.0:
+            raise InvalidParameterError("gumbel_max: scale must be > 0.")
+
+    def _make_scipy_dist(self):
+        return stats.gumbel_r(loc=float(self.location), scale=float(self.scale))
+
+    def _base_support(self) -> tuple[float, float]:
+        return (-math.inf, math.inf)
+```
+
+`GumbelMax(10.0, 2.0)` now works through `get_distribution("gumbel_max", {"location": 10.0, "scale": 2.0})`, supports truncation such as `lower=8, upper=15`, round-trips through `to_dict()`/`distribution_from_dict()` and supports moments (`mean()`, `variance()`), PDF/CDF/PPF and deterministic sampling. Re-registering the same name raises `InvalidParameterError`; use `replace=True` explicitly when overriding.
+
+For a custom distribution without a SciPy distribution, implement `sample()` or make `_make_scipy_dist()` return `None`; set `inverse_cdf_sampling = False` if `ppf` is unavailable so truncated sampling uses rejection sampling.
+
+### 2\. Register custom operations and inspect `OperationSpec`
+
+```
+import numpy as np
+
+from skrisk import (
+    OperationSpec,
+    evaluate_expression,
+    get_operation,
+    operation,
+    operation_from_dict,
+    operation_name,
+    operation_to_dict,
+    register_operation,
+)
+
+
+@operation(
+    "margin_ratio",
+    parameters=("margin", "revenue"),
+    description="Vectorized margin divided by revenue with zero-revenue guard.",
+)
+def margin_ratio(margin, revenue):
+    margin_array = np.asarray(margin, dtype=float)
+    revenue_array = np.asarray(revenue, dtype=float)
+    safe = np.where(revenue_array == 0.0, 1.0, revenue_array)
+    result = np.where(revenue_array == 0.0, np.nan, margin_array / safe)
+    return float(result) if result.ndim == 0 else result
+
+
+def weighted_average(values, weights):
+    return np.average(values, weights=weights, axis=-1)
+
+
+register_operation(
+    "weighted_average",
+    weighted_average,
+    parameters=("values", "weights"),
+    description="Weighted average along the final axis.",
+)
+
+spec = get_operation("margin_ratio")
+assert isinstance(spec, OperationSpec)
+assert spec.parameters == ("margin", "revenue")
+assert spec(25.0, 100.0) == 0.25
+assert operation_name(margin_ratio) == "margin_ratio"
+assert operation_to_dict(spec) == {"name": "margin_ratio"}
+assert operation_from_dict({"name": "margin_ratio"}) is spec
+assert operation_from_dict("margin_ratio") is spec
+assert (
+    evaluate_expression(
+        "weighted_average(values, weights)",
+        {"values": [10.0, 20.0], "weights": [1.0, 3.0]},
+    )
+    == 17.5
+)
+```
+
+### 3\. Add a row-wise callable with deterministic `rng`
+
+```
+from skrisk import Model, Poisson, observation_rng
+
+
+@operation(
+    "draw_claim_amounts",
+    parameters=("count", "severity_scale"),
+    description="Draw one ragged claim array per observation with injected rng.",
+)
+def draw_claim_amounts(count, severity_scale, rng=None):
+    if rng is None:
+        raise InvalidParameterError(
+            "draw_claim_amounts requires a deterministic rng; use rowwise=True."
+        )
+    size = int(count)
+    if size <= 0:
+        return np.array([], dtype=float)
+    return rng.gamma(shape=2.0, scale=float(severity_scale), size=size)
+
+
+@operation("claim_total", parameters=("claims",))
+def claim_total(claims):
+    values = np.asarray(claims, dtype=float)
+    return float(values.sum()) if values.size else 0.0
+
+
+model = Model(seed=42, nsim=120, metadata={"title": "Extension lab"})
+model.add_input("unit_cost", 70.0)
+model.add_input("price", 120.0)
+model.add_input("severity_scale", 50.0)
+model.add_distribution(
+    "demand",
+    GumbelMax(location=80.0, scale=12.0, lower=40.0, upper=140.0),
+)
+model.add_distribution("claim_count", Poisson(lam=2.0))
+model.add_formula("revenue", "price * demand")
+model.add_formula("margin", "revenue - unit_cost * demand")
+model.add_operation(
+    "margin_ratio",
+    "margin_ratio",
+    {"margin": "margin", "revenue": "revenue"},
+)
+model.add_operation(
+    "claims",
+    "draw_claim_amounts",
+    {"count": "claim_count", "severity_scale": "severity_scale"},
+    rowwise=True,
+)
+model.add_operation(
+    "total_claims",
+    "claim_total",
+    {"claims": "claims"},
+    rowwise=True,
+)
+model.add_output_formula("net_profit", "margin - total_claims")
+result = model.run(chunk_size=17)
+assert result["claims"].dtype == object
+assert np.array_equal(
+    np.array([len(item) for item in result["claims"]]),
+    result["claim_count"],
+)
+np.testing.assert_allclose(
+    result["claims"][0],
+    observation_rng(42, "claims", 0).gamma(
+        shape=2.0,
+        scale=50.0,
+        size=int(result["claim_count"][0]),
+    ),
+)
+```
+
+The operation is supplied to the model by its registered name so the same model can be dumped to YAML. `margin_ratio` is vectorized; `draw_claim_amounts` and `claim_total` are row-wise and consume/produce ragged arrays.
+
+### 4\. Test serialization and loading caveats
+
+```
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from skrisk import SerializationError, dumps_model, loads_model
+
+yaml_text = dumps_model(model)
+assert "type: gumbel_max" in yaml_text
+assert "operation: draw_claim_amounts" in yaml_text
+assert "def draw_claim_amounts" not in yaml_text
+
+# Same process: registrations are present, so reload and result are deterministic.
+reloaded = loads_model(yaml_text)
+assert reloaded.model_hash == model.model_hash
+np.testing.assert_array_equal(
+    reloaded.run(chunk_size=11)["net_profit"],
+    result["net_profit"],
+)
+
+# Fresh process: validation reports unknown custom names (exit code 1).
+with tempfile.TemporaryDirectory() as raw:
+    path = Path(raw) / "custom-model.yaml"
+    path.write_text(yaml_text, encoding="utf-8")
+    completed = subprocess.run(
+        [sys.executable, "-m", "skrisk", "validate", str(path), "--json"],
+        cwd=raw,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 1
+    payload = json.loads(completed.stdout)
+    assert {"unknown_distribution", "unknown_operation"} <= {
+        issue["code"] for issue in payload["errors"]
+    }
+
+
+# Unregistered callables cannot be serialized at all.
+def unregistered_bonus(value):
+    return value + 5.0
+
+
+bad_model = Model(seed=1, nsim=10)
+bad_model.add_input("x", 1.0)
+bad_model.add_output("bonus", unregistered_bonus, ("x",))
+try:
+    dumps_model(bad_model)
+except SerializationError as exc:
+    assert "unregistered Python callable" in str(exc)
+    assert "@operation" in str(exc)
+```
+
+To make the YAML work in a new process, import the module that defines `GumbelMax` and the operation decorators before validation/loading:
+
+```
+# my_extensions.py defines and registers GumbelMax, margin_ratio,
+# weighted_average, draw_claim_amounts and claim_total.
+import my_extensions  # noqa: F401 - import triggers registration
+from skrisk import load_model
+
+model = load_model("custom-model.yaml")
+result = model.run()
+```
+
+## Build it from YAML and the CLI
+
+The portable YAML fragment above is valid schema-wise without the Python module, but validation/loading resolves custom names from the current process:
+
+```
+# Fails until the extension module has been imported/registered:
+uv run skrisk validate custom-model.yaml --json
+
+# Run through a wrapper script that imports your extensions first:
+uv run python run_extended_model.py
+```
+
+A typical wrapper creates/loads the model, calls `dump_model`, then runs `skrisk` programmatically or launches the Workbench with your workspace. For CLI/UI workflows, keep the registration module importable and perform the import before calling the CLI command in the same Python process (for example via a small CLI entry script), or register the extension inside a project startup module. Custom Python code is never embedded in YAML; see [portable model files](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) and the [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>).
+
+## Build it in the Workbench
+
+The Workbench **Model structure editor** can select any operation that is already registered in the Workbench process from the operation catalog, edit its input mapping and row-wise toggle, and display distribution/operation metadata. It **cannot** define a new Python distribution class or operation function in the browser, and it cannot write Python source into YAML.
+
+This is a deliberate hybrid handoff recorded as `G5` in the [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>): register custom code in Python, save the model YAML and verify its hash, then launch the Workbench after importing the extension module (or open the model in a Python process that registers it before `ApplicationService.open_model_file`). The Workbench can then inspect, validate, preview and run the model while the custom Python remains the source of truth. The [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) documents the launch and reload workflow.
+
+> [!CAUTION]
+>
+> **Portable model safety**
+>
+> YAML loading never imports or executes Python named in a file. That is why a fresh process rejects `gumbel_max` and `draw_claim_amounts` with `unknown_distribution`/`unknown_operation` instead of running arbitrary code. Never work around this by loading untrusted YAML after importing unrelated code that registers side effects; review extension modules like any other application dependency.
+
+## Run it and interpret the result
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-03-extensions.py
+```
+
+Expected tokens:
+
+```
+Custom distribution registered: gumbel_max
+Custom operations registered: margin_ratio, weighted_average
+Custom row-wise rng operation: draw_claim_amounts
+Rowwise rng matches observation_rng: True
+Repeated and chunked runs identical: True
+YAML round-trip with registrations: True
+Fresh-process YAML validation failed as documented: True
+Unregistered callable serialization rejected: True
+Plugin discovery: manual in-process registration only (pre-1.0)
+Extensions lab OK
+```
+
+The checkpoint asserts the distribution parameter/moment/truncation/sample contract, registry duplicate/replace behavior, `OperationSpec` metadata and serialization, expression calls to custom operations, deterministic ragged sampling against `observation_rng`, chunk invariance, same-process YAML reload with identical model hash and results, fresh-process CLI validation failure with the expected issue codes, and rejection of unregistered callable serialization. It writes only inside a temporary directory.
+
+## Checkpoint
+
+Compare your work with [`lab-03-extensions.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-03-extensions.py>) and run:
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-03-extensions.py
+```
+
+The checkpoint verifies custom distribution and operation registration, `OperationSpec` serialization, deterministic row-wise `rng` against `observation_rng`, chunk invariance, same-process YAML round trips, fresh process validation failure (`unknown_distribution`/`unknown_operation`) and `SerializationError` for unregistered callables. All temporary artifacts are removed and the current working directory stays empty.
+
+## Common pitfalls
+
+- **Registering after loading.** `load_model` resolves distribution and operation names immediately; register/import first, then load.
+- **Using a local function or lambda in YAML.** Only registered names are serialized; decorate module-level functions with `@operation` and use their name in `Model.add_operation`/`add_output`.
+- **Reusing a name accidentally.** Registration is global to the process; duplicate names raise unless `replace=True`, which affects every model in that process.
+- **Using global NumPy randomness in a row-wise callable.** Always use the injected `rng` parameter; otherwise repeated runs and chunk sizes diverge.
+- **Forgetting `rowwise=True`.** The engine only injects `rng` for row-wise nodes and validation reports a signature mismatch otherwise.
+- **Assuming YAML contains code.** YAML carries names and JSON-safe values only; distribute/import the extension module separately and document its version alongside the model.
+- **Mutating distribution objects.** Distribution specifications are frozen dataclasses; use `truncated()`/`replace()` or construct a new instance rather than mutating fields.
+- **Expecting entry-point discovery.** Pre-1.0 scikit-risk has no automatic plugin loader; explicit registration is required.
+
+## Exercises and further reading
+
+1. **Add a discrete custom distribution.** Implement a frozen `DiscreteDistribution` subclass for a `Bernoulli(p)` (or `PoissonZero`) with `_sample_dtype()` returning `np.int64`, validate `0 <= p <= 1`, and confirm numeric truncation is rejected. Serialize a model using it and register it in a fresh process before loading.
+2. **Force rejection sampling.** Subclass your continuous distribution with `inverse_cdf_sampling = False`, truncate it to a narrow interval, sample 1,000 values and confirm bounds and determinism. Compare the runtime and acceptance behavior with the inverse-CDF default.
+3. **Override an operation safely.** Register a temporary operation, verify a duplicate registration raises `InvalidParameterError`, then register a new implementation with `replace=True` and update the version metadata in your project notes.
+4. **Make a non-serializable callable serializable.** Take a local lambda output from your own model, move it to a module-level function, register it with `@operation`, and confirm `dumps_model` succeeds and a fresh process reports `unknown_operation` until the module is imported.
+5. **Test deterministic chunking.** Run the extension checkpoint model with `chunk_size=1`, `7` and `nsim`, and confirm `claims`, `total_claims` and `net_profit` match element by element.
+
+Further reading:
+
+- [Portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) and [row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>)
+- [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) (`skrisk.distributions`, `skrisk.operations`, `skrisk.expressions`, `skrisk.model`)
+- [Deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>) and [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>)
+- [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>), [distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>) and [expressions and operations lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>)
+- [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) and [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>)
+- [Public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>)
+
+# Appendices and labs
+
+The [Riverbend Coffee flagship tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) follows one decision from problem statement to reproducibility. These appendices are focused, standalone labs that complete the capability coverage without stretching the flagship story: every built-in distribution, every safe expression and registered operation, custom Python extensions, the full CLI cookbook and the deprecated `RiskProject` migration path.
+
+You can work through them in any order, or use them as reference labs after a chapter. Each lab states its own prerequisites, includes runnable Python examples and links a deterministic checkpoint under [`examples/tutorials/appendices/checkpoints/`](<https://github.com/qu4nt/scikit-risk/tree/main/examples/tutorials/appendices/checkpoints>).
+
+| Lab | What you will practice | Checkpoint | Estimated time |
+| --- | --- | --- | ---: |
+| [A. Distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>) | All 17 built-in distributions: parameters, moments, truncation, plots, serialization and suitable use cases. | [`lab-01-distribution-zoo.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py>) | 25 min |
+| [B. Expressions and operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>) | All 25 registered operations, every safe operator/function, mapped inputs, row-wise formulas/operations and common errors. | [`lab-02-expressions-operations.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-02-expressions-operations.py>) | 30 min |
+| [C. Extensions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) | `register_distribution`, `register_operation`/`OperationSpec`, custom row-wise callables with deterministic `rng`, YAML registration caveats and pre-1.0 limits. | [`lab-03-extensions.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-03-extensions.py>) | 30 min |
+| [D. CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) | Every `skrisk` command, JSON automation, exit codes, explicit artifacts, replay and bounded report/export workflows. | [`lab-04-cli-cookbook.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py>) | 25 min |
+| [E. RiskProject migration](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) | Deprecation warnings, behavior differences, `to_model()`, before/after bidding exercise and unsupported conversions. | [`lab-05-riskproject-migration.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-05-riskproject-migration.py>) | 20 min |
+
+## Coverage map
+
+| Capability | Where it is covered in the appendices |
+| --- | --- |
+| 17 built-in distributions and registry metadata | [Distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>), `skrisk list-distributions --json` |
+| Continuous truncation, moments, PDF/PMF, CDF, PPF and plots | [Distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>) and [distributions tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/distributions.html>) |
+| 25 built-in operations | [Expressions and operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>) and [operations reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) |
+| Safe expression operators, constants, functions and errors | [Expressions and operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>) |
+| Mapped inputs and vectorized vs `rowwise=True` semantics | [Expressions and operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>) and [row-wise guide](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) |
+| Custom distributions, operations and injected `rng` | [Extensions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) |
+| Portable YAML custom-name registration caveats | [Extensions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) and [portable model files](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) |
+| All CLI commands, options, JSON behavior and artifacts | [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) and [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) |
+| Legacy `RiskProject` warnings and migration | [RiskProject migration](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) and [migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) |
+
+## Checkpoint
+
+Each appendix links its standalone checkpoint under `examples/tutorials/appendices/checkpoints/`. After finishing a lab, compare your work with the checkpoint rather than copying it first, then run it from the repository root and inspect the summary tokens:
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py
+uv run python examples/tutorials/appendices/checkpoints/lab-02-expressions-operations.py
+uv run python examples/tutorials/appendices/checkpoints/lab-03-extensions.py
+uv run python examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py
+uv run python examples/tutorials/appendices/checkpoints/lab-05-riskproject-migration.py
+```
+
+All five checkpoints are deterministic, use temporary output paths and leave the current working directory unchanged.
+
+## How to work through a lab
+
+Install the core environment first. The labs use the public `skrisk` API and Matplotlib, which is a core dependency; the optional `plot` extra only adds Seaborn styling and is not required to run the checkpoints.
+
+```
+uv sync --locked
+```
+
+Run a checkpoint directly from the repository root (or from any directory; scripts use explicit temporary output paths and never write to the current working directory):
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py
+```
+
+The appendix lab tests execute every checkpoint in a temporary working directory and assert its expected output, coverage and determinism:
+
+```
+uv run pytest tests/unit/test_tutorial_appendices.py -q
+```
+
+The appendices follow the same voice and checkpoint conventions as the flagship tutorial in the [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>). The [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) and [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) link each lab to the documented verification evidence; the external extension lab is the main hybrid Python/Workbench handoff.
+
+> [!NOTE]
+>
+> **Optional extras**
+>
+> The extension lab registers Python code in the current process. No extra package is needed, but the YAML registration caveat is important for CLI and Workbench sessions. The CLI cookbook renders an HTML report only when the external Quarto CLI is available and otherwise prints explicit skip guidance; its export step uses the Quarto-free reproducibility package path. The UI extra (`uv sync --locked --extra ui`) is only needed to launch the Workbench after migrating or extending a model.
+
+> [!TIP]
+>
+> **Where to go next**
+>
+> Start with the [distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>) if you want to choose distributions confidently, the [expressions and operations lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>) if you are writing formulas, the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) if you need custom Python logic, the [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) for automation, or the [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) if you maintain legacy code. For reference material, see the [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>), [theory and methods](<https://qu4nt.github.io/scikit-risk/dev/theory/index.html>) and [guides](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>).
+
+# Appendix E: RiskProject migration lab
+
+## What you will build
+
+This appendix is a concise, runnable migration lesson for the deprecated legacy `RiskProject` API. You will capture the deprecation warnings emitted by `RiskProject` and its deprecated methods, demonstrate why legacy shared random streams depend on evaluation order, convert a working legacy bidding model with `RiskProject.to_model()`, verify deterministic v2 runs and portable YAML round-trips, and observe the exact `ModelValidationError` messages for unsupported conversions. The companion checkpoint is [`lab-05-riskproject-migration.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-05-riskproject-migration.py>).
+
+The complete behavior table and Miller before/after walkthrough live in the [RiskProject migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>); the short recipe is in the [migrate from RiskProject how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/migrating-from-riskproject.html>).
+
+## Learning goals
+
+By the end of this lab you will be able to:
+
+- recognize the deprecation warnings for `RiskProject` and its deprecated evaluation/plotting/reporting methods, including the removal target `v1.0.0`;
+- explain the practical behavior differences between legacy shared-RNG graph evaluation and v2 deterministic per-node streams;
+- convert a simple legacy graph with `RiskProject.to_model()` and verify the converted `Model`;
+- write the equivalent v2 model directly and preserve it as portable YAML; and
+- identify unsupported legacy constructs (decisions, subclass methods, positional distribution parameters, unknown node types) and migrate them manually.
+
+## Theory in context
+
+`RiskProject` is a `networkx.DiGraph` subclass with mutable node dictionaries. It keeps one shared `numpy.random.Generator` (`project.rng`) and draws random observations from NumPy generator methods. Evaluating a node recursively (`project.eval(node)`) reads predecessors and stores mutable `value` fields; because random nodes draw from the shared generator whenever visited, the draw order depends on evaluation order and repeated traversal can resample predecessors. The legacy API also supports subclass methods as string-named operations, decision nodes that are stored but not evaluated, and a shared plotting/reporting helper.
+
+The v2 [`Model`](<https://qu4nt.github.io/scikit-risk/dev/api.html>) replaces this with immutable node specifications, a validated acyclic dependency graph, deterministic per-node streams derived from the model seed and node name (`RNG_SCHEME_VERSION = "1"`), safe AST expressions, explicit row-wise operations with injected `observation_rng` streams and terminal outputs. A single `model.run()` returns a `SimulationResult` with arrays, metadata, provenance and deterministic result checksums. These differences are specified in the [migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>), [deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>) and [portable model files](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>).
+
+### Deprecation warnings
+
+Constructing `RiskProject` emits a `DeprecationWarning` with `stacklevel=3` pointing to your call site:
+
+```
+RiskProject is deprecated and will be removed no earlier than v1.0.0;
+migrate to skrisk.Model. See the migration guide at
+https://qu4nt.github.io/scikit-risk/guides/migrating-from-riskproject/.
+```
+
+Deprecated methods emit their own warnings naming the v2 replacement:
+
+| Legacy call | Warning names replacement |
+| --- | --- |
+| `RiskProject(...)` | `skrisk.Model` |
+| `project.run()` | `Model.run()` |
+| `project.add_decision(...)` | `Model` formula conditionals or scenarios |
+| `project.generate_histogram(...)` | `SimulationResult.histogram()` or `skrisk.visualization.plot_histogram()` |
+| `project.generate_piechart(...)` | `SimulationResult.pie()` or `skrisk.visualization.plot_pie()` |
+| `project.generate_report(...)` | `SimulationResult` tables/charts and the reporting workflow |
+
+Removal is targeted for **v1.0.0 or later** per [ADR-0004](<https://qu4nt.github.io/scikit-risk/dev/adr/0004-api-and-deprecation-policy.html>); legacy methods receive compatibility fixes only. Capture warnings in tests or migration scripts with `warnings.catch_warnings(record=True)` and `warnings.simplefilter("always")`; do not silence them in production code without documenting the migration plan.
+
+### Behavior differences that affect migration
+
+| Area | Legacy `RiskProject` | v2 `Model` |
+| --- | --- | --- |
+| Model definition | Mutable graph nodes and arbitrary edges; subclass methods named as strings | Immutable node specs; validated DAG and identifier node names |
+| Random streams | One shared generator; evaluation order and repeated evaluation affect draws | Deterministic per-node streams independent of declaration order, chunking and unrelated nodes |
+| Sampling | NumPy generator methods at `eval` time | Configurable samplers (`monte_carlo`, `latin_hypercube`, `sobol`, `halton`) and deterministic result checksums |
+| Distributions | `add_random(name, numpy_method, mapping)` | `add_distribution` with validated registry distributions, truncation and moments |
+| Operations | Subclass method names or callables over arrays | Registered operations, safe expressions and row-wise callables with injected `rng` |
+| Decisions | `add_decision` stored but unsupported in `eval` and conversion | Removed; use `where(condition, a, b)` expressions or scenarios |
+| Evaluation | Recursive `eval(node)` mutates node values and returns arrays | Single `run()` returning `SimulationResult` |
+| Plotting/reporting | Incremental PNG helpers and SnakeMD reporter; warnings | `SimulationResult` methods and `skrisk.visualization`/`skrisk.reporting` with explicit outputs |
+| Provenance | None | Canonical model hash, run manifests, result checksums and replay verification |
+
+The exact numeric draws change when you migrate: v2 streams are deliberately different from the legacy shared generator. The migrated model keeps the same logic and qualitative distribution, not bit-identical samples for the same seed. Compare means, variability and risk metrics with a tolerance, and use verification tests/manifests for the v2 model.
+
+## Conversion workflow
+
+Follow this workflow for an existing legacy model:
+
+1. **Capture the warning and record the legacy behavior.** Run the legacy model to establish baseline means, tails and node names. Do not rely on exact draw values; show the warning in your migration notes.
+2. **Move logic out of subclasses.** Replace `class MyModel(RiskProject)` with module-level functions. Wrap custom operations in `@skrisk.operation` if they must be referenced by name from YAML or converted from legacy strings.
+3. **Convert the graph.** Call `legacy.to_model(seed=..., nsim=...,    metadata=...)`. `to_model()` translates input, random, formula, callable/registered operation and goal nodes into a declarative `Model`. It preserves node names and descriptions where possible.
+4. **Fix unsupported constructs manually.** Decisions, legacy subclass method names, positional distribution parameter lists and unknown node types raise `ModelValidationError` with an actionable message. Replace decisions with safe `where(...)` formulas or scenarios, register subclass methods as module-level operations, and rewrite random-node parameters as mappings.
+5. **Validate and run.** Inspect `model.validate()` for errors/warnings, check output names/shapes and compare summary/risk metrics with the legacy baseline. Use `result.risk_metrics(tail="lower")` for profit-style outputs.
+6. **Persist and verify.** Use `dump_model`/`load_model` (or `model.to_yaml()`/`Model.from_yaml`) for portable YAML and `result.write_manifest()` + `skrisk replay` for reproducible verification.
+7. **Retire legacy plotting/reporting.** Replace `generate_histogram`/`pie` with explicit `SimulationResult`/visualization calls and legacy `generate_report` with the versioned report bundle (`render_report` or `skrisk report`).
+
+`to_model()` is a migration aid, not a long-term execution path. It is structural: legacy random-node string names are serialized through the registry when you dump the converted model, so verify that the resulting model validates and reproduces your intended logic.
+
+## Before and after exercise
+
+The checkpoint builds a small project-bidding model both ways. Save this as a starting exercise (or run the checkpoint directly):
+
+```
+import warnings
+
+import numpy as np
+
+from skrisk import RiskProject
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    legacy = RiskProject(seed=42, nsim=2_000)
+    legacy.add_input("my_bid", 10_500.0, "Miller's bid")
+    legacy.add_random(
+        "project_cost",
+        "triangular",
+        {"left": 9_000.0, "mode": 10_000.0, "right": 15_000.0},
+    )
+    legacy.add_random(
+        "bid_cost",
+        "triangular",
+        {"left": 300.0, "mode": 350.0, "right": 500.0},
+    )
+    legacy.add_formula("gross_margin", "my_bid - project_cost")
+    legacy.add_goal("profit", "subtract", ("gross_margin", "bid_cost"))
+    legacy_value = legacy.eval("profit")
+
+assert any("RiskProject is deprecated" in str(item.message) for item in caught)
+print(legacy_value.mean())
+```
+
+The legacy model prints a deprecation warning, shares one generator across `project_cost` and `bid_cost`, and recomputes/resamples when evaluated again. Repeated `legacy.eval("profit")` calls are not guaranteed to equal each other.
+
+```
+from skrisk import Model, Triangular
+
+model = Model(
+    seed=42,
+    nsim=2_000,
+    metadata={
+        "title": "Migrated bidding model",
+        "provenance": {"migrated_from": "RiskProject.to_model()"},
+    },
+)
+model.add_input("my_bid", 10_500.0, "Miller's bid")
+model.add_distribution(
+    "project_cost",
+    Triangular(left=9_000.0, mode=10_000.0, right=15_000.0),
+)
+model.add_distribution(
+    "bid_cost",
+    Triangular(left=300.0, mode=350.0, right=500.0),
+)
+model.add_formula("gross_margin", "my_bid - project_cost")
+model.add_output_formula("profit", "gross_margin - bid_cost")
+result = model.run()
+assert result["profit"].shape == (2_000,)
+print(result["profit"].mean())
+```
+
+The v2 model has explicit distribution nodes, a terminal output, per-node deterministic streams and a reproducible `SimulationResult`. Declaration order of nodes does not affect existing node samples.
+
+You can also convert the legacy graph automatically and inspect the result:
+
+```
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", DeprecationWarning)
+    legacy = RiskProject(seed=42, nsim=2_000)
+    legacy.add_input("my_bid", 10_500.0)
+    legacy.add_random(
+        "project_cost",
+        "triangular",
+        {"left": 9_000.0, "mode": 10_000.0, "right": 15_000.0},
+    )
+    legacy.add_random(
+        "bid_cost",
+        "triangular",
+        {"left": 300.0, "mode": 350.0, "right": 500.0},
+    )
+    legacy.add_formula("gross_margin", "my_bid - project_cost")
+    legacy.add_goal("profit", "subtract", ("gross_margin", "bid_cost"))
+
+migrated = legacy.to_model(
+    metadata={"title": "Migrated bidding model"},
+)
+assert migrated.validate().is_valid
+migrated_result = migrated.run()
+print(migrated_result.risk_metrics(nodes=["profit"], tail="lower"))
+```
+
+The legacy and migrated means agree qualitatively for this exercise (both around the same expected margin) while individual draws differ by design. The checkpoint verifies both means stay within a generous tolerance of the analytic mean `10500 - 11333.33 - 383.33 = -1216.67` and of each other, and asserts that the arrays are not identical. It also verifies the converted model's YAML round-trip (same model hash and values within floating-point tolerance), which matters because legacy string distribution names are normalized to registry distributions on load.
+
+## Unsupported conversions and how to fix them
+
+| Legacy construct | `to_model()` behavior | Migration action |
+| --- | --- | --- |
+| Decision node (`add_decision`) | Raises `ModelValidationError` mentioning "decision node" and suggesting `where(condition, true_value, false_value)` | Replace with a safe conditional formula or separate `Scenario`s; decisions were stored but never evaluated in legacy `eval` |
+| Legacy `RiskProject` subclass method used by name | Raises `ModelValidationError` mentioning "subclass method" and `@skrisk.operation` | Move the method to a module-level function, decorate with `@skrisk.operation` or pass the callable directly to `Model.add_operation`/`Model.add_output` |
+| Distribution parameters given as a positional list | Raises `ModelValidationError` saying positional parameters must be replaced with a mapping | Use `Model.add_distribution(name, distribution, mapping)` or a validated distribution object |
+| Unknown node type (for example custom graph metadata node) | Raises `ModelValidationError` naming `node_type` | Rebuild the node as an input, distribution, formula/operation or output; remove unused legacy metadata nodes |
+
+```
+import warnings
+
+from skrisk import ModelValidationError, RiskProject
+
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", DeprecationWarning)
+    legacy_with_decision = RiskProject(seed=1, nsim=10)
+    legacy_with_decision.add_input("x", 2.0)
+    legacy_with_decision.add_decision("choose", ("x",), lambda x: x > 0, {})
+
+try:
+    legacy_with_decision.to_model()
+except ModelValidationError as exc:
+    print(exc)  # Cannot convert legacy decision node ... use where(...)
+```
+
+For legacy subclass methods, the v2 pattern is:
+
+```
+from skrisk import operation
+
+
+@operation("scale")
+def scale(value):
+    return value * 3.0
+```
+
+Then reference `"scale"` from `Model.add_operation(...)` or `Model.add_output(...)`, or pass the module-level function directly. See the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) for registered operations, deterministic row-wise `rng` and YAML registration caveats.
+
+## Build it in the Workbench
+
+The legacy `RiskProject` is a Python-only compatibility API and has no Workbench path. Migrate the model to `Model`, save it as portable YAML with `dump_model`/`skrisk export` style model files, and open the converted YAML in the Workbench **Model workspace** to inspect the DAG, validate/run it and continue authoring graphically. This is the same hybrid handoff documented in the [parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) for legacy and extension workflows; the [UI workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) explains the Open model and validation steps. If the converted model uses custom operations, register them in the Python process before launching the Workbench, as described in the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>).
+
+## Run it and interpret the result
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-05-riskproject-migration.py
+```
+
+Expected tokens:
+
+```
+RiskProject warnings captured: 3
+Legacy shared RNG order dependence: True
+Legacy eval resamples random nodes: True
+Model declaration-order independence: True
+Structural conversion: True
+Migration YAML round-trip: True
+Unsupported decision conversion: ModelValidationError
+Unsupported subclass conversion: ModelValidationError
+Unsupported positional parameters: ModelValidationError
+Deprecated add_decision warning: True
+Migration lab OK
+```
+
+(The checkpoint also prints the legacy and migrated profit means with one decimal for comparison; exact digits depend on the platform's floating-point library and are not asserted.)
+
+The checkpoint asserts:
+
+- construction, `run()` and `generate_histogram()` emit `DeprecationWarning` messages containing the replacement, removal target and migration-guide URL;
+- `add_decision()` emits its own deprecation warning;
+- two legacy projects with the same seed produce different `project_cost` draws when evaluation order is swapped, and repeated legacy `profit` evaluation resamples random nodes;
+- two v2 models with reversed declaration order produce identical arrays;
+- `to_model()` converts inputs, random nodes, formulas and a registered operation goal; the converted model validates, runs deterministically and has qualitatively equivalent profit;
+- `to_yaml()`/`loads_model()` and `dump_model()`/`load_model()` preserve the model hash; and
+- decision nodes, subclass operation names and positional random parameters raise actionable `ModelValidationError`s.
+
+## Checkpoint
+
+Compare your work with [`lab-05-riskproject-migration.py`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-05-riskproject-migration.py>) and run:
+
+```
+uv run python examples/tutorials/appendices/checkpoints/lab-05-riskproject-migration.py
+```
+
+The checkpoint captures deprecation warnings, demonstrates legacy shared-RNG and resampling behavior, verifies declaration-order independence for v2, converts the legacy graph with `to_model()`, checks portable YAML round trips and asserts actionable `ModelValidationError`s for decisions, subclass methods and positional distribution parameters. It leaves the current working directory empty and removes all temporary artifacts.
+
+## Common pitfalls
+
+- **Comparing legacy and v2 draws bit for bit.** The RNG stream layout is intentionally different; compare distributions, means, tails and scenario rankings instead.
+- **Silencing deprecation warnings permanently.** Capture them in migration tests or scripts, but keep production code moving toward `Model`.
+- **Expecting `to_model()` to translate decisions or subclass methods.** Those cases deliberately raise; migrate them manually as shown above.
+- **Forgetting that legacy `eval()` mutates and can resample.** Do not call `eval` repeatedly inside comparisons or treat a single traversal as stable; the v2 `result = model.run()` is the stable array container.
+- **Relying on legacy `run()`.** `RiskProject.run()` is a deprecated no-op placeholder for compatibility; evaluate nodes explicitly only in legacy code while you migrate.
+- **Leaving legacy report/plot calls in place.** They warn and use legacy output conventions; switch to `SimulationResult` methods and the versioned reporting workflow with explicit paths.
+- **Assuming a migrated model with custom callables loads anywhere.** Register custom operations/distributions before loading YAML; see the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>).
+
+## Exercises and further reading
+
+1. **Capture the full warning trail.** Run the legacy model and capture warnings from construction, `run()`, `generate_histogram()`, `generate_piechart()` and `generate_report()` (skip report generation only if SnakeMD is not installed). Assert each message names its v2 replacement and `v1.0.0`.
+2. **Replace a decision with `where`.** Build a legacy `RiskProject` with a decision node, confirm `to_model()` raises, then write the v2 output formula with `where(condition, true_value, false_value)` or two scenarios and verify the expected outputs.
+3. **Convert a subclass method.** Recreate the legacy `ContractBidding` example from the [migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>), convert the subclass method into a module-level `@operation`, and verify that the migrated model runs and serializes to YAML.
+4. **Compare qualitative risk.** Compute lower-tail 90%/95% VaR/CVaR for the legacy profit array and the migrated `SimulationResult.risk_metrics(...,    tail="lower")`; confirm they are close and explain why they are not exactly equal.
+5. **Rehearse the full verification loop.** For the migrated model, write a manifest with `result.write_manifest(...)`, verify with `skrisk replay    manifest.json --json`, then export a reproducibility package.
+
+Further reading:
+
+- [Migrating from RiskProject reference guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) and [migration how-to](<https://qu4nt.github.io/scikit-risk/dev/how-to/migrating-from-riskproject.html>)
+- [API Reference](<https://qu4nt.github.io/scikit-risk/dev/api.html>) (`RiskProject`, `Model`, `skrisk.operations`, `skrisk.expressions`)
+- [Deterministic RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>), [Monte Carlo simulation](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [convergence diagnostics](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) and [portable model files](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>)
+- [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>), [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) and [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>)
+- [ADR-0004 API and deprecation policy](<https://qu4nt.github.io/scikit-risk/dev/adr/0004-api-and-deprecation-policy.html>) and [flagship chapter 4 row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/04-rowwise-festival.html>)
+
 # Tutorial authoring guide and chapter checklist
 
 This guide is the authoring contract for the progressive scikit-risk curriculum. It keeps the flagship tutorial, companion capstones and appendices consistent, teachable and testable.
@@ -33,7 +1729,7 @@ The style is inspired by the official Django tutorial and Django Girls:
 | **Flagship progressive tutorial** | Build one realistic model from a problem statement through reporting and reproducibility in small chapters. | `docs/tutorials/coffee-cart/` |
 | **Companion capstones** | Shorter complete studies of distinct domains/features using the same chapter pattern. | `docs/tutorials/miller-bidding/`, `camera-warranty/`, `retirement-planning/` (planned) |
 | **Topic tutorials** | Focused introductions to existing features; remain useful as reference lessons. | `docs/tutorials/*.md` |
-| **Appendices and labs** | Distribution zoo, expression/operation reference, extensions, CLI cookbook, migration lab. | `docs/tutorials/coffee-cart/` appendices or `docs/tutorials/appendices/` |
+| **Appendices and labs** | Distribution zoo, expression/operation reference, extensions, CLI cookbook, migration lab. | [`docs/tutorials/appendices/`](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) (or `docs/tutorials/coffee-cart/` appendices) |
 | **Verification docs** | Feature matrix, Workbench parity audit, acceptance runner and manual checklists. | `docs/tutorials/verification/` |
 
 ## Chapter template
@@ -202,7 +1898,7 @@ uv run skrisk --help
 uv run skrisk --version
 ```
 
-The main commands are `ui`, `init`, `validate`, `graph`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
+The main commands are `ui`, `init`, `validate`, `graph`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr. For a task-by-task command cookbook with checkpoint assertions, see [Appendix D: CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>).
 
 ## 1\. Create and validate a model
 
@@ -7811,7 +9507,7 @@ This is the flagship progressive tutorial for scikit-risk. Instead of copying a 
 >
 > **Curriculum status**
 >
-> Chapters 0-15 are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas, row-wise festival contract, correlated inputs, sampling/convergence workflow, fitted and calibrated demand distribution, lower-tail risk/stoplight analysis, sensitivity analysis, declared scenario/sweep comparison, portable YAML/CLI workflow, headless visualizations and exports, branded Quarto reports, a verified reproducibility package and the complete local-first Workbench walkthrough using the links in the roadmap below. Each chapter links its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or package artifacts and Workbench screenshots plus verification commands. Remaining chapters will link their checkpoints and assets here as they are published.
+> Chapters 0-15 and the appendix labs are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas, row-wise festival contract, correlated inputs, sampling/convergence workflow, fitted and calibrated demand distribution, lower-tail risk/stoplight analysis, sensitivity analysis, declared scenario/sweep comparison, portable YAML/CLI workflow, headless visualizations and exports, branded Quarto reports, a verified reproducibility package and the complete local-first Workbench walkthrough using the links in the roadmap below. The linked [appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) complete coverage of every distribution, safe expression and operation, custom extensions, the CLI cookbook and legacy `RiskProject` migration. Each chapter links its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or package artifacts and Workbench screenshots plus verification commands. Remaining chapters will link their checkpoints and assets here as they are published.
 
 ## The problem statement
 
@@ -7920,7 +9616,7 @@ Each chapter follows the shared [tutorial authoring guide](<https://qu4nt.github
 | 13 | [Reports, branding and academic mode](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/13-reporting.html>) | Report-bundle contract, audiences, provenance, citations, Quarto HTML/PDF/DOCX, branding/logo aspect ratio, executable cautions | Committed Riverbend HTML/PDF/DOCX report, brand YAML, DAG section, bibliography, academic/executable mode; Workbench export dialog | 35 min |
 | 14 | [Reproducibility and package verification](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/14-reproducibility.html>) | Manifests, model/result checksums, environment snapshots, strict replay, archive safety/citations | Manifest/replay, tamper rejection, committed reproducibility package export/extract/verify and citation metadata; Workbench export path | 25 min |
 | 15 | [Full Workbench walkthrough](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/15-workbench-walkthrough.html>) | Local-first security, workspace confinement, accessibility, native window, UI mental model | Rebuild final model in Workbench, run/analyze, compare scenarios, export report/package, compare results with code path | 35 min |
-| 16 | Extending and migrating | Registry hooks, custom operations/distributions, safe-expression limits, vectorization trade-offs, `RiskProject` migration | Distribution zoo, custom rowwise operation, migration lab and pre-1.0 extension limits | 25 min |
+| 16 | [Extending and migrating](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) | Registry hooks, custom operations/distributions, safe-expression limits, vectorization trade-offs, `RiskProject` migration | [Distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>), [expressions/operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>), [custom rowwise extension lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>), [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>), [migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) and pre-1.0 extension limits | 25 min |
 
 > [!TIP]
 >
@@ -8163,6 +9859,8 @@ The distribution table in a report or `skrisk report` bundle records each node's
 
 ## Next steps
 
+- [Appendix A: Distribution zoo lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>): all 17 built-in distributions with parameters, moments, truncation, plots and use cases.
+- [Appendix C: Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>): register a custom distribution class and inspect YAML registration caveats.
 - [Correlated inputs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/correlations.html>): declare a target correlation matrix.
 - [Fit distributions](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>): estimate parameters from data.
 - [Theory: Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>): sampling and estimator background.
@@ -8331,7 +10029,8 @@ uv run python examples/model_quickstart.py
 
 | Path | You will learn | Estimated time |
 | --- | --- | --- |
-| [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) | Build a complete decision model incrementally: problem statement, distributions, safe formulas, row-wise operations, correlations, calibration, risk, sensitivity, scenarios, YAML/CLI, visualization, reports, reproducibility, DAG diagrams and the full local-first Workbench walkthrough. Chapters 0–15 are available now. | \~6–7 h full; \~3 h core path (chapters 0–8 + reporting) |
+| [Flagship: Riverbend Coffee](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/index.html>) | Build a complete decision model incrementally: problem statement, distributions, safe formulas, row-wise operations, correlations, calibration, risk, sensitivity, scenarios, YAML/CLI, visualization, reports, reproducibility, DAG diagrams and the full local-first Workbench walkthrough. Chapters 0–15 and the appendix labs are available now. | \~6–7 h full; \~3 h core path (chapters 0–8 + reporting) |
+| [Appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) | Complete capability labs: all 17 distributions, safe expressions and all 25 operations, custom Python extensions, CLI cookbook and `RiskProject` migration. | \~1.5–2 h for all five |
 | [Tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) | The voice, chapter template, code/checkpoint/DAG/screenshot/equation/callout conventions and checklist used by all tutorials. | Reference (10 min) |
 | [Capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) | Draft audit mapping every public Python API, CLI command and Workbench feature to theory, planned tutorial chapters, labels and verification status. | Reference |
 | [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) | What the Workbench can author today, which gaps will be implemented for tutorials and which workflows are documented hybrid bridges. | Reference |
@@ -8547,14 +10246,14 @@ for factor, index in sobol.items():
 
 # Tutorial capability matrix (draft)
 
-This matrix is the working audit for Issue \#128. It maps every public Python API, CLI command and Workbench feature to theory, tutorial coverage and verification status; chapter 15 completes the Workbench walkthrough and manual UI checklist.
+This matrix is the working audit for Issue \#128. It maps every public Python API, CLI command and Workbench feature to theory, tutorial coverage and verification status; chapter 15 completes the Workbench walkthrough and manual UI checklist, and the [appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) complete distribution, expression/operation, extension, CLI cookbook and migration coverage (P7-10).
 
 **Legend**
 
 - **Direct** — the Workbench can author, run and inspect the feature with current controls or a committed tutorial-parity enhancement.
 - **Hybrid** — the tutorial explains a deliberate handoff between Python/YAML/CLI authoring and Workbench loading, running, inspection or export.
 - **Planned Ch N** — flagship Riverbend Coffee tutorial chapter in the approved roadmap.
-- **Lab / Capstone** — planned appendix lab or companion capstone tutorial.
+- **Lab / Capstone** — appendix lab or companion capstone tutorial.
 - **Reference/QA** — public API or benchmark surface verified by unit/integration tests and API docs rather than a chapter exercise.
 
 Status is intentionally honest: anything not authorable in the current Workbench appears in the [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) with either an implementation target or a documented hybrid bridge.
@@ -8566,12 +10265,12 @@ Source of truth: `skrisk.__all__` and the grouped public API table in the [publi
 | Area and public names | Theory / reference | Python tutorial coverage | CLI coverage | Workbench coverage | Status / disposition |
 | --- | --- | --- | --- | --- | --- |
 | **Core model and results**: `Model`, `SimulationResult`, `SimulationRunner`, `ProgressEvent` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) | Ch 1–15 | `run`, `report`, `export`, `replay` | Direct: Model/Run/Results pages | Delivered core tour; deterministic checks at every checkpoint, including Ch 15 Workbench/CLI comparison |
-| **Distributions**: `Distribution`, `DiscreteDistribution`, `Normal`, `Uniform`, `Triangular`, `PERT`, `Lognormal`, `Beta`, `Gamma`, `Weibull`, `Exponential`, `Binomial`, `Poisson`, `NegativeBinomial`, `Geometric`, `DiscreteValues`, `Categorical`, `Empirical`, `Histogram`, `DISTRIBUTION_REGISTRY`, `available_distributions`, `get_distribution`, `distribution_from_dict`, `register_distribution` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) | Ch 2, 7, 15; Distribution Lab | `list-distributions`, `fit` | Direct: distribution picker/live preview; fitting wizard | Delivered Ch 2/7; every registered family exercised in the lab and previewed in Ch 15 |
-| **Sampling and RNG**: `Sampler`, `SAMPLING_METHODS`, `get_sampler`, `create_sampler`, `normalize_sampler`, `normalize_sampling_method`, `list_sampling_methods`, `inverse_cdf_transform`, `RNG_SCHEME_VERSION`, `RowRNGStream`, `correlation_rng`, `correlation_seed_words`, `node_rng`, `node_seed_hex`, `node_seed_sequence`, `node_seed_words`, `observation_rng`, `sampling_rng`, `sampling_seed_words`, `seed_fingerprint` | [RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>), [Convergence](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) | Ch 6; Lab | `run --seed/--sampler/--chunk-size/--workers`, `replay` | Direct: Model settings defaults, Run sampler/chunk/workers controls; hybrid low-level seed/replay introspection | Direct defaults/workers; hybrid for low-level RNG helpers |
-| **Operations and expressions**: `OperationSpec`, `OPERATION_REGISTRY`, `available_operations`, `get_operation`, `operation_name`, `operation`, `register_operation`, `operation_to_dict`, `operation_from_dict`, `npv`, `irr`, `Expression`, `compile_expression`, `parse_expression`, `validate_expression`, `evaluate_expression`, `expression_from_dict` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) | Ch 3–4, 15–16 | `validate`, `run`, `report` | Direct: formula/operation node editor, variable picker, rowwise toggle | Direct registered operations/formula validation in Ch 15; custom registration is a hybrid extension lab |
+| **Distributions**: `Distribution`, `DiscreteDistribution`, `Normal`, `Uniform`, `Triangular`, `PERT`, `Lognormal`, `Beta`, `Gamma`, `Weibull`, `Exponential`, `Binomial`, `Poisson`, `NegativeBinomial`, `Geometric`, `DiscreteValues`, `Categorical`, `Empirical`, `Histogram`, `DISTRIBUTION_REGISTRY`, `available_distributions`, `get_distribution`, `distribution_from_dict`, `register_distribution` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>) | Ch 2, 7, 15; [Distribution Lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>); [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) | `list-distributions`, `fit` | Direct: distribution picker/live preview; fitting wizard | Delivered Ch 2/7; every registered family exercised in the [distribution zoo checkpoint](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py>) and previewed in Ch 15 |
+| **Sampling and RNG**: `Sampler`, `SAMPLING_METHODS`, `get_sampler`, `create_sampler`, `normalize_sampler`, `normalize_sampling_method`, `list_sampling_methods`, `inverse_cdf_transform`, `RNG_SCHEME_VERSION`, `RowRNGStream`, `correlation_rng`, `correlation_seed_words`, `node_rng`, `node_seed_hex`, `node_seed_sequence`, `node_seed_words`, `observation_rng`, `sampling_rng`, `sampling_seed_words`, `seed_fingerprint` | [RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>), [Convergence](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) | Ch 6; [Distribution Lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>), [Expressions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>), [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) | `run --seed/--sampler/--chunk-size/--workers`, `replay` | Direct: Model settings defaults, Run sampler/chunk/workers controls; hybrid low-level seed/replay introspection | Direct defaults/workers; hybrid for low-level RNG helpers; appendix labs verify deterministic sampling and `observation_rng` injection |
+| **Operations and expressions**: `OperationSpec`, `OPERATION_REGISTRY`, `available_operations`, `get_operation`, `operation_name`, `operation`, `register_operation`, `operation_to_dict`, `operation_from_dict`, `npv`, `irr`, `Expression`, `compile_expression`, `parse_expression`, `validate_expression`, `evaluate_expression`, `expression_from_dict` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Row-wise operations](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) | Ch 3–4, 15; [Expressions and operations lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>); [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) | `validate`, `run`, `report` | Direct: formula/operation node editor, variable picker, rowwise toggle | Direct registered operations/formula validation in Ch 15; all 25 operations/safe functions verified in the [expressions lab checkpoint](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-02-expressions-operations.py>); custom registration is a hybrid extension lab |
 | **Correlations**: `CorrelationGroupSampler`, `validate_correlation_matrix`, `latent_correlation_from_spearman`, `spearman_correlation_matrix`, `correlation_diagnostics` | [Copulas and correlation](<https://qu4nt.github.io/scikit-risk/dev/theory/copulas-correlation.html>) | Ch 5, 15 | `run` | Direct: Correlation matrix editor and heatmap | Delivered; Ch 15 verifies matrix validation, warning and heatmap |
-| **Model files and hashing**: `load_model`, `loads_model`, `dump_model`, `dumps_model`, `model_from_dict`, `model_to_dict`, `validate_model_file`, `validate_model_dict`, `validate_model_data`, `model_schema`, `model_schema_json`, `MODEL_FORMAT_VERSION`, `FORMAT_VERSION`, `MODEL_HASH_ALGORITHM`, `SCHEMA_PATH`, `MIGRATIONS`, `MIGRATION_REGISTRY`, `register_migration`, `unregister_migration`, `migrate_model_data`, `canonical_model_dict`, `canonical_model_json`, `canonical_model_hash`, `model_hash` | [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) | Ch 11, 15, 16 | `init`, `validate`, `schema`, `replay` | Direct: open/save/duplicate/export YAML, model settings, report metadata and declared scenarios; hybrid schema/migration internals | Direct authoring and confinement errors in Ch 15; migration helpers in Ch 16 lab |
-| **Model DAG representation**: `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `build_model_dag`, `diff_model_dags`, `render_model_dag` | [Model DAG guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) | Planned Ch 0–16 DAG views; P7-05/P7-06/P7-07 | `graph` (terminal/Mermaid/SVG/PNG export and `--diff-from` diff) | Direct: shared Workbench `DagCanvas` payload/layout and Download DAG SVG/PNG; reports/packages embed `model_dag` section/assets | Shared representation/renderers/CLI/report/package/Workbench export delivered by P7-02/P7-03/P7-04 |
+| **Model files and hashing**: `load_model`, `loads_model`, `dump_model`, `dumps_model`, `model_from_dict`, `model_to_dict`, `validate_model_file`, `validate_model_dict`, `validate_model_data`, `model_schema`, `model_schema_json`, `MODEL_FORMAT_VERSION`, `FORMAT_VERSION`, `MODEL_HASH_ALGORITHM`, `SCHEMA_PATH`, `MIGRATIONS`, `MIGRATION_REGISTRY`, `register_migration`, `unregister_migration`, `migrate_model_data`, `canonical_model_dict`, `canonical_model_json`, `canonical_model_hash`, `model_hash` | [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) | Ch 11, 15; [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>); [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>); [Migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) | `init`, `validate`, `schema`, `replay` | Direct: open/save/duplicate/export YAML, model settings, report metadata and declared scenarios; hybrid schema/migration internals | Direct authoring and confinement errors in Ch 15; schema/CLI and custom-name registration caveats verified in the [CLI cookbook checkpoint](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py>) and [extensions checkpoint](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-03-extensions.py>) |
+| **Model DAG representation**: `ModelDAG`, `ModelDAGEdge`, `ModelDAGNode`, `build_model_dag`, `diff_model_dags`, `render_model_dag` | [Model DAG guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.html>) | Ch 0–15; [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>); P7-05/P7-06/P7-07 | `graph` (terminal/Mermaid/SVG/PNG export and `--diff-from` diff) | Direct: shared Workbench `DagCanvas` payload/layout and Download DAG SVG/PNG; reports/packages embed `model_dag` section/assets | Shared representation/renderers/CLI/report/package/Workbench export delivered by P7-02/P7-03/P7-04; CLI cookbook verifies terminal/JSON/Mermaid/SVG/PNG/diff |
 | **Reproducibility and replay**: `ReplayVerification`, `ReplayMismatchError`, `replay_manifest`, `verify_replay`, `verify_result_against_manifest`, `build_run_manifest`, `write_run_manifest`, `load_run_manifest`, `manifest_json`, `environment_snapshot`, `model_provenance`, `result_checksum`, `result_checksum_details`, `node_checksums`, `sanitize_command`, `sanitize_manifest_data`, `scenario_result_checksum`, `ReproducibilityPackageArtifacts`, `export_reproducibility_package`, `build_reproducibility_package`, `verify_reproducibility_package`, `extract_reproducibility_package`, `REPRODUCIBILITY_PACKAGE_KIND`, `REPRODUCIBILITY_PACKAGE_VERSION`, `REPRODUCIBILITY_PACKAGE_FORMATS`, `MANIFEST_FORMAT_VERSION`, `MANIFEST_KIND`, `SCENARIO_MANIFEST_KIND`, `RESULT_CHECKSUM_FORMAT`, `RESULT_CHECKSUM_ALGORITHM`, `ENVIRONMENT_SNAPSHOT_FORMAT` | [RNG streams](<https://qu4nt.github.io/scikit-risk/dev/theory/rng-streams.html>), [Reproducibility guide](<https://qu4nt.github.io/scikit-risk/dev/guides/reproducibility.html>) | Ch 14–15 | `export`, `replay`, `run` | Direct: export package, saved-run reopen; hybrid verify/extract/replay via CLI/Python | Delivered Ch 14; Ch 15 covers Workbench package export plus access/verify/replay hybrid checks |
 | **Scenarios and sweeps**: `Scenario`, `ScenarioRun`, `ScenarioComparison`, `ScenarioStudy`, `ScenarioSweepResult`, `run_scenarios`, `compare_scenarios`, `run_scenario_sweep`, `scenario_sweep` | [Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>), [Scenarios guide](<https://qu4nt.github.io/scikit-risk/dev/guides/scenarios.html>) | Ch 10, 15 | `scenarios` | Direct: declared scenario editor and comparison; hybrid: parameter sweeps via Python/CLI | Direct declared-scenario authoring/run verified in Ch 15; sweeps hybrid (`G3`) |
 | **Summary and risk analytics**: `SummaryResult`, `NodeSummary`, `ConvergenceDiagnostics`, `QuantileUncertainty`, `DEFAULT_PERCENTILES`, `summarize_result`, `RiskMetricsResult`, `NodeRiskMetrics`, `StoplightResult`, `StoplightBand`, `risk_metrics`, `stoplight_table`, `value_at_risk`, `conditional_value_at_risk`, `expected_shortfall`, `probability_of_profit`, `probability_of_target`, `empirical_cdf`, `empirical_percentile`, `exceedance_probability` | [VaR and CVaR](<https://qu4nt.github.io/scikit-risk/dev/theory/var-cvar.html>), [Convergence](<https://qu4nt.github.io/scikit-risk/dev/theory/convergence.html>) | Ch 8, 15 | `run`, `report`, `sensitivity` | Direct: Results dashboard summary, convergence, risk/stoplight tables | Delivered Ch 8; Ch 15 walkthrough verifies dashboard tables and tail caveat |
@@ -8583,7 +10282,7 @@ Source of truth: `skrisk.__all__` and the grouped public API table in the [publi
 | **Visualization**: `PlotTheme`, `PlotConfig`, `VisualizationConfig`, `DEFAULT_PALETTE`, `DEFAULT_THEME`, `plot_histogram`, `plot_density`, `plot_cdf`, `plot_exceedance`, `plot_ccdf`, `plot_box`, `plot_violin`, `plot_pie`, `plot_bar`, `plot_scatter`, `plot_tornado`, `tornado_chart`, `plot_result`, `build_chart_spec`, `chart_spec`, `render_chart_spec`, `save_figure`, `close_figure` | [Visualization guide](<https://qu4nt.github.io/scikit-risk/dev/guides/visualization.html>) | Ch 12, 15 | `report` figures only (plot creation is Python API) | Direct: dashboard charts and PNG/CSV downloads; hybrid advanced plot types/themes | Mixed: dashboard charts/direct exports verified in Ch 15; extended visualization hybrid Python (`G8`) |
 | **Benchmarks**: `benchmark_parallel_execution`, `benchmark_parallel_suite`, `build_benchmark_models`, `estimate_result_memory_bytes` | [Parallel execution guide](<https://qu4nt.github.io/scikit-risk/dev/guides/parallel-execution.html>) | Planned Ch 6 / Verification | None | N/A (QA/reference API) | Reference/verification only; covered by benchmark tests |
 | **Validation and exceptions**: `ValidationIssue`, `ValidationReport`, `SkriskError`, `ModelValidationError`, `CycleError`, `InvalidParameterError`, `UnknownDistributionError`, `UnknownOperationError`, `ExpressionError`, `ExpressionSyntaxError`, `UnsafeExpressionError`, `UnknownVariableError`, `SerializationError`, `ModelSchemaError`, `ReplayMismatchError`, `SimulationCancelled` | [Model files guide](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) | Ch 3, 11, 15 | All commands: validation errors, JSON errors and exit codes | Direct: validation panels, formula/correlation errors and notifications | Delivered; Ch 15 checklist covers formula, scenario, correlation, run-block, report and path errors |
-| **Legacy compatibility**: `RiskProject` | [Migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) | Planned Ch 16 migration lab | None | N/A (legacy Python API) | Lab/reference only; deprecation behavior remains under test |
+| **Legacy compatibility**: `RiskProject` | [Migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) | [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) | None | N/A (legacy Python API) | Lab/reference only; deprecation warnings and before/after conversion verified by the [migration checkpoint](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-05-riskproject-migration.py>) |
 
 ## Shared service-layer public API (`skrisk.services`)
 
@@ -8604,7 +10303,7 @@ The CLI and Workbench delegate to these service APIs. They are public for automa
 
 ## CLI command matrix
 
-Source of truth: `skrisk --help`, subcommand help and [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>). Every registered command and option group is listed; exact advanced flags remain covered by CLI tests and the CLI cookbook appendix.
+Source of truth: `skrisk --help`, subcommand help and [CLI guide](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>). Every registered command and option group is listed; exact advanced flags remain covered by CLI tests and the [CLI cookbook appendix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) with its [checkpoint](<https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py>).
 
 | Command | Options / features | Tutorial coverage | Python / Workbench path | Status / disposition |
 | --- | --- | --- | --- | --- |
@@ -8671,7 +10370,8 @@ Source of truth: `pyproject.toml` optional dependencies and the tutorial authori
 
 ## Verification status summary
 
-- **Maintained by tests:** every top-level `skrisk.__all__` name, `skrisk.services.__all__` name and `skrisk.ui.__all__` name must appear in this matrix; every CLI command must be present; the tutorial docs tests also check the flagship outline, authoring guide and parity audit.
+- **Maintained by tests:** every top-level `skrisk.__all__` name, `skrisk.services.__all__` name and `skrisk.ui.__all__` name must appear in this matrix; every CLI command must be present; the tutorial docs tests also check the flagship outline, authoring guide, parity audit and appendices coverage.
+- **Appendix labs (P7-10):** [distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>), [expressions and operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>), [extensions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>), [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) and [RiskProject migration](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) each have a deterministic checkpoint under `examples/tutorials/appendices/checkpoints/` executed by `tests/unit/test_tutorial_appendices.py`; the docs tests assert all 17 distribution names, all 25 operation names, all safe expression functions and the required API/theory/guide links.
 - **Follow-up automation:** P7-11 adds executable checkpoint, YAML parity, DAG snapshot and Workbench/E2E tutorial tests; P8-05 turns this draft into the release-candidate verification matrix with explicit row-level test/manual links.
 - **No silent gaps:** any new public API, CLI command or Workbench page must update this matrix and the parity audit before it can be considered documented for 1.0.
 
@@ -8717,7 +10417,7 @@ These features are already exposed in the current shell and are the backbone of 
 | G2 | Declared scenario authoring (names, descriptions, weights, input/distribution/settings overrides) | Model workspace **Scenario editor** lists, creates, edits, renames and deletes declared scenarios using JSON/YAML override mappings, descriptions, non-negative weights and optional seed/nsim/sampling overrides; saves validate against the model and are undoable. | Ch 10 constructs pricing/capacity/bid scenarios and compares them. | **Delivered in P7-08 (basic editor):** declared scenario authoring is direct in the Workbench; advanced parameter sweeps remain a documented Python/CLI hybrid (`G3`). |
 | G3 | Parameter sweep authoring/visualization | Scenario stress/comparison exists only via Python `run_scenario_sweep`/CLI; Workbench runs declared scenarios only. | Ch 10 introduces bid/price sweeps as a selection-bias and sensitivity lesson. | **Hybrid bridge:** author/run sweeps in Python or `skrisk scenarios`; inspect/re-run declared scenarios in Workbench. Document expected table/plot and how to save sweep results into YAML scenarios. |
 | G4 | Model-level report metadata and report settings | Metadata editor exposes core report metadata fields `organization`, `prepared_for` and `units` (node=unit lines) alongside title/description/authors/assumptions/citations. The Report dialog exposes template/audience/branding/brand file; full `report_settings` schema and custom brand styling remain YAML/CLI hybrid. | Ch 13 personalizes reports and explains provenance metadata. | **Delivered in P7-08 (core fields):** direct authoring of `organization`, `prepared_for` and `units`; **Hybrid bridge** for full `report_settings`/custom YAML and advanced branding. |
-| G5 | Custom Python operations/distributions/callables | Workbench can select registered operations from the catalog and edit mappings/rowwise flags, but cannot define a new Python callable/distribution in the browser. YAML referencing custom operations requires the callable to be registered in the process. | Ch 16 extension lab registers a custom rowwise operation/distribution. | **Hybrid bridge:** author/register in Python, document safe registration before launch/serialization, then open/reload the checkpoint YAML where possible. Never imply the UI can edit Python source. |
+| G5 | Custom Python operations/distributions/callables | Workbench can select registered operations from the catalog and edit mappings/rowwise flags, but cannot define a new Python callable/distribution in the browser. YAML referencing custom operations requires the callable to be registered in the process. | [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) registers a custom rowwise operation/distribution and demonstrates fresh-process YAML validation failures. | **Hybrid bridge:** author/register in Python, document safe registration before launch/serialization, then open/reload the checkpoint YAML where possible. Never imply the UI can edit Python source. |
 | G6 | Global Sobol sensitivity | Dashboard shows local sensitivity/tornado; global Sobol is available via Python `Model.sobol_indices`/`sobol_indices` and `skrisk sensitivity --method sobol`. | Ch 9 contrasts local and global drivers and correlation caveats. | **Hybrid bridge:** run Sobol via CLI/Python, inspect exported table/CSV and record interpretation in tutorial/report; no Workbench Sobol panel required for 1.0 tutorial parity. |
 | G7 | Calibration/backtesting diagnostics | Python `compare_simulated_observed`/PIT/CRPS/KS/AD/calibration plots have no CLI subcommand or Workbench panel today. | Ch 7 fits data and backtests a held-out sample. | **Hybrid bridge:** run calibration script/notebook in Python, export a table/figure, and optionally include artifacts in a report; document that calibration is a Python analysis path, not a Workbench authoring control. |
 | G8 | Extended visualization API (box/violin/pie/bar/scatter/CCDF, themes/configs, chart specs) | Dashboard exposes selected distribution kinds, convergence/tornado/scenario ECharts and PNG/CSV downloads; chart-kind selection is limited. | Ch 12 surveys the full visualization API and themes. | **Hybrid bridge:** create extended plots via Python `PlotTheme`/`plot_*`/`save_figure` with explicit output paths and inspect resulting files; Workbench dashboard remains the interactive chart surface. |
@@ -8726,7 +10426,7 @@ These features are already exposed in the current shell and are the backbone of 
 | G11 | Advanced report options: executable academic mode, custom CSL, custom template directory, explicit sections | Report dialog supports packaged template/audience/branding/brand\_file/formats/Quarto path/overwrite/keep-source; `--execute`, `--csl`, custom section lists and `--template DIR` are CLI/Python. | Ch 13 demonstrates normal reporting in Workbench and optional academic executable mode. | **Hybrid bridge:** normal reports in Workbench; advanced academic/citation/executable options via CLI/Python with clear warnings and links to reporting docs. |
 | G12 | Run/export workers control | Run page exposes **Workers** alongside chunk size, prefills from the opened model's `workers` default and passes it to `ApplicationService.run_model`; validation rejects non-positive values and deterministic result checksums match single-process runs. | Ch 6 compares chunking/parallel reproducibility. | **Delivered in P7-08 (small field):** optional **Workers** input (`run-workers`) wired to the service with positive-integer validation, manifest recording and tests. |
 | G13 | Shared DAG export and graph-diff visualization in Workbench | Workbench has a read-only DAG preview, but no shared renderer/SVG export or step-diff highlighting. | Tutorial DAG snapshots/diffs and reports need consistent visual language and downloadable assets. | **Delivered (P7-02/P7-03/P7-04):** `P7-02` provides the shared `ModelDAG` layout/renderers; `P7-03` provides `skrisk graph` terminal/Mermaid/SVG/PNG export and `--diff-from` diffs; `P7-04` adds Model structure DAG sections/assets to reports and packages plus Workbench **Download DAG SVG/PNG** actions. Graph-diff highlighting remains CLI-focused and tutorial chapters consume the shared assets. |
-| G14 | Schema inspection and migration helpers | CLI `skrisk schema` and Python schema/migration APIs are not exposed as Workbench panels; YAML save/validation is available. | Ch 11/16 show schema JSON and legacy migration. | **Hybrid bridge:** use `skrisk schema`/Python API and document migration lab; no UI schema browser planned for 1.0. |
+| G14 | Schema inspection and migration helpers | CLI `skrisk schema` and Python schema/migration APIs are not exposed as Workbench panels; YAML save/validation is available. | Ch 11 and the [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) show schema JSON; the [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) covers legacy conversion. | **Hybrid bridge:** use `skrisk schema`/Python API and the documented migration lab; no UI schema browser planned for 1.0. |
 | G15 | Full model input-data/external-file and lockfile configuration | Workbench loads YAML models and browser-uploaded YAML; external CSV data references, `lockfile_path`/`input_data_files` and reproducibility package advanced options are authored in YAML/CLI/Python. | Ch 7/14 cover data hashes/external inputs and package contents. | **Hybrid bridge:** author in YAML/Python, validate/open in Workbench; record hashes and expected package contents; optional extras documented. |
 
 ## P7-08 implementation results
@@ -8751,6 +10451,18 @@ All new controls have visible labels, keyboard-focusable native inputs, workspac
 **Delivered walkthrough (Issue \#136):** the flagship [Chapter 15: Full Workbench walkthrough](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/15-workbench-walkthrough.html>) turns the direct/hybrid disposition above into click-by-click steps with current screenshots for every page and control: launch/options (`--workspace`, localhost, `--allow-remote`, `--native`/`--window-size`), Home, template gallery/starter/project flow, metadata/model-settings/scenario editors, node/distribution/formula/operation editing and validation, variable picker, DAG preview and downloads, undo/redo, fitting wizard, correlation matrix editor/heatmap, save/open/duplicate/export YAML and path-confinement errors, Run defaults/workers/progress/cancellation, Results saved-run reopen/convergence/distribution/risk-stoplight/sensitivity-tornado/scenario comparison/CSV-PNG exports, report dialog HTML/PDF/DOCX branding/template/ audience/progress/errors/links, and reproducibility package export plus access/verify/replay hybrid checks. It compares model graph/model hash and same-platform result checksums between code and Workbench paths and includes a manual UI checklist for every page, control and error state.
 
 **Verification:** NiceGUI user tests cover the Riverbend tutorial workflow (template project, node/distribution/scenario/correlation/fitting controls, run workers/manifest/checksum, dashboard controls/exports/scenario comparison, report dialog, package export, saved-run reopen and workspace confinement); Selenium browser E2E tests cover the click-by-click tutorial workflow plus accessibility labels/focus/contrast; CLI/service tests cover localhost/remote binding refusal, `--allow-remote`, native options, window-size validation and actionable pywebview guidance. No new parity gap was introduced by the walkthrough; the remaining hybrid recipes stay as documented in the [Workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html#remaining-hybrid-authoring-bridges-and-reload-verification>).
+
+## P7-10 appendices and labs verification
+
+**Delivered appendices (Issue \#137):** the [appendices index](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) and five labs complete capability coverage without expanding the flagship story:
+
+- [Distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>) exercises every one of the 17 registered distributions with parameters, moments, truncation, plots, serialization and use cases.
+- [Expressions and operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>) covers all 25 registered operations, every safe operator/function/constant, mapped inputs, vectorized vs row-wise formula semantics and common errors.
+- [Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) demonstrates `register_distribution`, `register_operation`/`OperationSpec`, a custom row-wise callable with deterministic `rng`, and the YAML registration caveats behind hybrid bridge G5 (workflow in the [Workbench guide](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html#remaining-hybrid-authoring-bridges-and-reload-verification>)).
+- [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) covers every command, JSON automation, exit codes, artifacts, replay and bounded report/export workflows, including the G14 schema/migration bridge.
+- [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) captures deprecation warnings, demonstrates legacy shared-RNG behavior differences, runs the before/after exercise and verifies supported and unsupported `to_model()` conversions.
+
+**Verification:** `tests/unit/test_tutorial_appendices.py` executes the five deterministic checkpoints (`examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py` through `lab-05-riskproject-migration.py`) in temporary working directories, asserts repeated-run determinism and empty working directories, and `tests/unit/test_docs.py` checks appendix navigation, page contents, coverage of all built-in distributions/operations/safe functions and required documentation links. No new parity gap was introduced: custom Python authoring remains the explicit G5 hybrid bridge, and Workbench paths for the labs are documented as direct distribution/formula/CLI loading where available.
 
 ## Tutorial authoring rules derived from this audit
 
@@ -8915,7 +10627,7 @@ The longer reference-style guides cover individual subsystems in depth:
 
 # Migrate from RiskProject
 
-The complete migration reference—including behavior differences, removals and a full before/after Miller bidding walkthrough—is in [Migrating from RiskProject (reference guide)](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>). This how-to summarizes the steps for moving an existing model.
+The complete migration reference—including behavior differences, removals and a full before/after Miller bidding walkthrough—is in [Migrating from RiskProject (reference guide)](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>). For a hands-on exercise with a runnable checkpoint, see the [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>). This how-to summarizes the steps for moving an existing model.
 
 ## 1\. Identify the legacy pieces
 
@@ -10069,7 +11781,7 @@ uv run skrisk replay results/run/manifest.json
 uv run skrisk ui   # after: uv sync --extra ui
 ```
 
-The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`, `export`) reuse the Python API implementations through `skrisk.services` and support the same consistent flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`).
+The analytics commands (`sensitivity`, `fit`, `scenarios`, `report`, `export`) reuse the Python API implementations through `skrisk.services` and support the same consistent flags (`--seed`, `--nsim`, `--sampler`, `--output`, `--json`). For complete recipes, JSON payload examples, exit-code assertions and a runnable checkpoint, see the [CLI cookbook appendix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>).
 
 Every command supports `--json` where meaningful for scripts, CI and consulting pipelines. JSON mode writes strict JSON to stdout and suppresses Rich progress/banners so stdout stays parseable. Human mode uses Rich tables, colour and progress on interactive terminals (progress is written to stderr).
 
@@ -10773,7 +12485,7 @@ Exact counts and probabilities vary with the seed, `nsim` and the reconstructed 
 
 # Migrating from RiskProject to Model
 
-`RiskProject` is a deprecated compatibility shim. It remains available for existing code, but every construction emits a `DeprecationWarning` naming the replacement and the removal target:
+`RiskProject` is a deprecated compatibility shim. It remains available for existing code, but every construction emits a `DeprecationWarning` naming the replacement and the removal target. For a runnable before/after exercise with warning capture, behavior checks and checkpoint assertions, work through the [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>).
 
 ```
 RiskProject is deprecated and will be removed no earlier than v1.0.0;
@@ -11377,7 +13089,7 @@ Three complete reference files live in [`examples/models/`](<https://github.com/
 - [`correlated_scenarios.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/correlated_scenarios.yaml>) — truncated demand/cost distributions, a target rank-correlation matrix, formula and operation outputs, scenarios and report settings.
 - [`riverbend_coffee.yaml`](<https://github.com/qu4nt/scikit-risk/blob/main/examples/models/riverbend_coffee.yaml>) — consolidated final Riverbend Coffee flagship tutorial model with fitted demand, correlations, rowwise festival operations, declared strategy scenarios, citations and branded report settings; generated from `examples/tutorials/coffee_cart/reference_model.py`.
 
-The built-in operation registry includes `competing_bids` and `beats_competing_bids` support for the row-wise Miller reference file. Custom operations must be registered with `@skrisk.operation` (or `register_operation`) before loading a model file that references them.
+The built-in operation registry includes `competing_bids` and `beats_competing_bids` support for the row-wise Miller reference file. Custom operations must be registered with `@skrisk.operation` (or `register_operation`) before loading a model file that references them. Custom distributions registered with `register_distribution` follow the same in-process rule: YAML stores only the type/operation names, never Python code, so a fresh process reports `unknown_distribution`/`unknown_operation` until the extension module is imported. See the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>) for a runnable custom distribution, operation and row-wise `rng` example, and the [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) for validation and schema automation.
 
 ## Run manifests and replay
 
@@ -12622,6 +14334,8 @@ Practical guidance:
 3. Convert row-wise results back to scalars/arrays as early as possible (for example reduce each ragged bid array to `best_bid` inside a row-wise node, then use vectorized formulas for profit and summaries).
 4. Measure with `time.perf_counter()` around `model.run()` and compare chunked sizes if needed; results remain identical for any `chunk_size`.
 
+For worked examples of all 25 built-in operations, mapped inputs, row-wise formula semantics and common expression errors, see the [expressions and operations lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>). For a custom row-wise callable with deterministic `rng`, `OperationSpec` metadata and YAML registration caveats, see the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>).
+
 # Sampling strategies and global Sobol sensitivity
 
 This guide covers variance-reduction sampling for `Model` simulations and variance-based global sensitivity analysis using first-order and total-effect Sobol indices.
@@ -13445,7 +15159,7 @@ uv run python scripts/render_examples.py
 
 This reference is generated from the Python source docstrings with [`mkdocstrings`](<https://mkdocstrings.github.io/>) using the NumPy docstring convention. Every stable public object is importable directly from `skrisk`; the complete grouped export list, typing guarantees and deprecation policy are documented in [Public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>).
 
-The deprecated legacy graph API (`RiskProject`) is summarized at the end and covered in detail by the [RiskProject migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>).
+The deprecated legacy graph API (`RiskProject`) is summarized at the end and covered in detail by the [RiskProject migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) and [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>). For runnable examples covering every distribution, safe expression and operation, custom registration and the CLI, see the [appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>).
 
 ## Core model and simulation
 

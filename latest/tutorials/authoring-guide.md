@@ -25,7 +25,7 @@ The style is inspired by the official Django tutorial and Django Girls:
 | **Flagship progressive tutorial** | Build one realistic model from a problem statement through reporting and reproducibility in small chapters. | `docs/tutorials/coffee-cart/` |
 | **Companion capstones** | Shorter complete studies of distinct domains/features using the same chapter pattern. | `docs/tutorials/miller-bidding/`, `camera-warranty/`, `retirement-planning/` (planned) |
 | **Topic tutorials** | Focused introductions to existing features; remain useful as reference lessons. | `docs/tutorials/*.md` |
-| **Appendices and labs** | Distribution zoo, expression/operation reference, extensions, CLI cookbook, migration lab. | `docs/tutorials/coffee-cart/` appendices or `docs/tutorials/appendices/` |
+| **Appendices and labs** | Distribution zoo, expression/operation reference, extensions, CLI cookbook, migration lab. | [`docs/tutorials/appendices/`](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) (or `docs/tutorials/coffee-cart/` appendices) |
 | **Verification docs** | Feature matrix, Workbench parity audit, acceptance runner and manual checklists. | `docs/tutorials/verification/` |
 
 ## Chapter template

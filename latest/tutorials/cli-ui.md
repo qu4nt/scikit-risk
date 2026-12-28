@@ -10,7 +10,7 @@ uv run skrisk --help
 uv run skrisk --version
 ```
 
-The main commands are `ui`, `init`, `validate`, `graph`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr.
+The main commands are `ui`, `init`, `validate`, `graph`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema` and `replay`. Every command supports `--json` where meaningful; human mode prints Rich tables and progress to stderr. For a task-by-task command cookbook with checkpoint assertions, see [Appendix D: CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>).
 
 ## 1\. Create and validate a model
 

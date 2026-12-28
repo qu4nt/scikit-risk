@@ -6,6 +6,12 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 
 ## Tutorials
 
+- [D. CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.md>)
+- [A. Distribution zoo lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.md>)
+- [B. Expressions and operations lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.md>)
+- [C. Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.md>)
+- [Appendices index](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.md>)
+- [E. RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.md>)
 - [Authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.md>)
 - [CLI and output](<https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.md>)
 - [0\. How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.md>)

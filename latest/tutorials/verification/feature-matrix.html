@@ -313,6 +313,8 @@
       
         
       
+        
+      
     
     
     
@@ -1151,6 +1153,223 @@
     
   
   Workbench parity audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../appendices/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Appendices and labs
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Appendices and labs
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../appendices/distribution-lab.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A. Distribution zoo lab
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../appendices/expressions-operations-lab.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  B. Expressions and operations lab
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../appendices/extensions-lab.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  C. Extensions lab
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../appendices/cli-cookbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  D. CLI cookbook
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../appendices/riskproject-migration-lab.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  E. RiskProject migration lab
 
     
   </span>
@@ -3323,6 +3542,8 @@
       
         
       
+        
+      
     
     
     
@@ -3383,13 +3604,13 @@
 
 
 <h1 id="tutorial-capability-matrix-draft">Tutorial capability matrix (draft)<a class="headerlink" href="#tutorial-capability-matrix-draft" title="Permanent link">&para;</a></h1>
-<p>This matrix is the working audit for Issue #128. It maps every public Python API, CLI command and Workbench feature to theory, tutorial coverage and verification status; chapter 15 completes the Workbench walkthrough and manual UI checklist.</p>
+<p>This matrix is the working audit for Issue #128. It maps every public Python API, CLI command and Workbench feature to theory, tutorial coverage and verification status; chapter 15 completes the Workbench walkthrough and manual UI checklist, and the <a href="../appendices/index.html">appendices and labs</a> complete distribution, expression/operation, extension, CLI cookbook and migration coverage (P7-10).</p>
 <p><strong>Legend</strong></p>
 <ul>
 <li><strong>Direct</strong> — the Workbench can author, run and inspect the feature with current controls or a committed tutorial-parity enhancement.</li>
 <li><strong>Hybrid</strong> — the tutorial explains a deliberate handoff between Python/YAML/CLI authoring and Workbench loading, running, inspection or export.</li>
 <li><strong>Planned Ch N</strong> — flagship Riverbend Coffee tutorial chapter in the approved roadmap.</li>
-<li><strong>Lab / Capstone</strong> — planned appendix lab or companion capstone tutorial.</li>
+<li><strong>Lab / Capstone</strong> — appendix lab or companion capstone tutorial.</li>
 <li><strong>Reference/QA</strong> — public API or benchmark surface verified by unit/integration tests and API docs rather than a chapter exercise.</li>
 </ul>
 <p>Status is intentionally honest: anything not authorable in the current Workbench appears in the <a href="workbench-parity-audit.html">Workbench parity audit</a> with either an implementation target or a documented hybrid bridge.</p>
@@ -3418,26 +3639,26 @@
 <tr>
 <td><strong>Distributions</strong>: <code>Distribution</code>, <code>DiscreteDistribution</code>, <code>Normal</code>, <code>Uniform</code>, <code>Triangular</code>, <code>PERT</code>, <code>Lognormal</code>, <code>Beta</code>, <code>Gamma</code>, <code>Weibull</code>, <code>Exponential</code>, <code>Binomial</code>, <code>Poisson</code>, <code>NegativeBinomial</code>, <code>Geometric</code>, <code>DiscreteValues</code>, <code>Categorical</code>, <code>Empirical</code>, <code>Histogram</code>, <code>DISTRIBUTION_REGISTRY</code>, <code>available_distributions</code>, <code>get_distribution</code>, <code>distribution_from_dict</code>, <code>register_distribution</code></td>
 <td><a href="../../theory/monte-carlo.html">Monte Carlo</a></td>
-<td>Ch 2, 7, 15; Distribution Lab</td>
+<td>Ch 2, 7, 15; <a href="../appendices/distribution-lab.html">Distribution Lab</a>; <a href="../appendices/extensions-lab.html">Extensions lab</a></td>
 <td><code>list-distributions</code>, <code>fit</code></td>
 <td>Direct: distribution picker/live preview; fitting wizard</td>
-<td>Delivered Ch 2/7; every registered family exercised in the lab and previewed in Ch 15</td>
+<td>Delivered Ch 2/7; every registered family exercised in the <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py">distribution zoo checkpoint</a> and previewed in Ch 15</td>
 </tr>
 <tr>
 <td><strong>Sampling and RNG</strong>: <code>Sampler</code>, <code>SAMPLING_METHODS</code>, <code>get_sampler</code>, <code>create_sampler</code>, <code>normalize_sampler</code>, <code>normalize_sampling_method</code>, <code>list_sampling_methods</code>, <code>inverse_cdf_transform</code>, <code>RNG_SCHEME_VERSION</code>, <code>RowRNGStream</code>, <code>correlation_rng</code>, <code>correlation_seed_words</code>, <code>node_rng</code>, <code>node_seed_hex</code>, <code>node_seed_sequence</code>, <code>node_seed_words</code>, <code>observation_rng</code>, <code>sampling_rng</code>, <code>sampling_seed_words</code>, <code>seed_fingerprint</code></td>
 <td><a href="../../theory/rng-streams.html">RNG streams</a>, <a href="../../theory/convergence.html">Convergence</a></td>
-<td>Ch 6; Lab</td>
+<td>Ch 6; <a href="../appendices/distribution-lab.html">Distribution Lab</a>, <a href="../appendices/expressions-operations-lab.html">Expressions lab</a>, <a href="../appendices/extensions-lab.html">Extensions lab</a></td>
 <td><code>run --seed/--sampler/--chunk-size/--workers</code>, <code>replay</code></td>
 <td>Direct: Model settings defaults, Run sampler/chunk/workers controls; hybrid low-level seed/replay introspection</td>
-<td>Direct defaults/workers; hybrid for low-level RNG helpers</td>
+<td>Direct defaults/workers; hybrid for low-level RNG helpers; appendix labs verify deterministic sampling and <code>observation_rng</code> injection</td>
 </tr>
 <tr>
 <td><strong>Operations and expressions</strong>: <code>OperationSpec</code>, <code>OPERATION_REGISTRY</code>, <code>available_operations</code>, <code>get_operation</code>, <code>operation_name</code>, <code>operation</code>, <code>register_operation</code>, <code>operation_to_dict</code>, <code>operation_from_dict</code>, <code>npv</code>, <code>irr</code>, <code>Expression</code>, <code>compile_expression</code>, <code>parse_expression</code>, <code>validate_expression</code>, <code>evaluate_expression</code>, <code>expression_from_dict</code></td>
 <td><a href="../../theory/monte-carlo.html">Monte Carlo</a>, <a href="../../guides/rowwise-operations.html">Row-wise operations</a></td>
-<td>Ch 3–4, 15–16</td>
+<td>Ch 3–4, 15; <a href="../appendices/expressions-operations-lab.html">Expressions and operations lab</a>; <a href="../appendices/extensions-lab.html">Extensions lab</a></td>
 <td><code>validate</code>, <code>run</code>, <code>report</code></td>
 <td>Direct: formula/operation node editor, variable picker, rowwise toggle</td>
-<td>Direct registered operations/formula validation in Ch 15; custom registration is a hybrid extension lab</td>
+<td>Direct registered operations/formula validation in Ch 15; all 25 operations/safe functions verified in the <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-02-expressions-operations.py">expressions lab checkpoint</a>; custom registration is a hybrid extension lab</td>
 </tr>
 <tr>
 <td><strong>Correlations</strong>: <code>CorrelationGroupSampler</code>, <code>validate_correlation_matrix</code>, <code>latent_correlation_from_spearman</code>, <code>spearman_correlation_matrix</code>, <code>correlation_diagnostics</code></td>
@@ -3450,18 +3671,18 @@
 <tr>
 <td><strong>Model files and hashing</strong>: <code>load_model</code>, <code>loads_model</code>, <code>dump_model</code>, <code>dumps_model</code>, <code>model_from_dict</code>, <code>model_to_dict</code>, <code>validate_model_file</code>, <code>validate_model_dict</code>, <code>validate_model_data</code>, <code>model_schema</code>, <code>model_schema_json</code>, <code>MODEL_FORMAT_VERSION</code>, <code>FORMAT_VERSION</code>, <code>MODEL_HASH_ALGORITHM</code>, <code>SCHEMA_PATH</code>, <code>MIGRATIONS</code>, <code>MIGRATION_REGISTRY</code>, <code>register_migration</code>, <code>unregister_migration</code>, <code>migrate_model_data</code>, <code>canonical_model_dict</code>, <code>canonical_model_json</code>, <code>canonical_model_hash</code>, <code>model_hash</code></td>
 <td><a href="../../guides/model-files.html">Model files guide</a></td>
-<td>Ch 11, 15, 16</td>
+<td>Ch 11, 15; <a href="../appendices/cli-cookbook.html">CLI cookbook</a>; <a href="../appendices/extensions-lab.html">Extensions lab</a>; <a href="../appendices/riskproject-migration-lab.html">Migration lab</a></td>
 <td><code>init</code>, <code>validate</code>, <code>schema</code>, <code>replay</code></td>
 <td>Direct: open/save/duplicate/export YAML, model settings, report metadata and declared scenarios; hybrid schema/migration internals</td>
-<td>Direct authoring and confinement errors in Ch 15; migration helpers in Ch 16 lab</td>
+<td>Direct authoring and confinement errors in Ch 15; schema/CLI and custom-name registration caveats verified in the <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py">CLI cookbook checkpoint</a> and <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-03-extensions.py">extensions checkpoint</a></td>
 </tr>
 <tr>
 <td><strong>Model DAG representation</strong>: <code>ModelDAG</code>, <code>ModelDAGEdge</code>, <code>ModelDAGNode</code>, <code>build_model_dag</code>, <code>diff_model_dags</code>, <code>render_model_dag</code></td>
 <td><a href="../../guides/model-dag.html">Model DAG guide</a></td>
-<td>Planned Ch 0–16 DAG views; P7-05/P7-06/P7-07</td>
+<td>Ch 0–15; <a href="../appendices/cli-cookbook.html">CLI cookbook</a>; P7-05/P7-06/P7-07</td>
 <td><code>graph</code> (terminal/Mermaid/SVG/PNG export and <code>--diff-from</code> diff)</td>
 <td>Direct: shared Workbench <code>DagCanvas</code> payload/layout and Download DAG SVG/PNG; reports/packages embed <code>model_dag</code> section/assets</td>
-<td>Shared representation/renderers/CLI/report/package/Workbench export delivered by P7-02/P7-03/P7-04</td>
+<td>Shared representation/renderers/CLI/report/package/Workbench export delivered by P7-02/P7-03/P7-04; CLI cookbook verifies terminal/JSON/Mermaid/SVG/PNG/diff</td>
 </tr>
 <tr>
 <td><strong>Reproducibility and replay</strong>: <code>ReplayVerification</code>, <code>ReplayMismatchError</code>, <code>replay_manifest</code>, <code>verify_replay</code>, <code>verify_result_against_manifest</code>, <code>build_run_manifest</code>, <code>write_run_manifest</code>, <code>load_run_manifest</code>, <code>manifest_json</code>, <code>environment_snapshot</code>, <code>model_provenance</code>, <code>result_checksum</code>, <code>result_checksum_details</code>, <code>node_checksums</code>, <code>sanitize_command</code>, <code>sanitize_manifest_data</code>, <code>scenario_result_checksum</code>, <code>ReproducibilityPackageArtifacts</code>, <code>export_reproducibility_package</code>, <code>build_reproducibility_package</code>, <code>verify_reproducibility_package</code>, <code>extract_reproducibility_package</code>, <code>REPRODUCIBILITY_PACKAGE_KIND</code>, <code>REPRODUCIBILITY_PACKAGE_VERSION</code>, <code>REPRODUCIBILITY_PACKAGE_FORMATS</code>, <code>MANIFEST_FORMAT_VERSION</code>, <code>MANIFEST_KIND</code>, <code>SCENARIO_MANIFEST_KIND</code>, <code>RESULT_CHECKSUM_FORMAT</code>, <code>RESULT_CHECKSUM_ALGORITHM</code>, <code>ENVIRONMENT_SNAPSHOT_FORMAT</code></td>
@@ -3554,10 +3775,10 @@
 <tr>
 <td><strong>Legacy compatibility</strong>: <code>RiskProject</code></td>
 <td><a href="../../guides/migrating-from-riskproject.html">Migration guide</a></td>
-<td>Planned Ch 16 migration lab</td>
+<td><a href="../appendices/riskproject-migration-lab.html">RiskProject migration lab</a></td>
 <td>None</td>
 <td>N/A (legacy Python API)</td>
-<td>Lab/reference only; deprecation behavior remains under test</td>
+<td>Lab/reference only; deprecation warnings and before/after conversion verified by the <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-05-riskproject-migration.py">migration checkpoint</a></td>
 </tr>
 </tbody>
 </table>
@@ -3619,7 +3840,7 @@
 </tbody>
 </table>
 <h2 id="cli-command-matrix">CLI command matrix<a class="headerlink" href="#cli-command-matrix" title="Permanent link">&para;</a></h2>
-<p>Source of truth: <code>skrisk --help</code>, subcommand help and <a href="../../guides/cli.html">CLI guide</a>. Every registered command and option group is listed; exact advanced flags remain covered by CLI tests and the CLI cookbook appendix.</p>
+<p>Source of truth: <code>skrisk --help</code>, subcommand help and <a href="../../guides/cli.html">CLI guide</a>. Every registered command and option group is listed; exact advanced flags remain covered by CLI tests and the <a href="../appendices/cli-cookbook.html">CLI cookbook appendix</a> with its <a href="https://github.com/qu4nt/scikit-risk/blob/main/examples/tutorials/appendices/checkpoints/lab-04-cli-cookbook.py">checkpoint</a>.</p>
 <table>
 <thead>
 <tr>
@@ -3965,7 +4186,8 @@ authoring guide's environment table.</p>
 </table>
 <h2 id="verification-status-summary">Verification status summary<a class="headerlink" href="#verification-status-summary" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Maintained by tests:</strong> every top-level <code>skrisk.__all__</code> name, <code>skrisk.services.__all__</code> name and <code>skrisk.ui.__all__</code> name must appear in this matrix; every CLI command must be present; the tutorial docs tests also check the flagship outline, authoring guide and parity audit.</li>
+<li><strong>Maintained by tests:</strong> every top-level <code>skrisk.__all__</code> name, <code>skrisk.services.__all__</code> name and <code>skrisk.ui.__all__</code> name must appear in this matrix; every CLI command must be present; the tutorial docs tests also check the flagship outline, authoring guide, parity audit and appendices coverage.</li>
+<li><strong>Appendix labs (P7-10):</strong> <a href="../appendices/distribution-lab.html">distribution zoo</a>, <a href="../appendices/expressions-operations-lab.html">expressions and operations</a>, <a href="../appendices/extensions-lab.html">extensions</a>, <a href="../appendices/cli-cookbook.html">CLI cookbook</a> and <a href="../appendices/riskproject-migration-lab.html">RiskProject migration</a> each have a deterministic checkpoint under <code>examples/tutorials/appendices/checkpoints/</code> executed by <code>tests/unit/test_tutorial_appendices.py</code>; the docs tests assert all 17 distribution names, all 25 operation names, all safe expression functions and the required API/theory/guide links.</li>
 <li><strong>Follow-up automation:</strong> P7-11 adds executable checkpoint, YAML parity, DAG snapshot and Workbench/E2E tutorial tests; P8-05 turns this draft into the release-candidate verification matrix with explicit row-level test/manual links.</li>
 <li><strong>No silent gaps:</strong> any new public API, CLI command or Workbench page must update this matrix and the parity audit before it can be considered documented for 1.0.</li>
 </ul>

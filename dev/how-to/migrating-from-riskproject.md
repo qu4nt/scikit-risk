@@ -1,6 +1,6 @@
 # Migrate from RiskProject
 
-The complete migration reference—including behavior differences, removals and a full before/after Miller bidding walkthrough—is in [Migrating from RiskProject (reference guide)](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>). This how-to summarizes the steps for moving an existing model.
+The complete migration reference—including behavior differences, removals and a full before/after Miller bidding walkthrough—is in [Migrating from RiskProject (reference guide)](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>). For a hands-on exercise with a runnable checkpoint, see the [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>). This how-to summarizes the steps for moving an existing model.
 
 ## 1\. Identify the legacy pieces
 

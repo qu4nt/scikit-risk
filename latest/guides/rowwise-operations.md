@@ -93,3 +93,5 @@ Practical guidance:
 2. Use row-wise nodes only when producing/consuming ragged arrays, variable length lists, or per-observation Python objects.
 3. Convert row-wise results back to scalars/arrays as early as possible (for example reduce each ragged bid array to `best_bid` inside a row-wise node, then use vectorized formulas for profit and summaries).
 4. Measure with `time.perf_counter()` around `model.run()` and compare chunked sizes if needed; results remain identical for any `chunk_size`.
+
+For worked examples of all 25 built-in operations, mapped inputs, row-wise formula semantics and common expression errors, see the [expressions and operations lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>). For a custom row-wise callable with deterministic `rng`, `OperationSpec` metadata and YAML registration caveats, see the [extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>).

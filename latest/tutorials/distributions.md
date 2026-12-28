@@ -115,6 +115,8 @@ The distribution table in a report or `skrisk report` bundle records each node's
 
 ## Next steps
 
+- [Appendix A: Distribution zoo lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>): all 17 built-in distributions with parameters, moments, truncation, plots and use cases.
+- [Appendix C: Extensions lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>): register a custom distribution class and inspect YAML registration caveats.
 - [Correlated inputs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/correlations.html>): declare a target correlation matrix.
 - [Fit distributions](<https://qu4nt.github.io/scikit-risk/dev/how-to/fitting.html>): estimate parameters from data.
 - [Theory: Monte Carlo](<https://qu4nt.github.io/scikit-risk/dev/theory/monte-carlo.html>): sampling and estimator background.

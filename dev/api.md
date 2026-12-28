@@ -2,7 +2,7 @@
 
 This reference is generated from the Python source docstrings with [`mkdocstrings`](<https://mkdocstrings.github.io/>) using the NumPy docstring convention. Every stable public object is importable directly from `skrisk`; the complete grouped export list, typing guarantees and deprecation policy are documented in [Public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>).
 
-The deprecated legacy graph API (`RiskProject`) is summarized at the end and covered in detail by the [RiskProject migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>).
+The deprecated legacy graph API (`RiskProject`) is summarized at the end and covered in detail by the [RiskProject migration guide](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) and [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>). For runnable examples covering every distribution, safe expression and operation, custom registration and the CLI, see the [appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>).
 
 ## Core model and simulation
 

@@ -6,7 +6,7 @@ This is the flagship progressive tutorial for scikit-risk. Instead of copying a 
 >
 > **Curriculum status**
 >
-> Chapters 0-15 and the appendix labs are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas, row-wise festival contract, correlated inputs, sampling/convergence workflow, fitted and calibrated demand distribution, lower-tail risk/stoplight analysis, sensitivity analysis, declared scenario/sweep comparison, portable YAML/CLI workflow, headless visualizations and exports, branded Quarto reports, a verified reproducibility package and the complete local-first Workbench walkthrough using the links in the roadmap below. The linked [appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) complete coverage of every distribution, safe expression and operation, custom extensions, the CLI cookbook and legacy `RiskProject` migration. Each chapter links its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or package artifacts and Workbench screenshots plus verification commands. Remaining chapters will link their checkpoints and assets here as they are published.
+> Chapters 0-15 and the appendix labs are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas, row-wise festival contract, correlated inputs, sampling/convergence workflow, fitted and calibrated demand distribution, lower-tail risk/stoplight analysis, sensitivity analysis, declared scenario/sweep comparison, portable YAML/CLI workflow, headless visualizations and exports, branded Quarto reports, a verified reproducibility package and the complete local-first Workbench walkthrough using the links in the roadmap below. The linked [appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) complete coverage of every distribution, safe expression and operation, custom extensions, the CLI cookbook and legacy `RiskProject` migration. Each chapter links its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or package artifacts and Workbench screenshots plus verification commands. All chapters and appendix labs link their checkpoints, DAG assets, charts, reports, packages and verification commands.
 
 ## The problem statement
 
@@ -146,6 +146,15 @@ After or alongside the flagship, shorter complete tutorials reuse the same autho
 Selling Condos and March Madness remain reference verification examples with short educational notes and DAG diagrams covering Poisson monthly demand and large discrete tournament simulations.
 
 ## Verification and authoring references
+
+Run the complete flagship and appendix acceptance suite (checkpoints, YAML parity, DAG snapshots, CLI examples, report/DAG checks and docs lint) locally:
+
+```
+uv sync --locked --group dev
+uv run pytest tests/tutorials
+```
+
+Optional extras and their explicit `SKRISK_REQUIRE_*` CI gates are documented in the [authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html#optional-extras-in-tests-and-ci>).
 
 - [Tutorial authoring guide and chapter checklist](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) — voice, chapter template, code/checkpoint/screenshot/DAG/equation/callout conventions and the chapter checklist.
 - [Draft capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) — every public Python API, CLI command and Workbench feature mapped to theory, tutorials, tests and dispositions.

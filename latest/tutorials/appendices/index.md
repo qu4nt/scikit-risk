@@ -57,7 +57,8 @@ uv run python examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.
 The appendix lab tests execute every checkpoint in a temporary working directory and assert its expected output, coverage and determinism:
 
 ```
-uv run pytest tests/unit/test_tutorial_appendices.py -q
+uv run pytest tests/tutorials/test_appendices.py -q
+uv run pytest tests/tutorials
 ```
 
 The appendices follow the same voice and checkpoint conventions as the flagship tutorial in the [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>). The [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) and [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) link each lab to the documented verification evidence; the external extension lab is the main hybrid Python/Workbench handoff.

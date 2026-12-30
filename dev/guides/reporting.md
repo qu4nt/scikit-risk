@@ -20,7 +20,7 @@ PDF output defaults to Quarto's lightweight **Typst** engine, which requires the
 typst --version
 ```
 
-LaTeX is optional. Select it with `pdf_engine="latex"` (or an explicit engine such as `xelatex`, `lualatex`, `tectonic` or `pdflatex`) along with a LaTeX installation, and optionally adjust `format.pdf.pdf-engine` in a custom template. Missing Quarto, too-old Quarto versions and missing Typst produce `FileNotFoundError`/`RuntimeError` messages with installation guidance instead of falling back silently. CI installs Quarto `1.11.9` and Typst `0.15.1` and runs the integration tests in `tests/integration/test_quarto_report.py`:
+LaTeX is optional. Select it with `pdf_engine="latex"` (or an explicit engine such as `xelatex`, `lualatex`, `tectonic` or `pdflatex`) along with a LaTeX installation, and optionally adjust `format.pdf.pdf-engine` in a custom template. Missing Quarto, too-old Quarto versions and missing Typst produce `FileNotFoundError`/`RuntimeError` messages with installation guidance instead of falling back silently. CI installs Quarto `1.11.9` and Typst `0.15.1` and runs the integration tests in `tests/integration/test_quarto_report.py` plus the tutorial report/DAG checks (`tests/tutorials/test_tutorial_reporting.py`, `scripts/generate_tutorial_dags.py --check` and `scripts/generate_tutorial_artifacts.py --check`):
 
 ```
 - uses: quarto-dev/quarto-actions/setup@v2
@@ -29,11 +29,12 @@ LaTeX is optional. Select it with `pdf_engine="latex"` (or an explicit engine su
 - uses: typst-community/setup-typst@v5.3.3
   with:
     typst-version: "0.15.1"
-- run: uv sync --locked
-- run: uv run pytest tests/integration/test_quarto_report.py -q
+- run: uv sync --locked --extra report --extra execute
+- run: uv run pytest tests/integration/test_quarto_report.py tests/tutorials/test_tutorial_reporting.py -q
   env:
     SKRISK_REQUIRE_QUARTO: "1"
     SKRISK_REQUIRE_TYPST: "1"
+    SKRISK_REQUIRE_EXECUTE: "1"
 ```
 
 The legacy SnakeMD `report` extra remains only for `RiskProject` compatibility.

@@ -1146,6 +1146,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#p7-11-tutorial-acceptance-and-ci-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        P7-11 tutorial acceptance and CI verification
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tutorial-authoring-rules-derived-from-this-audit" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3495,6 +3506,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#p7-11-tutorial-acceptance-and-ci-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        P7-11 tutorial acceptance and CI verification
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tutorial-authoring-rules-derived-from-this-audit" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3936,7 +3958,7 @@ story:</p>
   differences, runs the before/after exercise and verifies supported and
   unsupported <code>to_model()</code> conversions.</li>
 </ul>
-<p><strong>Verification:</strong> <code>tests/unit/test_tutorial_appendices.py</code> executes the five
+<p><strong>Verification:</strong> <code>tests/tutorials/test_appendices.py</code> executes the five
 deterministic checkpoints
 (<code>examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py</code>
 through <code>lab-05-riskproject-migration.py</code>) in temporary working directories,
@@ -3946,6 +3968,23 @@ all built-in distributions/operations/safe functions and required documentation
 links. No new parity gap was introduced: custom Python authoring remains the
 explicit G5 hybrid bridge, and Workbench paths for the labs are documented as
 direct distribution/formula/CLI loading where available.</p>
+<h2 id="p7-11-tutorial-acceptance-and-ci-verification">P7-11 tutorial acceptance and CI verification<a class="headerlink" href="#p7-11-tutorial-acceptance-and-ci-verification" title="Permanent link">&para;</a></h2>
+<p><strong>Delivered acceptance suite (Issue #138):</strong> <code>tests/tutorials/</code> is the
+one-command local verification suite (<code>uv run pytest tests/tutorials</code>). It runs
+every flagship checkpoint script and portable YAML checkpoint with deterministic
+result/checksum and documented numeric-invariant assertions, executes all
+appendix lab checkpoints, exercises the flagship CLI/JSON workflow, generates
+and verifies SVG/Mermaid/terminal DAG snapshots plus <code>--diff-from</code> highlights,
+checks committed screenshots/charts/report/DAG artifacts and lints tutorial
+Markdown code fences, links, images/alt text, chapter checklist markers,
+expected checkpoint files and stale asset/checkpoint references.</p>
+<p>CI in <code>.github/workflows/ci.yml</code> runs the tutorial checkpoint profiles (base,
+plot, UI and CLI), report/DAG/artifact checks on the Quarto/Typst report job,
+the Workbench user flow in <code>tests/ui/test_ui_tutorial_walkthrough.py</code>, the
+browser flow in <code>tests/e2e/test_riverbend_tutorial_e2e.py</code>, and optional
+<code>execute</code>/Excel/Parquet jobs with explicit <code>SKRISK_REQUIRE_*</code> failure gates.
+Local runs skip a missing optional tool with install guidance; CI jobs require
+their installed path so optional-tool skips cannot hide a missing job step.</p>
 <h2 id="tutorial-authoring-rules-derived-from-this-audit">Tutorial authoring rules derived from this audit<a class="headerlink" href="#tutorial-authoring-rules-derived-from-this-audit" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Every chapter's <strong>Workbench path</strong> must say whether the step is direct

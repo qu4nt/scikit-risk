@@ -3336,6 +3336,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#verify-tutorials-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verify tutorials locally
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-to-go-next" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3549,6 +3560,19 @@ newer:</p>
 </tr>
 </tbody>
 </table>
+<h2 id="verify-tutorials-locally">Verify tutorials locally<a class="headerlink" href="#verify-tutorials-locally" title="Permanent link">&para;</a></h2>
+<p>Run the full tutorial acceptance suite (checkpoints, YAML parity, DAG
+snapshots, CLI examples, report/DAG checks and docs lint) with one command:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>dev
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/tutorials
+</code></pre></div>
+<p>Optional extras use explicit gates: install the extra you need
+(<code>--extra plot</code>, <code>--extra excel</code>, <code>--extra parquet</code>, <code>--extra execute</code>,
+<code>--extra report</code> or <code>--extra ui</code>) and set the matching <code>SKRISK_REQUIRE_*</code>
+variable when a missing tool should fail instead of skip. CI runs the base,
+plot, report, Workbench user, browser E2E and optional-extras paths; see the
+<a href="authoring-guide.html#optional-extras-in-tests-and-ci">tutorial authoring guide</a>
+and <a href="../contributing.html">documentation contributing guide</a> for the full matrix.</p>
 <h2 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>How-to guides</strong> answer specific questions such as fitting a distribution,

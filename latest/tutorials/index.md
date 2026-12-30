@@ -46,6 +46,17 @@ Planned companion capstones reuse the flagship structure for distinct domains:
 | [Scenarios and sweeps](<https://qu4nt.github.io/scikit-risk/dev/tutorials/scenarios.html>) | Compare named strategies, weighted mixtures and parameter sweeps. | 12 min |
 | [CLI and output](<https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.html>) | Run the full workflow from `skrisk`, use JSON automation and explicit output directories. | 10 min |
 
+## Verify tutorials locally
+
+Run the full tutorial acceptance suite (checkpoints, YAML parity, DAG snapshots, CLI examples, report/DAG checks and docs lint) with one command:
+
+```
+uv sync --locked --group dev
+uv run pytest tests/tutorials
+```
+
+Optional extras use explicit gates: install the extra you need (`--extra plot`, `--extra excel`, `--extra parquet`, `--extra execute`, `--extra report` or `--extra ui`) and set the matching `SKRISK_REQUIRE_*` variable when a missing tool should fail instead of skip. CI runs the base, plot, report, Workbench user, browser E2E and optional-extras paths; see the [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html#optional-extras-in-tests-and-ci>) and [documentation contributing guide](<https://qu4nt.github.io/scikit-risk/dev/contributing.html>) for the full matrix.
+
 ## Where to go next
 
 - **How-to guides** answer specific questions such as fitting a distribution, rendering a report, or exporting a reproducibility package.

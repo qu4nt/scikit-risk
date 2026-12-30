@@ -125,7 +125,7 @@ uv run python scripts/generate_reference_reports.py --check
 uv run python scripts/generate_reference_reports.py --list
 ```
 
-The script fixes reference timestamps (`2026-12-23T00:00:00Z`), seed and simulation sizes, writes `report.json`, manifests, Quarto source bundles, `reference-metadata.json` checksums, `examples/reports/index.json`, documentation downloads and preview images, and fails with detailed drift locations if report metadata, tables or generated Quarto source sections differ from current reference results (environment-specific platform/package fields are ignored for portability). PDF rendering requires Quarto ≥ 1.6 and Typst; preview refresh uses `pdftoppm` (Poppler) when available. The CI report job runs `--check`.
+The script fixes reference timestamps (`2026-12-23T00:00:00Z`), seed and simulation sizes, writes `report.json`, manifests, Quarto source bundles, `reference-metadata.json` checksums, `examples/reports/index.json`, documentation downloads and preview images, and fails with detailed drift locations if report metadata, tables or generated Quarto source sections differ from current reference results (environment-specific platform/package fields and platform-sensitive result checksum hashes are normalized for portability while preserving checksum structure and numeric-table tolerances). PDF rendering requires Quarto ≥ 1.6 and Typst; preview refresh uses `pdftoppm` (Poppler) when available. The CI report job runs `--check`.
 
 See [Contributing to the documentation](<https://qu4nt.github.io/scikit-risk/dev/contributing.html>) for the local docs workflow. The pre-generated artifacts mean `uv run zensical build --strict` remains fast and never invokes Quarto.
 

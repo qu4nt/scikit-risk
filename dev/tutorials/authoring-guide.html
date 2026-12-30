@@ -1099,13 +1099,30 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Chapter checklist">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optional-extras-in-tests-and-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Optional extras in tests and CI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
-  <a href="#documentation-test-plan" class="md-nav__link">
+  <a href="#documentation-test-plan-and-acceptance-suite" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Documentation test plan
+        Documentation test plan and acceptance suite
       </span>
     </span>
   </a>
@@ -3622,13 +3639,30 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Chapter checklist">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optional-extras-in-tests-and-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Optional extras in tests and CI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
-  <a href="#documentation-test-plan" class="md-nav__link">
+  <a href="#documentation-test-plan-and-acceptance-suite" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Documentation test plan
+        Documentation test plan and acceptance suite
       </span>
     </span>
   </a>
@@ -4062,24 +4096,102 @@ consumed by docs are committed/generated ahead of time.</p>
       docs/tutorial tests cover its assets and claims.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Optional extras/tool requirements are stated and CI paths are recorded.</li>
 </ul>
-<h2 id="documentation-test-plan">Documentation test plan<a class="headerlink" href="#documentation-test-plan" title="Permanent link">&para;</a></h2>
-<p>Until the tutorial acceptance suite lands, docs tests enforce the contract:</p>
-<ol>
-<li>Every page added to <code>zensical.toml</code> navigation exists and strict Zensical
-   build passes.</li>
-<li>The flagship landing page contains the problem statement, audience,
-   learning outcomes and chapter roadmap with time estimates.</li>
-<li>This guide contains the chapter template, conventions and checklist.</li>
-<li>The capability matrix contains every top-level public API name, every
+<h3 id="optional-extras-in-tests-and-ci">Optional extras in tests and CI<a class="headerlink" href="#optional-extras-in-tests-and-ci" title="Permanent link">&para;</a></h3>
+<p>The tutorial suite keeps optional-tool skips explicit. By default a missing
+optional package or external CLI skips with the exact install command and the
+environment variable that makes it a hard failure. CI sets the matching gate
+variable to <code>1</code> in the dedicated job so a missing required extra cannot pass:</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Install command</th>
+<th>Required-test gate</th>
+<th>CI path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base/CLI checkpoints</td>
+<td><code>uv sync --locked</code></td>
+<td>base suite</td>
+<td><code>tests/tutorials</code> base profile and <code>test</code> matrix</td>
+</tr>
+<tr>
+<td>Plot extra</td>
+<td><code>uv sync --locked --extra plot</code></td>
+<td><code>SKRISK_REQUIRE_PLOT=1</code></td>
+<td>tutorials plot profile</td>
+</tr>
+<tr>
+<td>Excel extra</td>
+<td><code>uv sync --locked --extra excel</code></td>
+<td><code>SKRISK_REQUIRE_EXCEL=1</code></td>
+<td>optional-extras matrix</td>
+</tr>
+<tr>
+<td>Parquet extra</td>
+<td><code>uv sync --locked --extra parquet</code></td>
+<td><code>SKRISK_REQUIRE_PARQUET=1</code></td>
+<td>optional-extras matrix</td>
+</tr>
+<tr>
+<td>Execute extra</td>
+<td><code>uv sync --locked --extra report --extra execute</code></td>
+<td><code>SKRISK_REQUIRE_EXECUTE=1</code></td>
+<td>optional-extras matrix and report job</td>
+</tr>
+<tr>
+<td>Reports</td>
+<td>Quarto/Typst plus <code>--extra report</code></td>
+<td><code>SKRISK_REQUIRE_QUARTO=1</code>, <code>SKRISK_REQUIRE_TYPST=1</code></td>
+<td>report job (<code>tests/tutorials/test_tutorial_reporting.py</code>)</td>
+</tr>
+<tr>
+<td>Workbench UI</td>
+<td><code>uv sync --locked --extra ui</code></td>
+<td><code>SKRISK_REQUIRE_UI=1</code></td>
+<td><code>tests/ui/test_ui_tutorial_walkthrough.py</code> and <code>tests/e2e/test_riverbend_tutorial_e2e.py</code></td>
+</tr>
+</tbody>
+</table>
+<p>The report job also runs <code>tests/tutorials/test_tutorial_reporting.py</code>,
+<code>scripts/generate_tutorial_dags.py --check</code> and
+<code>scripts/generate_tutorial_artifacts.py --check</code> with Quarto, Typst and the
+<code>execute</code> extra installed.</p>
+<h2 id="documentation-test-plan-and-acceptance-suite">Documentation test plan and acceptance suite<a class="headerlink" href="#documentation-test-plan-and-acceptance-suite" title="Permanent link">&para;</a></h2>
+<p>The tutorial acceptance suite lives in <code>tests/tutorials/</code> and executes the
+contract end to end. Run the one-command local verification from the repository
+root after syncing the development dependencies:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>dev
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/tutorials
+</code></pre></div>
+<p>Optional extras are installed on demand (see the table above). For example:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--extra<span class="w"> </span>plot<span class="w"> </span>--extra<span class="w"> </span>excel<span class="w"> </span>--extra<span class="w"> </span>parquet<span class="w"> </span>--extra<span class="w"> </span>execute<span class="w"> </span>--extra<span class="w"> </span>report<span class="w"> </span>--extra<span class="w"> </span>ui
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">SKRISK_REQUIRE_PLOT</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">SKRISK_REQUIRE_EXCEL</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">SKRISK_REQUIRE_PARQUET</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">SKRISK_REQUIRE_EXECUTE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">SKRISK_REQUIRE_QUARTO</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">SKRISK_REQUIRE_TYPST</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">SKRISK_REQUIRE_UI</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/tutorials
+</code></pre></div>
+<p>The suite verifies:
+1. Every flagship Python checkpoint and portable YAML checkpoint is valid,
+   deterministic and matches its documented invariants/checksum behavior, and
+   every appendix lab checkpoint runs in temporary working directories.
+2. DAG snapshots (SVG, Mermaid and terminal text plus <code>--diff-from</code> variants)
+   match <code>scripts/generate_tutorial_dags.py --check</code>; committed screenshots,
+   charts and report artifacts exist and have valid metadata.
+3. Tutorial Markdown code fences have language tags and valid Python/JSON/YAML/
+   Bash/CSS syntax; relative links, GitHub source links, images and alt text
+   resolve; chapter checklist headings/markers and expected checkpoint files are
+   present with no missing or stale references.
+4. CLI examples, YAML/Python parity, report bundle/DAG output, Workbench user
+   and browser E2E tutorial flows, and optional-tool failure/skip behavior are
+   covered in CI and by the local command above.
+5. Every page added to <code>zensical.toml</code> navigation exists and strict Zensical
+   build passes; the flagship landing page contains the problem statement,
+   audience, learning outcomes and chapter roadmap with time estimates; this
+   guide contains the chapter template, conventions and checklist.
+6. The capability matrix contains every top-level public API name, every
    shared service/UI public name, every CLI command and every Workbench page/
-   control group.</li>
-<li>Every identified Workbench gap appears in the parity audit with an explicit
-   <code>Implement</code> or <code>Hybrid</code> disposition.</li>
-<li>Outdated statements such as the CLI tutorial claiming there is no GUI are
-   removed, and tutorial pages link to the Workbench guide.</li>
-<li>Tutorial checkpoint and verdict tests (follow-up issues) execute code/YAML
-   checkpoints, verify DAG assets and test Workbench tutorial flows.</li>
-</ol>
+   control group; every identified Workbench gap appears in the parity audit
+   with an explicit <code>Implement</code> or <code>Hybrid</code> disposition.</p>
 
 
 

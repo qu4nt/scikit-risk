@@ -44,7 +44,13 @@ Do not add automatic translation plugins or unsupported MkDocs plugins. Keep Mar
 
 New tutorial chapters must follow the [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>): explain the problem and theory before code, build the model node by node, provide Python/YAML/Workbench paths, include DAG/screenshot conventions and finish with a tested checkpoint and chapter checklist. The [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) and [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) must stay current when public APIs, CLI commands, Workbench controls or tutorial coverage change.
 
-Tutorial docs tests check navigation, required outline sections, capability matrix coverage of every public API/CLI/UI feature and explicit hybrid dispositions. Full checkpoint execution, YAML parity, DAG snapshot and UI/E2E tutorial tests are added by the follow-up tutorial test-suite work.
+Tutorial docs tests check navigation, required outline sections, capability matrix coverage of every public API/CLI/UI feature and explicit hybrid dispositions. The acceptance suite in `tests/tutorials/` executes every flagship and appendix checkpoint, verifies Python/YAML parity, DAG snapshots and `--diff-from` assets, CLI examples, report/DAG output and tutorial docs lint (code-fence syntax, links, images/alt text, chapter checklist markers, expected checkpoint files and stale asset/checkpoint references). Run it locally with:
+
+```
+uv run pytest tests/tutorials
+```
+
+Optional extras are explicit. Local runs skip a missing optional tool with install guidance; CI sets the matching `SKRISK_REQUIRE_*` gate so a missing required tool fails clearly. The gates are `SKRISK_REQUIRE_PLOT`, `SKRISK_REQUIRE_EXCEL`, `SKRISK_REQUIRE_PARQUET`, `SKRISK_REQUIRE_EXECUTE`, `SKRISK_REQUIRE_QUARTO`, `SKRISK_REQUIRE_TYPST` and `SKRISK_REQUIRE_UI`. Dedicated CI paths cover the base/plot/UI/CLI tutorial profiles, the Quarto/Typst `report` job (including `tests/tutorials/test_tutorial_reporting.py` and DAG/artifact checks), Workbench user and browser E2E tutorial flows (`tests/ui/test_ui_tutorial_walkthrough.py` and `tests/e2e/test_riverbend_tutorial_e2e.py`) and the optional extras matrix (`tests/tutorials/test_optional_extras.py`).
 
 ## Search, offline use and `llms.txt`
 
@@ -75,7 +81,7 @@ uv run python scripts/generate_reference_reports.py --check
 uv run python scripts/generate_reference_reports.py --list
 ```
 
-The script fixes seed, `nsim` and the reference timestamps (`2026-12-23T00:00:00Z`), renders all configured formats, copies docs downloads/previews, writes `examples/reports/index.json`, and records SHA-256 checksums in `reference-metadata.json`. `--check` compares deterministic report content (metadata, model hash, result checksum, tables, layout, figures, bibliography) and normalized Quarto source sections (ignoring environment-specific platform/package metadata), and verifies committed artifact/docs-asset/preview checksums, bundled source copies, catalog entries and Quarto source presence; `--check --strict-bytes` additionally requires byte-identical rendered files in a pinned environment. CI runs `--check` in the Quarto/Typst report job so stale artifacts cannot silently drift.
+The script fixes seed, `nsim` and the reference timestamps (`2026-12-23T00:00:00Z`), renders all configured formats, copies docs downloads/previews, writes `examples/reports/index.json`, and records SHA-256 checksums in `reference-metadata.json`. `--check` compares deterministic report content (metadata, model hash, tables, layout, figures, bibliography) with floating-point tolerance and normalized Quarto source sections (ignoring environment-specific platform/package metadata and platform-sensitive result checksum hashes while preserving checksum structure), and verifies committed artifact/docs-asset/preview checksums, bundled source copies, catalog entries and Quarto source presence; `--check --strict-bytes` additionally requires byte-identical rendered files in a pinned environment. CI runs `--check` in the Quarto/Typst report job so stale artifacts cannot silently drift.
 
 Requirements: Quarto ≥ 1.6 and Typst for PDF rendering. Refreshing preview images uses `pdftoppm` from Poppler when available and otherwise falls back to the first report figure. `--check` does not require Poppler. The English and Spanish gallery pages (`docs/examples.md` and `docs/es/ejemplos.md`) link to the same committed downloads, previews, source bundles and citations.
 
@@ -136,4 +142,4 @@ uv sync --locked --group docs
 uv run zensical build --strict
 ```
 
-The deployment workflow repeats the strict build before uploading `site/`. Broken internal links, invalid plugin configuration, missing nav files and warnings fail the build.
+The deployment workflow repeats the strict build before uploading `site/`. Broken internal links, invalid plugin configuration, missing nav files and warnings fail the build. The `test`/tutorial CI jobs additionally run the tutorial docs lint in `tests/tutorials/test_docs_contract.py`, which checks fenced code-block syntax, relative and GitHub links, image alt text, chapter checklist markers, expected checkpoint files and stale DAG/screenshot/asset references. The main CI workflow also triggers on published releases so the tutorial checkpoint, report/DAG, Workbench user/E2E and optional-extras jobs run for release validation as well as pull requests.

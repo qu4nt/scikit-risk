@@ -1402,7 +1402,8 @@ uv run python examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.
 The appendix lab tests execute every checkpoint in a temporary working directory and assert its expected output, coverage and determinism:
 
 ```
-uv run pytest tests/unit/test_tutorial_appendices.py -q
+uv run pytest tests/tutorials/test_appendices.py -q
+uv run pytest tests/tutorials
 ```
 
 The appendices follow the same voice and checkpoint conventions as the flagship tutorial in the [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>). The [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) and [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) link each lab to the documented verification evidence; the external extension lab is the main hybrid Python/Workbench handoff.
@@ -1875,17 +1876,39 @@ Before considering a chapter complete:
 - [ ] The chapter is added to `zensical.toml` nav and tutorial index, and docs/tutorial tests cover its assets and claims.
 - [ ] Optional extras/tool requirements are stated and CI paths are recorded.
 
-## Documentation test plan
+### Optional extras in tests and CI
 
-Until the tutorial acceptance suite lands, docs tests enforce the contract:
+The tutorial suite keeps optional-tool skips explicit. By default a missing optional package or external CLI skips with the exact install command and the environment variable that makes it a hard failure. CI sets the matching gate variable to `1` in the dedicated job so a missing required extra cannot pass:
 
-1. Every page added to `zensical.toml` navigation exists and strict Zensical build passes.
-2. The flagship landing page contains the problem statement, audience, learning outcomes and chapter roadmap with time estimates.
-3. This guide contains the chapter template, conventions and checklist.
-4. The capability matrix contains every top-level public API name, every shared service/UI public name, every CLI command and every Workbench page/ control group.
-5. Every identified Workbench gap appears in the parity audit with an explicit `Implement` or `Hybrid` disposition.
-6. Outdated statements such as the CLI tutorial claiming there is no GUI are removed, and tutorial pages link to the Workbench guide.
-7. Tutorial checkpoint and verdict tests (follow-up issues) execute code/YAML checkpoints, verify DAG assets and test Workbench tutorial flows.
+| Capability | Install command | Required-test gate | CI path |
+| --- | --- | --- | --- |
+| Base/CLI checkpoints | `uv sync --locked` | base suite | `tests/tutorials` base profile and `test` matrix |
+| Plot extra | `uv sync --locked --extra plot` | `SKRISK_REQUIRE_PLOT=1` | tutorials plot profile |
+| Excel extra | `uv sync --locked --extra excel` | `SKRISK_REQUIRE_EXCEL=1` | optional-extras matrix |
+| Parquet extra | `uv sync --locked --extra parquet` | `SKRISK_REQUIRE_PARQUET=1` | optional-extras matrix |
+| Execute extra | `uv sync --locked --extra report --extra execute` | `SKRISK_REQUIRE_EXECUTE=1` | optional-extras matrix and report job |
+| Reports | Quarto/Typst plus `--extra report` | `SKRISK_REQUIRE_QUARTO=1`, `SKRISK_REQUIRE_TYPST=1` | report job (`tests/tutorials/test_tutorial_reporting.py`) |
+| Workbench UI | `uv sync --locked --extra ui` | `SKRISK_REQUIRE_UI=1` | `tests/ui/test_ui_tutorial_walkthrough.py` and `tests/e2e/test_riverbend_tutorial_e2e.py` |
+
+The report job also runs `tests/tutorials/test_tutorial_reporting.py`, `scripts/generate_tutorial_dags.py --check` and `scripts/generate_tutorial_artifacts.py --check` with Quarto, Typst and the `execute` extra installed.
+
+## Documentation test plan and acceptance suite
+
+The tutorial acceptance suite lives in `tests/tutorials/` and executes the contract end to end. Run the one-command local verification from the repository root after syncing the development dependencies:
+
+```
+uv sync --locked --group dev
+uv run pytest tests/tutorials
+```
+
+Optional extras are installed on demand (see the table above). For example:
+
+```
+uv sync --locked --extra plot --extra excel --extra parquet --extra execute --extra report --extra ui
+SKRISK_REQUIRE_PLOT=1 SKRISK_REQUIRE_EXCEL=1 SKRISK_REQUIRE_PARQUET=1 SKRISK_REQUIRE_EXECUTE=1 SKRISK_REQUIRE_QUARTO=1 SKRISK_REQUIRE_TYPST=1 SKRISK_REQUIRE_UI=1 uv run pytest tests/tutorials
+```
+
+The suite verifies: 1. Every flagship Python checkpoint and portable YAML checkpoint is valid, deterministic and matches its documented invariants/checksum behavior, and every appendix lab checkpoint runs in temporary working directories. 2. DAG snapshots (SVG, Mermaid and terminal text plus `--diff-from` variants) match `scripts/generate_tutorial_dags.py --check`; committed screenshots, charts and report artifacts exist and have valid metadata. 3. Tutorial Markdown code fences have language tags and valid Python/JSON/YAML/ Bash/CSS syntax; relative links, GitHub source links, images and alt text resolve; chapter checklist headings/markers and expected checkpoint files are present with no missing or stale references. 4. CLI examples, YAML/Python parity, report bundle/DAG output, Workbench user and browser E2E tutorial flows, and optional-tool failure/skip behavior are covered in CI and by the local command above. 5. Every page added to `zensical.toml` navigation exists and strict Zensical build passes; the flagship landing page contains the problem statement, audience, learning outcomes and chapter roadmap with time estimates; this guide contains the chapter template, conventions and checklist. 6. The capability matrix contains every top-level public API name, every shared service/UI public name, every CLI command and every Workbench page/ control group; every identified Workbench gap appears in the parity audit with an explicit `Implement` or `Hybrid` disposition.
 
 # CLI and output
 
@@ -9444,9 +9467,9 @@ Verify from the repository root:
 uv run python examples/tutorials/coffee_cart/reference_model.py --check
 uv run python examples/tutorials/coffee_cart/checkpoints/step-14-reproducibility.py
 uv run python scripts/generate_tutorial_artifacts.py --check
-uv run pytest tests/unit/test_docs.py tests/unit/test_tutorial_coffee_cart.py -q
-uv run pytest tests/ui -q
-uv run pytest tests/e2e -q
+uv run pytest tests/tutorials -q
+uv run pytest tests/ui/test_ui_tutorial_walkthrough.py -q
+uv run pytest tests/e2e/test_riverbend_tutorial_e2e.py -q
 ```
 
 ```
@@ -9508,7 +9531,7 @@ This is the flagship progressive tutorial for scikit-risk. Instead of copying a 
 >
 > **Curriculum status**
 >
-> Chapters 0-15 and the appendix labs are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas, row-wise festival contract, correlated inputs, sampling/convergence workflow, fitted and calibrated demand distribution, lower-tail risk/stoplight analysis, sensitivity analysis, declared scenario/sweep comparison, portable YAML/CLI workflow, headless visualizations and exports, branded Quarto reports, a verified reproducibility package and the complete local-first Workbench walkthrough using the links in the roadmap below. The linked [appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) complete coverage of every distribution, safe expression and operation, custom extensions, the CLI cookbook and legacy `RiskProject` migration. Each chapter links its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or package artifacts and Workbench screenshots plus verification commands. Remaining chapters will link their checkpoints and assets here as they are published.
+> Chapters 0-15 and the appendix labs are now available: start with [Chapter 0: How to use this tutorial](<https://qu4nt.github.io/scikit-risk/dev/tutorials/coffee-cart/00-how-to-use.html>), then build the deterministic baseline, distributions, capacity formulas, row-wise festival contract, correlated inputs, sampling/convergence workflow, fitted and calibrated demand distribution, lower-tail risk/stoplight analysis, sensitivity analysis, declared scenario/sweep comparison, portable YAML/CLI workflow, headless visualizations and exports, branded Quarto reports, a verified reproducibility package and the complete local-first Workbench walkthrough using the links in the roadmap below. The linked [appendices and labs](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/index.html>) complete coverage of every distribution, safe expression and operation, custom extensions, the CLI cookbook and legacy `RiskProject` migration. Each chapter links its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or package artifacts and Workbench screenshots plus verification commands. All chapters and appendix labs link their checkpoints, DAG assets, charts, reports, packages and verification commands.
 
 ## The problem statement
 
@@ -9648,6 +9671,15 @@ After or alongside the flagship, shorter complete tutorials reuse the same autho
 Selling Condos and March Madness remain reference verification examples with short educational notes and DAG diagrams covering Poisson monthly demand and large discrete tournament simulations.
 
 ## Verification and authoring references
+
+Run the complete flagship and appendix acceptance suite (checkpoints, YAML parity, DAG snapshots, CLI examples, report/DAG checks and docs lint) locally:
+
+```
+uv sync --locked --group dev
+uv run pytest tests/tutorials
+```
+
+Optional extras and their explicit `SKRISK_REQUIRE_*` CI gates are documented in the [authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html#optional-extras-in-tests-and-ci>).
 
 - [Tutorial authoring guide and chapter checklist](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>) — voice, chapter template, code/checkpoint/screenshot/DAG/equation/callout conventions and the chapter checklist.
 - [Draft capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) — every public Python API, CLI command and Workbench feature mapped to theory, tutorials, tests and dispositions.
@@ -10053,6 +10085,17 @@ Planned companion capstones reuse the flagship structure for distinct domains:
 | [Scenarios and sweeps](<https://qu4nt.github.io/scikit-risk/dev/tutorials/scenarios.html>) | Compare named strategies, weighted mixtures and parameter sweeps. | 12 min |
 | [CLI and output](<https://qu4nt.github.io/scikit-risk/dev/tutorials/cli-ui.html>) | Run the full workflow from `skrisk`, use JSON automation and explicit output directories. | 10 min |
 
+## Verify tutorials locally
+
+Run the full tutorial acceptance suite (checkpoints, YAML parity, DAG snapshots, CLI examples, report/DAG checks and docs lint) with one command:
+
+```
+uv sync --locked --group dev
+uv run pytest tests/tutorials
+```
+
+Optional extras use explicit gates: install the extra you need (`--extra plot`, `--extra excel`, `--extra parquet`, `--extra execute`, `--extra report` or `--extra ui`) and set the matching `SKRISK_REQUIRE_*` variable when a missing tool should fail instead of skip. CI runs the base, plot, report, Workbench user, browser E2E and optional-extras paths; see the [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html#optional-extras-in-tests-and-ci>) and [documentation contributing guide](<https://qu4nt.github.io/scikit-risk/dev/contributing.html>) for the full matrix.
+
 ## Where to go next
 
 - **How-to guides** answer specific questions such as fitting a distribution, rendering a report, or exporting a reproducibility package.
@@ -10373,8 +10416,8 @@ Source of truth: `pyproject.toml` optional dependencies and the tutorial authori
 ## Verification status summary
 
 - **Maintained by tests:** every top-level `skrisk.__all__` name, `skrisk.services.__all__` name and `skrisk.ui.__all__` name must appear in this matrix; every CLI command must be present; the tutorial docs tests also check the flagship outline, authoring guide, parity audit and appendices coverage.
-- **Appendix labs (P7-10):** [distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>), [expressions and operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>), [extensions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>), [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) and [RiskProject migration](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) each have a deterministic checkpoint under `examples/tutorials/appendices/checkpoints/` executed by `tests/unit/test_tutorial_appendices.py`; the docs tests assert all 17 distribution names, all 25 operation names, all safe expression functions and the required API/theory/guide links.
-- **Follow-up automation:** P7-11 adds executable checkpoint, YAML parity, DAG snapshot and Workbench/E2E tutorial tests; P8-05 turns this draft into the release-candidate verification matrix with explicit row-level test/manual links.
+- **Appendix labs (P7-10):** [distribution zoo](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/distribution-lab.html>), [expressions and operations](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/expressions-operations-lab.html>), [extensions](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/extensions-lab.html>), [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) and [RiskProject migration](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) each have a deterministic checkpoint under `examples/tutorials/appendices/checkpoints/` executed by `tests/tutorials/test_appendices.py`; the docs tests assert all 17 distribution names, all 25 operation names, all safe expression functions and the required API/theory/guide links.
+- **Tutorial acceptance suite (P7-11):** `uv run pytest tests/tutorials` executes every flagship and appendix checkpoint, verifies Python/YAML parity, DAG snapshots and `--diff-from` assets, CLI examples, report/DAG output and tutorial docs lint. CI runs dedicated base/plot/UI/CLI tutorial profiles, Quarto/Typst report checks, Workbench user and browser E2E flows and an optional extras matrix with explicit `SKRISK_REQUIRE_*` gates. P8-05 turns this draft into the release-candidate verification matrix with explicit row-level test/manual links.
 - **No silent gaps:** any new public API, CLI command or Workbench page must update this matrix and the parity audit before it can be considered documented for 1.0.
 
 # Workbench parity audit
@@ -10464,7 +10507,13 @@ All new controls have visible labels, keyboard-focusable native inputs, workspac
 - [CLI cookbook](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/cli-cookbook.html>) covers every command, JSON automation, exit codes, artifacts, replay and bounded report/export workflows, including the G14 schema/migration bridge.
 - [RiskProject migration lab](<https://qu4nt.github.io/scikit-risk/dev/tutorials/appendices/riskproject-migration-lab.html>) captures deprecation warnings, demonstrates legacy shared-RNG behavior differences, runs the before/after exercise and verifies supported and unsupported `to_model()` conversions.
 
-**Verification:** `tests/unit/test_tutorial_appendices.py` executes the five deterministic checkpoints (`examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py` through `lab-05-riskproject-migration.py`) in temporary working directories, asserts repeated-run determinism and empty working directories, and `tests/unit/test_docs.py` checks appendix navigation, page contents, coverage of all built-in distributions/operations/safe functions and required documentation links. No new parity gap was introduced: custom Python authoring remains the explicit G5 hybrid bridge, and Workbench paths for the labs are documented as direct distribution/formula/CLI loading where available.
+**Verification:** `tests/tutorials/test_appendices.py` executes the five deterministic checkpoints (`examples/tutorials/appendices/checkpoints/lab-01-distribution-zoo.py` through `lab-05-riskproject-migration.py`) in temporary working directories, asserts repeated-run determinism and empty working directories, and `tests/unit/test_docs.py` checks appendix navigation, page contents, coverage of all built-in distributions/operations/safe functions and required documentation links. No new parity gap was introduced: custom Python authoring remains the explicit G5 hybrid bridge, and Workbench paths for the labs are documented as direct distribution/formula/CLI loading where available.
+
+## P7-11 tutorial acceptance and CI verification
+
+**Delivered acceptance suite (Issue \#138):** `tests/tutorials/` is the one-command local verification suite (`uv run pytest tests/tutorials`). It runs every flagship checkpoint script and portable YAML checkpoint with deterministic result/checksum and documented numeric-invariant assertions, executes all appendix lab checkpoints, exercises the flagship CLI/JSON workflow, generates and verifies SVG/Mermaid/terminal DAG snapshots plus `--diff-from` highlights, checks committed screenshots/charts/report/DAG artifacts and lints tutorial Markdown code fences, links, images/alt text, chapter checklist markers, expected checkpoint files and stale asset/checkpoint references.
+
+CI in `.github/workflows/ci.yml` runs the tutorial checkpoint profiles (base, plot, UI and CLI), report/DAG/artifact checks on the Quarto/Typst report job, the Workbench user flow in `tests/ui/test_ui_tutorial_walkthrough.py`, the browser flow in `tests/e2e/test_riverbend_tutorial_e2e.py`, and optional `execute`/Excel/Parquet jobs with explicit `SKRISK_REQUIRE_*` failure gates. Local runs skip a missing optional tool with install guidance; CI jobs require their installed path so optional-tool skips cannot hide a missing job step.
 
 ## Tutorial authoring rules derived from this audit
 
@@ -13497,7 +13546,7 @@ PDF output defaults to Quarto's lightweight **Typst** engine, which requires the
 typst --version
 ```
 
-LaTeX is optional. Select it with `pdf_engine="latex"` (or an explicit engine such as `xelatex`, `lualatex`, `tectonic` or `pdflatex`) along with a LaTeX installation, and optionally adjust `format.pdf.pdf-engine` in a custom template. Missing Quarto, too-old Quarto versions and missing Typst produce `FileNotFoundError`/`RuntimeError` messages with installation guidance instead of falling back silently. CI installs Quarto `1.11.9` and Typst `0.15.1` and runs the integration tests in `tests/integration/test_quarto_report.py`:
+LaTeX is optional. Select it with `pdf_engine="latex"` (or an explicit engine such as `xelatex`, `lualatex`, `tectonic` or `pdflatex`) along with a LaTeX installation, and optionally adjust `format.pdf.pdf-engine` in a custom template. Missing Quarto, too-old Quarto versions and missing Typst produce `FileNotFoundError`/`RuntimeError` messages with installation guidance instead of falling back silently. CI installs Quarto `1.11.9` and Typst `0.15.1` and runs the integration tests in `tests/integration/test_quarto_report.py` plus the tutorial report/DAG checks (`tests/tutorials/test_tutorial_reporting.py`, `scripts/generate_tutorial_dags.py --check` and `scripts/generate_tutorial_artifacts.py --check`):
 
 ```
 - uses: quarto-dev/quarto-actions/setup@v2
@@ -13506,11 +13555,12 @@ LaTeX is optional. Select it with `pdf_engine="latex"` (or an explicit engine su
 - uses: typst-community/setup-typst@v5.3.3
   with:
     typst-version: "0.15.1"
-- run: uv sync --locked
-- run: uv run pytest tests/integration/test_quarto_report.py -q
+- run: uv sync --locked --extra report --extra execute
+- run: uv run pytest tests/integration/test_quarto_report.py tests/tutorials/test_tutorial_reporting.py -q
   env:
     SKRISK_REQUIRE_QUARTO: "1"
     SKRISK_REQUIRE_TYPST: "1"
+    SKRISK_REQUIRE_EXECUTE: "1"
 ```
 
 The legacy SnakeMD `report` extra remains only for `RiskProject` compatibility.
@@ -15278,7 +15328,7 @@ uv run python scripts/generate_reference_reports.py --check
 uv run python scripts/generate_reference_reports.py --list
 ```
 
-The script fixes reference timestamps (`2026-12-23T00:00:00Z`), seed and simulation sizes, writes `report.json`, manifests, Quarto source bundles, `reference-metadata.json` checksums, `examples/reports/index.json`, documentation downloads and preview images, and fails with detailed drift locations if report metadata, tables or generated Quarto source sections differ from current reference results (environment-specific platform/package fields are ignored for portability). PDF rendering requires Quarto ≥ 1.6 and Typst; preview refresh uses `pdftoppm` (Poppler) when available. The CI report job runs `--check`.
+The script fixes reference timestamps (`2026-12-23T00:00:00Z`), seed and simulation sizes, writes `report.json`, manifests, Quarto source bundles, `reference-metadata.json` checksums, `examples/reports/index.json`, documentation downloads and preview images, and fails with detailed drift locations if report metadata, tables or generated Quarto source sections differ from current reference results (environment-specific platform/package fields and platform-sensitive result checksum hashes are normalized for portability while preserving checksum structure and numeric-table tolerances). PDF rendering requires Quarto ≥ 1.6 and Typst; preview refresh uses `pdftoppm` (Poppler) when available. The CI report job runs `--check`.
 
 See [Contributing to the documentation](<https://qu4nt.github.io/scikit-risk/dev/contributing.html>) for the local docs workflow. The pre-generated artifacts mean `uv run zensical build --strict` remains fast and never invokes Quarto.
 
@@ -30416,7 +30466,13 @@ Do not add automatic translation plugins or unsupported MkDocs plugins. Keep Mar
 
 New tutorial chapters must follow the [tutorial authoring guide](<https://qu4nt.github.io/scikit-risk/dev/tutorials/authoring-guide.html>): explain the problem and theory before code, build the model node by node, provide Python/YAML/Workbench paths, include DAG/screenshot conventions and finish with a tested checkpoint and chapter checklist. The [capability matrix](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/feature-matrix.html>) and [Workbench parity audit](<https://qu4nt.github.io/scikit-risk/dev/tutorials/verification/workbench-parity-audit.html>) must stay current when public APIs, CLI commands, Workbench controls or tutorial coverage change.
 
-Tutorial docs tests check navigation, required outline sections, capability matrix coverage of every public API/CLI/UI feature and explicit hybrid dispositions. Full checkpoint execution, YAML parity, DAG snapshot and UI/E2E tutorial tests are added by the follow-up tutorial test-suite work.
+Tutorial docs tests check navigation, required outline sections, capability matrix coverage of every public API/CLI/UI feature and explicit hybrid dispositions. The acceptance suite in `tests/tutorials/` executes every flagship and appendix checkpoint, verifies Python/YAML parity, DAG snapshots and `--diff-from` assets, CLI examples, report/DAG output and tutorial docs lint (code-fence syntax, links, images/alt text, chapter checklist markers, expected checkpoint files and stale asset/checkpoint references). Run it locally with:
+
+```
+uv run pytest tests/tutorials
+```
+
+Optional extras are explicit. Local runs skip a missing optional tool with install guidance; CI sets the matching `SKRISK_REQUIRE_*` gate so a missing required tool fails clearly. The gates are `SKRISK_REQUIRE_PLOT`, `SKRISK_REQUIRE_EXCEL`, `SKRISK_REQUIRE_PARQUET`, `SKRISK_REQUIRE_EXECUTE`, `SKRISK_REQUIRE_QUARTO`, `SKRISK_REQUIRE_TYPST` and `SKRISK_REQUIRE_UI`. Dedicated CI paths cover the base/plot/UI/CLI tutorial profiles, the Quarto/Typst `report` job (including `tests/tutorials/test_tutorial_reporting.py` and DAG/artifact checks), Workbench user and browser E2E tutorial flows (`tests/ui/test_ui_tutorial_walkthrough.py` and `tests/e2e/test_riverbend_tutorial_e2e.py`) and the optional extras matrix (`tests/tutorials/test_optional_extras.py`).
 
 ## Search, offline use and `llms.txt`
 
@@ -30447,7 +30503,7 @@ uv run python scripts/generate_reference_reports.py --check
 uv run python scripts/generate_reference_reports.py --list
 ```
 
-The script fixes seed, `nsim` and the reference timestamps (`2026-12-23T00:00:00Z`), renders all configured formats, copies docs downloads/previews, writes `examples/reports/index.json`, and records SHA-256 checksums in `reference-metadata.json`. `--check` compares deterministic report content (metadata, model hash, result checksum, tables, layout, figures, bibliography) and normalized Quarto source sections (ignoring environment-specific platform/package metadata), and verifies committed artifact/docs-asset/preview checksums, bundled source copies, catalog entries and Quarto source presence; `--check --strict-bytes` additionally requires byte-identical rendered files in a pinned environment. CI runs `--check` in the Quarto/Typst report job so stale artifacts cannot silently drift.
+The script fixes seed, `nsim` and the reference timestamps (`2026-12-23T00:00:00Z`), renders all configured formats, copies docs downloads/previews, writes `examples/reports/index.json`, and records SHA-256 checksums in `reference-metadata.json`. `--check` compares deterministic report content (metadata, model hash, tables, layout, figures, bibliography) with floating-point tolerance and normalized Quarto source sections (ignoring environment-specific platform/package metadata and platform-sensitive result checksum hashes while preserving checksum structure), and verifies committed artifact/docs-asset/preview checksums, bundled source copies, catalog entries and Quarto source presence; `--check --strict-bytes` additionally requires byte-identical rendered files in a pinned environment. CI runs `--check` in the Quarto/Typst report job so stale artifacts cannot silently drift.
 
 Requirements: Quarto ≥ 1.6 and Typst for PDF rendering. Refreshing preview images uses `pdftoppm` from Poppler when available and otherwise falls back to the first report figure. `--check` does not require Poppler. The English and Spanish gallery pages (`docs/examples.md` and `docs/es/ejemplos.md`) link to the same committed downloads, previews, source bundles and citations.
 
@@ -30508,7 +30564,7 @@ uv sync --locked --group docs
 uv run zensical build --strict
 ```
 
-The deployment workflow repeats the strict build before uploading `site/`. Broken internal links, invalid plugin configuration, missing nav files and warnings fail the build.
+The deployment workflow repeats the strict build before uploading `site/`. Broken internal links, invalid plugin configuration, missing nav files and warnings fail the build. The `test`/tutorial CI jobs additionally run the tutorial docs lint in `tests/tutorials/test_docs_contract.py`, which checks fenced code-block syntax, relative and GitHub links, image alt text, chapter checklist markers, expected checkpoint files and stale DAG/screenshot/asset references. The main CI workflow also triggers on published releases so the tutorial checkpoint, report/DAG, Workbench user/E2E and optional-extras jobs run for release validation as well as pull requests.
 
 # Home
 

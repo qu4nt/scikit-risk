@@ -3611,8 +3611,8 @@ of every distribution, safe expression and operation, custom extensions,
 the CLI cookbook and legacy <code>RiskProject</code> migration. Each chapter links
 its standalone Python/YAML checkpoints, DAG diagrams, charts, reports or
 package artifacts and Workbench screenshots plus verification commands.
-Remaining chapters will link their checkpoints and assets here as they are
-published.</p>
+All chapters and appendix labs link their checkpoints, DAG assets, charts,
+reports, packages and verification commands.</p>
 </div>
 <h2 id="the-problem-statement">The problem statement<a class="headerlink" href="#the-problem-statement" title="Permanent link">&para;</a></h2>
 <p>Riverbend Coffee operates one successful coffee cart near the riverwalk. Maya,
@@ -3977,6 +3977,13 @@ authoring guide with different domains:</p>
 short educational notes and DAG diagrams covering Poisson monthly demand and
 large discrete tournament simulations.</p>
 <h2 id="verification-and-authoring-references">Verification and authoring references<a class="headerlink" href="#verification-and-authoring-references" title="Permanent link">&para;</a></h2>
+<p>Run the complete flagship and appendix acceptance suite (checkpoints, YAML
+parity, DAG snapshots, CLI examples, report/DAG checks and docs lint) locally:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>dev
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/tutorials
+</code></pre></div>
+<p>Optional extras and their explicit <code>SKRISK_REQUIRE_*</code> CI gates are documented
+in the <a href="../authoring-guide.html#optional-extras-in-tests-and-ci">authoring guide</a>.</p>
 <ul>
 <li><a href="../authoring-guide.html">Tutorial authoring guide and chapter checklist</a> —
   voice, chapter template, code/checkpoint/screenshot/DAG/equation/callout

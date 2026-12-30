@@ -228,7 +228,8 @@ simulation sizes, writes `report.json`, manifests, Quarto source bundles,
 documentation downloads and preview images, and fails with detailed drift
 locations if report metadata, tables or generated Quarto source sections differ
 from current reference results (environment-specific platform/package fields
-are ignored for portability). PDF rendering requires Quarto ≥ 1.6 and Typst;
+and platform-sensitive result checksum hashes are normalized for portability
+while preserving checksum structure and numeric-table tolerances). PDF rendering requires Quarto ≥ 1.6 and Typst;
 preview refresh uses `pdftoppm` (Poppler) when available. The CI report job runs
 `--check`.
 

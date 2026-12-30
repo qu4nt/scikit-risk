@@ -21,6 +21,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added the tutorial acceptance and CI verification suite (P7-11, #138):
+  `tests/tutorials/` now executes every flagship checkpoint script and
+  portable YAML checkpoint with deterministic result/checksum and documented
+  numeric-invariant checks, runs all appendix labs, compares Python/YAML
+  behavior and exercises the flagship CLI/JSON workflow; verifies SVG/Mermaid/
+  terminal DAG snapshots with `--diff-from` highlights plus committed
+  screenshots, charts and report artifacts; lints tutorial code fences, links,
+  images/alt text, chapter checklist markers, expected checkpoint files and
+  stale asset/checkpoint references; and gates optional plot/excel/parquet/
+  execute/Quarto/Typst/UI paths with explicit `SKRISK_REQUIRE_*` skip/failure
+  behavior. CI adds base/plot/UI/CLI tutorial profiles, report/DAG and
+  artifact checks on the Quarto/Typst report job, explicit Workbench user and
+  browser E2E tutorial flows, an optional-extras matrix, release triggers and
+  required `ci-success` entries; local one-command verification is documented
+  as `uv run pytest tests/tutorials`.
 - Added an optional MCP server for AI clients: `skrisk mcp` (extra `mcp`,
   module `skrisk.mcp_server`) serves one workspace over stdio with the tools
   `list_catalog`, `list_models`, `read_model`, `validate_model`, `save_model`,
@@ -28,6 +43,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Schema and example models as resources. Paths are confined to the workspace,
   responses contain statistics instead of samples, and `--max-nsim` limits
   simulations per tool call.
+- Made reference-report drift checks platform-portable for raw-array result
+  checksums (#138): `scripts/generate_reference_reports.py --check` now masks
+  platform-sensitive result checksum hashes while preserving checksum
+  structure, normalizes the result-checksum row in generated provenance source
+  and validates committed metadata/report checksum consistency separately, so
+  CI report jobs do not fail on last-bit libm/CPU differences in Gamma/
+  lognormal simulation arrays.
+- Added the tutorial acceptance and CI verification suite (P7-11, #138):
+  `tests/tutorials/` now executes every flagship checkpoint script and
+  portable YAML checkpoint with deterministic result/checksum and documented
+  numeric-invariant checks, runs all appendix labs, compares Python/YAML
+  behavior and exercises the flagship CLI/JSON workflow; verifies SVG/Mermaid/
+  terminal DAG snapshots with `--diff-from` highlights plus committed
+  screenshots, charts and report artifacts; lints tutorial code fences, links,
+  images/alt text, chapter checklist markers, expected checkpoint files and
+  stale asset/checkpoint references; and gates optional plot/excel/parquet/
+  execute/Quarto/Typst/UI paths with explicit `SKRISK_REQUIRE_*` skip/failure
+  behavior. CI adds base/plot/UI/CLI tutorial profiles, report/DAG and
+  artifact checks on the Quarto/Typst report job, explicit Workbench user and
+  browser E2E tutorial flows, an optional-extras matrix, release triggers and
+  required `ci-success` entries; local one-command verification is documented
+  as `uv run pytest tests/tutorials`.
 - Added appendices and labs (P7-10, #137): a distribution zoo covering all 17
   registered distributions with parameters, moments, truncation, plots,
   serialization and use cases; a safe expressions and operations lab covering

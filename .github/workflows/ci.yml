@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 
 concurrency:
@@ -80,10 +82,101 @@ jobs:
       - name: Check installed dependencies
         run: uv pip check
 
-  report:
-    name: Quarto report smoke test
+  tutorials:
+    name: Tutorial acceptance (${{ matrix.profile }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: base
+            extras: ""
+            env_prefix: ""
+            tests: "tests/tutorials -q"
+          - profile: plot
+            extras: "--extra plot"
+            env_prefix: "SKRISK_REQUIRE_PLOT=1"
+            tests: "tests/tutorials/test_coffee_cart.py tests/tutorials/test_optional_extras.py -q -k 'plot or chapter_12_visualization'"
+          - profile: ui
+            extras: "--extra ui"
+            env_prefix: "SKRISK_REQUIRE_UI=1"
+            tests: "tests/ui/test_ui_tutorial_walkthrough.py -q"
+          - profile: cli
+            extras: ""
+            env_prefix: ""
+            tests: "tests/tutorials/test_cli_examples.py tests/tutorials/test_appendices.py -q"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install locked dependencies with tutorial extras
+        run: uv sync --locked ${{ matrix.extras }}
+
+      - name: Run tutorial acceptance checks
+        run: ${{ matrix.env_prefix }} uv run pytest ${{ matrix.tests }}
+
+      - name: Check installed dependencies
+        run: uv pip check
+
+  tutorial-optional:
+    name: Tutorial optional extras (${{ matrix.extra }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - extra: excel
+            sync: "--extra excel"
+            env_prefix: "SKRISK_REQUIRE_EXCEL=1"
+          - extra: parquet
+            sync: "--extra parquet"
+            env_prefix: "SKRISK_REQUIRE_PARQUET=1"
+          - extra: execute
+            sync: "--extra report --extra execute"
+            env_prefix: "SKRISK_REQUIRE_EXECUTE=1 SKRISK_REQUIRE_QUARTO=1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Quarto CLI for executable report checks
+        if: matrix.extra == 'execute'
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: "1.11.9"
+
+      - name: Verify Quarto CLI
+        if: matrix.extra == 'execute'
+        run: quarto --version
+
+      - name: Install locked dependencies with optional tutorial extra
+        run: uv sync --locked ${{ matrix.sync }}
+
+      - name: Run optional tutorial checks
+        run: ${{ matrix.env_prefix }} uv run pytest tests/tutorials/test_optional_extras.py -q
+
+      - name: Check installed dependencies
+        run: uv pip check
+
+  report:
+    name: Quarto report and tutorial DAG checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -111,7 +204,7 @@ jobs:
           typst --version
 
       - name: Install locked dependencies
-        run: uv sync --locked --extra execute
+        run: uv sync --locked --extra report --extra execute
 
       - name: Run Quarto report smoke tests
         env:
@@ -119,6 +212,23 @@ jobs:
           SKRISK_REQUIRE_TYPST: "1"
           SKRISK_REQUIRE_EXECUTE: "1"
         run: uv run pytest tests/integration/test_quarto_report.py -q
+
+      - name: Run tutorial report and DAG tests
+        env:
+          SKRISK_REQUIRE_QUARTO: "1"
+          SKRISK_REQUIRE_TYPST: "1"
+          SKRISK_REQUIRE_EXECUTE: "1"
+        run: >-
+          uv run pytest tests/tutorials/test_tutorial_reporting.py
+          tests/tutorials/test_dag_assets.py
+          tests/tutorials/test_optional_extras.py::test_execute_extra_renders_executable_tutorial_manuscript
+          -q
+
+      - name: Check tutorial DAG snapshots
+        run: uv run python scripts/generate_tutorial_dags.py --check
+
+      - name: Check tutorial report and artifact checksums
+        run: uv run python scripts/generate_tutorial_artifacts.py --check
 
       - name: Check reference report artifacts
         run: uv run python scripts/generate_reference_reports.py --check
@@ -141,7 +251,14 @@ jobs:
       - name: Install locked dependencies with UI extra
         run: uv sync --locked --extra ui
 
+      - name: Run Workbench tutorial user flow
+        env:
+          SKRISK_REQUIRE_UI: "1"
+        run: uv run pytest tests/ui/test_ui_tutorial_walkthrough.py -q
+
       - name: Run UI service and NiceGUI fixture tests
+        env:
+          SKRISK_REQUIRE_UI: "1"
         run: uv run pytest tests/unit/test_ui_services.py tests/ui -q
 
   mcp:
@@ -168,7 +285,7 @@ jobs:
   e2e:
     name: Browser E2E (NiceGUI Screen)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -199,9 +316,18 @@ jobs:
       - name: Install locked dependencies with UI and E2E extras
         run: uv sync --locked --extra ui --extra e2e
 
+      - name: Run Riverbend tutorial browser E2E flow
+        env:
+          SKRISK_REQUIRE_QUARTO: "1"
+          SKRISK_REQUIRE_TYPST: "1"
+          SKRISK_REQUIRE_E2E: "1"
+        run: uv run pytest tests/e2e/test_riverbend_tutorial_e2e.py -q
+
       - name: Run browser E2E and accessibility tests
         env:
           SKRISK_REQUIRE_QUARTO: "1"
+          SKRISK_REQUIRE_TYPST: "1"
+          SKRISK_REQUIRE_E2E: "1"
         run: uv run pytest tests/e2e -q
 
   build:
@@ -263,7 +389,19 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [lint, test, build, docs, report, ui, mcp, e2e]
+    needs:
+      [
+        lint,
+        test,
+        tutorials,
+        tutorial-optional,
+        build,
+        docs,
+        report,
+        ui,
+        mcp,
+        e2e,
+      ]
     runs-on: ubuntu-latest
     steps:
       - name: Verify all required jobs succeeded

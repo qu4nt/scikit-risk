@@ -78,7 +78,8 @@ uv sync --locked
     directory and assert its expected output, coverage and determinism:
 
     ```bash
-    uv run pytest tests/unit/test_tutorial_appendices.py -q
+    uv run pytest tests/tutorials/test_appendices.py -q
+    uv run pytest tests/tutorials
     ```
 
 The appendices follow the same voice and checkpoint conventions as the flagship

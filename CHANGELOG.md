@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI Quarto installation and render smoke job, and reporting guide/API docs.
 ### Added
 
+- Added an optional MCP server for AI clients: `skrisk mcp` (extra `mcp`,
+  module `skrisk.mcp_server`) serves one workspace over stdio with the tools
+  `list_catalog`, `list_models`, `read_model`, `validate_model`, `save_model`,
+  `run_model`, `summarize_run` and `compare_scenarios`, plus the model JSON
+  Schema and example models as resources. Paths are confined to the workspace,
+  responses contain statistics instead of samples, and `--max-nsim` limits
+  simulations per tool call.
 - Added appendices and labs (P7-10, #137): a distribution zoo covering all 17
   registered distributions with parameters, moments, truncation, plots,
   serialization and use cases; a safe expressions and operations lab covering

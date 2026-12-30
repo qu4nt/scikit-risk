@@ -144,6 +144,27 @@ jobs:
       - name: Run UI service and NiceGUI fixture tests
         run: uv run pytest tests/unit/test_ui_services.py tests/ui -q
 
+  mcp:
+    name: MCP server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install locked dependencies with MCP extra
+        run: uv sync --locked --extra mcp
+
+      - name: Run MCP server tests
+        run: uv run pytest tests/unit/test_mcp_server.py tests/unit/test_mcp_optional.py -q
+
   e2e:
     name: Browser E2E (NiceGUI Screen)
     runs-on: ubuntu-latest
@@ -242,7 +263,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [lint, test, build, docs, report, ui, e2e]
+    needs: [lint, test, build, docs, report, ui, mcp, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Verify all required jobs succeeded

@@ -49,6 +49,7 @@ directories so explicit output paths remain the only write boundary.
 | Command | Purpose | Key options / aliases | Main artifacts or output |
 | --- | --- | --- | --- |
 | `ui` | Launch the optional local-first NiceGUI Workbench | `--host`, `--port`, `--allow-remote`, `--workspace`, `--show/--no-show`, `--reload/--no-reload`, `--native/--no-native`, `--window-size` | Local server or native window (requires `ui` extra) |
+| `mcp` | Serve a workspace to AI clients over stdio ([guide](../../guides/mcp.md)) | `--workspace`, `--max-nsim` | MCP protocol on stdin/stdout (requires `mcp` extra) |
 | `init` | Scaffold a valid starter model YAML | `PATH` or `--output/-o`, `--name`, `--title`, `--force/--overwrite/-f`, `--json` | Model YAML, refused overwrite unless `--force` |
 | `validate` | Validate YAML with the safe loader/schema/model rules | `PATH`, `--json` | Validation report; exit `1` on invalid |
 | `graph` | Render or diff the model DAG | `MODEL`/`--model`, `--format`, `--output/-o`, `--diff-from`, `--title`, `--theme`, `--show-params/--no-params`, `--compact/--expand`, `--json` | Terminal/ASCII/Mermaid stdout; explicit SVG/PNG file |

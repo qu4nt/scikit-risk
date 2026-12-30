@@ -452,6 +452,21 @@ suffixes, oversized models) are rejected with error notifications. See
 [Launch the local UI workbench](../how-to/ui.md) and
 [ADR 0007](../adr/0007-ui-architecture.md).
 
+### `skrisk mcp`
+
+Serve a workspace to an AI client over the Model Context Protocol (stdio).
+Requires the optional `mcp` extra:
+
+```bash
+uv sync --extra mcp
+uv run skrisk mcp --workspace .
+```
+
+Options: `--workspace PATH` (existing directory confining all model and run
+paths; default: current directory) and `--max-nsim N` (maximum simulations per
+tool call; default `100000`). The client normally starts this command itself. See
+the [MCP server guide](mcp.md) for client setup, tools and limits.
+
 ### `skrisk export`
 
 Create a self-contained academic reproducibility package archive (`.zip`,

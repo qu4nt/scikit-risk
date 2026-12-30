@@ -61,6 +61,7 @@ parquet = ["pyarrow>=14.0"]
 arrow = ["pyarrow>=14.0"]
 ui = ["nicegui>=4.2"]
 e2e = ["selenium>=4.20"]
+mcp = ["mcp>=2,<3"]
 
 [project.scripts]
 skrisk = "skrisk.cli:main"

@@ -67,6 +67,7 @@ scikit-risk documentation: Monte Carlo modeling, simulation, risk analytics, rep
 - [Correlated inputs (details)](<https://qu4nt.github.io/scikit-risk/dev/guides/correlated-inputs.md>)
 - [Data import and result export](<https://qu4nt.github.io/scikit-risk/dev/guides/data-import-export.md>)
 - [March Madness (textbook §16.11)](<https://qu4nt.github.io/scikit-risk/dev/guides/march-madness.md>)
+- [MCP server for AI clients](<https://qu4nt.github.io/scikit-risk/dev/guides/mcp.md>)
 - [RiskProject migration walkthrough](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.md>)
 - [Model DAG representation and renderers](<https://qu4nt.github.io/scikit-risk/dev/guides/model-dag.md>)
 - [Portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.md>)

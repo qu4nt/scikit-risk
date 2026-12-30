@@ -1620,6 +1620,8 @@
       
         
       
+        
+      
     
     
     
@@ -2255,6 +2257,33 @@
     
   
   Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/mcp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MCP server for AI clients
 
     
   </span>
@@ -3935,6 +3964,13 @@
 <td>Ch 11</td>
 <td>Python <code>model_schema</code>/<code>model_schema_json</code>; Workbench saves/validates YAML but does not display schema</td>
 <td>Hybrid: CLI/Python verification</td>
+</tr>
+<tr>
+<td><code>mcp</code></td>
+<td><code>--workspace</code>, <code>--max-nsim</code>; stdio server for AI clients (requires <code>mcp</code> extra)</td>
+<td>Reference only: <a href="../../guides/mcp.html">MCP server guide</a></td>
+<td>Python <code>skrisk.mcp_server.create_server</code>/<code>serve</code>; no Workbench control</td>
+<td>CLI/Python only; verified by <code>tests/unit/test_mcp_server.py</code></td>
 </tr>
 <tr>
 <td><code>replay</code></td>

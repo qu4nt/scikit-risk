@@ -21,7 +21,8 @@
 ## Core documentation
 
 - [Public API and versioning](<https://qu4nt.github.io/scikit-risk/dev/guides/public-api.html>) — stable top-level import surface, typing/docstring guarantees, convenience helpers and the semantic-versioning/deprecation policy.
-- [Command-line interface](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) — `skrisk` commands (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema`, `replay`, `ui`), Rich progress/tables, stable exit codes, JSON/CSV automation, shared service layer and consulting/academic workflows.
+- [Command-line interface](<https://qu4nt.github.io/scikit-risk/dev/guides/cli.html>) — `skrisk` commands (`init`, `validate`, `run`, `list-distributions`, `sensitivity`, `fit`, `scenarios`, `report`, `export`, `schema`, `replay`, `ui`, `mcp`), Rich progress/tables, stable exit codes, JSON/CSV automation, shared service layer and consulting/academic workflows.
+- [MCP server for AI clients](<https://qu4nt.github.io/scikit-risk/dev/guides/mcp.html>) — `skrisk mcp`, which lets an AI client write, validate, run and compare models in a local workspace.
 - [Migrating from RiskProject](<https://qu4nt.github.io/scikit-risk/dev/guides/migrating-from-riskproject.html>) — legacy compatibility shim, behavior differences/removals and a complete Miller bidding before/after walkthrough.
 - [Guides: row-wise operations and ragged values](<https://qu4nt.github.io/scikit-risk/dev/guides/rowwise-operations.html>) — when and how to use per-observation callables and deterministic row RNGs.
 - [Guides: portable model files and JSON Schema](<https://qu4nt.github.io/scikit-risk/dev/guides/model-files.html>) — versioned YAML model format, generated JSON Schema, safe loading, reference model files and migration hooks.

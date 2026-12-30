@@ -295,6 +295,17 @@ The server binds to `127.0.0.1` (port `8080`) by default and opens the default b
 
 The shell provides Home, Model (template gallery/open/validate), Run, Results and Export pages, including cancellable background runs, interactive results dashboards, saved-run reopening and Quarto HTML/PDF/DOCX report export. All model/simulation/summary/report/export operations delegate to the shared application service layer in `skrisk.services` and unsafe paths (traversal, URLs, control characters, paths escaping the workspace or symlinks, unexpected suffixes, oversized models) are rejected with error notifications. See [Launch the local UI workbench](<https://qu4nt.github.io/scikit-risk/dev/how-to/ui.html>) and [ADR 0007](<https://qu4nt.github.io/scikit-risk/dev/adr/0007-ui-architecture.html>).
 
+### `skrisk mcp`
+
+Serve a workspace to an AI client over the Model Context Protocol (stdio). Requires the optional `mcp` extra:
+
+```
+uv sync --extra mcp
+uv run skrisk mcp --workspace .
+```
+
+Options: `--workspace PATH` (existing directory confining all model and run paths; default: current directory) and `--max-nsim N` (maximum simulations per tool call; default `100000`). The client normally starts this command itself. See the [MCP server guide](<https://qu4nt.github.io/scikit-risk/dev/guides/mcp.html>) for client setup, tools and limits.
+
 ### `skrisk export`
 
 Create a self-contained academic reproducibility package archive (`.zip`, `.tar` or `.tar.gz`) from a model in one command:

@@ -191,7 +191,15 @@ def test_reference_report_drift_helpers_detect_changes():
     baseline = {
         "metadata": {"title": "Example"},
         "model": {"hash": "abc"},
-        "run": {"result_checksum": "one"},
+        "run": {
+            "result_checksum": "a" * 64,
+            "result_checksums": {
+                "format": "skrisk-result-v1",
+                "nodes": {"profit": "b" * 64},
+                "outputs": {"profit": "b" * 64},
+                "overall": "c" * 64,
+            },
+        },
         "tables": {"summary": [{"mean": 1.0}]},
         "figures": [],
         "bibliography": {},
@@ -218,8 +226,30 @@ def test_reference_report_drift_helpers_detect_changes():
         generator._report_drift_payload(baseline),
         generator._report_drift_payload(changed),
     )
-    assert "run.result_checksum" in differences
+    assert "run.result_checksum" not in differences
     assert "tables.summary[0].mean" in differences
+
+    # Result checksum hashes are platform-sensitive for raw float arrays;
+    # mask only hash values while still detecting structural/node drift.
+    checksum_noise = copy.deepcopy(baseline)
+    checksum_noise["run"]["result_checksum"] = "d" * 64
+    checksum_noise["run"]["result_checksums"]["nodes"]["profit"] = "e" * 64
+    checksum_noise["run"]["result_checksums"]["outputs"]["profit"] = "f" * 64
+    checksum_noise["run"]["result_checksums"]["overall"] = "0" * 64
+    assert (
+        generator._diff_paths(
+            generator._report_drift_payload(baseline),
+            generator._report_drift_payload(checksum_noise),
+        )
+        == []
+    )
+    changed_structure = copy.deepcopy(checksum_noise)
+    changed_structure["run"]["result_checksums"]["nodes"]["cost"] = "1" * 64
+    structural_differences = generator._diff_paths(
+        generator._report_drift_payload(baseline),
+        generator._report_drift_payload(changed_structure),
+    )
+    assert "run.result_checksums.nodes.cost" in structural_differences
 
     # Last-bit floating-point noise from platform BLAS/CPU differences is
     # tolerated, while meaningful numeric drift is still reported.
@@ -251,10 +281,12 @@ def test_quarto_source_drift_normalizes_environment_sections(tmp_path):
     (committed / "report.qmd").write_text("# Report\n", encoding="utf-8")
     (generated / "report.qmd").write_text("# Report\n", encoding="utf-8")
     (committed / "_sections" / "provenance.qmd").write_text(
+        "| Result checksum | " + "1" * 64 + " |\n"
         "| Manifest SHA-256 | " + "a" * 64 + " |\n",
         encoding="utf-8",
     )
     (generated / "_sections" / "provenance.qmd").write_text(
+        "| Result checksum | " + "2" * 64 + " |\n"
         "| Manifest SHA-256 | " + "b" * 64 + " |\n",
         encoding="utf-8",
     )
@@ -287,11 +319,15 @@ def test_quarto_source_drift_normalizes_environment_sections(tmp_path):
     assert "quarto-source/_sections/executive_summary.qmd" in drift
 
     (committed / "_sections" / "provenance.qmd").write_text(
-        "| Model hash | changed |\n| Manifest SHA-256 | " + "a" * 64 + " |\n",
+        "| Model hash | changed |\n"
+        "| Result checksum | " + "1" * 64 + " |\n"
+        "| Manifest SHA-256 | " + "a" * 64 + " |\n",
         encoding="utf-8",
     )
     (generated / "_sections" / "provenance.qmd").write_text(
-        "| Model hash | other |\n| Manifest SHA-256 | " + "b" * 64 + " |\n",
+        "| Model hash | other |\n"
+        "| Result checksum | " + "2" * 64 + " |\n"
+        "| Manifest SHA-256 | " + "b" * 64 + " |\n",
         encoding="utf-8",
     )
     drift = generator._quarto_source_drift(committed, generated)

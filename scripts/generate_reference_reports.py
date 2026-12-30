@@ -25,10 +25,11 @@ Usage::
 Quarto >= 1.6 and Typst are required to render PDF artifacts. Refreshing preview
 images uses ``pdftoppm`` (Poppler) when available; otherwise the first report
 figure is used as a fallback preview. ``--check`` is environment-portable: it
-compares deterministic report content (model hash, result checksum, tables,
-layout, metadata, citations) and verifies the committed artifact/metadata
-checksums and docs download copies without requiring identical platform
-environment fields. Committed artifacts can be checked byte-for-byte with
+compares deterministic report content (model hash, tables with float
+tolerance, layout, metadata, citations and checksum structure) and verifies
+the committed artifact/metadata checksums and docs download copies without
+requiring identical platform environment fields or bit-identical raw-array
+result checksums. Committed artifacts can be checked byte-for-byte with
 ``--check --strict-bytes`` in a pinned environment.
 """
 
@@ -481,6 +482,35 @@ def _artifact_checksums(root: Path) -> dict[str, str]:
     }
 
 
+_HEX_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _mask_checksum_tree(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _mask_checksum_tree(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_mask_checksum_tree(item) for item in value]
+    if isinstance(value, str) and _HEX_HASH_RE.fullmatch(value):
+        return "<platform-dependent>"
+    return value
+
+
+def _normalize_result_checksums(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        normalized: dict[Any, Any] = {}
+        for key, item in value.items():
+            if key == "result_checksum" and isinstance(item, str):
+                normalized[key] = "<platform-dependent>"
+            elif key == "result_checksums":
+                normalized[key] = _mask_checksum_tree(item)
+            else:
+                normalized[key] = _normalize_result_checksums(item)
+        return normalized
+    if isinstance(value, list):
+        return [_normalize_result_checksums(item) for item in value]
+    return value
+
+
 def _report_drift_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     keys = (
         "metadata",
@@ -493,7 +523,12 @@ def _report_drift_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
         "branding",
         "analysis",
     )
-    return {key: payload.get(key) for key in keys}
+    projection = {key: payload.get(key) for key in keys}
+    # Result hashes include raw floating-point arrays; last-bit libm/CPU
+    # differences on another platform can change them even when the model,
+    # numeric tables and all other report content match. Preserve checksum
+    # structure (node/output keys and format labels) but mask hash values.
+    return _normalize_result_checksums(projection)
 
 
 def _is_real_number(value: Any) -> bool:
@@ -553,6 +588,12 @@ def _normalize_quarto_source_text(relative: str, text: str) -> str:
     """
     normalized = relative.replace("\\", "/")
     if normalized.endswith("_sections/provenance.qmd"):
+        text = re.sub(
+            r"^\| Result checksum \| [0-9a-f]{64} \|$",
+            "| Result checksum | <platform-dependent> |",
+            text,
+            flags=re.MULTILINE,
+        )
         text = re.sub(
             r"^\| Manifest SHA-256 \| [0-9a-f]{64} \|$",
             "| Manifest SHA-256 | <environment-dependent> |",
@@ -857,6 +898,15 @@ def _verify_committed_metadata(
                     f"{spec.slug}: quarto-source/{relative.as_posix()} does not "
                     "match committed root artifact"
                 )
+    report_path = destination / "report.json"
+    if report_path.is_file():
+        committed_report = json.loads(report_path.read_text(encoding="utf-8"))
+        report_checksum = (committed_report.get("run") or {}).get("result_checksum")
+        if metadata.get("result_checksum") != report_checksum:
+            errors.append(
+                f"{spec.slug}: reference-metadata result_checksum does not match "
+                "committed report.json"
+            )
     catalog_path = REPORTS_DIR / REPORT_CATALOG_FILENAME
     if not catalog_path.is_file():
         errors.append(f"{spec.slug}: missing report catalog {_rel(catalog_path)}")
@@ -923,7 +973,6 @@ def _check_spec(spec: ReferenceReportSpec, *, strict_bytes: bool = False) -> lis
             "nsim",
             "sampling_method",
             "model_hash",
-            "result_checksum",
             "reference_timestamp",
             "formats",
             "license",

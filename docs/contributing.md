@@ -128,9 +128,10 @@ The script fixes seed, `nsim` and the reference timestamps
 (`2026-12-23T00:00:00Z`), renders all configured formats, copies docs
 downloads/previews, writes `examples/reports/index.json`, and records SHA-256
 checksums in `reference-metadata.json`. `--check` compares deterministic report
-content (metadata, model hash, result checksum, tables, layout, figures,
-bibliography) and normalized Quarto source sections (ignoring
-environment-specific platform/package metadata), and verifies committed
+content (metadata, model hash, tables, layout, figures, bibliography) with
+floating-point tolerance and normalized Quarto source sections (ignoring
+environment-specific platform/package metadata and platform-sensitive result
+checksum hashes while preserving checksum structure), and verifies committed
 artifact/docs-asset/preview checksums, bundled source copies, catalog entries
 and Quarto source presence; `--check --strict-bytes` additionally requires
 byte-identical rendered files in a pinned environment. CI runs `--check` in the
